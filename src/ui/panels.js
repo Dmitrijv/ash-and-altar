@@ -49,7 +49,10 @@ function modal(c, ui, t) {
   ui.rows.forEach((row, i) => ribbon(c, ui, row, i, 388, top + i * 62, 504, 54));
   const issue = ui.rows[ui.index]?.issue;
   if (issue) text(c, issue, 640, y + h + 30, 26, coral, 'center');
-  if (panel === 'settings') hint(c, ui, ui.pad ? 'move' : 'A/D', 'Adjust', 526, y + h + 45);
+  if (panel === 'settings') {
+    if (ui.rows[ui.index].name === 'Export journey') hint(c, ui, 'choose', 'Download JSON', 526, y + h + 45, true);
+    else hint(c, ui, ui.pad ? 'move' : 'A/D', 'Adjust', 526, y + h + 45);
+  }
   if (panel === 'pause') text(c, 'Valley  ' + s.seed + '    /    Day ' + s.day, 640, y + h + 40, 27, cream, 'center');
 }
 

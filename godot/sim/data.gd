@@ -1,0 +1,110 @@
+extends RefCounted
+
+const STEP = 1.0 / 30.0
+const TILE = 24
+const DUSK = 80
+const CYCLE = 125
+const NIGHTS = 3
+const POWER_RADIUS = 128
+const BUILD_RADIUS = 226
+
+const HEROES = {
+	"warden": {
+		"name": "The Warden", "title": "Keeper of the wilds", "color": "#81e2ae",
+		"building": "grove", "power": "Wildheart", "cooldown": 22, "range": 42, "damage": 22, "delay": 0.62,
+		"description": "A close-range guardian. Heal allies and double the harvest near you.",
+		"tech": [
+			{"name": "Living roots", "cost": {"stone": 3}, "text": "Unlock the Healing Grove."},
+			{"name": "Deep soil", "cost": {"wood": 6}, "text": "Plantations yield 50% more food."},
+			{"name": "Briar oath", "cost": {"stone": 6}, "text": "Guards and archers deal 50% more damage."},
+			{"name": "Evergreen", "cost": {"relic": 1}, "text": "Wildheart also restores 60 hearth health."},
+		],
+	},
+	"ember": {
+		"name": "The Ember", "title": "Daughter of cinders", "color": "#ffac72",
+		"building": "forge", "power": "Overfire", "cooldown": 24, "range": 106, "damage": 18, "delay": 0.82,
+		"description": "A ranged spellcaster. Scorch nearby foes and hasten your troops and towers.",
+		"tech": [
+			{"name": "Fire craft", "cost": {"stone": 3}, "text": "Unlock the Sun Forge."},
+			{"name": "Far sight", "cost": {"wood": 6}, "text": "All defenses gain 40 range."},
+			{"name": "Hot coals", "cost": {"stone": 6}, "text": "Your firebolts strike for 12 more damage."},
+			{"name": "Phoenix", "cost": {"relic": 1}, "text": "Overfire also heals nearby allies for 50."},
+		],
+	},
+}
+
+const BUILDINGS = {
+	"fire": {"name": "Hearth", "cost": {}},
+	"farm": {
+		"name": "Plantation", "cost": {"wood": 5},
+		"text": "One worker grows 3 food every 12s. Assign after placing.",
+	},
+	"tower": {
+		"name": "Watchtower", "cost": {"wood": 8, "stone": 4},
+		"text": "Fires arrows at nearby enemies. No worker needed.",
+		"range": 122, "damage": 13, "delay": 1.15,
+	},
+	"barracks": {
+		"name": "Barracks", "cost": {"wood": 7, "stone": 3},
+		"text": "Train idle settlers as guards or archers.",
+	},
+	"house": {
+		"name": "Cottage", "cost": {"wood": 5, "stone": 2},
+		"text": "Room for 3 more settlers at your hearth.",
+	},
+	"grove": {
+		"name": "Healing Grove", "cost": {"wood": 6, "stone": 4},
+		"text": "Heals allies in its shade every two seconds.",
+		"range": 100, "delay": 2,
+	},
+	"forge": {
+		"name": "Sun Forge", "cost": {"wood": 6, "stone": 5},
+		"text": "Launches bursts of flame that scorch groups.",
+		"range": 98, "damage": 20, "delay": 1.6,
+	},
+	"shrine": {
+		"name": "Night Spire", "cost": {"stone": 8},
+		"text": "A far-reaching bolt of violet lightning.",
+		"range": 174, "damage": 32, "delay": 0.95,
+	},
+	"altar": {"name": "The Old Altar", "cost": {}},
+}
+
+const UNITS = {
+	"guard": {"name": "Guard", "cost": {"food": 3, "stone": 2}, "health": 115, "range": 24, "damage": 18, "delay": 0.89},
+	"archer": {"name": "Archer", "cost": {"food": 3, "wood": 3}, "health": 65, "range": 105, "damage": 12, "delay": 1.02},
+	"wolf": {"health": 43, "range": 17, "damage": 7, "delay": 1.2, "speed": 35},
+	"wraith": {"health": 54, "range": 58, "damage": 9, "delay": 1.6, "speed": 28},
+	"brute": {"health": 230, "range": 27, "damage": 19, "delay": 1.4, "speed": 21},
+}
+
+const RESOURCES = {
+	"wood": {"name": "Timber", "verb": "Chop", "load": 5},
+	"stone": {"name": "Stone", "verb": "Mine", "load": 4},
+	"berries": {"name": "Berries", "verb": "Pick", "load": 4},
+	"relic": {"name": "Relic", "verb": "Haul", "load": 1},
+	"food": {"name": "Food"},
+}
+
+const NAMES = [
+	"Nell", "Finn", "Aster", "Bryn", "Moss", "Edda", "Oren", "Iris",
+	"Sol", "Rue", "Pip", "Anya", "Elm", "Mina", "Kit", "Theo",
+]
+
+const CAPACITY = 6
+const REPAIR = {"wood": 3}
+const MEAL = 24
+const FIRE_HEALTH = 240
+const SETTLER_HEALTH = 55
+const START = {"x": 972, "y": 732}
+const ALTAR = {"x": 1164, "y": 636}
+
+
+static func random(s: Dictionary) -> float:
+	s.rng = (s.rng * 1664525 + 1013904223) & 0xffffffff
+	return s.rng / 4294967296.0
+
+
+static func random_stream(seed: int) -> Callable:
+	var stream := {"rng": seed & 0xffffffff}
+	return func() -> float: return random(stream)

@@ -1,0 +1,299 @@
+extends RefCounted
+
+const Controller = preload("res://ui/controller.gd")
+const Controls = preload("res://input/controls.gd")
+const Menus = preload("res://ui/menus.gd")
+const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+
+
+class Memory:
+	var saved := ""
+	var settings := Saves.DEFAULTS.duplicate()
+	var writable := true
+	var closed := false
+
+	func load_settings() -> Dictionary:
+		return settings.duplicate()
+
+	func save_settings(value: Dictionary) -> bool:
+		settings = value.duplicate()
+		return true
+
+	func save_game(s: Dictionary) -> bool:
+		if writable:
+			saved = Saves.encode_run(s)
+		return writable
+
+	func load_game() -> Dictionary:
+		return Saves.decode_run(saved) if saved else {}
+
+	func import_save(run: Dictionary, options: Dictionary) -> bool:
+		return save_game(run) and save_settings(options)
+
+	func quit() -> void:
+		closed = true
+
+
+static func run() -> Array:
+	var errors := []
+	input_test(errors)
+	replacement(errors)
+	placement(errors)
+	choices(errors)
+	traveler(errors)
+	lose_and_retry(errors)
+	return errors
+
+
+static func actions(ui: Controller, names: Array) -> void:
+	for name: String in names:
+		ui.action(name)
+
+
+static func input_test(errors: Array) -> void:
+	var ui := Controller.new(Memory.new(), 42)
+	var input := Controls.new(ui)
+	var diagonal := Controls.stick(1, -1)
+	var slow := Controls.stick(0.4, 0)
+	if Controls.stick(0.1, -0.15) != Rules.STILL or not (slow.x > 0 and slow.x < 1):
+		errors.append("Stick drift or walking strength")
+	if absf(diagonal.x * diagonal.x + diagonal.y * diagonal.y - 1) > 0.000001:
+		errors.append("Diagonal speed")
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_S
+	key.pressed = true
+	input.handle(key)
+	input.handle(key)
+	input.poll(0.349)
+	if ui.index != 1:
+		errors.append("Keyboard tap or duplicate press")
+	input.poll(0.001)
+	input.poll(0.125)
+	if ui.index != 3:
+		errors.append("Menu repeat timing")
+	key.pressed = false
+	input.handle(key)
+	var axis := InputEventJoypadMotion.new()
+	axis.device = 0
+	axis.axis = JOY_AXIS_LEFT_X
+	axis.axis_value = 0.54
+	input.handle(axis)
+	if ui.index != 3:
+		errors.append("Analog navigation below threshold")
+	axis.axis_value = 0.56
+	input.handle(axis)
+	if ui.index != 4:
+		errors.append("Analog navigation above threshold")
+	input.clear()
+	ui.start_fresh("warden", 42)
+	axis.axis_value = -0.75
+	input.handle(axis)
+	key.physical_keycode = KEY_W
+	key.pressed = true
+	input.handle(key)
+	if ui.move != {"x": 0.0, "y": -1.0}:
+		errors.append("Digital movement should override analog")
+	key.pressed = false
+	input.handle(key)
+	if ui.move.x >= 0:
+		errors.append("Analog movement did not resume")
+	var button := InputEventJoypadButton.new()
+	button.device = 0
+	button.button_index = JOY_BUTTON_B
+	button.pressed = true
+	input.handle(button)
+	if ui.panel or not ui.game.hero.dash:
+		errors.append("Controller Back must dodge")
+	input.disconnected(1)
+	if ui.panel:
+		errors.append("Inactive controller disconnected")
+	input.disconnected(0)
+	if ui.panel != "pause" or ui.move != Rules.STILL:
+		errors.append("Active disconnect failed to clear and pause")
+	key.physical_keycode = KEY_ESCAPE
+	key.pressed = true
+	input.handle(key)
+	if ui.panel or ui.pad:
+		errors.append("Escape failed to resume")
+	key.pressed = false
+	input.handle(key)
+	key.pressed = true
+	input.handle(key)
+	if ui.panel != "pause":
+		errors.append("Escape must pause")
+
+
+static func replacement(errors: Array) -> void:
+	var memory := Memory.new()
+	memory.save_game(Rules.create_game(1337))
+	var ui := Controller.new(memory, 42)
+	actions(ui, ["down", "accept", "right", "accept"])
+	if ui.panel != "replace" or ui.index != 0:
+		errors.append("Replacement default")
+	actions(ui, ["back", "accept"])
+	if ui.panel or ui.game.seed != 1337 or ui.game.hero.kind != "warden":
+		errors.append("Cancel replacement")
+	ui.to_title()
+	var settings := ui.options.duplicate()
+	settings.shapes = true
+	ui.confirm_import(Rules.create_game(42, "ember"), settings)
+	ui.action("accept")
+	if ui.save.seed != 1337 or ui.options.shapes:
+		errors.append("Import default changed existing save")
+	ui.confirm_import(Rules.create_game(42, "ember"), settings)
+	actions(ui, ["down", "accept"])
+	if ui.save.seed != 42 or not ui.options.shapes:
+		errors.append("Explicit import did not replace both files")
+	ui.action("accept")
+	ui.action("accept")
+	memory.writable = false
+	ui.pause()
+	ui.to_title()
+	if ui.panel != "discard" or ui.index != 0:
+		errors.append("Failed save default")
+	ui.action("accept")
+	if ui.panel or not ui.game.hearth:
+		errors.append("Failed save did not preserve the game")
+	ui.quit()
+	if ui.panel != "discard" or memory.closed:
+		errors.append("Quit ignored save failure")
+	actions(ui, ["down", "accept"])
+	if not memory.closed:
+		errors.append("Explicit discard should quit")
+
+
+static func placement(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("warden", 100001)
+	var s := ui.game
+	s.hero.x = 108
+	s.hero.y = 60
+	s.hero.dash = 0.12
+	ui.action("accept")
+	if s.hero.x != 90 or s.hero.y != 76 or s.hero.dash != 0:
+		errors.append("Hearth interaction offset or dash")
+	var before: Dictionary = s.stock.duplicate()
+	actions(ui, ["build", "accept"])
+	if ui.panel != "place" or ui.cursor.x != 180 or ui.cursor.y != 252:
+		errors.append("Initial plantation site")
+	for i in 16:
+		ui.action("up")
+	if ui.cursor.y != 12:
+		errors.append("Site left valley")
+	var input := Controls.new(ui)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	ui.camera = Vector2(24, 48)
+	click.position = Vector2(72, 72)
+	input.handle(click)
+	if ui.cursor.x != 60 or ui.cursor.y != 84 or ui.panel != "place":
+		errors.append("Ground click must only move the cursor")
+	click.position = Vector2(-1, 0)
+	input.handle(click)
+	if ui.cursor.x != 60 or ui.cursor.y != 84:
+		errors.append("Letterbox click changed site")
+	click.button_index = MOUSE_BUTTON_RIGHT
+	click.position = Vector2(72, 72)
+	input.handle(click)
+	if ui.panel != "build" or s.stock != before:
+		errors.append("Backing out of placement charged resources")
+
+
+static func choices(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("warden", 42)
+	ui.action("accept")
+	var s := ui.game
+	s.hero.x = s.altar.x
+	s.hero.y = s.altar.y
+	ui.action("accept")
+	if ui.panel != "altar" or ui.rows[ui.index].name != "Leave in peace":
+		errors.append("Altar default")
+	ui.action("accept")
+	if s.people.size() != 4:
+		errors.append("Altar refusal took a settler")
+	actions(ui, ["accept", "down", "accept", "accept"])
+	if s.people.size() != 3 or not s.sacrificed or ui.panel or "silent" not in ui.error_text:
+		errors.append("Altar must be single-use")
+	s.stock.wood = 0
+	actions(ui, ["build", "down", "accept"])
+	if ui.panel != "build" or ui.index != 1 or not ui.error_time or s.buildings.size() != 1:
+		errors.append("Blocked construction must remain focusable")
+	for p: Dictionary in s.people:
+		Rules.assign(s, Rules.find_work(s, "wood"))
+	actions(ui, ["back", "council", "down", "down", "accept"])
+	if ui.panel != "council" or ui.error_text != "No idle settlers":
+		errors.append("Insufficient workers")
+	ui.options.hints = false
+	s.people[0].hunger = Rules.MEAL
+	if not Menus.objective(s).begins_with("Hungry"):
+		errors.append("Hunger warning")
+	s.people[0].hunger = 0
+	Rules.spawn_raid(s, 1)
+	if not Menus.objective(s).begins_with("Defend"):
+		errors.append("Raid warning")
+
+
+static func traveler(errors: Array) -> void:
+	var memory := Memory.new()
+	var ui := Controller.new(memory)
+	ui.start_fresh("ember", 471064)
+	ui.action("accept")
+	var s := ui.game
+	for i in 900:
+		Rules.step(s)
+		if s.visitor and s.visitor.waiting:
+			break
+	s.visitor.met = true
+	ui.open("visitor")
+	actions(ui, ["down", "down", "accept", "speed", "pause"])
+	ui = Controller.new(memory)
+	ui.action("accept")
+	if ui.speed != 1 or not ui.game.visitor.met:
+		errors.append("Deferred visitor or speed after reload")
+	Rules.add_settler(ui.game, ui.game.hearth)
+	Rules.add_settler(ui.game, ui.game.hearth)
+	ui.action("council")
+	var wheel := InputEventMouseButton.new()
+	wheel.pressed = true
+	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
+	Controls.new(ui).handle(wheel)
+	if ui.index != 7:
+		errors.append("Scroll to deferred traveler after seven rows")
+	actions(ui, ["accept", "accept"])
+	if ui.panel != "visitor" or not ui.error_text.begins_with("No beds"):
+		errors.append("Full beds or Work access to deferred traveler")
+	actions(ui, ["down", "accept"])
+	if ui.panel or ui.game.visitor:
+		errors.append("Refusing visitor")
+
+
+static func lose_and_retry(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("ember", 471064)
+	for reason: String in ["hero", "hearth", "people"]:
+		ui.action("accept")
+		if reason == "people":
+			ui.game.people.clear()
+		else:
+			ui.game[reason].hp = 0
+		Rules.step(ui.game)
+		if ui.game.status != "lost":
+			errors.append("Expected loss of " + reason)
+			break
+		ui.open("lost")
+		ui.action("accept")
+		if ui.panel or ui.game.seed != 471064 or ui.game.hero.kind != "ember" or ui.game.hearth:
+			errors.append("Same-valley retry after loss of " + reason)
+	ui.action("accept")
+	ui.game.hero.hp = 0
+	Rules.step(ui.game)
+	ui.open("lost")
+	actions(ui, ["down", "accept"])
+	if ui.panel != "title" or ui.save:
+		errors.append("Defeat should close journey")
+	actions(ui, ["up", "accept"])
+	if not ui.platform.closed:
+		errors.append("Quit from title")

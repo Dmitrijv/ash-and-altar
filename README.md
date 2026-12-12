@@ -4,7 +4,13 @@ Lead four settlers into a valley of dead oaks and ruined shrines. Choose where t
 
 ![A settlement under the night sky](docs/gameplay.png)
 
-## Play locally
+## Windows game
+
+Launch `Ash-and-Altar.exe` beside `Ash-and-Altar.pck`. The [Godot project](godot/project.godot) runs offline. See [building and testing on Windows](docs/godot.md) to create the package from source.
+
+To transfer a browser save, open the game in the original browser profile at its original address. Choose **Settings → Export journey**, then **Import journey** on the Windows title screen. Confirm the valley before replacing your native journey and settings. The browser copy stays in place.
+
+## Play in a browser
 
 On Windows with Node.js 22 installed, double-click **[Play.cmd](Play.cmd)**. On any platform run `npm start` from this folder and open [the game](http://127.0.0.1:4173/). Keep the server running during play. Ctrl+C stops it. All game assets are bundled. Playing requires no package installation or internet connection.
 

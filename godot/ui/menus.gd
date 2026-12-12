@@ -1,0 +1,252 @@
+extends RefCounted
+
+const Rules = preload("res://sim/rules.gd")
+const TABS = ["Work", "People", "Research"]
+
+
+static func nearby(s: Dictionary) -> Dictionary:
+	if not s.hearth:
+		return {"label": "Light the hearth"}
+	var target: Variant
+	if s.visitor and s.visitor.get("waiting", false) and Rules.distance(s.hero, s.visitor) <= 35:
+		target = s.visitor
+	else:
+		target = Rules.nearest(s.hero, [s.altar] + s.buildings, 37)
+		# Prefer a resource on ties, preserving map order without allocating a filtered map.
+		var reach := minf(32.0, Rules.distance(s.hero, target)) if target else 32.0
+		for node: Dictionary in s.map.nodes:
+			if not node.amount or absf(node.x - s.hero.x) > reach:
+				continue
+			var distance := Rules.distance(s.hero, node)
+			if distance <= reach:
+				reach = distance
+				target = node
+	if not target:
+		return {}
+	var label: String
+	if target.kind == "visitor":
+		label = "Speak to traveler"
+	elif target.kind == "farm" or target.has("amount"):
+		var person: Variant = Rules.worker(s, target)
+		if person:
+			label = "Recall " + person.name
+		elif target.kind == "farm":
+			label = "Assign farmer"
+		else:
+			label = resource_action(target.kind)
+	else:
+		label = Rules.BUILDINGS[target.kind].name
+	return {"target": target, "label": label}
+
+
+static func resource_action(kind: String) -> String:
+	var resource: Dictionary = Rules.RESOURCES[kind]
+	return resource.verb + " " + resource.name.to_lower()
+
+
+static func has_building(s: Dictionary, kind: String) -> bool:
+	return s.buildings.any(func(b: Dictionary) -> bool: return b.kind == kind)
+
+
+static func has_troops(s: Dictionary) -> bool:
+	return s.people.any(func(p: Dictionary) -> bool: return p.kind != "settler")
+
+
+static func hungry(s: Dictionary) -> bool:
+	return s.people.any(func(p: Dictionary) -> bool: return p.hunger >= Rules.MEAL)
+
+
+static func objective(s: Dictionary) -> String:
+	if not s.hearth:
+		return "Find open ground for your hearth"
+	if hungry(s):
+		return "Hungry settlers! Gather berries or grow food"
+	if s.enemies:
+		return "Defend the hearth  ·  %d left" % s.enemies.size()
+	if s.clock >= Rules.DUSK:
+		return "Hold until dawn"
+	if not has_building(s, "farm"):
+		return "Build a plantation to feed your settlers"
+	var staffed := false
+	for plot: Dictionary in s.buildings:
+		if plot.kind == "farm" and Rules.worker(s, plot):
+			staffed = true
+			break
+	if not staffed:
+		return "Assign a farmer at the plantation or in Work"
+	if not has_building(s, "tower"):
+		return "Build a watchtower before nightfall"
+	if not s.tech:
+		return "Explore Research in the council"
+	return "Defend your settlement" if s.endless else "Survive three nights  ·  %d / 3" % (s.day - 1)
+
+
+static func row(label: String, action: String, extra: Dictionary = {}) -> Dictionary:
+	return {"name": label, "action": action, "issue": "", "detail": "", "cost": {}}.merged(extra, true)
+
+
+static func construction(s: Dictionary) -> Array:
+	var result := []
+	for kind: String in ["farm", "tower", "barracks", "house", Rules.hero_data(s).building, "shrine"]:
+		var definition: Dictionary = Rules.BUILDINGS[kind]
+		var issue := Rules.locked(s, kind)
+		if issue.is_empty():
+			issue = Rules.missing(s, definition.cost)
+		result.append(row(definition.name, "place", {
+			"kind": kind, "detail": definition.text, "cost": definition.cost, "issue": issue
+		}))
+	return result
+
+
+static func work(s: Dictionary) -> Array:
+	var result := []
+	var idle := Rules.idle(s)
+	for kind: String in ["farm", "wood", "stone", "berries", "relic"]:
+		var target: Variant = Rules.find_work(s, kind)
+		var farm := kind == "farm"
+		var detail := "Keep one settler on each plot. Rain and Wildheart speed up growth." if farm else \
+			"Send an idle settler to the closest free site. Goods count only when delivered to the hearth."
+		var issue := ""
+		if not target:
+			issue = "No free plantations" if farm else "No free sites"
+		elif not idle:
+			issue = "No idle settlers"
+		result.append(row("Tend plantation" if farm else resource_action(kind), "assign", {
+			"kind": kind, "target": target, "detail": detail, "issue": issue
+		}))
+	result.append(row("Train troops", "train", {
+		"kind": "barracks", "detail": "Choose a guard or an archer to defend the settlement.",
+		"issue": "" if has_building(s, "barracks") else "Build a Barracks first"
+	}))
+	result.append(row("Mend hearth", "repair", {
+		"kind": "fire", "detail": "Restore 70 health to the hearth.", "cost": Rules.REPAIR,
+		"issue": "Already at full health" if s.hearth.hp >= s.hearth.maxHp else Rules.missing(s, Rules.REPAIR)
+	}))
+	if s.visitor and s.visitor.get("waiting", false):
+		result.append(row("Meet traveler", "visitor", {"kind": "visitor", "detail": "Someone seeks shelter."}))
+	return result
+
+
+static func roster(s: Dictionary) -> Array:
+	var result := []
+	for person: Dictionary in s.people:
+		var job: Variant = Rules.employed_at(s, person) if person.job else null
+		var soldier: bool = person.kind != "settler"
+		var role: String = Rules.UNITS[person.kind].name if soldier else "Idle"
+		if job:
+			role = "Farmer" if job.kind == "farm" else Rules.RESOURCES[job.kind].name
+		var issue := ""
+		if person.carrying:
+			issue = "Returning with cargo"
+		elif not job and not soldier:
+			issue = "Awaiting work"
+		var hunger := "Starving" if person.hunger >= Rules.MEAL else "Fed"
+		var detail := "%s   /   %d of %d health." % [hunger, ceili(person.hp), person.maxHp]
+		if job and not person.carrying:
+			detail += " Select to recall this worker."
+		if soldier:
+			detail += " Select to return to work. Training costs are lost."
+		result.append(row(person.name + "   ·   " + role, "release", {
+			"kind": person.kind, "target": person, "detail": detail, "issue": issue
+		}))
+	return result
+
+
+static func research(s: Dictionary) -> Array:
+	var result := []
+	var tree: Array = Rules.hero_data(s).tech
+	for i in tree.size():
+		var item: Dictionary = tree[i]
+		result.append(row(item.name, "research", {
+			"tech": i, "cost": item.cost, "issue": Rules.tech_error(s, i), "detail": item.text
+		}))
+	return result
+
+
+static func training(s: Dictionary) -> Array:
+	var result := []
+	for kind: String in ["guard", "archer"]:
+		var unit: Dictionary = Rules.UNITS[kind]
+		var detail := "Intercepts raiders in close combat. 115 health." if kind == "guard" else \
+			"Shoots from range, but has only 65 health."
+		result.append(row(unit.name, "recruit", {
+			"kind": kind, "cost": unit.cost, "detail": detail,
+			"issue": Rules.missing(s, unit.cost) if Rules.idle(s) else "No idle settlers"
+		}))
+	return result
+
+
+static func menu(ui: RefCounted) -> Array:
+	var s: Dictionary = ui.game
+	match ui.panel:
+		"title":
+			var choices := [
+				row("New Journey", "select"), row("Field Guide", "guide"), row("Settings", "settings"),
+				row("Import journey", "import"), row("Quit", "quit")
+			]
+			if ui.save:
+				choices.push_front(row("Continue", "continue"))
+			return choices
+		"select":
+			var choices := []
+			for kind: String in Rules.HEROES:
+				choices.append(row(Rules.HEROES[kind].name, "begin", {"kind": kind}))
+			return choices
+		"replace":
+			return [row("Keep current journey", "title"), row("Begin anew", "start")]
+		"import":
+			return [row("Cancel", "title"), row("Import journey and settings", "commit_import")]
+		"discard":
+			return [row("Resume", ""), row("Quit without saving" if ui.exiting else "Leave without saving", "discard")]
+		"pause":
+			return [
+				row("Resume", ""), row("Field Guide", "guide"), row("Settings", "settings"),
+				row("Save & return to title", "title"), row("Save & quit", "quit")
+			]
+		"settings":
+			var o: Dictionary = ui.options
+			return [
+				row("Sound", "volume", {"value": "%d%%" % (o.volume * 10)}),
+				row("Guidance", "adjust", {"value": "On" if o.hints else "Off"}),
+				row("Lightning flashes", "adjust", {"value": "On" if o.flashes else "Off"}),
+				row("Button prompts", "adjust", {"value": "Shapes" if o.shapes else "ABXY"}),
+				row("Full screen", "fullscreen", {"value": "On" if o.fullscreen else "Off"}),
+				row("Back", "back")
+			]
+		"build":
+			return construction(s)
+		"council":
+			match ui.tab:
+				0: return work(s)
+				1: return roster(s)
+				2: return research(s)
+		"train":
+			return training(s)
+		"farm":
+			return [
+				row("Assign a farmer", "assign", {
+					"target": s.buildings.back(), "issue": "" if Rules.idle(s) else "No idle settlers"
+				}),
+				row("Leave vacant", "")
+			]
+		"visitor":
+			return [
+				row("Welcome in", "welcome", {
+					"issue": "No beds. Build a cottage." if s.people.size() >= Rules.capacity(s) else ""
+				}),
+				row("Turn away", "refuse"), row("Decide later", "")
+			]
+		"altar":
+			var idle := Rules.idle(s)
+			var person: String = idle[0].name if idle else "a settler"
+			return [
+				row("Leave in peace", ""),
+				row("Offer " + person, "sacrifice", {
+					"issue": "Need a spare idle settler" if not idle or s.people.size() < 2 else ""
+				})
+			]
+		"lost":
+			return [row("Try this valley again", "retry"), row("Return to title", "title")]
+		"won":
+			return [row("Keep playing", "endless"), row("Return to title", "title")]
+	return []

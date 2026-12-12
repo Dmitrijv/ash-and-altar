@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { serve } from './server.js';
 
@@ -193,6 +193,19 @@ async function run(browser, url) {
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await shot('saved', 'Continue');
+  const storage = () => page.evaluate(() => ({ ...localStorage }));
+  const before = await storage();
+  await button(Up, A, Up, Up);
+  await shot('export', 'Download JSON');
+  const [download] = await Promise.all([page.waitForEvent('download'), button(A)]);
+  assert.equal(download.suggestedFilename(), 'ash-altar-471064.json');
+  await download.saveAs('output/browser-journey.json');
+  assert.deepEqual(JSON.parse(await readFile('output/browser-journey.json', 'utf8')), {
+    version: 1,
+    run: JSON.parse(before['ash-altar.run.v1']),
+    settings: JSON.parse(before['ash-altar.settings.v1']),
+  });
+  assert.deepEqual(await storage(), before, 'Export changed browser storage');
   if (!packaged) {
     await page.goto(url + 'artist.html');
     await page.getByText('Save sheet').first().waitFor();

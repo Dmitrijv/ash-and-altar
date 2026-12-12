@@ -1,0 +1,283 @@
+extends Control
+
+const Controller = preload("res://ui/controller.gd")
+const JERSEY = preload("res://art/fonts/jersey10.ttf")
+const CINZEL = preload("res://art/fonts/cinzel.ttf")
+const ACTORS = preload("res://art/actors.png")
+const HEROES = preload("res://art/heroes.png")
+
+const INK = Color("141415")
+const CREAM = Color("eee5d3")
+const GOLD = Color("edbe80")
+const MINT = Color("a6cfad")
+const MUTED = Color("c1bab0")
+const CORAL = Color("ff947b")
+
+const KEYS = {
+	"accept": "E", "back": "Esc", "build": "B", "power": "Q", "council": "C", "map": "M",
+	"pause": "Esc", "move": "WASD", "choose": "Enter", "dodge": "Shift", "speed": "Tab",
+	"full": "F", "rally": "R"
+}
+const PAD = {
+	"accept": "A", "back": "B", "build": "X", "power": "Y", "council": "LB", "map": "RB",
+	"pause": "Menu", "move": "LS", "choose": "A", "dodge": "B", "speed": "View", "rally": "RT"
+}
+const SHAPES = {
+	"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "LB": "L1", "RB": "R1",
+	"RT": "R2", "Menu": "Options", "View": "Share"
+}
+const BUTTON_COLORS = {"A": "96e8a4", "B": "ff9382", "X": "98caff", "Y": "ffdc7f"}
+const SHAPE_COLORS = {"Cross": "96caff", "Circle": "ff897c", "Square": "f992bc", "Triangle": "7cf3d2"}
+const ROWS = {
+	"settler": 2, "visitor": 6, "guard": 7, "archer": 8, "brute": 11,
+	"fire": 16, "farm": 19, "house": 20, "barracks": 21, "tower": 22, "grove": 23,
+	"forge": 24, "shrine": 25, "altar": 26
+}
+const ICONS = {
+	"wood": ["...bbba..","..bccaab.",".bccbaaa.","baaabaab.","bcbbbaa..","badab..b.","badab.bca",".bbb.baba","......bb."],
+	"stone": [".........","...ccd...","..ccdda..",".ccddaab.",".cddaabb.","ddaaabbbd","aaabbbdda",".bbbaaaa.","........."],
+	"food": [".....bb..","..a.bba..","...a.a...",".bcdddaa.","bcdddddaa","bcdddddaa",".bddddaa.",".bdddaaa.","..aa.aa.."],
+	"relic": ["....c....","...cdc...","..cddda..",".cdddaaa.","cdddbaaab",".dddbbaa.","..ddaba..","...dba...","....a...."],
+	"people": ["....cc...","...dccb..","..dcbbb..","..c..ab..","..c..ab..",".bcbbabb.","bcdccbbba","ccbbabbba","bbaa.abba"],
+	"sun": ["....d....",".d.....d.","...ddd...","..dcccd..","d.dcccd.d","..dcccd..","...ddd...",".d.....d.","....d...."],
+	"moon": ["...ddd...","..dca....",".dca...c.","dcaa.....","dcaa.....","dccaa...a",".dccaaaa.","..dccca..","...ddd..."],
+	"fire": ["....d....","....dd...","...add...",".a.addd..",".addddda.","adddcddd.","addccdda.",".ddccda..","..acca..."]
+}
+const PALETTE = {
+	"wood": ["925638","b47949","e4b477","ffdda3"],
+	"stone": ["8c8d8a","555a5c","d7d6c6","aeb6b8"],
+	"food": ["8b2f29","a9ae67","ffcc92","da5440"],
+	"relic": ["9167a4","754965","edd9ec","c998d7"],
+	"people": ["3d5148","728778","afc6af","ebdec6"],
+	"moon": ["708391","","e3e7df","b9ced1"],
+	"sun": ["a24223","d7853d","fff3b7","e8a34c"],
+	"fire": ["e75833","ff9136","fff4a8","ffb035"]
+}
+
+var ui: Controller
+var time := 0.0
+var serif := FontVariation.new()
+var icons: Dictionary = {}
+var grain: ImageTexture
+
+
+func _init() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	serif.base_font = CINZEL
+	serif.variation_opentype = {"weight": 700}
+	for kind: String in ICONS:
+		var image := Image.create_empty(9, 9, false, Image.FORMAT_RGBA8)
+		for y in 9:
+			for x in 9:
+				var p := "abcd".find(ICONS[kind][y][x])
+				if p >= 0:
+					image.set_pixel(x, y, Color(PALETTE[kind][p]))
+		icons[kind] = ImageTexture.create_from_image(image)
+	var tile := Image.create_empty(96, 96, false, Image.FORMAT_RGBA8)
+	var random := RandomNumberGenerator.new()
+	random.seed = 41
+	for i in 3200:
+		tile.set_pixel(random.randi() % 96, random.randi() % 96, Color("30190a4d") if i % 2 else Color("fff1cf45"))
+	grain = ImageTexture.create_from_image(tile)
+	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+
+func box(x: float, y: float, w: float, h: float, color: Color) -> void:
+	draw_rect(Rect2(roundf(x), roundf(y), roundf(w), roundf(h)).abs(), color)
+
+
+func gradient(area: Rect2, a: Color, b: Color, horizontal := false) -> void:
+	var start := area.position
+	var end := area.end
+	var points := PackedVector2Array([start, Vector2(end.x, start.y), end, Vector2(start.x, end.y)])
+	var colors := PackedColorArray([a, b, b, a] if horizontal else [a, a, b, b])
+	draw_polygon(points, colors)
+
+
+func text(value: String, x: float, y: float, px := 28, color := CREAM,
+		align := HORIZONTAL_ALIGNMENT_LEFT, roman := false, limit := 0.0) -> void:
+	var face: Font = serif if roman else JERSEY
+	var w := face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if limit and w > limit:
+		px = floori(px * limit / w)
+		w = face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	if align == HORIZONTAL_ALIGNMENT_CENTER:
+		x -= w * 0.5
+	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
+		x -= w
+	var baseline := y + (face.get_ascent(px) - face.get_descent(px)) * 0.5 - (2 if roman else 0)
+	draw_string(face, Vector2(roundf(x), roundf(baseline)), value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+
+
+func width(label: String, px: int) -> float:
+	return JERSEY.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+
+
+func paragraph(value: String, x: float, y: float, w: float, px := 28, center := false) -> void:
+	var align := HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
+	var line := ""
+	for word: String in value.split(" "):
+		var next := word if not line else line + " " + word
+		if line and width(next, px) > w:
+			text(line, x, y, px, CREAM, align)
+			y += px + 2
+			line = word
+		else:
+			line = next
+	text(line, x, y, px, CREAM, align)
+
+
+func diamond(x: float, y: float, radius: float, color: Color) -> void:
+	draw_colored_polygon(PackedVector2Array([
+		Vector2(x, y - radius), Vector2(x + radius, y), Vector2(x, y + radius), Vector2(x - radius, y)
+	]), color)
+
+
+func rule(x: float, y: float, w: float) -> void:
+	var color := Color("a78155")
+	box(x, y, w, 1, color)
+	diamond(x, y + 1, 4, color)
+	diamond(x + w, y + 1, 4, color)
+	diamond(x + w / 2, y + 1, 9, INK)
+	diamond(x + w / 2, y + 1, 6, color)
+
+
+func cut(x: float, y: float, w: float, h: float, color: Color, radius: int) -> void:
+	box(x + radius, y, w - radius * 2, h, color)
+	box(x, y + radius, radius, h - 2 * radius, color)
+	box(x + w - radius, y + radius, radius, h - 2 * radius, color)
+	if radius > 3:
+		for i: float in [x + 3, x + w - radius]:
+			for j: float in [y + 3, y + h - radius]:
+				box(i, j, radius - 3, radius - 3, color)
+
+
+func frame(x: float, y: float, w: float, h: float, active := false, color := INK) -> void:
+	var metal := Color("cd9857") if active else Color("75634d")
+	cut(x - 2, y - 2, w + 4, h + 7, Color("060505db"), 8)
+	cut(x, y, w, h, metal, 7)
+	cut(x + 2, y + 2, w - 4, h - 4, Color("080808"), 6)
+	cut(x + 4, y + 4, w - 8, h - 8, color, 5)
+	var middle := roundf((h - 10) * 0.45)
+	gradient(Rect2(x + 5, y + 5, w - 10, middle), Color("bea38124"), Color("bea38100"))
+	gradient(Rect2(x + 5, y + 5 + middle, w - 10, h - 10 - middle), Color("00000000"), Color("00000053"))
+	draw_texture_rect(grain, Rect2(x + 5, y + 5, w - 10, h - 10), true, Color(1, 1, 1, 0.07))
+	box(x + 9, y + 4, w - 18, 1, Color("ffdc9d45"))
+	if w >= 200 and h >= 80:
+		for dx: int in [-1, 1]:
+			for dy: int in [-1, 1]:
+				var i := x + 5 if dx > 0 else x + w - 5
+				var j := y + 5 if dy > 0 else y + h - 5
+				box(i, j, dx * 22, dy, metal)
+				box(i, j, dx, dy * 18, metal)
+				diamond(i, j, 5, metal)
+				diamond(i, j, 3, Color("382c24"))
+				diamond(i, j - 1, 2, GOLD)
+
+
+func portrait(kind: String, destination: Rect2, cropped := false) -> void:
+	var w := HEROES.get_width() * 0.5
+	var source := Rect2(0 if kind == "warden" else w, 0, w, HEROES.get_height())
+	if cropped:
+		source.position.y = w * 0.1
+		source.size.y = w * 0.57
+	draw_texture_rect_region(HEROES, destination, source)
+
+
+func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
+	var w := 9 * scale_by
+	draw_texture_rect(icons["food" if kind == "berries" else kind], Rect2(roundf(x - w * 0.5), roundf(y - w * 0.5), w, w), false)
+
+
+func preview(kind: String, x: float, y: float) -> void:
+	if kind not in ROWS:
+		icon(kind, x, y, 7)
+		return
+	var row: int = ROWS[kind]
+	var ratio := 2 if row >= 16 else (3 if kind == "brute" else 4)
+	var height := 12 if row >= 16 else (15 if kind == "brute" else 9)
+	match kind:
+		"tower": height = 21
+		"grove": height = 17
+		"fire":
+			height = ui.game.hearth.level * 5
+			row += int(ui.game.hearth.level) - 1
+	var fps := 10 if kind in ["fire", "forge"] else 5
+	var column := floori(time * fps) % 8 if row >= 16 else floori(time * 2.5) % 2
+	var dst := Rect2(x - 32 * ratio, y + (height - 54) * ratio, 64 * ratio, 72 * ratio)
+	draw_texture_rect_region(ACTORS, dst, Rect2(column * 64, row * 72, 64, 72))
+
+
+func key_name(action: String) -> String:
+	var key: String = PAD.get(action, action) if ui.pad else KEYS.get(action, action)
+	return SHAPES.get(key, key) if ui.pad and ui.options.shapes else key
+
+
+func button_shape(key: String, p: Vector2) -> void:
+	var color := Color(SHAPE_COLORS[key])
+	draw_circle(p, 16, INK)
+	match key:
+		"Circle":
+			draw_circle(p, 9, color, false, 3, true)
+		"Square":
+			draw_rect(Rect2(p - Vector2(8, 8), Vector2(16, 16)), color, false, 3)
+		"Cross":
+			draw_line(p - Vector2(7, 7), p + Vector2(7, 7), color, 3, true)
+			draw_line(p - Vector2(-7, 7), p + Vector2(-7, 7), color, 3, true)
+		"Triangle":
+			draw_polyline(PackedVector2Array([
+				p + Vector2(0, -9), p + Vector2(-9, 7), p + Vector2(9, 7), p + Vector2(0, -9)
+			]), color, 3, true)
+
+
+func key_width(action: String) -> float:
+	var key := key_name(action)
+	return 30 if key in SHAPE_COLORS else maxf(30, ceilf(width(key, 23) + 16))
+
+
+func hint(action: String, label: String, x: float, y: float, click := false) -> float:
+	var key := key_name(action)
+	var w := key_width(action)
+	if key in SHAPE_COLORS:
+		button_shape(key, Vector2(x + 15, y))
+	elif ui.pad and key in BUTTON_COLORS:
+		draw_circle(Vector2(x + 15, y), 15, Color(BUTTON_COLORS[key]))
+		text(key, x + 15, y + 1, 26, INK, HORIZONTAL_ALIGNMENT_CENTER)
+	else:
+		cut(x, y - 14, w, 30, CREAM, 3)
+		cut(x + 2, y - 12, w - 4, 25, Color("252321"), 2)
+		text(key, x + w / 2, y + 1, 23, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	text(label, x + w + 9, y + 2, 26)
+	var end := roundf(x + w + 9 + width(label, 26))
+	if click:
+		ui.targets.append({"rect": Rect2(x - 4, y - 19, end - x + 8, 38), "action": "accept" if action == "choose" else action})
+	return end
+
+
+func ribbon(i: int, x: int, y: int, w: int, h: int, px := 32) -> void:
+	var row: Dictionary = ui.rows[i]
+	var active: bool = ui.index == i
+	var done: bool = row.issue == "Learned"
+	var color := GOLD if active else (MINT if done else (Color("97a5a6") if row.issue else CREAM))
+	if active:
+		frame(x, y, w, h, true, Color("532820"))
+		diamond(x + 20, y + h * 0.5, 7, GOLD)
+	else:
+		box(x + 6, y + 2, w - 12, h - 3, Color("292727"))
+	var middle := y + h * 0.5 + 2
+	var available := w - 65
+	if row.has("value"):
+		text(row.value, x + w - 28, middle, px, GOLD if active else MINT, HORIZONTAL_ALIGNMENT_RIGHT)
+		available -= ceili(width(row.value, px)) + 24
+	if done:
+		text("Done", x + w - 22, middle, 24, MINT, HORIZONTAL_ALIGNMENT_RIGHT)
+		available -= 65
+	text(row.name, x + 39, middle, px, color, HORIZONTAL_ALIGNMENT_LEFT, false, available)
+	ui.targets.append({"index": i, "rect": Rect2(x, y, w, h)})
+
+
+func notice(value: String, y: float, color: Color) -> void:
+	var w := minf(1180, ceilf(width(value, 27) + 56))
+	frame(640 - w / 2, y - 21, w, 44)
+	text(value, 640, y + 3, 27, color, HORIZONTAL_ALIGNMENT_CENTER, false, w - 50)

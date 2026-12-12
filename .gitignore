@@ -1,5 +1,7 @@
 node_modules/
 output/
+godot/.godot/
+godot/export_credentials.cfg
 *.log
 .DS_Store
 Thumbs.db

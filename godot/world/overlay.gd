@@ -1,0 +1,181 @@
+extends Node2D
+
+const Rules = preload("res://sim/rules.gd")
+const Sprites = preload("sprites.gd")
+const SCREEN := Rect2(0, 0, 640, 360)
+var _run: Dictionary
+var _ui: Dictionary
+var _origin: Vector2
+var _dark: float
+var _flashes: bool
+var _time: float
+var _vignette := _radial(760, Color("0a0c0d00"), Color("0a0c0d82"), 130.0 / 380)
+var _glow := _radial(256, Color.WHITE, Color(0, 0, 0, 0))
+
+
+static func _radial(size: int, center: Color, edge: Color, start := 0.0) -> GradientTexture2D:
+	var texture := GradientTexture2D.new()
+	texture.width = size
+	texture.height = size
+	texture.fill = GradientTexture2D.FILL_RADIAL
+	texture.fill_from = Vector2(0.5, 0.5)
+	texture.fill_to = Vector2(1, 0.5)
+	texture.gradient = Gradient.new()
+	texture.gradient.offsets = PackedFloat32Array([start, 1.0])
+	texture.gradient.colors = PackedColorArray([center, edge])
+	return texture
+
+
+func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, origin: Vector2, dark: float) -> void:
+	_run = run
+	_ui = ui
+	_origin = origin
+	_dark = dark
+	_flashes = settings.flashes
+	_time = ui.time
+	queue_redraw()
+
+
+static func ellipse(canvas: CanvasItem, pos: Vector2, radius: float, color: Color, aspect: float) -> void:
+	var points := PackedVector2Array()
+	for i in 41:
+		var angle := TAU * i / 40
+		points.append(pos + Vector2(cos(angle), sin(angle) * aspect) * radius)
+	canvas.draw_polyline(points, color, 1.0, true)
+
+
+func _weather(kind: String, strength: float) -> void:
+	if strength <= 0:
+		return
+	var count := 0.4 + strength * 0.6
+	if kind == "rain" or kind == "storm":
+		var storm := kind == "storm"
+		var tint := Color("0c1a2960") if storm else Color("26384238")
+		draw_rect(SCREEN, Color(tint, tint.a * strength))
+		var drops := PackedVector2Array()
+		for i in range(1, ceili((450 if storm else 235) * count)):
+			var y := fmod(i * 3317 + _time * (180 + (i % 5) * 55), 380)
+			var x := fmod(i * 773 + 713 - y * (0.4 if storm else 0.14), 670)
+			drops.append(Vector2(x, y))
+			drops.append(Vector2(x + (4 if storm else 1), y - 6 - (i % 5)))
+		draw_multiline(drops, Color(Color("c9dfed"), strength / 3), 1.0, true)
+	elif kind == "snow":
+		draw_rect(SCREEN, Color(Color("bfced6"), strength * 36 / 255))
+		for i in range(1, ceili(245 * count)):
+			var y := fmod(i * 159 + _time * (14 + i % 23), 360)
+			var x := fmod(i * 451 + 700 + 14 * sin(i + _time) - y * 0.3, 652)
+			var a := strength * (176.0 if i % 3 else 102.0) / 255
+			draw_rect(Rect2(floorf(x), floorf(y), 1 + i % 2, 1 + i % 2), Color(Color.WHITE, a))
+	elif _dark:
+		for i in 36:
+			var x := fmod(i * 233 + _time * (8 + i % 7), 640)
+			var y := fmod(i * 79 + _time * 7 + 4 * sin(i + _time), 360)
+			var a := (0.4 + 0.3 * sin(_time * 1.6 + i)) * _dark * strength
+			var c := Color("aaa9a1") if i % 5 else Color("ff9954")
+			draw_rect(Rect2(floorf(x), floorf(y), 1, 1), Color(c, a))
+
+
+static func _bolt(start: Vector2, end: Vector2, fraction: float) -> Vector2:
+	var h := -17 + 9 * fraction - 10 * sin(PI * fraction)
+	return start.lerp(end, fraction) + Vector2(0, h)
+
+
+func _effects() -> void:
+	for fx in _run.effects:
+		var f: float = 1 - fx.life / fx.duration
+		var c := Color(fx.color, minf(1, 2 - f * 2))
+		var start := Vector2(fx.x, fx.y)
+		var end := Vector2(fx.endX, fx.endY)
+		match fx.kind:
+			"bolt":
+				draw_line(_bolt(start, end, maxf(0, f - 0.35)), _bolt(start, end, f), c, 2, true)
+			"slash":
+				var a := (end - start).angle() + f
+				draw_arc(end - Vector2(0, 7), 9 + f * 4, a - 1.8, a + 1.2, 18, c, 3 - f * 2, true)
+			_:
+				var power: bool = fx.kind == "power"
+				var r: float = (Rules.POWER_RADIUS if power else 25) * f
+				if power:
+					draw_arc(start, r, 0, TAU, 96, c, 3, true)
+					var bounds := Rect2(start, Vector2.ZERO).grow(r + 1)
+					draw_texture_rect(_glow, bounds, false, Color(c, c.a * 115 / 255))
+				else:
+					ellipse(self, start, r, c, 0.6)
+				for i in 12:
+					var offset := Vector2(sin(i * 3.8) * r, -f * 17 + cos(i * 3.8) * r * 0.65)
+					draw_rect(Rect2(start + offset, Vector2(2, 2)), c)
+	var fire: Variant = _run.hearth
+	if fire:
+		for i in 14:
+			var f := fmod(i / 14.0 + _time * 0.7, 1)
+			var x: float = fire.x + sin(_time * 3 + i) * (4 + 8 * f) + 10 * f
+			var y: float = fire.y - 12 - f * (23 + 6 * fire.level)
+			draw_rect(Rect2(floorf(x), floorf(y), 1, 2), Color("ff8b38") if i % 2 else Color("ffda89"))
+
+
+func _bar(unit: Dictionary, height: int, color: Color) -> void:
+	var x := roundi(unit.x) - 10
+	var y := roundi(unit.y) - height
+	draw_rect(Rect2(x - 1, y - 1, 22, 4), Color("211c28"))
+	draw_rect(Rect2(x, y, ceili(20.0 * unit.hp / unit.maxHp), 2), color)
+
+
+func _markers() -> void:
+	for enemy in _run.enemies:
+		_bar(enemy, 36 if enemy.kind == "brute" else 24, Color("ff795e"))
+	for unit in [_run.hero] + _run.people:
+		if unit.hp < unit.maxHp:
+			_bar(unit, 32 if is_same(unit, _run.hero) else 26, Color("94efaf"))
+	for building in _run.buildings:
+		if building.kind == "farm" and not Rules.worker(_run, building):
+			draw_rect(Rect2(building.x - 4, building.y - 28, 8, 12), Color("402132"))
+			draw_rect(Rect2(building.x - 1, building.y - 26, 2, 5), Color("ffdd6d"))
+			draw_rect(Rect2(building.x - 1, building.y - 20, 2, 2), Color("ffdd6d"))
+		if building.boost:
+			ellipse(self, Vector2(building.x, building.y), 22, Color("ffcf7e"), 0.6)
+
+
+func _brackets(pos: Dictionary, color: Color) -> void:
+	for i: int in [-1, 1]:
+		for j: int in [-1, 1]:
+			var corner := Vector2(pos.x + i * 23, pos.y + j * 23)
+			draw_rect(Rect2(corner, Vector2(-7 * i, -2 * j)).abs(), color)
+			draw_rect(Rect2(corner, Vector2(-2 * i, -7 * j)).abs(), color)
+
+
+func _tip(unit: Dictionary, offset: int, color: Color) -> void:
+	var x := roundi(unit.x)
+	var y := roundi(unit.y) - offset + roundi(1.5 * sin(_time * 4))
+	for i in 5:
+		draw_rect(Rect2(x - i - 1, y - i - 1, i * 2 + 3, 3), Color("151d2b"))
+	for i in 5:
+		draw_rect(Rect2(x - i, y - i, i * 2 + 1, 1), color)
+
+
+func _draw() -> void:
+	if not _run:
+		return
+	var blend := Rules.weather_blend(_run)
+	_weather(_run.previousWeather, 1 - blend)
+	_weather(_run.weather, blend)
+	if _flashes and _run.lightning:
+		draw_rect(SCREEN, Color(Color("e6efff"), _run.lightning))
+	draw_texture(_vignette, Vector2(-60, -205))
+	draw_set_transform(-_origin)
+	_effects()
+	_markers()
+
+	var hero: Dictionary = _run.hero
+	if not _run.hearth:
+		var pos := {"x": Rules.center(hero.x), "y": Rules.center(hero.y)}
+		_brackets(pos, Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
+	if _ui.panel == "place":
+		var cursor: Dictionary = _ui.cursor
+		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")
+		draw_rect(Rect2(cursor.x - 22, cursor.y - 22, 44, 44), Color(color, 66.0 / 255))
+		_brackets(cursor, color)
+		Sprites.draw_building(self, cursor, _time, 0.8)
+	else:
+		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))
+		if _run.visitor and _run.visitor.get("waiting"):
+			_tip(_run.visitor, 25, Color("9dffdc"))

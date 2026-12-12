@@ -21,3 +21,22 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm run playtest
+
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      GODOT: ./output/godot-tools/Godot_v4.8-stable_win64_console.exe
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: ./tools/godot-setup.ps1
+      - run: '& $env:GODOT --headless --path godot --import'
+      - run: '& $env:GODOT --headless --path godot --script res://tests/run.gd'
+      - run: '& $env:GODOT --headless --path godot --script res://tests/journey.gd'
+      - run: |
+          New-Item -ItemType Directory -Force -Path output/godot
+          & $env:GODOT --headless --path godot --export-release "Windows Desktop" ../output/godot/Ash-and-Altar.exe
+      - run: '& $env:GODOT --headless --path godot --script res://tests/licenses.gd'
+      - run: ./tools/godot-install-test.ps1 -Headless

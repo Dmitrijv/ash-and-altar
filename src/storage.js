@@ -26,8 +26,21 @@ export function saveSettings(options) {
   write(SETTINGS, options);
 }
 
+function snapshot(s) {
+  return { ...s, effects: [], sounds: [], hearth: undefined };
+}
+
 export function saveGame(s) {
-  return write(SAVE, { ...s, effects: [], sounds: [], hearth: undefined });
+  return write(SAVE, snapshot(s));
+}
+
+export function exportJourney(s, settings) {
+  const json = JSON.stringify({ version: 1, run: snapshot(s), settings });
+  const link = document.createElement('a');
+  link.download = 'ash-altar-' + s.seed + '.json';
+  link.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 export function loadGame() {

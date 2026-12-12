@@ -1,0 +1,353 @@
+extends RefCounted
+
+const Rules = preload("res://sim/rules.gd")
+const Menus = preload("res://ui/menus.gd")
+const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
+
+var platform: Object
+var initial_seed: Variant
+var seed: int
+var hero: String
+var game: Dictionary = {}
+var save: Dictionary
+var options: Dictionary
+var pending_import: Dictionary = {}
+var exiting := false
+
+var panel: String
+var rows: Array
+var index := 0
+var tab := 0
+var cursor: Dictionary = {}
+var targets: Array = []
+var context: Dictionary = {}
+var camera := Vector2.ZERO
+var move := {"x": 0.0, "y": 0.0}
+var pad := false
+var speed := 1
+var error_time := 0.0
+var error_text := ""
+var cues: Array[String] = []
+
+
+func _init(storage: Object, fixed_seed: Variant = null) -> void:
+	platform = storage
+	initial_seed = fixed_seed
+	options = platform.load_settings()
+	if options.get("fullscreen", false):
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	else:
+		options.fullscreen = false
+	save = platform.load_game()
+	open("title")
+
+
+func world_state(elapsed: float) -> Dictionary:
+	context = Menus.nearby(game) if game and panel.is_empty() else {}
+	return {"panel": panel, "cursor": cursor, "context": context, "time": elapsed}
+
+
+func open(destination: String) -> void:
+	panel = destination
+	targets.clear()
+	context = {}
+	index = 0
+	tab = 0
+	error_time = 0
+	if panel == "title":
+		pending_import = {}
+	if panel == "select":
+		seed = initial_seed if initial_seed != null else randi_range(100000, 999999)
+	if panel in ["pause", "won", "lost"]:
+		persist()
+	rows = Menus.menu(self)
+
+
+func persist() -> bool:
+	if not game or platform.save_game(game):
+		return true
+	error("Could not save your journey to disk.")
+	return false
+
+
+func pause() -> void:
+	if game:
+		if panel.is_empty():
+			open("pause")
+		else:
+			persist()
+
+
+func quit() -> void:
+	to_title(true)
+
+
+func to_title(exit_app: bool = false) -> void:
+	exiting = exit_app
+	if not persist() and game.status == "playing":
+		open("discard")
+	else:
+		leave()
+
+
+func leave() -> void:
+	if exiting:
+		platform.quit()
+	else:
+		game = {}
+		save = platform.load_game()
+		open("title")
+
+
+func start_fresh(kind: String, valley: int) -> void:
+	start(Rules.create_game(valley, kind))
+
+
+func start(run: Dictionary) -> void:
+	game = run
+	speed = 1
+	save = {}
+	open("")
+	cues.append("settle")
+	persist()
+
+
+func confirm_import(run: Dictionary, settings: Dictionary) -> void:
+	pending_import = {"run": run, "settings": settings}
+	open("import")
+
+
+func commit_import() -> void:
+	if not platform.import_save(pending_import.run, pending_import.settings):
+		error("Import failed. Check your save folder.")
+		return
+	options = platform.load_settings()
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if options.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	save = platform.load_game()
+	open("title")
+
+
+func focus(next: int) -> void:
+	if next != index:
+		index = next
+		error_time = 0
+		cues.append("move")
+
+
+func error(message: String) -> void:
+	error_time = 2.4
+	error_text = message
+	cues.append("error")
+
+
+func resolve(issue: String) -> void:
+	if issue:
+		error(issue)
+	else:
+		open("")
+
+
+func settings_changed() -> void:
+	if platform.save_settings(options):
+		cues.append("move")
+	else:
+		error("Could not save settings to disk.")
+	if panel == "settings":
+		rows = Menus.menu(self)
+
+
+func adjust(delta: int) -> void:
+	match index:
+		0: options.volume = clampi(options.volume + delta, 0, 10)
+		1: options.hints = not options.hints
+		2: options.flashes = not options.flashes
+		3: options.shapes = not options.shapes
+		_: return
+	settings_changed()
+
+
+func fullscreen() -> void:
+	var mode := DisplayServer.WINDOW_MODE_WINDOWED if options.fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN
+	DisplayServer.window_set_mode(mode)
+	if DisplayServer.window_get_mode() != mode:
+		error("Could not switch display mode.")
+		return
+	options.fullscreen = mode == DisplayServer.WINDOW_MODE_FULLSCREEN
+	settings_changed()
+
+
+func move_site(x: float, y: float) -> void:
+	if x < 0 or y < 0 or x >= game.map.cols * Rules.TILE or y >= game.map.rows * Rules.TILE:
+		return
+	if Rules.distance({"x": x, "y": y}, game.hearth) > Rules.BUILD_RADIUS + Rules.TILE:
+		return
+	cursor.x = x
+	cursor.y = y
+	error_time = 0
+
+
+func point(position: Vector2) -> void:
+	var world := camera + position / 2
+	move_site(Rules.center(world.x), Rules.center(world.y))
+
+
+func back() -> void:
+	cues.append("back")
+	match panel:
+		"place": open("build")
+		"settings", "guide": open("pause" if game else "title")
+		"lost", "won", "title": return
+		_: open("" if game else "title")
+
+
+func interact() -> void:
+	var nearby := Menus.nearby(game)
+	if not nearby:
+		open("council")
+		return
+	if not game.hearth:
+		var pos := {"x": Rules.center(game.hero.x), "y": Rules.center(game.hero.y)}
+		var issue := Rules.build(game, "fire", pos)
+		if issue:
+			error(issue)
+			return
+		# Make room for the hearth within its verified dry footprint.
+		game.hero.x = pos.x - 18
+		game.hero.y = pos.y + 16
+		game.hero.dash = 0
+		return
+	var target: Dictionary = nearby.target
+	match target.kind:
+		"visitor": open("visitor")
+		"altar":
+			if game.sacrificed:
+				error("The altar is silent")
+			else:
+				open("altar")
+		"barracks": open("train")
+		_:
+			if target.kind == "farm" or target.has("amount"):
+				var person: Variant = Rules.worker(game, target)
+				resolve(Rules.release(game, person) if person else Rules.assign(game, target))
+			else:
+				open("council")
+
+
+func play(name: String) -> void:
+	if name == "pause" or (name == "back" and not pad):
+		pause()
+	elif name in ["dodge", "back"]:
+		Rules.dodge(game, move)
+	elif name == "map":
+		open("map")
+	elif name == "accept":
+		interact()
+	elif not game.hearth:
+		error("Light the hearth first")
+	elif name == "rally":
+		if not Menus.has_troops(game):
+			error("Train soldiers at the Barracks first")
+			return
+		game.rally = not game.rally
+		Rules.announce(game, "Troops rallied to your side" if game.rally else "Troops guarding the hearth")
+	elif name == "speed":
+		speed = 2 if speed == 1 else 1
+	elif name in ["build", "council"]:
+		open(name)
+	elif name == "power":
+		var issue := Rules.cast(game)
+		if issue:
+			error(issue)
+
+
+func place(name: String, direction: Vector2i) -> void:
+	if direction:
+		move_site(cursor.x + direction.x * Rules.TILE, cursor.y + direction.y * Rules.TILE)
+	elif name == "accept":
+		var issue := Rules.build(game, cursor.kind, cursor)
+		if issue:
+			error(issue)
+		else:
+			open("farm" if cursor.kind == "farm" else "")
+
+
+func action(name: String) -> void:
+	if name == "full":
+		fullscreen()
+		return
+	if panel.is_empty():
+		play(name)
+		return
+	if name == "back" or (name == "pause" and panel == "pause"):
+		back()
+		return
+	var direction: Vector2i = OFFSETS.get(name, Vector2i.ZERO)
+	var delta := direction.x + direction.y
+	if panel == "place":
+		place(name, direction)
+	elif panel == "map" and name in ["map", "accept"]:
+		back()
+	elif panel == "guide" and name == "accept":
+		back()
+	elif panel == "select" and name == "build":
+		seed = randi_range(100000, 999999)
+		cues.append("move")
+	elif panel in ["council", "guide"] and (direction.x or name in ["council", "map"]):
+		if not delta:
+			delta = 1 if name == "map" else -1
+		tab = posmod(tab + delta, Menus.TABS.size())
+		index = 0
+		targets.clear()
+		error_time = 0
+		rows = Menus.menu(self)
+		cues.append("move")
+	elif panel == "settings" and direction.x:
+		adjust(delta)
+	elif delta and rows:
+		focus(posmod(index + delta, rows.size()))
+	elif name == "accept" and rows:
+		choose(rows[index])
+
+
+func choose(row: Dictionary) -> void:
+	if row.issue:
+		error(row.issue)
+		return
+	cues.append("confirm")
+	match row.action:
+		"continue": start(save)
+		"begin":
+			hero = row.kind
+			if save:
+				open("replace")
+			else:
+				start_fresh(hero, seed)
+		"start": start_fresh(hero, seed)
+		"retry": start_fresh(game.hero.kind, game.seed)
+		"endless":
+			game.endless = true
+			game.status = "playing"
+			open("")
+		"title": to_title()
+		"quit": quit()
+		"discard": leave()
+		"import": platform.request_import()
+		"commit_import": commit_import()
+		"back": back()
+		"volume":
+			options.volume = (int(options.volume) + 1) % 11
+			settings_changed()
+		"adjust": adjust(1)
+		"fullscreen": fullscreen()
+		"place":
+			cursor = Rules.suggested_site(game)
+			cursor.kind = row.kind
+			open("place")
+		"assign": resolve(Rules.assign(game, row.target))
+		"release": resolve(Rules.release(game, row.target))
+		"repair": resolve(Rules.repair(game))
+		"research": resolve(Rules.research(game, row.tech))
+		"recruit": resolve(Rules.train(game, row.kind))
+		"welcome", "refuse": resolve(Rules.welcome(game, row.action == "welcome"))
+		"sacrifice": resolve(Rules.sacrifice(game))
+		_: open(row.action)

@@ -1,0 +1,118 @@
+extends "res://sim/data.gd"
+
+
+static func _length(x: float, y: float) -> float:
+	# Match Math.hypot's scaling before comparing equal-distance candidates.
+	var scale := maxf(absf(x), absf(y))
+	if not scale:
+		return 0.0
+	x /= scale
+	y /= scale
+	return scale * sqrt(x * x + y * y)
+
+
+static func distance(a: Dictionary, b: Dictionary) -> float:
+	return _length(a.x - b.x, a.y - b.y)
+
+
+static func nearest(origin: Dictionary, list: Array, radius: float = INF) -> Variant:
+	var target: Variant = null
+	for item in list:
+		var d := distance(origin, item)
+		if d <= radius and item.get("hp", 1) != 0:
+			radius = d
+			target = item
+	return target
+
+
+static func _index(map: Dictionary, x: float, y: float) -> int:
+	var col := floori(x / TILE)
+	var row := floori(y / TILE)
+	if col < 0 or col >= map.cols or row < 0 or row >= map.rows:
+		return -1
+	return row * map.cols + col
+
+
+static func land(map: Dictionary, x: float, y: float) -> bool:
+	var i := _index(map, x, y)
+	return i >= 0 and map.tiles[i] == "grass"
+
+
+static func center(value: float) -> float:
+	return floori(value / TILE) * TILE + TILE * 0.5
+
+
+static func slide(map: Dictionary, a: Dictionary, dx: float, dy: float) -> void:
+	if absf(dx) > 0.01:
+		a.facing = 1 if dx > 0 else -1
+	var x: float = a.x
+	var y: float = a.y
+	if land(map, x + dx, y):
+		a.x += dx
+	if land(map, a.x, y + dy):
+		a.y += dy
+	a.moving = x != a.x or y != a.y
+
+
+static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
+	var steps := ceilf(distance(a, b) / 5.0)
+	for i in range(1, int(steps)):
+		if not land(map, a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps):
+			return false
+	return true
+
+
+static func _route(map: Dictionary, start: int, end: int) -> Array:
+	if start < 0 or end < 0:
+		return []
+	var queue := [start]
+	var parent := PackedInt32Array()
+	parent.resize(map.tiles.size())
+	parent.fill(-1)
+	parent[start] = start
+	var i := 0
+	while i < queue.size():
+		var here: int = queue[i]
+		i += 1
+		if here == end:
+			break
+		for next in [here - 1, here + 1, here - map.cols, here + map.cols]:
+			if next < 0 or next >= parent.size():
+				continue
+			if parent[next] != -1 or map.tiles[next] != "grass":
+				continue
+			if absi(here % map.cols - next % map.cols) > 1:
+				continue
+			parent[next] = here
+			queue.append(next)
+
+	var path: Array = []
+	if parent[end] < 0:
+		return path
+	i = end
+	while i != start:
+		path.append({"x": (i % map.cols + 0.5) * TILE, "y": (floori(i / float(map.cols)) + 0.5) * TILE})
+		i = parent[i]
+	return path
+
+
+static func walk(map: Dictionary, a: Dictionary, goal: Dictionary, stride: float, reach: float = 4) -> bool:
+	if distance(a, goal) <= reach:
+		a.moving = false
+		return true
+	if not land(map, goal.x, goal.y):
+		return false
+	var end := _index(map, goal.x, goal.y)
+	var stuck: bool = a.get("stuck", false)
+	if a.get("dest", -1) != end or stuck:
+		a.dest = end
+		a.path = [] if not stuck and _clear(map, a, goal) else _route(map, _index(map, a.x, a.y), end)
+	var path: Array = a.path
+	if path and distance(a, path.back()) <= stride:
+		path.pop_back()
+	var next: Dictionary = path.back() if path else goal
+	var d := distance(a, next)
+	var scale := stride / d if d > stride else 1.0
+	slide(map, a, (next.x - a.x) * scale, (next.y - a.y) * scale)
+	a.stuck = not a.moving
+	return false

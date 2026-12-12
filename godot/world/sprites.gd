@@ -1,0 +1,61 @@
+extends RefCounted
+
+const SHEET := preload("res://art/actors.png")
+const CELL := Vector2(64, 72)
+const PIVOT := Vector2(32, 54)
+const ROWS := [
+	"warden", "ember", "settler1", "settler2", "settler3", "settler4", "visitor",
+	"guard", "archer", "wolf", "wraith", "brute", "wood", "stone", "food", "relic",
+	"fire1", "fire2", "fire3", "farm", "house", "barracks", "tower", "grove", "forge", "shrine", "altar",
+]
+var _flash: ImageTexture
+
+
+func _init() -> void:
+	var image := SHEET.get_image().get_region(Rect2i(0, 0, 512, 16 * 72))
+	const HIGHLIGHT := Color("fff6db")
+	for y in image.get_height():
+		for x in image.get_width():
+			var pixel := image.get_pixel(x, y)
+			if pixel.a > 0:
+				image.set_pixel(x, y, Color(pixel.lerp(HIGHLIGHT, 189.0 / 255.0), pixel.a))
+	_flash = ImageTexture.create_from_image(image)
+
+
+static func actor_frame(actor: Dictionary, time: float) -> int:
+	if actor.attack > 0:
+		return 6 if actor.attack > 0.15 else 7
+	var t: float = time + actor.variant * 0.19
+	return 2 + floori(t * 10) % 4 if actor.moving else floori(t * 2.5) % 2
+
+
+static func _cell(kind: String, frame: int) -> Rect2:
+	return Rect2(Vector2(frame, ROWS.find(kind)) * CELL, CELL)
+
+
+static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float) -> void:
+	var kind: String = building.kind
+	var row := "fire%d" % building.get("level", 1) if kind == "fire" else kind
+	var frame := floori(time * (10 if kind in ["fire", "forge"] else 5)) % 8
+	var pos := Vector2(roundi(building.x), roundi(building.y))
+	canvas.draw_texture_rect_region(SHEET, Rect2(pos - PIVOT, CELL), _cell(row, frame), Color(Color.WHITE, opacity))
+
+
+func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float) -> void:
+	var kind: String = actor.kind
+	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
+	var frame := actor_frame(actor, time)
+	var pos := Vector2(roundi(actor.x), roundi(actor.y))
+	var r := 14 if kind == "brute" else (10 if kind == "wolf" else 7)
+	const SHADE := Color("100f12a0")
+	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
+	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
+	canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
+
+	# Mirror both layers about the exact same foot pivot.
+	canvas.draw_set_transform(pos - origin, 0, Vector2(-1 if actor.facing < 0 else 1, 1))
+	var dest := Rect2(-PIVOT, CELL)
+	canvas.draw_texture_rect_region(_flash if actor.hit > 0 else SHEET, dest, _cell(row, frame))
+	if actor.carrying:
+		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
+	canvas.draw_set_transform(-origin)

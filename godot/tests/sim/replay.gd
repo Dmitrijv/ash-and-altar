@@ -1,0 +1,168 @@
+extends SceneTree
+
+const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+const Colony = preload("res://tests/sim/colony.gd")
+const FIXTURES = "res://tests/sim/fixtures/"
+const CONTINUOUS = [
+	"x", "y", "endX", "endY", "hp", "hit", "attack", "boost", "cooldown", "power", "dash", "dodge",
+	"clock", "elapsed", "work", "hunger", "time", "life", "duration", "messageTime",
+	"lightning", "weatherSince", "nextWeather", "nextVisitor",
+]
+
+
+func _initialize() -> void:
+	var issues := run()
+	for issue in issues:
+		printerr(issue)
+	quit(0 if issues.is_empty() else 1)
+
+
+static func run() -> Array[String]:
+	var issues: Array[String] = []
+	for name in ["relic", "warden", "ember"]:
+		var issue := _trace(name)
+		if issue:
+			issues.append(issue)
+	var map_issue := _maps()
+	if map_issue:
+		issues.append(map_issue)
+	issues.append_array(Colony.run())
+	return issues
+
+
+static func _compare(expected: Variant, actual: Variant, path: String, key: String = "") -> String:
+	if expected is Dictionary and actual is Dictionary:
+		for field in expected:
+			if not actual.has(field):
+				return path + "." + field + " missing"
+			var issue := _compare(expected[field], actual[field], path + "." + field, field)
+			if issue:
+				return issue
+		for field in actual:
+			if not expected.has(field):
+				return path + "." + field + " unexpected"
+		return ""
+	if expected is Array and actual is Array:
+		if actual.size() != expected.size():
+			return "%s length expected %d, got %d" % [path, expected.size(), actual.size()]
+		for i in expected.size():
+			var issue := _compare(expected[i], actual[i], path + "[%d]" % i)
+			if issue:
+				return issue
+		return ""
+	if (expected is float or expected is int) and (actual is float or actual is int):
+		if absf(expected - actual) <= (0.000001 if key in CONTINUOUS else 0.0):
+			return ""
+	elif typeof(expected) == typeof(actual) and expected == actual:
+		return ""
+	return "%s expected %s, got %s" % [path, expected, actual]
+
+
+static func _issue(s: Dictionary, command: Array) -> String:
+	match command[0]:
+		"build":
+			return Rules.build(s, command[1], command[2])
+		"assign":
+			var site: Variant = Rules.find_work(s, command[1])
+			if not site or site.id != command[2]:
+				return "expected job %s, got %s" % [command[2], site]
+			return Rules.assign(s, site)
+		"train":
+			return Rules.train(s, command[1])
+		"cast":
+			return Rules.cast(s)
+	return "unrecognized command"
+
+
+static func _trace(name: String) -> String:
+	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + name + ".json"))
+	if not data:
+		return name + " replay fixture missing"
+	var s := Rules.create_game(int(data.seed), data.hero)
+	var initial := {}
+	for n in s.map.nodes:
+		initial[n.id] = n.amount
+	if name == "relic":
+		var fresh := Saves.decode_run(FileAccess.get_file_as_string(FIXTURES + "fresh.json"))
+		var issue := _compare(fresh, s, "browser fresh")
+		if issue:
+			return issue
+
+	for tick in range(1, int(data.ticks) + 1):
+		var frame: Dictionary = data.frames.get(str(tick), {})
+		for command in frame.get("commands", []):
+			var issue := _issue(s, command)
+			if issue:
+				return "seed %d tick %d %s RNG %d %s" % [s.seed, tick, command, s.rng, issue]
+		Rules.step(s, frame.get("move", Rules.STILL))
+		if frame.get("sounds", []) != s.sounds:
+			return "seed %d tick %d %s RNG %d got sounds %s" % [s.seed, tick, frame, s.rng, s.sounds]
+		s.sounds.clear()
+		if not data.checkpoints.has(str(tick)):
+			continue
+		var expected: Dictionary = data.checkpoints[str(tick)]
+		var actual := s.duplicate()
+		actual.erase("map")
+		actual.erase("hearth")
+		actual.amounts = {}
+		for n in s.map.nodes:
+			if n.amount != initial[n.id]:
+				actual.amounts[n.id] = n.amount
+		var issue := _compare(expected, actual, name)
+		if issue:
+			return "seed %d tick %d %s RNG %d %s" % [s.seed, tick, frame, s.rng, issue]
+
+		if name == "relic" and tick == 155:
+			s = Saves.decode_run(Saves.encode_run(s))
+			if not s or not is_same(s.hearth, s.buildings[0]) or not s.people[0].dest is int:
+				return "tick 155 native reload lost hearth or path"
+			var pickup := Saves.decode_run(FileAccess.get_file_as_string(FIXTURES + "pickup.json"))
+			issue = _compare(pickup, s, "browser pickup")
+			if issue:
+				return issue
+
+	print("Replay %s: %d ticks, day %d, %s, RNG %d" % [name, data.ticks, s.day, s.status, s.rng])
+	return ""
+
+
+static func _reachable(map: Dictionary) -> int:
+	var start := floori(Rules.START.y / float(Rules.TILE)) * int(map.cols) + floori(Rules.START.x / float(Rules.TILE))
+	var seen := PackedByteArray()
+	seen.resize(map.tiles.size())
+	seen[start] = 1
+	var queue := [start]
+	var i := 0
+	while i < queue.size():
+		var here: int = queue[i]
+		i += 1
+		for next in [here - 1, here + 1, here - map.cols, here + map.cols]:
+			if next < 0 or next >= seen.size() or seen[next] or map.tiles[next] != "grass":
+				continue
+			if absi(here % map.cols - next % map.cols) <= 1:
+				seen[next] = 1
+				queue.append(next)
+	return queue.size()
+
+
+static func _maps() -> String:
+	var maps: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + "maps.json"))
+	if not maps or maps.size() < 50:
+		return "missing map fixtures"
+	for sample in maps:
+		var seed := int(sample[0])
+		var map := Rules.generate_map(seed)
+		var nearby := {}
+		var lines := PackedStringArray()
+		for n in map.nodes:
+			lines.append("%s,%d,%d,%s,%d" % [n.id, n.x, n.y, n.kind, n.amount])
+			if not Rules.land(map, n.x, n.y) or Rules.distance(n, Rules.START) <= 100 or Rules.distance(n, Rules.ALTAR) <= 54:
+				return "seed %d: invalid resource %s" % [seed, n.id]
+			if Rules.distance(n, Rules.START) <= 200:
+				nearby[n.kind] = true
+		if ("".join(map.tiles) + "\n".join(lines)).sha256_text() != sample[1]:
+			return "seed %d: map differs from JS tiles or resource order" % seed
+		if nearby.size() != 4 or _reachable(map) != map.tiles.count("grass"):
+			return "seed %d: unreachable land or missing supplies" % seed
+	print("Matched %d JS maps with connected land and accessible resources" % maps.size())
+	return ""

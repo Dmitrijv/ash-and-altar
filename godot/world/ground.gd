@@ -1,0 +1,312 @@
+extends RefCounted
+
+const STRIP_HEIGHT := 120
+const Data = preload("res://sim/data.gd")
+
+# Cosmetic fields and details share their own stream, independent of simulation.
+const GRASS := [
+	Color("353e3a"), Color("404a41"), Color("495344"), Color("545b47"), Color("60654b"),
+	Color("6c6d50"), Color("777654"), Color("85805c"), Color("958967"),
+]
+const EARTH := [
+	Color("393838"), Color("47413c"), Color("524939"), Color("5c503f"), Color("685946"),
+	Color("75644f"), Color("806e56"), Color("8b795e"), Color("978768"),
+]
+const POND := [
+	Color("182c36"), Color("203740"), Color("29424a"), Color("354e54"),
+	Color("435d61"), Color("577072"), Color("83918a"),
+]
+const BANK := [
+	Color("70664c"), Color("8d805f"), Color("65543f"),
+	Color("4d4438"), Color("392f2a"), Color("20272b"),
+]
+enum { WAVE, TUFT, LEAF }
+
+var image: Image
+var motes := PackedVector4Array()
+var _rng: int
+var _width: int
+var _height: int
+var _depth := PackedInt32Array()
+var _indices := PackedByteArray()
+
+
+func _random() -> float:
+	_rng = (_rng * 1664525 + 1013904223) & 0xffffffff
+	return _rng / 4294967296.0
+
+
+func _roll(n: int) -> int:
+	return floori(_random() * n)
+
+
+# Expand horizontal interpolation at lattice rows. The hot pixel loop then
+# only needs to interpolate between two rows per field.
+func _field(scale: int, tiles: Array = []) -> PackedFloat64Array:
+	var stride := 2 + ceili(float(_width) / scale)
+	var rows := 2 + ceili(float(_height) / scale)
+	var grid := PackedFloat32Array()
+	grid.resize(stride)
+	var values := PackedFloat64Array()
+	values.resize(_width * rows)
+	for y in rows:
+		for x in stride:
+			if tiles.is_empty():
+				grid[x] = _random()
+			else:
+				var i := (y - 1) * (stride - 2) + x - 1
+				grid[x] = 1.0 if i >= 0 and i < tiles.size() and tiles[i] == "water" else 0.0
+		for x in _width:
+			var u := float(x) / scale + (0.0 if tiles.is_empty() else 0.5)
+			var ix := floori(u)
+			values[y * _width + x] = lerpf(grid[ix], grid[ix + 1], u - ix)
+	return values
+
+
+func _base(tiles: Array) -> void:
+	var broad := _field(119)
+	var medium := _field(39)
+	var fine := _field(8)
+	var shore := _field(Data.TILE, tiles)
+	# Resolve random draws in order, then shade independent row strips.
+	var noise := PackedFloat64Array()
+	noise.resize(ceili(_width / 3.0) * _height)
+	for i in noise.size():
+		noise[i] = _random() - 0.5
+	var strips: Array[Dictionary] = []
+	strips.resize(ceili(_height / float(STRIP_HEIGHT)))
+	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, noise)
+	var task := WorkerThreadPool.add_group_task(paint_strip, strips.size())
+	WorkerThreadPool.wait_for_group_task_completion(task)
+	for part in strips:
+		image.blit_rect(part.image, Rect2i(Vector2i.ZERO, part.image.get_size()), Vector2i(0, part.top))
+		_depth.append_array(part.depth)
+		_indices.append_array(part.indices)
+
+
+func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Array,
+		medium: PackedFloat64Array, fine: PackedFloat64Array, shore: PackedFloat64Array,
+		noise: PackedFloat64Array) -> void:
+	var land := GRASS + EARTH
+	var width := _width
+	var top := index * STRIP_HEIGHT
+	var end := mini(top + STRIP_HEIGHT, _height)
+	# Bank shading looks up to seven rows north. Recompute just that overlap.
+	var first := maxi(0, top - 7)
+	var strip := Image.create_empty(width, end - top, false, Image.FORMAT_RGBA8)
+	var depth := PackedInt32Array()
+	var indices := PackedByteArray()
+	depth.resize(width * (end - first))
+	indices.resize(depth.size())
+	var sample_index := first * ceili(width / 3.0)
+	var jitter := 0.0
+	for y in range(first, end):
+		var b := y / 119.0
+		var m := y / 39.0
+		var f := y / 8.0
+		var s := float(y) / Data.TILE + 0.5
+		var ib := floori(b) * width
+		var im := floori(m) * width
+		var ifine := floori(f) * width
+		var ishore := floori(s) * width
+		b -= floorf(b)
+		m -= floorf(m)
+		f -= floorf(f)
+		s -= floorf(s)
+		for x in width:
+			if x % 3 == 0:
+				jitter = noise[sample_index]
+				sample_index += 1
+			var i := (y - first) * width + x
+			var light := lerpf(broad[ib + x], broad[ib + x + width], b)
+			var patch := lerpf(medium[im + x], medium[im + x + width], m)
+			var edge := lerpf(fine[ifine + x], fine[ifine + x + width], f)
+			var water := lerpf(shore[ishore + x], shore[ishore + x + width], s)
+			var d := floori(Data.TILE * (water - 0.5) + 4 * (patch - 0.5) + 3 * (edge - 0.5) + jitter + 0.5)
+			depth[i] = d
+			if y < top:
+				continue
+			var color: Color
+			if d < -2:
+				var shade := floori(light * 5 + patch * 2.5 + edge * 2 + jitter)
+				var dirt := patch * 0.6 + edge * 0.4 + jitter * 0.16 < 0.42
+				indices[i] = clampi(shade, 0, 8) + (9 if dirt else 0)
+				color = land[indices[i]]
+			elif d <= 0:
+				color = BANK[d + 2]
+			elif y >= 4 and depth[i - width * 4] <= 0:
+				color = BANK[3] if depth[i - width * 2] <= 0 else BANK[4]
+			elif y >= 7 and depth[i - width * 7] <= 0:
+				color = BANK[5]
+			else:
+				var shade := floori(2.2 * light + 1.4 * patch + edge + jitter * 0.3 + 0.5)
+				color = POND[7 - d if d < 4 else shade]
+			strip.set_pixel(x, y - top, color)
+	var skip := (top - first) * width
+	strips[index] = {"image": strip, "top": top, "depth": depth.slice(skip), "indices": indices.slice(skip)}
+
+
+func _rect(c: Color, x: int, y: int, w := 1, h := 1) -> void:
+	if c.a == 1.0:
+		image.fill_rect(Rect2i(x, y, w, h), c)
+	else:
+		for py in range(maxi(0, y), mini(y + h, _height)):
+			for px in range(maxi(0, x), mini(x + w, _width)):
+				image.set_pixel(px, py, image.get_pixel(px, py).blend(c))
+
+
+func _line(x: int, y: int, dx: int, dy: int, c: Color) -> void:
+	var steps := float(maxi(absi(dx), absi(dy)))
+	for i in int(steps) + 1:
+		_rect(c, x + floori(dx * i / steps + 0.5), y + floori(dy * i / steps + 0.5))
+
+
+func _oval(c: Color, x: int, y: int, rx: int, ry: int) -> void:
+	for i in range(-ry, ry + 1):
+		var span := roundi(rx * sqrt(1 - (i / (ry + 0.4)) ** 2))
+		_rect(c, x - span, y + i, span * 2 + 1)
+
+
+func _flagstone(x: int, y: int, w: int, h: int) -> void:
+	var face := Color("797467") if _roll(2) else Color("676661")
+	for offset in [1, 0]:
+		var c := Color("393739") if offset else face
+		_rect(c, x - w + 2, y - h + offset, 2 * w - 2)
+		_rect(c, x - w, y - h + 1 + offset, 2 * w + 1, 2 * h - 1)
+	_rect(Color("a99d81"), x - w + 2, y - h, w + _roll(w))
+	_rect(Color("494946"), x + _roll(w) - 1, y + h - 1, 2)
+
+
+func _road(start: Dictionary, altar: Dictionary) -> void:
+	var length := int(altar.x - start.x) - 24
+	var points: Array[Vector2i] = []
+	for i in range(0, length, 2):
+		var t := float(i) / length
+		var x := int(start.x) + 24 + i
+		var y := roundi(altar.y + (start.y - altar.y - 12) * (1 - t) ** 2 + sin(t * 11) * 8)
+		var r := 7 + _roll(5) + roundi(3 * t)
+		_oval(Color("57443532"), x, y, r + 3, r)
+		_oval(Color("a68b6632"), x, y, r, r - 2)
+		points.append(Vector2i(x, y))
+	for p in points:
+		for side: int in [-1, 1]:
+			var row := p.y + side * 5 + _roll(2)
+			if _roll(7):
+				_oval(Color("372e2767"), p.x, row, 2, 1)
+				_rect(Color("c2a87766"), p.x - 1, row + 2, 2)
+			if not _roll(8):
+				_flagstone(p.x, row + side * 4, 2 + _roll(4), 2)
+		for n in 6:
+			var c := Color("d4cda149") if _roll(2) else Color("382b2679")
+			_rect(c, p.x + _roll(7) - 3, p.y + _roll(23) - 11, 1 + _roll(3))
+	_oval(Color("332e2ec2"), altar.x, altar.y, 33, 18)
+	_oval(Color("5f524a"), altar.x, altar.y, 27, 14)
+	for i in 22:
+		if _roll(10):
+			var a := i * PI / 11
+			_flagstone(altar.x + roundi(cos(a) * 31), altar.y + roundi(sin(a) * 17), 4 + _roll(2), 3)
+
+
+func _tuft(x: int, y: int, shade: int, lean: int) -> void:
+	var low: Color = GRASS[maxi(0, shade - 2)]
+	var high: Color = GRASS[mini(8, shade + 2)]
+	_rect(low, x, y, 5)
+	_line(x + 2, y, lean, -4, low)
+	_line(x + 1, y, -2, -2, low)
+	_line(x + 3, y, 2, -3, low)
+	_rect(high, x + lean + 1, y - 4, 1, 2)
+	_rect(high, x + 4, y - 3)
+	_rect(high, x - 1, y - 3)
+
+
+func _shingle(x: int, y: int) -> void:
+	for i in 6:
+		var px := x + _roll(14) - 7
+		var py := y + _roll(7) - 3
+		var w := 1 + _roll(4)
+		_rect(Color("29292380"), px - 1, py, w + 2, 2)
+		_rect(Color("827962"), px, py - 1, w, 2)
+		_rect(Color("aba083"), px, py - 1, 1 + _roll(w))
+
+
+func _deadwood(x: int, y: int) -> void:
+	var dx := 1 if _roll(2) else -1
+	var dy := 1 + _roll(5)
+	_line(x, y, 10 * dx, dy, Color("352f2ac0"))
+	_line(x, y - 1, 10 * dx, dy, Color("887055"))
+	_line(x, y, -6 * dx, 1, Color("40342a"))
+	_line(x - dx, y, -3 * dx, -3, Color("4d3e2e"))
+	_rect(Color("ad9369"), x, y - 1, 2)
+
+
+func _reeds(x: int, y: int) -> void:
+	for n in 11:
+		var dx := x + _roll(13) - 6
+		var h := 2 + _roll(9)
+		var bend := _roll(7) - 3
+		_line(dx, y, bend, -h, Color("393929"))
+		_line(dx - 1, y, bend, -h, Color("94814e") if _roll(2) else Color("6c673e"))
+		if h > 7:
+			_rect(Color("543424"), dx + bend - 1, y - h - 4, 2, 4)
+			_rect(Color("c7a466"), dx + bend - 1, y - h - 4, 1, 2)
+
+
+func _details() -> void:
+	for n in ceili(_width * _height / 41.0):
+		var x := _roll(_width)
+		var y := _roll(_height)
+		var index := y * _width + x
+		var d := _depth[index]
+		if d > 4:
+			if not _roll(4):
+				_rect(Color("b7c5bb3b"), x, y, 2 + _roll(11))
+				_rect(Color("14283169"), x - 1, y + 1, 1 + _roll(7))
+			if not _roll(18):
+				motes.append(Vector4(x, y, WAVE, _roll(30)))
+		elif d > -5:
+			if not _roll(8):
+				_shingle(x, y)
+			if not _roll(10):
+				_reeds(x, y)
+		else:
+			var shade := _indices[index]
+			_rect(Color("e2cc932a") if _roll(2) else Color("211d1938"), x, y, 1 + _roll(4))
+			if shade < GRASS.size():
+				if not _roll(8):
+					_tuft(x, y, shade, 1 if _roll(2) else -1)
+				if not _roll(27):
+					motes.append(Vector4(x, y, TUFT, shade))
+			elif not _roll(32):
+				_shingle(x, y)
+			if not _roll(360):
+				_deadwood(x, y)
+			if not _roll(86):
+				for i in 8:
+					var px := x + _roll(26) - 13
+					var py := y + _roll(12) - 6
+					_rect(Color("43322389"), px - 1, py + 1, 3)
+					_rect(Color("976139") if _roll(2) else Color("b38b51"), px, py, 1 + _roll(3))
+				if not _roll(7):
+					motes.append(Vector4(x, y, LEAF, _roll(30)))
+
+
+func paint(map: Dictionary) -> void:
+	_width = map.cols * Data.TILE
+	_height = map.rows * Data.TILE
+	_rng = int(map.seed) ^ 4171
+	motes.clear()
+	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
+	_base(map.tiles)
+	if _width > Data.ALTAR.x and _height > Data.START.y:
+		_road(Data.START, Data.ALTAR)
+	_details()
+	_depth.clear()
+	_indices.clear()
+
+
+func grass_sheet() -> Image:
+	image = Image.create_empty(8 * GRASS.size(), 10, false, Image.FORMAT_RGBA8)
+	for shade in GRASS.size():
+		_tuft(1 + 8 * shade, 4, shade, -1)
+		_tuft(1 + 8 * shade, 9, shade, 1)
+	return image

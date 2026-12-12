@@ -1,0 +1,112 @@
+extends "res://sim/movement.gd"
+
+const Valley = preload("res://sim/map.gd")
+
+
+static func generate_map(seed: int) -> Dictionary:
+	return Valley.new().generate(seed)
+
+
+static func create_game(seed: int, hero: String = "warden") -> Dictionary:
+	var s := {
+		"seed": seed, "rng": seed & 0xffffffff, "map": generate_map(seed), "nextId": 1,
+		"hero": actor(hero, START, 150), "hearth": null,
+		"altar": {"x": ALTAR.x, "y": ALTAR.y, "kind": "altar", "level": 1, "boost": 0.0},
+		"buildings": [], "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
+		"stock": {"wood": 24, "stone": 7, "food": 20.0, "relic": 0}, "tech": [], "sacrificed": false,
+		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": 30.0, "lightning": 0.0,
+		"previousWeather": "clear", "weatherSince": 0.0,
+		"nextVisitor": 19.0, "visitor": null, "waves": [], "kills": 0, "losses": 0,
+		"message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
+	}
+	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
+	for i in 4:
+		add_settler(s, START)
+	return s
+
+
+static func actor(kind: String, pos: Dictionary, hp: float) -> Dictionary:
+	return {
+		"kind": kind, "x": float(pos.x), "y": float(pos.y), "hp": hp, "maxHp": hp,
+		"facing": 1, "variant": 0, "moving": false, "attack": 0.0,
+		"cooldown": 0.0, "hit": 0.0, "boost": 0.0, "carrying": null,
+	}
+
+
+static func add_settler(s: Dictionary, pos: Dictionary) -> Dictionary:
+	var id: int = s.nextId
+	s.nextId += 1
+	var person := actor("settler", pos, SETTLER_HEALTH)
+	person.merge({
+		"id": id, "variant": id - 1, "name": NAMES[(id - 1) % NAMES.size()],
+		"job": null, "work": 0.0, "load": 0, "hunger": 0.0,
+	}, true)
+	if not s.hearth:
+		person.x += -26 if id % 2 else 26
+		person.y += -18 if id < 3 else 20
+	s.people.append(person)
+	return person
+
+
+static func night(s: Dictionary) -> bool:
+	return s.clock >= DUSK
+
+
+static func weather_blend(s: Dictionary) -> float:
+	if s.weather == s.previousWeather:
+		return 1.0
+	var t := minf(1.0, (s.elapsed - s.weatherSince) / 6.0)
+	return t * t * (3 - 2 * t)
+
+
+static func hero_data(s: Dictionary) -> Dictionary:
+	return HEROES[s.hero.kind]
+
+
+static func capacity(s: Dictionary) -> int:
+	var beds := CAPACITY
+	for b in s.buildings:
+		if b.kind == "house":
+			beds += 3
+	return beds
+
+
+static func idle(s: Dictionary) -> Array:
+	return s.people.filter(func(p): return p.kind == "settler" and not p.job)
+
+
+static func worker(s: Dictionary, target: Dictionary) -> Variant:
+	for p in s.people:
+		if p.job == target.id:
+			return p
+	return null
+
+
+static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
+	if not p.job:
+		return null
+	for b in s.buildings:
+		if b.id == p.job:
+			return b
+	for n in s.map.nodes:
+		if n.id == p.job:
+			return n
+	return null
+
+
+static func announce(s: Dictionary, message: String, sound: String = "confirm", seconds: float = 3) -> void:
+	s.message = message
+	s.messageTime = seconds
+	s.sounds.append(sound)
+
+
+static func effect(s: Dictionary, kind: String, origin: Dictionary, to: Dictionary, color: String, duration: float = 0.3) -> void:
+	s.effects.append({
+		"kind": kind, "x": origin.x, "y": origin.y, "endX": to.x, "endY": to.y,
+		"color": color, "duration": duration, "life": duration,
+	})
+
+
+static func heal(a: Dictionary, amount: float) -> void:
+	if a.hp > 0:
+		a.hp = minf(a.maxHp, a.hp + amount)

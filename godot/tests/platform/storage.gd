@@ -1,0 +1,157 @@
+extends RefCounted
+
+const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+const Controller = preload("res://ui/controller.gd")
+const Clock = preload("res://app/clock.gd")
+
+
+static func run() -> Array[String]:
+	var errors: Array[String] = []
+	var saves := Saves.new("user://storage-test-%d" % Time.get_ticks_usec())
+	if saves.load_game() or saves.load_settings() != Saves.DEFAULTS:
+		errors.append("Fresh profile should have default settings and no journey")
+	var pickup := Saves.decode_run(Saves.read_file("res://tests/sim/fixtures/pickup.json"))
+	if not pickup or not saves.save_game(pickup):
+		return ["Could not save pickup fixture in test profile"]
+	_disk(saves, errors)
+	_transfer(saves, errors)
+	_clock(saves, errors)
+	for name in [Saves.RUN, Saves.SETTINGS, "transfer.json"]:
+		for suffix in ["", ".tmp", ".bak"]:
+			var path := saves.directory.path_join(name + suffix)
+			if FileAccess.file_exists(path):
+				DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(saves.directory)
+	return errors
+
+
+static func _store(path: String, data: String) -> void:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	file.store_string(data)
+	file.close()
+
+
+static func _disk(saves: Saves, errors: Array[String]) -> void:
+	var path := saves.directory.path_join(Saves.RUN)
+	var original := Saves.read_file(path)
+	var s := saves.load_game()
+	if not s or not is_same(s.hearth, s.buildings[0]) or s.people[0].job != "n2433":
+		errors.append("Missing job or detached hearth")
+		return
+	var invalid := s.duplicate(true)
+	invalid.people[0].load = 100
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		errors.append("Excess relic cargo accepted")
+	invalid = s.duplicate(true)
+	invalid.weatherSince = s.elapsed + 1
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		errors.append("Future weather transition accepted")
+	for i in 120:
+		Rules.step(s)
+	if s.stock.relic != 1 or s.people[0].carrying:
+		errors.append("Tick 275 delivery after disk reload")
+	s.hearth.hp = 5
+	Rules.repair(s)
+	if s.buildings[0].hp != 75:
+		errors.append("Rebound hearth repair")
+	_store(path + ".tmp", "{")
+	if Saves.read_file(path) != original or saves.load_game().people[0].carrying != "relic":
+		errors.append("Partial write superseded valid save")
+	DirAccess.rename_absolute(path, path + ".bak")
+	if saves.load_game().stock.relic != 0:
+		errors.append("Backup lost on interrupted rename")
+	DirAccess.rename_absolute(path + ".bak", path)
+	var blocked := Saves.new(path)
+	if blocked.save_settings(Saves.DEFAULTS) or Saves.read_file(path) != original:
+		errors.append("An unavailable save directory should fail safely")
+	var corrupt := s.duplicate(true)
+	corrupt.people[0].job = "unknown"
+	if saves.save_game(corrupt) or Saves.read_file(path) != original:
+		errors.append("A dangling job replaced a valid journey")
+	_store(path, "broken")
+	if saves.load_game():
+		errors.append("Corrupt JSON loaded")
+	s.weather = "rain"
+	s.erase("weatherSince")
+	s.erase("previousWeather")
+	s.stock.food = 2.5
+	s.tech = [0, 1]
+	s.people[0].path = [{"x": 180.0, "y": 228.0}]
+	s.sounds = ["confirm"]
+	s.effects = [{"life": 4}]
+	if not saves.save_game(s):
+		errors.append("Could not save old weather fields")
+		return
+	var legacy := saves.load_game()
+	if legacy.previousWeather != "rain" or Rules.weather_blend(legacy) != 1 or legacy.stock.food != 2.5:
+		errors.append("Weather or fractional food changed")
+	if legacy.tech != [0, 1] or legacy.people[0].path != s.people[0].path or legacy.sounds or legacy.effects:
+		errors.append("Research, paths or transient fields after reload")
+	s.status = "won"
+	if not saves.save_game(s) or not saves.load_game().get("endless", false):
+		errors.append("Victory should resume in endless play")
+	s.status = "lost"
+	if not saves.save_game(s) or saves.load_game():
+		errors.append("Loss should close the journey")
+
+
+static func _transfer(saves: Saves, errors: Array[String]) -> void:
+	var path := saves.directory.path_join("transfer.json")
+	var settings := {"hints": false, "flashes": false, "volume": 0, "shapes": true}
+	var packet := {"version": 1, "settings": settings, "run": Rules.create_game(471064, "ember")}
+	_store(path, JSON.stringify(packet))
+	var transfer := Saves.read_transfer(path)
+	if not transfer or not saves.import_save(transfer.run, transfer.settings):
+		errors.append("Browser transfer")
+		return
+	if saves.load_game().seed != 471064 or saves.load_settings().volume != 0:
+		errors.append("Browser settings or game did not persist")
+	settings.volume = 11
+	_store(path, JSON.stringify(packet))
+	if Saves.read_transfer(path):
+		errors.append("Out of range settings accepted")
+	settings.volume = 6
+	packet.run.map.tiles.pop_back()
+	_store(path, JSON.stringify(packet))
+	if Saves.read_transfer(path) or saves.import_save(packet.run, settings) or saves.load_settings().volume != 0:
+		errors.append("Partial transfer changed settings")
+
+
+static func _clock(saves: Saves, errors: Array[String]) -> void:
+	var ui := Controller.new(saves)
+	var clock := Clock.new()
+	ui.action("accept")
+	ui.action("accept")
+	ui.action("speed")
+	clock.advance(ui, 0.6)
+	var s: Dictionary = ui.game
+	if absf(s.elapsed - 0.2) > 0.000001:
+		errors.append("Clock did not clamp before doubling")
+	for panel in ["pause", "place"]:
+		ui.open(panel)
+		var before := Saves.encode_run(s)
+		for frame in 50:
+			clock.advance(ui, 0.1)
+		if Saves.encode_run(s) != before or clock.remainder != 0:
+			errors.append("2x clock advanced during " + panel)
+	ui.open("")
+	s.visitor = Rules.actor("visitor", s.hearth, 1)
+	var elapsed: float = s.elapsed
+	clock.advance(ui, 0.1)
+	if ui.panel != "visitor" or not s.visitor.met or clock.remainder or s.elapsed != elapsed + Rules.STEP:
+		errors.append("First visitor tick must cancel remaining steps")
+	ui.action("back")
+	clock.save_in = 6.0
+	for i in 59:
+		clock.advance(ui, 0.1)
+	if saves.load_game().visitor != null:
+		errors.append("2x speed shortened the autosave period")
+	clock.advance(ui, 0.1)
+	if ui.panel or not saves.load_game().visitor.met:
+		errors.append("Deferred visitor or six-second real time autosave")
+	s.visitor.met = false
+	s.hero.hp = 0
+	clock.advance(ui, 0.1)
+	if ui.panel != "lost" or saves.load_game():
+		errors.append("Outcome must precede visitor")

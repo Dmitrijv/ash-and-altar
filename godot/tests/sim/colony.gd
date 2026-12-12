@@ -1,0 +1,292 @@
+extends RefCounted
+
+const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+
+
+static func run() -> Array[String]:
+	var issues: Array[String] = []
+	for check in [_scouting, _weather, _routing, _placement, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
+		var issue: String = check.call()
+		if issue:
+			issues.append("%s: %s" % [check.get_method(), issue])
+	for hero in ["warden", "ember"]:
+		var issue := _research(hero)
+		if issue:
+			issues.append(hero + ": " + issue)
+	return issues
+
+
+static func _settle(seed: int = 42, hero: String = "warden", pos: Dictionary = Rules.START) -> Dictionary:
+	var s := Rules.create_game(seed, hero)
+	s.hero.x = pos.x
+	s.hero.y = pos.y
+	Rules.build(s, "fire", pos)
+	return s
+
+
+static func _scouting() -> String:
+	var s := Rules.create_game(42)
+	Rules.dodge(s, {"x": -1, "y": 0})
+	for tick in 3750:
+		Rules.step(s)
+	if s.hero.x >= Rules.START.x or s.hero.dodge != 0:
+		return "scouting did not move the hero and cool down dodge"
+	if s.rng != s.seed or s.elapsed or s.clock or s.visitor or s.enemies or s.stock.food != 20:
+		return "time, economy or RNG advanced before settlement"
+	if s.people.any(func(p): return p.hunger > 0):
+		return "settlers became hungry before settlement"
+	return ""
+
+
+static func _weather() -> String:
+	var s := _settle()
+	for kind in ["rain", "clear", "storm", "clear", "snow", "clear"]:
+		var before: String = s.weather
+		s.nextWeather = s.elapsed
+		Rules.step(s)
+		if s.previousWeather != before or s.weather != kind or Rules.weather_blend(s) != 0:
+			return "unexpected weather transition"
+		if s.nextWeather < s.elapsed + 36 or s.nextWeather > s.elapsed + 60:
+			return "weather duration"
+		for i in 90:
+			Rules.step(s)
+		if absf(Rules.weather_blend(s) - 0.5) > 0.000001:
+			return "weather midpoint"
+		for i in 89:
+			Rules.step(s)
+		if "thunder" in s.sounds:
+			return "thunder before storm settled"
+		Rules.step(s)
+		Rules.step(s)
+		if Rules.weather_blend(s) != 1:
+			return "weather failed to settle"
+		s.sounds.clear()
+	return ""
+
+
+static func _routing() -> String:
+	var map := {"cols": 3, "rows": 3, "tiles": []}
+	map.tiles.resize(9)
+	map.tiles.fill("grass")
+	map.tiles[4] = "water"
+	if Rules.land(map, -1, 0) or Rules.land(map, 72, 0) or Rules.land(map, 12, -1):
+		return "outside coordinates resolved to grass"
+	var a := Rules.actor("settler", {"x": 12, "y": 36}, 55)
+	var goal := {"x": 60, "y": 36}
+	Rules.walk(map, a, goal, 2)
+	if a.dest != 5 or a.path.size() != 4 or a.path.back().y != 12:
+		return "route did not prefer up over down"
+	for tick in 60:
+		Rules.walk(map, a, goal, 2)
+		if not Rules.land(map, a.x, a.y):
+			return "walk crossed water"
+	if Rules.distance(a, goal) > 4:
+		return "walk failed to arrive"
+	var p := {"x": 12, "y": 12}
+	Rules.slide(map, p, 24, 24)
+	if p.x != 36 or p.y != 12:
+		return "slide did not prefer X over Y"
+	var right := {"x": 60, "y": 12}
+	if not is_same(Rules.nearest(p, [{"x": 12, "y": 12}, right]), right):
+		return "nearest should prefer the last equal-distance target"
+	return ""
+
+
+static func _placement() -> String:
+	var shore := _settle(100001, "warden", {"x": 108, "y": 60})
+	var site := Rules.suggested_site(shore)
+	if site.x != 180 or site.y != 252 or Rules.build(shore, "house", site) or Rules.capacity(shore) != 9:
+		return "missed distant cottage site"
+	var s := _settle()
+	var before: Dictionary = s.stock.duplicate()
+	site = Rules.suggested_site(s)
+	if site.x != 1020 or site.y != 732:
+		return "lost original order on equal placement distances"
+	var index := floori(site.y / float(Rules.TILE)) * int(s.map.cols) + floori(site.x / float(Rules.TILE))
+	s.map.tiles[index + 1] = "water"
+	if Rules.build(s, "farm", site) != "Find dry land":
+		return "water between dry corners"
+	if Rules.build(s, "farm", Rules.START) != "Site occupied":
+		return "overlap"
+	if Rules.build(s, "farm", {"x": 1200, "y": 732}) != "Too far from the hearth":
+		return "building radius"
+	if s.stock != before or s.buildings.size() != 1:
+		return "invalid placement charged or built"
+	s.stock.wood = 0
+	if Rules.build(s, "farm", site) != "Need 5 more timber" or s.stock.wood:
+		return "empty stock"
+	return ""
+
+
+static func _delivery() -> String:
+	var s := _settle(100000)
+	var relic: Dictionary = Rules.find_work(s, "relic")
+	if Rules.assign(s, relic) or Rules.assign(s, relic) != "Already staffed":
+		return "duplicate worker"
+	var carrier: Dictionary = Rules.worker(s, relic)
+	for i in 600:
+		if carrier.carrying:
+			break
+		Rules.step(s)
+	if carrier.carrying != "relic" or s.stock.relic or relic.amount:
+		return "relic pickup"
+	if Rules.release(s, carrier) != "Wait for delivery" or Rules.site_error(s, relic) != "Wait for delivery":
+		return "transit did not reserve the site and carrier"
+	for i in 600:
+		Rules.step(s)
+	if s.stock.relic != 1 or carrier.job or Rules.site_error(s, relic):
+		return "relic site not released after delivery"
+	return ""
+
+
+static func _casualty() -> String:
+	var s := _settle()
+	var relic: Dictionary = Rules.find_work(s, "relic")
+	Rules.assign(s, relic)
+	for i in 155:
+		Rules.step(s)
+	s.people[0].hp = 0
+	Rules.step(s)
+	if relic.amount != 1 or s.stock.relic or s.losses != 1 or Rules.assign(s, relic):
+		return "cargo was not returned to the site"
+	for i in 600:
+		Rules.step(s)
+	if relic.amount != 0 or s.stock.relic != 1:
+		return "lost or duplicated cargo after reassignment"
+	return ""
+
+
+static func _research(hero: String) -> String:
+	var s := _settle(9, hero)
+	var site := Rules.suggested_site(s)
+	var building: String = Rules.hero_data(s).building
+	var opposite := "grove" if hero == "ember" else "forge"
+	if not Rules.build(s, building, site) or not Rules.build(s, opposite, site):
+		return "built locked building"
+	if not Rules.research(s, 1) or Rules.research(s, 0) or not Rules.research(s, 0):
+		return "research prerequisites"
+	var ore: Dictionary = Rules.find_work(s, "stone")
+	Rules.assign(s, ore)
+	for i in 600:
+		if not Rules.worker(s, ore):
+			break
+		Rules.step(s)
+	if ore.amount or s.stock.stone != 12 or Rules.build(s, building, site):
+		return "miner failed to deliver twice or unique building failed"
+	if Rules.research(s, 1) or not Rules.research(s, 3) or Rules.research(s, 2):
+		return "branch prerequisites"
+	if Rules.research(s, 3) != "Need 1 more relic":
+		return "relic required"
+	Rules.assign(s, Rules.find_work(s, "relic"))
+	for i in 600:
+		if s.stock.relic:
+			break
+		Rules.step(s)
+	if Rules.research(s, 3) or s.stock.relic or s.tech != [0, 1, 2, 3]:
+		return "final research"
+	if Rules.defense_range(s, "farm") != 0 or Rules.defense_range(s, "tower") != (162 if hero == "ember" else 122):
+		return "defense range"
+	s.hearth.hp = 100
+	s.people[0].hp = 1
+	s.enemies.append(Rules.actor("wolf", s.hero, 43))
+	if Rules.cast(s) or not Rules.cast(s) or s.people[0].hp != (51 if hero == "ember" else 55):
+		return "power healing or cooldown"
+	if hero == "ember" and (s.enemies[0].hp != 3 or not s.buildings[1].boost):
+		return "Overfire"
+	if hero == "warden" and s.hearth.hp != 160:
+		return "Evergreen"
+	return ""
+
+
+static func _troops() -> String:
+	var s := _settle()
+	if Rules.build(s, "barracks", Rules.suggested_site(s)) or Rules.train(s, "guard"):
+		return "train"
+	var guard: Dictionary = s.people[0]
+	s.hero.x += 160
+	for rally in [true, false]:
+		s.rally = rally
+		var goal: Dictionary = s.hero if rally else s.hearth
+		for i in 600:
+			if Rules.distance(guard, goal) < 44:
+				break
+			Rules.step(s)
+			if not Rules.land(s.map, guard.x, guard.y):
+				return "guard walked on water"
+		if Rules.distance(guard, goal) >= 44:
+			return "rally or recall"
+	var paid: Dictionary = s.stock.duplicate()
+	if Rules.release(s, guard) or guard.kind != "settler" or s.stock != paid:
+		return "dismissal"
+	if not Rules.repair(s):
+		return "full-health repair"
+	s.hearth.hp -= 80
+	if Rules.repair(s) or s.hearth.hp != s.hearth.maxHp - 10:
+		return "hearth repair"
+	for person in s.people:
+		Rules.assign(s, Rules.find_work(s, "wood"))
+	if Rules.train(s, "archer") != "No idle settlers" or Rules.assign(s, Rules.find_work(s, "stone")) != "No idle settlers":
+		return "insufficient workers"
+	return ""
+
+
+static func _altar() -> String:
+	var s := _settle()
+	var site := Rules.suggested_site(s)
+	if not Rules.build(s, "shrine", site) or not Rules.sacrifice(s):
+		return "altar prerequisite"
+	Rules.assign(s, Rules.find_work(s, "stone"))
+	s.hero.x = s.altar.x
+	s.hero.y = s.altar.y
+	if Rules.sacrifice(s) or not Rules.sacrifice(s):
+		return "altar repeat"
+	if s.people.size() != 3 or s.people[0].id != 1 or s.losses != 1:
+		return "altar did not take exactly one idle settler"
+	for i in 300:
+		Rules.step(s)
+	return Rules.build(s, "shrine", site)
+
+
+static func _visitors() -> String:
+	var s := _settle()
+	for i in 750:
+		Rules.step(s)
+	if not s.visitor or not s.visitor.waiting or Rules.welcome(s, true) or s.people.size() != 5:
+		return "welcome"
+	Rules.add_settler(s, Rules.START)
+	s.nextVisitor = s.elapsed
+	for i in 180:
+		Rules.step(s)
+	var visitor: Dictionary = s.visitor
+	if not visitor.waiting or Rules.welcome(s, true) != "Build a cottage first" or not is_same(visitor, s.visitor):
+		return "full beds"
+	if Rules.welcome(s, false) or s.visitor or s.people.size() != 6:
+		return "refusal"
+	return ""
+
+
+static func _losses() -> String:
+	var s := _settle()
+	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Rules.train(s, "guard")
+	s.stock.food = 0
+	for i in 721:
+		Rules.step(s)
+	if s.people.size() != 4 or s.status != "playing":
+		return "one missed meal should be survivable"
+	for i in 720:
+		Rules.step(s)
+	if s.people or s.losses != 4 or s.status != "lost":
+		return "starvation"
+	for target in ["hero", "hearth"]:
+		s = _settle()
+		if target == "hearth":
+			for ally in [s.hero] + s.people:
+				ally.x += 144
+		s[target].hp = 1
+		s.enemies.append(Rules.actor("wolf", Rules.START, 43))
+		Rules.step(s)
+		if s[target].hp or s.status != "lost" or Saves.decode_run(Saves.encode_run(s)):
+			return "loss of " + target
+	return ""

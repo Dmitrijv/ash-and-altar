@@ -1,0 +1,280 @@
+extends Node
+
+# Input events and the regular frame path, with an isolated disk profile and manual clock.
+const Main = preload("res://main.tscn")
+const Desktop = preload("res://platform/desktop.gd")
+const Rules = preload("res://sim/rules.gd")
+const A = JOY_BUTTON_A
+const B = JOY_BUTTON_B
+const X = JOY_BUTTON_X
+const Y = JOY_BUTTON_Y
+const UP = JOY_BUTTON_DPAD_UP
+const DOWN = JOY_BUTTON_DPAD_DOWN
+const RIGHT = JOY_BUTTON_DPAD_RIGHT
+const LB = JOY_BUTTON_LEFT_SHOULDER
+const RB = JOY_BUTTON_RIGHT_SHOULDER
+const RT = -1
+const VIEW = JOY_BUTTON_BACK
+const MENU = JOY_BUTTON_START
+
+var app: Node
+var ui: RefCounted
+var folder := "user://journey-test-%d" % Time.get_ticks_usec()
+var captures := ProjectSettings.globalize_path("res://../output/godot-captures")
+var failed := false
+var rendered := DisplayServer.get_name() != "headless"
+var phase := "all"
+
+@onready var tree := get_tree()
+@onready var root := tree.root
+
+
+func _ready() -> void:
+	# The Windows check attaches this driver externally to the installed main scene.
+	if OS.has_feature("template"):
+		var args := OS.get_cmdline_user_args()
+		phase = args[0]
+		folder = "user://journey-test-" + args[1]
+		captures = OS.get_executable_path().get_base_dir().path_join("../captures")
+		_configure(root.get_node("AshAndAltar"))
+	tree.create_timer(100).timeout.connect(func(): printerr("Journey timed out"); tree.quit(1))
+	call_deferred("_run")
+
+
+func _configure(scene: Node) -> void:
+	app = scene
+	app.platform = Desktop.new(folder)
+	app.manual_clock = true
+	app.initial_seed = 471064
+
+
+func _launch() -> void:
+	if app:
+		app.free()
+	_configure(Main.instantiate())
+	root.add_child(app)
+	ui = app.ui
+
+
+func _expect(condition: bool, label: String) -> void:
+	if not condition and not failed:
+		failed = true
+		printerr("FAIL: ", label, " panel=", ui.panel, " row=", ui.index, " error=", ui.error_text,
+				" time=", ui.game.get("elapsed"), " rng=", ui.game.get("rng"))
+		tree.quit(1)
+
+
+func _tick(frames: int = 1, interval: float = 0.1) -> void:
+	for i in frames:
+		app.frame(interval)
+
+
+func _send(event: InputEvent) -> void:
+	if failed:
+		return
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+func _axis(axis: JoyAxis, value: float) -> void:
+	var event := InputEventJoypadMotion.new()
+	event.device = 0
+	event.axis = axis
+	event.axis_value = value
+	_send(event)
+
+
+func _pad(buttons: Array) -> void:
+	for button: int in buttons:
+		for pressed in [true, false]:
+			if button == RT:
+				_axis(JOY_AXIS_TRIGGER_RIGHT, 1 if pressed else 0)
+			else:
+				var event := InputEventJoypadButton.new()
+				event.device = 0
+				event.button_index = button
+				event.pressed = pressed
+				_send(event)
+			_tick(1, 0.04)
+
+
+func _keys(keys: Array) -> void:
+	for code: int in keys:
+		for pressed in [true, false]:
+			var event := InputEventKey.new()
+			event.physical_keycode = code
+			event.pressed = pressed
+			_send(event)
+			_tick(1, 0.04)
+
+
+func _shot(label: String, panel: String = "") -> void:
+	_tick(1, 0.04)
+	_expect(ui.panel == panel, label)
+	if rendered:
+		await tree.process_frame
+		await RenderingServer.frame_post_draw
+		var image := root.get_texture().get_image()
+		_expect(image.save_png(captures.path_join(label + ".png")) == OK, "capture " + label)
+	print(label, "  ", ui.game.get("elapsed", 0), "s")
+
+
+func _run() -> void:
+	await tree.process_frame
+	if rendered:
+		DirAccess.make_dir_recursive_absolute(captures)
+		AudioServer.set_bus_mute(0, true)
+	if phase == "all":
+		_launch()
+	else:
+		if not app or not app.ui:
+			printerr("Missing native scene")
+			tree.quit(1)
+			return
+		ui = app.ui
+		_expect(not ResourceLoader.exists("res://tests/journey.gd"), "tests excluded from package")
+	if not app.manual_clock or ui.platform.directory != ProjectSettings.globalize_path(folder):
+		printerr("Refusing to send input outside the isolated journey profile.")
+		tree.quit(1)
+		return
+	if phase != "continue":
+		await _settle()
+		if failed:
+			return
+		if phase == "install":
+			_pad([UP])
+			_expect(ui.rows[ui.index].name == "Save & quit", "save and quit")
+			if not failed:
+				print("Installation checkpoint passed.")
+				_pad([A])
+			return
+		_launch()
+	await _survive()
+
+
+func _settle() -> void:
+	await _shot("title", "title")
+	_pad([DOWN, DOWN, A, DOWN, DOWN, DOWN, A])
+	_expect(ui.options.shapes, "Shapes")
+	await _shot("settings", "settings")
+	_pad([B, DOWN, A, RB, RB])
+	_expect(ui.tab == 2, "combat guide")
+	await _shot("controls", "guide")
+	_pad([B, A, RIGHT])
+	await _shot("heroes", "select")
+	_pad([A])
+	_expect(ui.game.get("seed") == 471064 and ui.game.hero.kind == "ember", "Ember 471064")
+	await _shot("scouting")
+	_axis(JOY_AXIS_LEFT_X, 0.8)
+	app.suspend()
+	app.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	_tick(2)
+	_expect(ui.panel == "pause" and ui.move == Rules.STILL and not app.suspended, "focus requires resume")
+	_pad([MENU])
+	_pad([A, X])
+	await _shot("construction", "build")
+	_pad([A, UP, DOWN])
+	await _shot("site", "place")
+	_pad([A])
+	await _shot("plantation", "farm")
+	_pad([A, X, DOWN, A, A, LB, DOWN, DOWN, A, LB, RB, RB])
+	_expect(ui.tab == 2 and ui.rows[0].name == "Fire craft", "research tab")
+	await _shot("research", "council")
+	_pad([A, RB])
+	await _shot("valley", "map")
+	_pad([B, Y, MENU])
+	await _shot("pause", "pause")
+	var settled: Dictionary = app.platform.load_game()
+	_expect(not settled.is_empty(), "pause disk save")
+	if failed:
+		return
+	_expect(settled.buildings.map(func(b): return b.kind) == ["fire", "farm", "tower"], "defenses")
+	_expect(settled.people.filter(func(p): return p.job != null).size() == 2, "two jobs")
+	_expect(settled.tech == [0] and settled.hero.power > 0, "Fire craft and Overfire")
+	_tick(50)
+	_pad([MENU])
+	_axis(JOY_AXIS_LEFT_X, -0.75)
+	_axis(JOY_AXIS_LEFT_Y, 0.1)
+	_tick(3)
+	app.controller_changed(0, false)
+	await _shot("disconnect", "pause")
+	var stopped: Dictionary = app.platform.load_game()
+	_expect(stopped.hero.x < settled.hero.x and stopped.elapsed - settled.elapsed < 0.6, "disconnect saves and pauses")
+
+
+func _survive() -> void:
+	await _shot("continue", "title")
+	_expect(ui.rows[0].name == "Continue", "Continue available after relaunch")
+	_pad([A])
+	await _shot("resumed")
+	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
+	_tick(245)
+	await _shot("arrival", "visitor")
+	_pad([A])
+	_tick(130)
+	await _shot("rain")
+	_pad([MENU])
+	var s: Dictionary = ui.game
+	_expect(s.people.size() == 5 and s.stock.stone > 0 and s.stock.food > 0 and s.weather == "rain", "welcome and delivery")
+	_pad([MENU, X, DOWN, DOWN, A, A, LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, DOWN, A, RT])
+	_expect(s.rally and s.people.any(func(p): return p.kind == "archer"), "rally archer")
+	await _shot("rally")
+	_pad([RT, LB, DOWN, A, LB, DOWN, DOWN, A, VIEW])
+	_expect(ui.speed == 2 and not s.rally, "double speed and send home")
+	_tick(170)
+	for i in 80:
+		if ui.panel == "visitor":
+			break
+		_tick(2)
+	await _shot("visitor", "visitor")
+	_pad([DOWN, A, X, DOWN, A, A])
+	_tick(95)
+	_expect(Rules.night(s) and not s.visitor and s.kills + s.enemies.size() >= 3, "refusal and night raid")
+	await _shot("night")
+	_pad([MENU, MENU, LB, DOWN, A, LB, DOWN, DOWN, A])
+
+	var forged := false
+	var snow := 0
+	for i in 175:
+		_tick(10)
+		if s.status != "playing":
+			break
+		if ui.panel == "visitor":
+			_pad([DOWN, A])
+		if s.enemies and not s.hero.power:
+			_pad([Y])
+		if s.weather == "snow":
+			snow += 1
+			if snow == 5:
+				await _shot("snow")
+		if not forged and s.day == 2:
+			await _shot("dawn")
+			_pad([X, DOWN, DOWN, DOWN, DOWN, A, A])
+			forged = s.buildings.back().kind == "forge"
+			_expect(forged, "Sun Forge")
+			await _shot("forge")
+		if i % 12 == 0:
+			await tree.process_frame
+	await _shot("outcome", "won")
+	_expect(snow >= 5 and forged and s.day == 4, "day four")
+	_pad([A, MENU])
+	var endless: Dictionary = app.platform.load_game()
+	_expect(endless.endless and endless.status == "playing" and endless.day == 4, "endless save")
+	_keys([KEY_DOWN, KEY_ENTER])
+	await _shot("guide", "guide")
+	_keys([KEY_ESCAPE, KEY_UP, KEY_UP, KEY_ENTER])
+	await _shot("saved", "title")
+	_expect(ui.rows[0].name == "Continue", "title after victory")
+
+	var transfer := ProjectSettings.globalize_path("res://../output/browser-journey.json")
+	if phase == "all" and FileAccess.file_exists(transfer):
+		app.import_file(transfer)
+		_expect(ui.panel == "import" and ui.rows[ui.index].name == "Cancel", "browser transfer defaults to cancel")
+		_pad([DOWN, A])
+		_expect(ui.panel == "title" and ui.save.get("seed") == 471064 and ui.options.shapes, "browser import")
+		print("Browser transfer verified.")
+	_pad([UP])
+	_expect(ui.rows[ui.index].name == "Quit", "controller quit")
+	if not failed:
+		print("Native journey passed, Ember 471064 through three nights and endless.")
+		_pad([A])

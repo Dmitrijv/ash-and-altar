@@ -2,6 +2,7 @@ import { BUILDINGS, DUSK, HEROES, MEAL, REPAIR, RESOURCES, UNITS } from '../game
 import { assign, build, findWork, locked, missing, release, repair, research, sacrifice, techError, train, welcome } from '../game/colony.js';
 import { capacity, employedAt, heroData, idle, worker } from '../game/state.js';
 import { center, distance, nearest } from '../game/movement.js';
+import { exportJourney } from '../storage.js';
 
 export const tabs = ['Work', 'People', 'Research'];
 export const heroKeys = Object.keys(HEROES);
@@ -127,6 +128,7 @@ export function menu(ui) {
         row('Lightning flashes', () => ui.adjust(1), '', { value: ui.options.flashes ? 'On' : 'Off' }),
         row('Button prompts', () => ui.adjust(1), '', { value: ui.options.shapes ? 'Shapes' : 'ABXY' }),
         row('Full screen', () => ui.fullscreen(), '', { value: document.fullscreenElement ? 'On' : 'Off' }),
+        ...(s || ui.save ? [row('Export journey', () => exportJourney(s || ui.save, ui.options))] : []),
         row('Back', () => ui.back()),
       ];
     case 'build': return construction(ui, s);

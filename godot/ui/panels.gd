@@ -1,0 +1,230 @@
+extends RefCounted
+
+const Paint = preload("res://ui/paint.gd")
+const Rules = preload("res://sim/rules.gd")
+const Menus = preload("res://ui/menus.gd")
+const Hud = preload("res://ui/hud.gd")
+const CENTER = HORIZONTAL_ALIGNMENT_CENTER
+const TITLES = {
+	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
+	"import": "Import journey", "discard": "Save failed", "visitor": "A traveler arrives",
+	"altar": "The Old Altar", "farm": "Plantation built", "lost": "Ashes remain", "won": "A new dawn"
+}
+
+
+static func draw(c: Paint) -> void:
+	c.box(0, 0, 1280, 720, Color("090707ae"))
+	match c.ui.panel:
+		"build", "train", "council": detail(c)
+		"guide": guide(c)
+		"map": valley(c)
+		_: modal(c)
+
+
+static func modal(c: Paint) -> void:
+	var ui := c.ui
+	var s: Dictionary = ui.game
+	var body := ""
+	var kind := ""
+	var totals := ""
+	match ui.panel:
+		"replace":
+			body = "Starting a new journey replaces your saved settlement."
+		"import":
+			var run: Dictionary = ui.pending_import.run
+			body = "Import %s in valley %d? This replaces your local journey and settings." % [
+				Rules.hero_data(run).name, run.seed
+			]
+		"discard":
+			body = "Your journey could not be saved. Leaving will lose your latest progress."
+		"farm":
+			kind = "farm"
+			body = "A plantation needs one worker to grow food. You can change jobs in the council."
+		"visitor":
+			kind = "visitor"
+			body = "A stranger asks for a place by the fire. They will work for food.  %d / %d beds used." % [
+				s.people.size(), Rules.capacity(s)
+			]
+		"altar":
+			kind = "altar"
+			body = "Sacrifice one idle settler forever to unlock the Night Spire, a tower that calls down lightning."
+		"lost", "won":
+			kind = "fire" if ui.panel == "won" else "brute"
+			if ui.panel == "won":
+				body = "You held the hearth for three nights."
+			elif not s.hero.hp:
+				body = "Your hero fell."
+			elif not s.people:
+				body = "No settlers remain."
+			else:
+				body = "The hearth went cold."
+			totals = "Day %d   /   %d foes defeated   /   %d settlers lost" % [s.day, s.kills, s.losses]
+	var h: int = 162 + ui.rows.size() * 62 + (102 if body else 0) + (76 if kind else 0)
+	var y := 350 - roundi(h * 0.5)
+	c.frame(342, y, 596, h, true)
+	c.text(TITLES[ui.panel], 640, y + 57, 35, Paint.CREAM, CENTER, true)
+	c.rule(403, y + 98, 474)
+	if kind:
+		c.preview(kind, 640, y + 155)
+	if totals:
+		c.text(body, 640, y + 238, 29, Paint.CREAM, CENTER)
+		c.text(totals, 640, y + 271, 26, Paint.MUTED, CENTER)
+	elif body:
+		c.paragraph(body, 640, y + (232 if kind else 145), 490, 28, true)
+	var top: int = y + h - ui.rows.size() * 62 - 34
+	for i in ui.rows.size():
+		c.ribbon(i, 388, top + i * 62, 504, 54)
+	var issue: String = ui.rows[ui.index].issue
+	if issue:
+		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
+	if ui.panel == "settings":
+		c.hint("move" if ui.pad else "A/D", "Adjust", 526, y + h + 45)
+	if ui.panel == "pause":
+		c.text("Valley  %d    /    Day %d" % [s.seed, s.day], 640, y + h + 40, 27, Paint.CREAM, CENTER)
+
+
+static func tabs(c: Paint, labels: Array) -> void:
+	var ui := c.ui
+	for i in 2:
+		var action := "map" if i else "council"
+		var key := c.key_name(action) if ui.pad else ("D" if i else "A")
+		var x := 1017 if i else 263
+		c.frame(x - 24, 132, 48, 36)
+		c.text(key, x, 152, 24, Paint.CREAM, CENTER)
+		ui.targets.append({"rect": Rect2(x - 30, 120, 60, 60), "action": action})
+	for i in labels.size():
+		var x := 396 + i * 244
+		var active: bool = ui.tab == i
+		c.text(labels[i], x, 151, 28, Paint.GOLD if active else Paint.MUTED, CENTER, true)
+		if active:
+			c.rule(x - 78, 182, 156)
+		else:
+			var action := "map" if (ui.tab + 1) % labels.size() == i else "council"
+			ui.targets.append({"rect": Rect2(x - 105, 119, 210, 60), "action": action})
+
+
+static func guide(c: Paint) -> void:
+	var sections := [
+		[
+			["Found a settlement", "Move with %s. Press %s on open grass to light the hearth and start the clock. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
+			["Feed the camp", "Open Build with %s. Place a plantation, then appoint a farmer. Each settler eats one food every 24 seconds. Another missed meal is fatal." % c.key_name("build")],
+			["Assign work", "Use %s for the council. Assign idle hands to timber, stone, berries or relics. Recall workers under People. Cargo must reach home first." % c.key_name("council")],
+			["Welcome travelers", "Invite or turn away newcomers. Cottages add three beds. Find waiting visitors under Work or speak to them by the fire."]
+		],
+		[
+			["Stand your ground", "Heroes attack automatically. Close in on ranged spirits. Dodge with %s and cast your power with %s. Rest near the hearth between raids." % [c.key_name("dodge"), c.key_name("power")]],
+			["Prepare for night", "Build towers. Train guards or archers at the barracks. Press %s to rally troops or send them home. Red arrows point to raiders, even by day." % c.key_name("rally")],
+			["Protect the fire", "If the fire goes out, your hero falls or everyone dies, the journey ends. Mend the hearth under Work. It grows stronger at dawn."],
+			["Explore the valley", "Check the map with %s. Recover a relic to finish Research. The Old Altar offers a powerful tower in exchange for a life." % c.key_name("map")]
+		],
+		[
+			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
+			["Settlement", "%s opens Build. %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), c.key_name("council"), c.key_name("map")]],
+			["Combat", "%s casts a hero power. %s dodges. The Warden restores health and boosts crops. The Ember burns foes and speeds attacks." % [c.key_name("power"), c.key_name("dodge")]],
+			["Time and sound", "%s switches between normal and double speed. %s pauses and saves your journey. Adjust the volume in Settings." % [c.key_name("speed"), c.key_name("pause")]]
+		]
+	]
+	c.frame(136, 92, 1008, 552, true)
+	tabs(c, ["Settling", "Survival", "Controls"])
+	for i in 4:
+		var item: Array = sections[c.ui.tab][i]
+		var y := 236 + i * 100
+		c.diamond(192, y, 6, Paint.GOLD)
+		c.text(item[0], 214, y, 32, Paint.GOLD)
+		c.paragraph(item[1], 214, y + 35, 864, 27)
+	c.hint("back", "Back", 573, 677, true)
+
+
+static func tech_tree(c: Paint, s: Dictionary) -> void:
+	var nodes := [Vector2(865, 262), Vector2(821, 302), Vector2(909, 302), Vector2(865, 342)]
+	var link := PackedVector2Array([nodes[0], nodes[1], nodes[3], nodes[2], nodes[0]])
+	c.draw_polyline(link, Color("95744e"), 3)
+	for i in nodes.size():
+		var p: Vector2 = nodes[i]
+		var active: bool = c.ui.index == i
+		var color := Paint.GOLD if active else Color("826748")
+		c.diamond(p.x, p.y, 14, Paint.MINT if i in s.tech else color)
+		c.diamond(p.x, p.y, 9, Paint.INK)
+		if active or i in s.tech:
+			c.diamond(p.x, p.y, 6, Color(Rules.hero_data(s).color))
+
+
+static func detail(c: Paint) -> void:
+	var ui := c.ui
+	var s: Dictionary = ui.game
+	var selected: Dictionary = ui.rows[ui.index]
+	Hud.inventory(c, s, 25)
+	c.frame(147, 106, 986, 516, true)
+	if ui.panel == "council":
+		tabs(c, Menus.TABS)
+	else:
+		c.text("Construction" if ui.panel == "build" else "Train troops", 640, 154, 36, Paint.GOLD, CENTER, true)
+		c.rule(259, 185, 762)
+	var first := maxi(0, ui.index - 6)
+	var spacing := 54 if ui.rows.size() > 6 else 62
+	for i in range(first, mini(first + 7, ui.rows.size())):
+		c.ribbon(i, 187, 211 + (i - first) * spacing, 417, spacing - 6, 30)
+	if ui.rows.size() > 7:
+		c.box(614, 211, 4, 372, Color("504641"))
+		c.box(614, 211 + 342.0 * ui.index / (ui.rows.size() - 1), 4, 30, Paint.GOLD)
+	c.box(638, 216, 2, 353, Color("554a3a"))
+	var summary := "%d idle   /   %d settlers" % [Rules.idle(s).size(), s.people.size()]
+	c.text(summary, 865, 226, 27, Paint.MUTED, CENTER)
+	if selected.has("tech"):
+		tech_tree(c, s)
+	else:
+		c.preview(selected.kind, 865, 304)
+	c.text(selected.name, 865, 383, 35, Paint.GOLD, CENTER, false, 408)
+	c.paragraph(selected.detail, 865, 424, 388, 27, true)
+	var costs: Array = selected.cost.keys()
+	for i in costs.size():
+		var kind: String = costs[i]
+		var amount: int = selected.cost[kind]
+		var x := 797 + (i - (costs.size() - 1) * 0.5) * 157
+		c.icon(kind, x, 519)
+		var color := Paint.MINT if s.stock[kind] >= amount else Paint.CORAL
+		c.text("%d %s" % [amount, Rules.RESOURCES[kind].name], x + 23, 521, 26, color)
+	if selected.issue:
+		var color := Paint.MINT if selected.issue == "Learned" else Paint.CORAL
+		c.text(selected.issue, 865, 570, 26, color, CENTER, false, 405)
+	c.hint("back", "Back", 437, 668, true)
+	c.hint("choose", "Choose site" if ui.panel == "build" else "Select", 684, 668, true)
+
+
+static func marker(c: Paint, actor: Dictionary, radius: int, color: Color) -> void:
+	c.diamond(178 + actor.x * 8.0 / Rules.TILE, 107 + actor.y * 8.0 / Rules.TILE, radius, color)
+
+
+static func valley(c: Paint) -> void:
+	var s: Dictionary = c.ui.game
+	var map: Dictionary = s.map
+	c.frame(131, 57, 1018, 583, true)
+	c.box(175, 104, 646, 486, Color("a58051"))
+	c.box(178, 107, 640, 480, Color("716b54"))
+	for i in map.tiles.size():
+		if map.tiles[i] == "water":
+			c.box(178 + (i % map.cols) * 8, 107 + floori(i / float(map.cols)) * 8, 8, 8, Color("2b414a"))
+	var colors := {"wood": Color("272e24"), "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
+	for node: Dictionary in map.nodes:
+		if node.amount:
+			marker(c, node, 8 if node.kind == "relic" else 4, colors[node.kind])
+	for building: Dictionary in s.buildings:
+		marker(c, building, 5, Color("d08b52"))
+	if s.hearth:
+		marker(c, s.hearth, 11, Color("ff943e"))
+	marker(c, s.altar, 10, Color("dd98ff"))
+	for enemy: Dictionary in s.enemies:
+		marker(c, enemy, 7, Color("ec3239"))
+	marker(c, s.hero, 9, Paint.INK)
+	marker(c, s.hero, 6, Paint.CREAM)
+	c.text("The Valley", 977, 143, 30, Paint.GOLD, CENTER, true)
+	c.text("Seed   %d" % s.seed, 977, 185, 26, Paint.MUTED, CENTER)
+	c.rule(874, 217, 208)
+	var labels := [
+		["Hero", Paint.CREAM], ["Hearth", Color("ff943e")], ["Old Altar", Color("dd98ff")],
+		["Relic", Paint.GOLD], ["Stone", colors.stone], ["Berries", colors.berries], ["Raiders", Color("ec3239")]
+	]
+	for i in labels.size():
+		c.diamond(901, 259 + i * 47, 8, labels[i][1])
+		c.text(labels[i][0], 930, 261 + i * 47, 29)
+	c.hint("back", "Close map", 550, 675, true)
