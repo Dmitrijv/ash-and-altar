@@ -1,0 +1,28 @@
+# Terrain art
+
+Start the game server and open [Sprite workshop](../artist.html) at `/artist.html`. Choose **Terrain** and turn on **Pivot**. The workshop loads `assets/terrain.png` when installed. Use **Save cell** for one source PNG or **Save sheet** for all 32 cells.
+
+Paint at native resolution on transparency. Select the matching cell and drop your PNG onto the page. Check its colors against Meadow and Night. Save the **full sheet** to `assets/terrain.png` and refresh the game to check actual lighting. The workshop keeps edits only in the open tab.
+
+## Layout
+
+The sheet is 512 × 320 pixels. Cells are 64 × 80, eight across, with no gaps. The ground contact point is (32, 70) measured from the top left. The following frame numbers start at zero and run left to right across rows.
+
+| Frames | Artwork |
+| --- | --- |
+| 0–5 | Pine |
+| 6–11 | Spruce |
+| 12–17 | Oak |
+| 18–19 | Maple |
+| 20 | Fallen log |
+| 21–25 | Stone |
+| 26–30 | Berries |
+| 31 | Relic chest |
+
+Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 20 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
+
+## Where to change things
+
+[nodes.js](../src/art/terrain/nodes.js) paints the built-in sheet. [terrain.js](../src/art/terrain.js) selects variants, offsets them by a few pixels and projects shadows. [ground.js](../src/art/terrain/ground.js) paints the meadow, ponds and path separately and animates the grass, butterflies and glints. Its first three palettes set the grass, water and bank colors.
+
+[map.js](../src/art/terrain/map.js) controls land, water and resource placement. The broken road is decorative. Changes to the PNG cannot change what blocks movement, what can be harvested or where players can build. Run `node --test tests/terrain.test.js` after changing generation.

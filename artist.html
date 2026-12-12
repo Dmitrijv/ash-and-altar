@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sprite workshop · Ash &amp; Altar</title>
+    <link rel="icon" href="assets/flame.svg">
+    <link rel="stylesheet" href="src/art/sprites/workshop.css">
+  </head>
+  <body>
+    <header>
+      <img src="assets/flame.svg" width="40" height="40" alt="">
+      <h1>Ash &amp; Altar</h1>
+      <span>Sprite workshop</span>
+      <a href="/">Play game ↗</a>
+    </header>
+    <main>
+      <section>
+        <div class="bar">
+          <h2 id="name"></h2>
+          <label><input id="pivot" type="checkbox"> Pivot</label>
+          <select id="backdrop" aria-label="Backdrop">
+            <option>Meadow</option>
+            <option>Night</option>
+            <option>Transparent</option>
+          </select>
+        </div>
+        <canvas id="preview" width="160" height="88" aria-label="Selected sprite"></canvas>
+        <div id="animation">
+          <div class="bar">
+            <button id="play">Pause</button>
+            <select id="clip" aria-label="Animation">
+              <option>Walk</option>
+              <option>Idle</option>
+              <option>Attack</option>
+            </select>
+            <span id="frame"></span>
+          </div>
+          <div id="timeline" role="group" aria-label="Frames"></div>
+        </div>
+      </section>
+      <section id="library">
+        <div class="tabs" role="group" aria-label="Sprite types">
+          <button>Actors</button>
+          <button>Buildings</button>
+          <button>Terrain</button>
+        </div>
+        <div id="gallery"></div>
+      </section>
+    </main>
+    <footer>
+      <div>
+        <strong id="file"></strong>
+        <div id="info"></div>
+      </div>
+      <input type="file" id="picker" accept="image/png" hidden>
+      <button id="import">Import PNG</button>
+      <button id="save"></button>
+      <button id="sheet">Save sheet</button>
+    </footer>
+    <p id="status" role="status"></p>
+    <p>Drop a PNG to replace the selection or the full sheet in this preview. To use it in the game, save the sheet in <code>assets/</code> and reload.</p>
+    <script type="module" src="src/art/sprites/workshop.js"></script>
+  </body>
+</html>

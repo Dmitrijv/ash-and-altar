@@ -1,0 +1,45 @@
+# Ash & Altar
+
+Lead four settlers into a wooded valley. Choose where to light your hearth, feed the camp and defend it through three nights. A victory lets you continue with the same settlement.
+
+![A settlement under the night sky](docs/gameplay.png)
+
+## Play locally
+
+On Windows with Node.js 22 installed, double-click **[Play.cmd](Play.cmd)**. On any platform run `npm start` from this folder and open [the game](http://127.0.0.1:4173/). Keep the server running during play. Ctrl+C stops it. All game assets are bundled. Playing requires no package installation or internet connection.
+
+Use a standard gamepad with Chrome or Edge. Press a button to switch the prompts. **Settings** offers ABXY or shape icons, full screen, volume, guidance and lightning flashes. If the browser blocks audio or full screen, press F on the title screen. An alternative is to click the full screen prompt.
+
+The game autosaves one journey in this browser on this address. It saves every six seconds during play, when pausing, and on page exit. Starting a new journey asks before replacing an active one. A defeat ends that save. Changing browser, profile, host or port changes where the save lives.
+
+## First night
+
+Explore as long as you like before lighting the fire. Start on open ground, build a **Plantation** and assign a farmer. One plantation normally feeds six people. Add a **Watchtower**. Send someone to mine stone through **Council → Work**. Workers carry everything home, including relic chests. Recall a worker in **People**.
+
+Train a guard or archer in the **Barracks**. Your hero attacks automatically within reach. Close in on ranged spirits as the Warden. As the Ember, stay near your defenses to hasten them with Overfire. Night raids come in waves. You lose if the hero falls, all settlers die or the hearth goes out.
+
+At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Finish both branches and recover a relic for the final upgrade. The purple marker on the map is the Old Altar. An offering permanently costs a settler and unlocks the Night Spire for that journey.
+
+## Controls
+
+| Action | Standard pad | Keyboard |
+|---|---|---|
+| Move, choose or position a building | Left stick or D-pad | WASD or arrows |
+| Confirm, interact or light the hearth | A | E, Enter or Space |
+| Back | B | Esc |
+| Dodge | B in the world | Shift |
+| Build, reroll on hero selection | X | B |
+| Hero power | Y | Q |
+| Council, previous tab | LB | C in the world, left in menus |
+| Valley map, next tab | RB | M in the world, right in menus |
+| Rally soldiers or send them home | RT | R |
+| Normal or double speed | View | Tab |
+| Pause | Menu | Esc or P |
+
+Menus and placement stop time. Disconnecting a controller or leaving the active window pauses play. Mouse clicks work on menus and action prompts. Use a gamepad or keyboard to walk.
+
+## Work on the game
+
+The [sprite workshop](http://127.0.0.1:4173/artist.html) previews, imports and exports PNGs without editing code. Start with the [sprite guide](docs/sprites.md), [terrain guide](docs/terrain.md), [sound guide](docs/audio.md) or [art sources](docs/art-sources.md).
+
+[AGENTS.md](AGENTS.md) maps the code and checks. Run `npm test` for the simulation and art tests. Run `npm ci --ignore-scripts` once for Playwright Core, then `npm run playtest` for a scripted browser journey using installed Chrome. See [playtesting](docs/playtesting.md) for reproduction and hardware checks.

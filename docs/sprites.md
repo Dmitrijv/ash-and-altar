@@ -1,0 +1,28 @@
+# Character and building art
+
+Start the game server and open [Sprite workshop](http://127.0.0.1:4173/artist.html). Select **Actors** or **Buildings**, choose a sprite, enable **Pivot** and click any frame to pause. **Save row** gives you a transparent 512 × 72 PNG strip. The workshop loads any installed sheet automatically.
+
+Edit the strip in your pixel editor with a 64 × 72 grid. Keep the layered source alongside your own working files. Export at 1× with transparency and no trimming, spacing or rotation. Drop the PNG onto the workshop with the matching sprite selected. Check the motion and silhouette against Meadow, Night and Transparent. Night approximates a color wash. Check final lighting in play.
+
+Choose **Save sheet** and place the full 512 × 1944 PNG at `assets/sprites.png`. Reload the game. The workshop holds edits in the current tab until you download them. To revert to built-in art, move that PNG out of `assets/` and reload. For trees, rocks, berries and chests see [Terrain art](terrain.md).
+
+## Layout
+
+The sheet has 27 rows of eight frames. In each cell, (32, 54) is the ground point measured from the top left. Actors face right. The renderer mirrors them, adds a shadow, flashes on damage and draws any cargo at the same pivot. Include the ground shadow in building art.
+
+| Rows | Artwork, in order |
+| --- | --- |
+| 1–2 | Warden, Ember |
+| 3–6 | Four settler variants |
+| 7–9 | Visitor, guard, archer |
+| 10–12 | Wolf, wraith, brute |
+| 13–16 | Carried wood, stone, food, relic |
+| 17–19 | Hearth levels 1, 2 and 3 |
+| 20–23 | Plantation, cottage, barracks, watchtower |
+| 24–27 | Healing Grove, Sun Forge, Night Spire, Old Altar |
+
+Actor and cargo frames 1–2 idle, 3–6 walk, 7 winds up and 8 strikes. Buildings loop all eight frames at five per second. Hearths and the forge run at ten. Repeat unchanged frames. Lighting comes from the upper left. At the native 640 × 360 view, settlers stand about 16 pixels tall and heroes about 24. Buildings occupy roughly 44 × 36 ground pixels, with roofs extending upward.
+
+## Source
+
+[sprites.js](../src/art/sprites.js) defines the row order, frame timing and PNG hooks. Built-in artwork lives in [actors.js](../src/art/sprites/actors.js), [buildings.js](../src/art/sprites/buildings.js) and [ritual.js](../src/art/sprites/ritual.js). In a stamp, one character paints one pixel. Dots and spaces preserve earlier layers. Run `node --test tests/sprites.test.js` after changing those painters to catch undefined colors and pixels spilling into adjacent cells.
