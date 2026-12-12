@@ -219,6 +219,7 @@ func interact() -> void:
 	var target: Dictionary = nearby.target
 	match target.kind:
 		"visitor": open("visitor")
+		"bell": open("bell")
 		"altar":
 			if game.sacrificed:
 				error("The altar is silent")
@@ -349,5 +350,7 @@ func choose(row: Dictionary) -> void:
 		"research": resolve(Rules.research(game, row.tech))
 		"recruit": resolve(Rules.train(game, row.kind))
 		"welcome", "refuse": resolve(Rules.welcome(game, row.action == "welcome"))
+		"enlist": resolve(Rules.enlist(game))
+		"offer": resolve(Rules.Bell.offer(game))
 		"sacrifice": resolve(Rules.sacrifice(game))
 		_: open(row.action)

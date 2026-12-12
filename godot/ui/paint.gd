@@ -5,6 +5,9 @@ const JERSEY = preload("res://art/fonts/jersey10.ttf")
 const CINZEL = preload("res://art/fonts/cinzel.ttf")
 const ACTORS = preload("res://art/actors.png")
 const HEROES = preload("res://art/heroes.png")
+const CANTOR = preload("res://art/cantor.png")
+const HALL = preload("res://art/hall.png")
+const BELL = preload("res://art/bell.png")
 
 const INK = Color("141415")
 const CREAM = Color("eee5d3")
@@ -177,12 +180,13 @@ func frame(x: float, y: float, w: float, h: float, active := false, color := INK
 
 
 func portrait(kind: String, destination: Rect2, cropped := false) -> void:
-	var w := HEROES.get_width() * 0.5
-	var source := Rect2(0 if kind == "warden" else w, 0, w, HEROES.get_height())
+	var sheet: Texture2D = CANTOR if kind == "cantor" else HEROES
+	var w := sheet.get_height()
+	var source := Rect2(w if kind == "ember" else 0, 0, w, w)
 	if cropped:
-		source.position.y = w * 0.1
-		source.size.y = w * 0.57
-	draw_texture_rect_region(HEROES, destination, source)
+		source.position.y = w * 0.04
+		source.size.y = w * destination.size.y / destination.size.x
+	draw_texture_rect_region(sheet, destination, source)
 
 
 func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
@@ -191,6 +195,13 @@ func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
 
 
 func preview(kind: String, x: float, y: float) -> void:
+	if kind == "bell":
+		draw_texture_rect(BELL, Rect2(x - 48, y - 65, 96, 120), false)
+		return
+	if kind == "hall":
+		var frame_x := (floori(time * 5) % 8) * 64
+		draw_texture_rect_region(HALL, Rect2(x - 64, y - 64, 128, 144), Rect2(frame_x, 0, 64, 72))
+		return
 	if kind not in ROWS:
 		icon(kind, x, y, 7)
 		return

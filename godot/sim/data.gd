@@ -6,6 +6,7 @@ const DUSK = 80
 const CYCLE = 125
 const NIGHTS = 3
 const POWER_RADIUS = 128
+const TOLL_DURATION = 4
 const BUILD_RADIUS = 226
 
 const HEROES = {
@@ -29,6 +30,17 @@ const HEROES = {
 			{"name": "Far sight", "cost": {"wood": 6}, "text": "All defenses gain 40 range."},
 			{"name": "Hot coals", "cost": {"stone": 6}, "text": "Your firebolts strike for 12 more damage."},
 			{"name": "Phoenix", "cost": {"relic": 1}, "text": "Overfire also heals nearby allies for 50."},
+		],
+	},
+	"cantor": {
+		"name": "The Cantor", "title": "Voice of the abbey", "color": "#a7c7ff",
+		"building": "hall", "power": "Toll", "cooldown": 24, "range": 92, "damage": 17, "delay": 0.76,
+		"description": "Halt foes near you and your Muster Hall for 4s. They can still attack.",
+		"tech": [
+			{"name": "Call to arms", "cost": {"stone": 3}, "text": "Unlock the Muster Hall."},
+			{"name": "Far echoes", "cost": {"wood": 6}, "text": "Extend each circle of Toll from 96 to 120 range."},
+			{"name": "Sanctuary", "cost": {"stone": 6}, "text": "Troops near the Hall always take 25% less damage."},
+			{"name": "Last peal", "cost": {"relic": 1}, "text": "The hearth also sounds Toll."},
 		],
 	},
 }
@@ -61,6 +73,10 @@ const BUILDINGS = {
 		"name": "Sun Forge", "cost": {"wood": 6, "stone": 5},
 		"text": "Launches bursts of flame that scorch groups.",
 		"range": 98, "damage": 20, "delay": 1.6,
+	},
+	"hall": {
+		"name": "Muster Hall", "cost": {"wood": 6, "stone": 4},
+		"text": "Echoes Toll here whenever you cast it. Build one per valley.",
 	},
 	"shrine": {
 		"name": "Night Spire", "cost": {"stone": 8},

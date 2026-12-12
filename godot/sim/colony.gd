@@ -1,5 +1,7 @@
 extends "res://sim/state.gd"
 
+const ENLIST_COST = {"food": 3}
+
 
 static func missing(s: Dictionary, cost: Dictionary) -> String:
 	for kind in cost:
@@ -15,14 +17,14 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 
 
 static func locked(s: Dictionary, kind: String) -> String:
-	if kind in ["forge", "grove"] and kind != hero_data(s).building:
+	if kind in ["forge", "grove", "hall"] and kind != hero_data(s).building:
 		return "Unavailable to this hero"
 	if kind == "shrine" and not s.sacrificed:
 		return "Make an offering at the Old Altar"
 	if kind == hero_data(s).building and 0 not in s.tech:
 		return "Research " + hero_data(s).tech[0].name
-	if kind == "barracks" and s.buildings.any(func(b): return b.kind == "barracks"):
-		return "Barracks already built"
+	if kind in ["barracks", "hall"] and s.buildings.any(func(b): return b.kind == kind):
+		return BUILDINGS[kind].name + " already built"
 	return ""
 
 
@@ -147,11 +149,15 @@ static func train(s: Dictionary, kind: String) -> String:
 		return issue
 	_pay(s, def.cost)
 	var p: Dictionary = available.front()
-	p.kind = kind
-	p.hp = def.health
-	p.maxHp = def.health
+	_equip(p, kind)
 	announce(s, p.name + " trained as " + def.name, "train")
 	return ""
+
+
+static func _equip(p: Dictionary, kind: String) -> void:
+	p.kind = kind
+	p.hp = UNITS[kind].health
+	p.maxHp = p.hp
 
 
 static func sacrifice(s: Dictionary) -> String:
@@ -205,7 +211,43 @@ static func repair(s: Dictionary) -> String:
 	return ""
 
 
+static func _resolve_visit(s: Dictionary) -> void:
+	s.visitorsResolved += 1
+	s.visitor = null
+	s.nextVisitor = s.elapsed + 43
+
+
+static func veteran(s: Dictionary) -> String:
+	if s.visitorsResolved != 1 or not s.visitor or not s.visitor.get("waiting", false):
+		return ""
+	return "guard" if s.seed % 2 == 0 else "archer"
+
+
+static func enlist_error(s: Dictionary) -> String:
+	if not veteran(s):
+		return "No veteran waiting"
+	if s.people.size() >= capacity(s):
+		return "Build a cottage first"
+	if not s.buildings.any(func(b): return b.kind == "barracks"):
+		return "Build a Barracks first"
+	return missing(s, ENLIST_COST)
+
+
+static func enlist(s: Dictionary) -> String:
+	var issue := enlist_error(s)
+	if issue:
+		return issue
+	_pay(s, ENLIST_COST)
+	var p := add_settler(s, s.visitor)
+	_equip(p, veteran(s))
+	announce(s, p.name + " enlisted  ·  " + UNITS[p.kind].name, "train")
+	_resolve_visit(s)
+	return ""
+
+
 static func welcome(s: Dictionary, accept: bool) -> String:
+	if not s.visitor or not s.visitor.get("waiting", false):
+		return "No traveler waiting"
 	if accept:
 		if s.people.size() >= capacity(s):
 			return "Build a cottage first"
@@ -213,8 +255,7 @@ static func welcome(s: Dictionary, accept: bool) -> String:
 		announce(s, p.name + " joins the settlement", "arrival")
 	else:
 		announce(s, "The traveler heads into the wilds", "back")
-	s.visitor = null
-	s.nextVisitor = s.elapsed + 43
+	_resolve_visit(s)
 	return ""
 
 

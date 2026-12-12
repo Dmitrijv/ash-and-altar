@@ -227,6 +227,7 @@ func _survive() -> void:
 			break
 		_tick(2)
 	await _shot("visitor", "visitor")
+	_expect(ui.rows.size() == 4 and ui.rows[3].action == "enlist" and not ui.rows[3].issue, "second traveler can enlist")
 	_pad([DOWN, A, X, DOWN, A, A])
 	_tick(95)
 	_expect(Rules.night(s) and not s.visitor and s.kills + s.enemies.size() >= 3, "refusal and night raid")
@@ -234,6 +235,7 @@ func _survive() -> void:
 	_pad([MENU, MENU, LB, DOWN, A, LB, DOWN, DOWN, A])
 
 	var forged := false
+	var encounters := {}
 	var snow := 0
 	for i in 175:
 		_tick(10)
@@ -241,6 +243,18 @@ func _survive() -> void:
 			break
 		if ui.panel == "visitor":
 			_pad([DOWN, A])
+		# This driver also loads against the previous package during upgrade tests.
+		if s.day == 2 and s.waves:
+			var wave: Dictionary = s.waves[0]
+			if not encounters.has("day-raid") and wave.time < Rules.DUSK and wave.time - s.clock <= 10:
+				encounters["day-raid"] = true
+				await _shot("day-raid")
+			if not encounters.has("two-fronts") and Rules.night(s) and wave.count == 5:
+				encounters["two-fronts"] = true
+				await _shot("two-fronts")
+		if not encounters.has("king") and s.enemies.any(func(e): return e.kind == "brute"):
+			encounters.king = true
+			await _shot("king")
 		if s.enemies and not s.hero.power:
 			_pad([Y])
 		if s.weather == "snow":
@@ -256,6 +270,7 @@ func _survive() -> void:
 		if i % 12 == 0:
 			await tree.process_frame
 	await _shot("outcome", "won")
+	_expect(encounters.size() == 3, "daylight warning, split formation and Hollow King")
 	_expect(snow >= 5 and forged and s.day == 4, "day four")
 	_pad([A, MENU])
 	var endless: Dictionary = app.platform.load_game()

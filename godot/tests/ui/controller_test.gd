@@ -38,10 +38,13 @@ class Memory:
 static func run() -> Array:
 	var errors := []
 	input_test(errors)
+	cantor(errors)
 	replacement(errors)
 	placement(errors)
 	choices(errors)
 	traveler(errors)
+	veteran(errors)
+	bell(errors)
 	lose_and_retry(errors)
 	return errors
 
@@ -122,6 +125,42 @@ static func input_test(errors: Array) -> void:
 	input.handle(key)
 	if ui.panel != "pause":
 		errors.append("Escape must pause")
+
+
+static func cantor(errors: Array) -> void:
+	for pad in [false, true]:
+		var ui := Controller.new(Memory.new(), 471064)
+		var input := Controls.new(ui)
+		var keys := [KEY_ENTER, KEY_D, KEY_D, KEY_ENTER]
+		if pad:
+			keys = [JOY_BUTTON_A, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A]
+		for code: int in keys:
+			var event: Variant = InputEventJoypadButton.new() if pad else InputEventKey.new()
+			if pad:
+				event.device = 0
+				event.button_index = code
+			else:
+				event.physical_keycode = code
+			for pressed in [true, false]:
+				event.pressed = pressed
+				input.handle(event)
+		if ui.pad != pad or not ui.game or ui.game.hero.kind != "cantor":
+			errors.append("Select the Cantor with keyboard or gamepad")
+			return
+		actions(ui, ["accept", "build", "up", "up", "accept"])
+		if ui.panel != "build" or ui.error_text != "Research Call to arms":
+			errors.append("Muster Hall must require research")
+			return
+		actions(ui, ["back", "council", "left", "accept", "build", "up", "up", "accept", "accept"])
+		if ui.panel or not Rules.muster_hall(ui.game):
+			errors.append("Research and place the Muster Hall")
+			return
+		var stock: Dictionary = ui.game.stock.duplicate()
+		if Rules.build(ui.game, "hall", Rules.suggested_site(ui.game)) != "Muster Hall already built" or ui.game.stock != stock:
+			errors.append("Duplicate Muster Hall must be rejected before payment")
+	for hero: String in ["warden", "ember"]:
+		if Rules.locked(Rules.create_game(42, hero), "hall") != "Unavailable to this hero":
+			errors.append("Muster Hall must be exclusive to the Cantor")
 
 
 static func replacement(errors: Array) -> void:
@@ -248,6 +287,8 @@ static func traveler(errors: Array) -> void:
 			break
 	s.visitor.met = true
 	ui.open("visitor")
+	if ui.rows.size() != 3:
+		errors.append("Ordinary traveler choices")
 	actions(ui, ["down", "down", "accept", "speed", "pause"])
 	ui = Controller.new(memory)
 	ui.action("accept")
@@ -268,6 +309,55 @@ static func traveler(errors: Array) -> void:
 	actions(ui, ["down", "accept"])
 	if ui.panel or ui.game.visitor:
 		errors.append("Refusing visitor")
+
+
+static func veteran(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("ember", 471064)
+	ui.action("accept")
+	var s := ui.game
+	s.visitorsResolved = 1
+	s.visitor = Rules.actor("visitor", s.hearth, 1)
+	s.visitor.waiting = true
+	s.visitor.met = true
+	actions(ui, ["accept", "up", "accept"])
+	if ui.panel != "visitor" or ui.index != 3 or ui.error_text != "Build a Barracks first":
+		errors.append("Enlistment must be last and show its requirements")
+		return
+	actions(ui, ["up", "accept"])
+	if ui.panel or not s.visitor:
+		errors.append("Deferring the veteran")
+		return
+	Rules.build(s, "barracks", Rules.suggested_site(s))
+	actions(ui, ["council", "up", "accept", "up", "accept"])
+	if ui.panel or s.visitor or s.people.back().kind != "guard" or s.stock.food != 17:
+		errors.append("Enlist a waiting veteran from Work")
+
+
+static func bell(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("warden", 42)
+	ui.action("accept")
+	var s := ui.game
+	for tick in 1200:
+		Rules.step(s)
+	if not s.map.get("bell"):
+		errors.append("Rain Bell missing after first rain")
+		return
+	s.hero.x = s.map.bell.x
+	s.hero.y = s.map.bell.y
+	actions(ui, ["accept", "down", "accept"])
+	if ui.panel != "bell" or ui.error_text != "Need 1 delivered relic":
+		errors.append("Rain Bell must require a delivered relic")
+		return
+	ui.action("back")
+	s.stock.relic = 1
+	actions(ui, ["accept", "accept"])
+	if ui.panel or s.stock.relic != 1 or s.map.bell.status != "available":
+		errors.append("Rain Bell must default to leaving")
+	actions(ui, ["accept", "down", "accept", "accept"])
+	if ui.panel != "bell" or ui.rows.size() != 1 or s.stock.relic or s.map.bell.status != "armed":
+		errors.append("Rain Bell must take only one offering")
 
 
 static func lose_and_retry(errors: Array) -> void:

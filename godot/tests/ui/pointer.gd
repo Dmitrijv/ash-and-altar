@@ -3,6 +3,7 @@ extends SceneTree
 # Use real window coordinates so the native stretch and letterbox transforms are exercised.
 const Main = preload("res://main.tscn")
 const Desktop = preload("res://platform/desktop.gd")
+const Rules = preload("res://sim/rules.gd")
 
 var app: Node
 var captures := ProjectSettings.globalize_path("res://../output/godot-captures/ui")
@@ -40,6 +41,17 @@ func _click(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 		click.position = pos
 		click.pressed = pressed
 		_send(click)
+
+
+func _key(code: int, frames := 0) -> void:
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = code
+		key.pressed = pressed
+		_send(key)
+		if pressed:
+			for tick in frames:
+				app.frame(0.1)
 
 
 func _run() -> void:
@@ -82,7 +94,7 @@ func _route() -> void:
 	_click(Vector2(248, 361) * ratio + offset)
 	_expect(ui.panel == "select", "click opens hero selection once")
 	await _capture("hero")
-	_click(Vector2(888, 200) * ratio + offset)
+	_click(Vector2(640, 200) * ratio + offset)
 	_expect(ui.game and ui.game.hero.kind == "ember", "choose Ember")
 	if failed:
 		return
@@ -106,3 +118,64 @@ func _route() -> void:
 	ui.to_title()
 	_expect(ui.rows[ui.index].name == "Continue", "save and return")
 	await _capture("continue")
+	if root.size == Vector2i(1280, 720):
+		await _cantor()
+
+
+func _cantor() -> void:
+	var ui: RefCounted = app.ui
+	ui.save = {}
+	ui.open("select")
+	await _capture("heroes")
+	var motion := InputEventMouseMotion.new()
+	motion.position = Vector2(1036, 200)
+	_send(motion)
+	_expect(ui.rows[ui.index].kind == "cantor", "hover Cantor")
+	await _capture("cantor")
+	_click(motion.position)
+	_expect(ui.game and ui.game.hero.kind == "cantor", "choose Cantor")
+	if failed:
+		return
+
+	for action in ["accept", "council", "left", "accept", "build", "up", "up"]:
+		ui.action(action)
+	await _capture("hall")
+	for action in ["accept", "accept", "council", "down", "down", "down", "down", "accept"]:
+		ui.action(action)
+	var s: Dictionary = ui.game
+	for tick in 380:
+		app.frame(0.1)
+		if ui.panel == "visitor":
+			ui.action("accept")
+		if s.map.get("bell"):
+			break
+	_expect(s.map.has("bell") and s.stock.relic == 1, "first rain and relic delivery")
+	if failed:
+		return
+	ui.action("map")
+	await _capture("rain-map")
+	ui.action("back")
+
+	# Separate the two circles while keeping the Hall in view.
+	_key(KEY_A, 10)
+	_key(KEY_Q)
+	for tick in 5:
+		app.frame(0.1)
+	_expect(Rules.toll_active(s) and Rules.muster_hall(s), "Toll at the Cantor and Muster Hall")
+	await _capture("toll")
+
+	# Approach the bell from the west, past the stone deposits to its north.
+	_key(KEY_D, 10)
+	_key(KEY_S, 36)
+	app.frame(0.1)
+	_expect(not ui.panel and ui.context.get("target") == s.map.bell, "walk to the Rain Bell")
+	if failed:
+		return
+	await _capture("rain-bell")
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	_expect(ui.panel == "bell" and ui.rows[ui.index].action == "offer", "Rain Bell offer")
+	await _capture("bell-offer")
+	_click(Vector2(640, 514))
+	_expect(not ui.panel and s.map.bell.status == "armed" and not s.stock.relic, "click Rain Bell offer")
+	ui.to_title()

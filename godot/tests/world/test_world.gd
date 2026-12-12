@@ -32,7 +32,12 @@ static func run() -> Array[String]:
 		errors.append("Actor sheet or pivot changed")
 	if Terrain.SHEET.get_size() != Vector2(512, 320) or Terrain.PIVOT != Vector2(32, 70):
 		errors.append("Terrain sheet or pivot changed")
-	for sheet in [Sprites.SHEET, Terrain.SHEET]:
+	if Terrain.BELL.get_size() != Terrain.CELL:
+		errors.append("Rain Bell must use one terrain cell")
+	for strip in [Sprites.CANTOR, Sprites.HALL]:
+		if strip.get_size() != Vector2(512, 72):
+			errors.append("Expected eight frames in " + strip.resource_path)
+	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, Sprites.CANTOR, Sprites.HALL]:
 		if sheet.get_image().detect_alpha() == Image.ALPHA_NONE:
 			errors.append("Lost sheet transparency in " + sheet.resource_path)
 	var settler: Dictionary = s.people[1]

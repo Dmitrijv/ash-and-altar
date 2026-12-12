@@ -13,7 +13,7 @@ To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471
 
 ## Verification and release
 
-Run each check separately and stop on failure. The first suite compares ordered commands, movement, sound cues and state checkpoints against the JavaScript reference at `9692f48`. The second drives the main scene with keyboard and gamepad events, a fixed seed and manual frames, saving captures in `output/godot-captures/`. Use `--headless` for the same journey without captures. [Playtesting](playtesting.md) covers the browser route and physical checks.
+Run each check separately and stop on failure. The first suite compares ordered commands, movement, sound cues and state checkpoints against the JavaScript reference at `9692f48`, accounting for the new Rain Bell. From the split wave on tick 6,692, the original inputs continue through victory with separate native encounter checks. The second drives the main scene with keyboard and gamepad events, a fixed seed and manual frames, saving captures in `output/godot-captures/`. Use `--headless` for the same journey without captures. [Playtesting](playtesting.md) covers the browser route and physical checks.
 
 ```powershell
 & $godot --headless --path godot --script res://tests/run.gd
@@ -34,7 +34,9 @@ The install test copies this package to a new temporary directory. An external d
 
 The game keeps one journey and its settings in `%APPDATA%\Godot\app_userdata\Ash and Altar\` as `ash-altar.run.v1.json` and `ash-altar.settings.v1.json`. To transfer from the browser, use **Settings → Export journey** on the original profile and address. Select **Import journey** on the Windows title screen, choose the JSON file and check the hero and valley. Cancel is selected first. Import replaces both local files and leaves browser storage untouched.
 
-## Maintaining parity
+Older journeys keep a waiting traveler ordinary. Their first resolved visit counts toward the new veteran offer. Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
+
+## Maintaining the native game
 
 The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `world/`, `ui/` and `audio/`. Screen choices and bindings live in `ui/`, `input/` and `project.godot`. Keep desktop services and JSON handling in `platform/`. Preserve JavaScript field names in saves and use scalar floats for simulation coordinates. The renderer and pointer share the same rounded camera. Keep source assets, import settings and UID files under version control.
 

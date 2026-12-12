@@ -10,9 +10,19 @@ Launch `Ash-and-Altar.exe` beside `Ash-and-Altar.pck`. The [Godot project](godot
 
 To transfer a browser save, open the game in the original browser profile at its original address. Choose **Settings → Export journey**, then **Import journey** on the Windows title screen. Confirm the valley before replacing your native journey and settings. The browser copy stays in place.
 
+### New in the Windows game
+
+**The Cantor** can hold two approaches at once. Research **Call to arms** and build a Muster Hall on one side of the hearth. Stand on the other and press Y or Q. **Toll** stops enemies moving near you and the Hall for four seconds. They can still attack within reach.
+
+The second traveler is a veteran. Welcome a worker or spend three food to enlist a guard or archer at your Barracks. Both need a free bed.
+
+When the first rain settles, look for the **Rain Bell** on the map. Visit it to offer a delivered relic. The bell saves one worker or soldier from a fatal blow. Hunger and sacrifice are final. Keep the relic for research or haul a second one.
+
+Watch for a daytime warning on Day 2. At dusk, numbered markers show where the next two groups will arrive. On Night 3, intercept the crowned Hollow King with your hero or a guard before he reaches the fire.
+
 ## Play in a browser
 
-On Windows with Node.js 22 installed, double-click **[Play.cmd](Play.cmd)**. On any platform run `npm start` from this folder and open [the game](http://127.0.0.1:4173/). Keep the server running during play. Ctrl+C stops it. All game assets are bundled. Playing requires no package installation or internet connection.
+The browser version remains the original two-hero demo. On Windows with Node.js 22 installed, double-click **[Play.cmd](Play.cmd)**. On any platform run `npm start` from this folder and open [the game](http://127.0.0.1:4173/). Keep the server running during play. Ctrl+C stops it. All game assets are bundled. Playing requires no package installation or internet connection.
 
 Use a standard gamepad with Chrome or Edge. Press a button to switch the prompts. **Settings** offers ABXY or shape icons, full screen, volume, guidance and lightning flashes. If the browser blocks audio or full screen, press F on the title screen. An alternative is to click the full screen prompt.
 

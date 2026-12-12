@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Data = preload("res://sim/data.gd")
+const Bell = preload("res://sim/bell.gd")
 const RUN = "ash-altar.run.v1.json"
 const SETTINGS = "ash-altar.settings.v1.json"
 const DEFAULTS = {"volume": 6, "hints": true, "flashes": true, "shapes": false, "fullscreen": false}
@@ -84,6 +85,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		jobs[node.id] = node.kind
 
 	s.hearth = null
+	var has_hall := false
 	for i in s.buildings.size():
 		var b: Variant = s.buildings[i]
 		if not _position(b) or b.get("id") != "b" + str(i) or b.get("kind") not in Data.BUILDINGS or b.kind == "altar":
@@ -99,6 +101,21 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			s.hearth = b
 		elif b.kind == "farm":
 			jobs[b.id] = "farm"
+		elif b.kind == "hall":
+			if has_hall or s.hero.kind != "cantor" or 0 not in s.tech:
+				return false
+			has_hall = true
+	if valley.has("bell"):
+		var bell: Variant = valley.bell
+		if not s.hearth or not _position(bell) or bell.get("kind") != "bell":
+			return false
+		if bell.get("status") not in ["available", "armed", "spent"] or Bell.distance(s.hearth, bell) <= Bell.CLEARANCE:
+			return false
+		if Bell.center(bell.x) != bell.x or Bell.center(bell.y) != bell.y:
+			return false
+		var cell: int = floori(bell.x / Data.TILE) + valley.cols * floori(bell.y / Data.TILE)
+		if valley.tiles[cell] != "grass" or jobs.has("n" + str(cell)):
+			return false
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitor and not s.elapsed)
 
 
@@ -138,6 +155,10 @@ static func _restore(s: Variant) -> bool:
 			["elapsed", "clock", "nextWeather", "lightning", "nextVisitor", "messageTime"]):
 		return false
 	if s.day < 1 or s.rng < 0 or s.rng > 0xffffffff or s.front < 0 or s.get("status") not in ["playing", "won", "lost"]:
+		return false
+	if not s.has("visitorsResolved"):
+		s.visitorsResolved = 0
+	if not _fields(s, ["visitorsResolved"]) or s.visitorsResolved < 0:
 		return false
 	if not s.has("visitor") or not s.get("message") is String or not _fields(s.get("stock"), ["wood", "stone", "relic"], ["food"]):
 		return false

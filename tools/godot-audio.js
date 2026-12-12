@@ -27,6 +27,40 @@ async function render({ name, theme, ambient }) {
     for (let i = 0; i < pulses; i++) scoreStep(mix.scoreTone, name, i, i * pulse);
   } else if (ambient) {
     mix[name].value = 0.25;
+  } else if (name === 'bell') {
+    // Let the two slightly separated bronze partials beat against each other.
+    mix.effectTone('bell', 38, 0, 5.2, 0.125);
+    mix.effectTone('bell', 50, 0, 4.5, 0.11, -0.15);
+    mix.effectTone('bell', 50.16, 0.007, 3.9, 0.085, 0.15);
+    mix.effectTone('bell', 53.1, 0, 2.8, 0.058);
+    mix.effectTone('bell', 69.2, 0, 1.4, 0.048);
+    mix.rustle(1800, 0, 0.08, 0.08);
+  } else if (name === 'toll') {
+    mix.effectTone('bell', 62, 0, 3.2, 0.13);
+    mix.effectTone('bell', 74, 0, 1.5, 0.06);
+    // Stagger the three voices, emphasizing the resonances of an open vowel.
+    for (const [note, at, pan] of [[50, 0, 0], [57, 0.07, -0.32], [65, 0.14, 0.32]]) {
+      const pitch = 440 * 2 ** ((note - 69) / 12);
+      const voice = ctx.createOscillator();
+      const partials = new Float32Array(24);
+      for (let h = 1; h < partials.length; h++) {
+        const resonance = (hz, width) => Math.exp(-(((h * pitch - hz) / width) ** 2));
+        partials[h] = (1 + 4 * resonance(690, 130) + 2 * resonance(1140, 155)) / h;
+      }
+      voice.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(partials.length), partials));
+      voice.frequency.value = pitch;
+      const amplitude = ctx.createGain();
+      const position = ctx.createStereoPanner();
+      position.pan.value = pan;
+      voice.connect(amplitude).connect(position).connect(ctx.destination);
+      amplitude.gain.setValueAtTime(0, at);
+      amplitude.gain.linearRampToValueAtTime(0.097, at + 0.38);
+      amplitude.gain.linearRampToValueAtTime(0.04, at + 2.4);
+      amplitude.gain.linearRampToValueAtTime(0, 4);
+      for (let i = 0; i < 40; i++) voice.detune.linearRampToValueAtTime(i % 2 ? 10 : -10, at + i * 0.1);
+      voice.start(at);
+      voice.stop(4);
+    }
   } else if (name === 'owl') {
     mix.scoreTone('bell', 70, 0, 0.74, 0.021, 0, -4);
     mix.scoreTone('bell', 72, 0.29, 1.3, 0.018, 0, -4);
@@ -78,7 +112,8 @@ try {
   await page.exposeFunction('writePCM', async base64 => {
     if (!encoder.stdin.write(Buffer.from(base64, 'base64'))) await once(encoder.stdin, 'drain');
   });
-  for (const name of [...cues, 'spark', 'owl', ...ambience, ...themes]) {
+  for (const name of [...cues, 'bell', 'toll', 'spark', 'owl', ...ambience, ...themes]) {
+    if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
     encoder = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'f32le',
       '-ar', '44100', '-ac', '2', '-i', 'pipe:0', '-c:a', 'libvorbis', '-q:a', '5',
       '-fflags', '+bitexact', 'godot/audio/tracks/' + name + '.ogg'], { stdio: ['pipe', 'ignore', 'inherit'] });

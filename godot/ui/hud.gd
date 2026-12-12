@@ -87,12 +87,9 @@ static func controls(c: Paint, s: Dictionary) -> void:
 		c.hint(action, shortcuts[i][1], positions[i], 667, action != "move")
 
 
-static func indicator(c: Paint, target: Dictionary, color: Color, label := "") -> void:
-	var screen: Vector2 = (Vector2(target.x, target.y) - c.ui.camera) * 2
-	if Rect2(40, 115, 1200, 517).has_point(screen):
-		return
+static func _arrow(c: Paint, screen: Vector2, color: Color, vertical: int) -> Vector2:
 	var delta := screen - Vector2(640, 360)
-	var ratio := minf(570 / maxf(absf(delta.x), 0.001), 202 / maxf(absf(delta.y), 0.001))
+	var ratio := minf(570 / maxf(absf(delta.x), 0.001), vertical / maxf(absf(delta.y), 0.001))
 	var p := Vector2(640, 360) + delta * ratio
 	var points := PackedVector2Array()
 	for offset: Vector2 in [Vector2(15, 0), Vector2(-9, 11), Vector2(-5, 0), Vector2(-9, -11)]:
@@ -100,9 +97,47 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "") -
 	c.draw_colored_polygon(points, color)
 	points.append(points[0])
 	c.draw_polyline(points, Color("081621"), 3)
-	if label:
-		c.box(p.x - 37, p.y + 14, 74, 25, Color("141415df"))
-		c.text(label, p.x, p.y + 29, 21, Paint.CREAM, CENTER)
+	return p
+
+
+static func _crown(c: Paint, p: Vector2) -> void:
+	var points := PackedVector2Array()
+	for offset: Vector2 in [Vector2(-16, -8), Vector2(-7, 0), Vector2(0, -13),
+			Vector2(7, 0), Vector2(16, -8), Vector2(12, 9), Vector2(-12, 9)]:
+		points.append(p + offset)
+	c.draw_colored_polygon(points, Paint.GOLD)
+	points.append(points[0])
+	c.draw_polyline(points, Paint.INK, 3)
+	c.diamond(p.x, p.y + 2, 4, Color("9c2c22"))
+
+
+static func indicator(c: Paint, target: Dictionary, color: Color, label := "", raiders := 0) -> void:
+	var screen: Vector2 = (Vector2(target.x, target.y) - c.ui.camera) * 2
+	var king: bool = target.get("kind") == "brute"
+	if not king and not raiders:
+		if Rect2(40, 115, 1200, 517).has_point(screen):
+			return
+		var arrow := _arrow(c, screen, color, 202)
+		if label:
+			c.box(arrow.x - 37, arrow.y + 14, 74, 25, Color("141415df"))
+			c.text(label, arrow.x, arrow.y + 29, 21, Paint.CREAM, CENTER)
+		return
+
+	# Keep the entire badge between the notices and the interaction prompt.
+	var p := screen - Vector2(0, 94) if king else screen
+	var safe := Rect2(40, 170, 1200, 355) if king else Rect2(40, 235, 1200, 275)
+	if not safe.has_point(p):
+		var vertical := 156 if screen.y > 360 else (180 if king else 130)
+		var arrow := _arrow(c, screen, color, vertical)
+		var inward := Vector2(640, 360) - arrow
+		p = arrow + Vector2(33 if king else 42, 0).rotated(inward.angle())
+	if king:
+		_crown(c, p)
+	else:
+		c.diamond(p.x, p.y, 26, Paint.INK)
+		c.diamond(p.x, p.y, 23, color)
+		c.diamond(p.x, p.y, 19, Color("56231e"))
+		c.text(str(raiders), p.x, p.y + 2, 26, Paint.CREAM, CENTER)
 
 
 static func draw(c: Paint) -> void:
@@ -118,11 +153,21 @@ static func draw(c: Paint) -> void:
 		indicator(c, s.hearth, Paint.GOLD, "Hearth")
 		for enemy: Dictionary in s.enemies:
 			indicator(c, enemy, Paint.CORAL)
+	var warning := Rules.raid_warning(s)
+	var notice_y := 129
+	if warning:
+		var title := "Raid in %ds  ·  Watch your workers"
+		if warning.positions:
+			title = "Raid from two sides in %ds"
+			indicator(c, warning.positions[0], Paint.CORAL, "", 3)
+			indicator(c, warning.positions[3], Paint.CORAL, "", 2)
+		c.notice(title % warning.seconds, notice_y, Paint.CORAL)
+		notice_y += 52
 	var alert: bool = Menus.hungry(s) or not s.enemies.is_empty()
 	if s.messageTime and not ui.error_time:
-		c.notice(s.message, 129, Paint.GOLD)
+		c.notice(s.message, notice_y, Paint.GOLD)
 	elif ui.options.hints or alert:
-		c.notice(Menus.objective(s), 129, Paint.CORAL if alert else Paint.CREAM)
+		c.notice(Menus.objective(s), notice_y, Paint.CORAL if alert else Paint.CREAM)
 	if ui.error_time:
 		return
 	if not s.hearth:

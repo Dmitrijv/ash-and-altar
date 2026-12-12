@@ -101,22 +101,22 @@ static func select(c: Paint) -> void:
 		var chosen: bool = ui.index == i
 		var kind: String = ui.rows[i].kind
 		var h: Dictionary = Data.HEROES[kind]
-		var x := 392 if i == 0 else 888
+		var x := 640 + (i - 1) * 396
 		var y := 138 if chosen else 148
-		c.frame(x - 226, y, 452, 454, chosen, Color("28221e") if chosen else Paint.INK)
-		c.portrait(kind, Rect2(x - 216, y + 10, 432, 246), true)
-		c.gradient(Rect2(x - 216, y + 156, 432, 101), Color("0d0b0a00"), Color("0d0b0a"))
-		c.box(x - 216, y + 257, 432, 1, Color("b88450") if chosen else Color("604935"))
+		c.frame(x - 186, y, 372, 454, chosen, Color("28221e") if chosen else Paint.INK)
+		c.portrait(kind, Rect2(x - 176, y + 10, 352, 246), true)
+		c.gradient(Rect2(x - 176, y + 156, 352, 101), Color("0d0b0a00"), Color("0d0b0a"))
+		c.box(x - 176, y + 257, 352, 1, Color("b88450") if chosen else Color("604935"))
 		if chosen:
 			c.diamond(x, y, 12, Paint.GOLD)
 			c.diamond(x, y, 7, Paint.INK)
 			c.diamond(x, y, 4, Paint.GOLD)
 		c.text(h.name, x, y + 226, 35, Paint.GOLD if chosen else Paint.CREAM, CENTER, true)
 		c.text(h.power, x, y + 295, 26, Color(h.color), CENTER, true)
-		c.paragraph(h.description, x, y + 341, 385, 29, true)
+		c.paragraph(h.description, x, y + 337, 330, 28, true)
 		if not chosen:
-			c.box(x - 222, y + 5, 444, 444, Color("08070746"))
-		ui.targets.append({"index": i, "rect": Rect2(x - 226, y, 452, 454)})
+			c.box(x - 182, y + 5, 364, 444, Color("08070746"))
+		ui.targets.append({"index": i, "rect": Rect2(x - 186, y, 372, 454)})
 	c.text("Valley  %d" % ui.seed, 640, 627, 25, Paint.MUTED, CENTER)
 	var edge := c.hint("back", "Back", 315, 671, true)
 	c.hint("build", "Reroll valley", edge + 74, 671, true)

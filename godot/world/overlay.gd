@@ -135,6 +135,31 @@ func _markers() -> void:
 			ellipse(self, Vector2(building.x, building.y), 22, Color("ffcf7e"), 0.6)
 
 
+func _toll() -> void:
+	var hall: Variant = Rules.muster_hall(_run)
+	var radius := Rules.toll_radius(_run)
+	var active := Rules.toll_active(_run)
+	var color := Color(Rules.HEROES.cantor.color)
+	if hall and 2 in _run.tech:
+		if not active:
+			draw_arc(Vector2(hall.x, hall.y), radius, 0, TAU, 96, Color(color, 0.44), 1, true)
+		for person in _run.people:
+			if person.kind in ["guard", "archer"] and Rules.distance(hall, person) <= radius:
+				var pos := Vector2(person.x, person.y - 7)
+				draw_arc(pos, 9, PI * 0.2, PI * 0.8, 14, color, 2, true)
+	if not active:
+		return
+	var remaining: float = _run.hero.power - (Rules.HEROES.cantor.cooldown - Rules.TOLL_DURATION)
+	var pulse := 1.0 - fposmod(remaining, 1.0)
+	for source in [_run.hero, hall, _run.hearth if 3 in _run.tech else null]:
+		if not source:
+			continue
+		var center := Vector2(source.x, source.y)
+		draw_arc(center, radius, 0, TAU, 96, Color("141638ad"), 3, true)
+		draw_arc(center, radius, 0, TAU, 96, color, 1.5, true)
+		draw_arc(center, radius * pulse, 0, TAU, 96, Color(color, (1.0 - pulse) * 0.65), 2, true)
+
+
 func _brackets(pos: Dictionary, color: Color) -> void:
 	for i: int in [-1, 1]:
 		for j: int in [-1, 1]:
@@ -162,6 +187,8 @@ func _draw() -> void:
 		draw_rect(SCREEN, Color(Color("e6efff"), _run.lightning))
 	draw_texture(_vignette, Vector2(-60, -205))
 	draw_set_transform(-_origin)
+	if _run.hero.kind == "cantor":
+		_toll()
 	_effects()
 	_markers()
 

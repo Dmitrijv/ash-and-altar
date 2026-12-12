@@ -1,6 +1,8 @@
 extends RefCounted
 
 const SHEET := preload("res://art/actors.png")
+const CANTOR := preload("res://art/cantor-actor.png")
+const HALL := preload("res://art/hall.png")
 const CELL := Vector2(64, 72)
 const PIVOT := Vector2(32, 54)
 const ROWS := [
@@ -9,17 +11,22 @@ const ROWS := [
 	"fire1", "fire2", "fire3", "farm", "house", "barracks", "tower", "grove", "forge", "shrine", "altar",
 ]
 var _flash: ImageTexture
+var _cantor_flash: ImageTexture
 
 
 func _init() -> void:
-	var image := SHEET.get_image().get_region(Rect2i(0, 0, 512, 16 * 72))
+	_flash = _highlight(SHEET.get_image().get_region(Rect2i(0, 0, 512, 16 * 72)))
+	_cantor_flash = _highlight(CANTOR.get_image())
+
+
+static func _highlight(image: Image) -> ImageTexture:
 	const HIGHLIGHT := Color("fff6db")
 	for y in image.get_height():
 		for x in image.get_width():
 			var pixel := image.get_pixel(x, y)
 			if pixel.a > 0:
 				image.set_pixel(x, y, Color(pixel.lerp(HIGHLIGHT, 189.0 / 255.0), pixel.a))
-	_flash = ImageTexture.create_from_image(image)
+	return ImageTexture.create_from_image(image)
 
 
 static func actor_frame(actor: Dictionary, time: float) -> int:
@@ -30,7 +37,8 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 
 
 static func _cell(kind: String, frame: int) -> Rect2:
-	return Rect2(Vector2(frame, ROWS.find(kind)) * CELL, CELL)
+	var row := 0 if kind in ["hall", "cantor"] else ROWS.find(kind)
+	return Rect2(Vector2(frame, row) * CELL, CELL)
 
 
 static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float) -> void:
@@ -38,7 +46,8 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	var row := "fire%d" % building.get("level", 1) if kind == "fire" else kind
 	var frame := floori(time * (10 if kind in ["fire", "forge"] else 5)) % 8
 	var pos := Vector2(roundi(building.x), roundi(building.y))
-	canvas.draw_texture_rect_region(SHEET, Rect2(pos - PIVOT, CELL), _cell(row, frame), Color(Color.WHITE, opacity))
+	var sheet := HALL if kind == "hall" else SHEET
+	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(row, frame), Color(Color.WHITE, opacity))
 
 
 func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float) -> void:
@@ -55,7 +64,10 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	# Mirror both layers about the exact same foot pivot.
 	canvas.draw_set_transform(pos - origin, 0, Vector2(-1 if actor.facing < 0 else 1, 1))
 	var dest := Rect2(-PIVOT, CELL)
-	canvas.draw_texture_rect_region(_flash if actor.hit > 0 else SHEET, dest, _cell(row, frame))
+	var sheet: Texture2D = CANTOR if kind == "cantor" else SHEET
+	if actor.hit > 0:
+		sheet = _cantor_flash if kind == "cantor" else _flash
+	canvas.draw_texture_rect_region(sheet, dest, _cell(row, frame))
 	if actor.carrying:
 		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)

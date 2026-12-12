@@ -25,6 +25,12 @@ Actor and cargo frames 1–2 idle, 3–6 walk, 7 winds up and 8 strikes. Buildin
 
 Use worn cloth, dark iron and rough timber. Keep bright edges on faces, shoulders and metal so figures separate from the ground at night. The Warden wears verdigris green and the Ember wears oxblood. Reserve the strongest warm highlights for fire and lit windows.
 
+## Cantor and Muster Hall in Godot
+
+Edit [cantor-actor.png](../godot/art/cantor-actor.png) and [hall.png](../godot/art/hall.png) directly as separate transparent 512 × 72 strips. Use the same grid, pivot and frame order as above. Keep the Cantor's silver braid, indigo cowl and brass handbell readable against the terrain. The Hall's bell, windows and pennants loop at five frames per second. Include the Hall's ground shadow. Godot draws the protection marks and Toll circles.
+
+The [portrait](../godot/art/cantor.png) is separate. Keep the workshop sheet at 27 rows. [Reimport in Godot](godot.md), then check the hero cards, walking in both directions, a hit flash, the Hall preview and Toll at night.
+
 ## Source
 
 [sprites.js](../src/art/sprites.js) defines the row order, frame timing and PNG hooks. Built-in artwork lives in [actors.js](../src/art/sprites/actors.js), [buildings.js](../src/art/sprites/buildings.js) and [ritual.js](../src/art/sprites/ritual.js). In a stamp, one character paints one pixel. Dots and spaces preserve earlier layers. Run `node --test tests/sprites.test.js` after changing those painters to catch undefined colors and pixels spilling into adjacent cells.

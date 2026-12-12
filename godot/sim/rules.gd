@@ -16,6 +16,9 @@ static func _update_weather(s: Dictionary) -> void:
 		s.front += 1
 		s.nextWeather = s.elapsed + 36 + floori(random(s) * 25)
 		announce(s, FORECASTS[s.weather], "move")
+	# Older journeys can resume after the first rain has passed.
+	if not s.map.has("bell") and (s.front > 1 or (s.front == 1 and weather_blend(s) == 1)):
+		Bell.reveal(s)
 	if s.weather == "storm" and weather_blend(s) == 1 and random(s) < STEP / 6:
 		s.lightning = 0.32
 		s.sounds.append("thunder")

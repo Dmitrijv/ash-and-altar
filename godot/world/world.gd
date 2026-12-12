@@ -54,7 +54,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 
 func _range() -> void:
 	var pos := Vector2(_ui.cursor.x, _ui.cursor.y)
-	var radius := Rules.defense_range(_run, _ui.cursor.kind)
+	var radius := Rules.toll_radius(_run) if _ui.cursor.kind == "hall" else Rules.defense_range(_run, _ui.cursor.kind)
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0
@@ -91,7 +91,12 @@ func _draw() -> void:
 		Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
 
 	var fighters: Array = [_run.hero] + _run.enemies
+	var visible_through_trees := fighters
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + fighters
+	var bell: Dictionary = _run.map.get("bell", {})
+	if bell:
+		objects.append(bell)
+		visible_through_trees = fighters + [bell]
 	if _run.visitor:
 		objects.append(_run.visitor)
 	for node in _run.map.nodes:
@@ -107,9 +112,12 @@ func _draw() -> void:
 		if not _in_view(object):
 			continue
 		var opacity := 1.0
-		if (object.kind == "wood" or object.has("level")) and _obscures(object, fighters):
+		var targets: Array = visible_through_trees if object.kind == "wood" else fighters
+		if (object.kind in ["wood", "bell"] or object.has("level")) and _obscures(object, targets):
 			opacity = 0.47
-		if object.has("amount"):
+		if object.kind == "bell":
+			Terrain.draw_bell(self, object, _time, opacity)
+		elif object.has("amount"):
 			_terrain.draw_node(self, object, _time, opacity)
 		elif object.has("level"):
 			Sprites.draw_building(self, object, _time, opacity)

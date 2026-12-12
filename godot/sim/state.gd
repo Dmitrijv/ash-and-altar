@@ -16,7 +16,7 @@ static func create_game(seed: int, hero: String = "warden") -> Dictionary:
 		"stock": {"wood": 24, "stone": 7, "food": 20.0, "relic": 0}, "tech": [], "sacrificed": false,
 		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": 30.0, "lightning": 0.0,
 		"previousWeather": "clear", "weatherSince": 0.0,
-		"nextVisitor": 19.0, "visitor": null, "waves": [], "kills": 0, "losses": 0,
+		"nextVisitor": 19.0, "visitor": null, "visitorsResolved": 0, "waves": [], "kills": 0, "losses": 0,
 		"message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
@@ -61,6 +61,21 @@ static func weather_blend(s: Dictionary) -> float:
 
 static func hero_data(s: Dictionary) -> Dictionary:
 	return HEROES[s.hero.kind]
+
+
+static func toll_active(s: Dictionary) -> bool:
+	return s.hero.kind == "cantor" and s.hero.power > HEROES.cantor.cooldown - TOLL_DURATION
+
+
+static func toll_radius(s: Dictionary) -> int:
+	return 120 if 1 in s.tech else 96
+
+
+static func muster_hall(s: Dictionary) -> Variant:
+	for b in s.buildings:
+		if b.kind == "hall":
+			return b
+	return null
 
 
 static func capacity(s: Dictionary) -> int:

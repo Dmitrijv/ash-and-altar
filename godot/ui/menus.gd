@@ -11,7 +11,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 	if s.visitor and s.visitor.get("waiting", false) and Rules.distance(s.hero, s.visitor) <= 35:
 		target = s.visitor
 	else:
-		target = Rules.nearest(s.hero, [s.altar] + s.buildings, 37)
+		var sites: Array = [s.altar] + s.buildings
+		if s.map.get("bell"):
+			sites.append(s.map.bell)
+		target = Rules.nearest(s.hero, sites, 37)
 		# Prefer a resource on ties, preserving map order without allocating a filtered map.
 		var reach := minf(32.0, Rules.distance(s.hero, target)) if target else 32.0
 		for node: Dictionary in s.map.nodes:
@@ -26,6 +29,8 @@ static func nearby(s: Dictionary) -> Dictionary:
 	var label: String
 	if target.kind == "visitor":
 		label = "Speak to traveler"
+	elif target.kind == "bell":
+		label = "Rain Bell"
 	elif target.kind == "farm" or target.has("amount"):
 		var person: Variant = Rules.worker(s, target)
 		if person:
@@ -230,12 +235,22 @@ static func menu(ui: RefCounted) -> Array:
 				row("Leave vacant", "")
 			]
 		"visitor":
-			return [
+			var choices := [
 				row("Welcome in", "welcome", {
 					"issue": "No beds. Build a cottage." if s.people.size() >= Rules.capacity(s) else ""
 				}),
 				row("Turn away", "refuse"), row("Decide later", "")
 			]
+			if Rules.veteran(s):
+				choices.append(row("Enlist for %d food" % Rules.ENLIST_COST.food, "enlist", {
+					"issue": Rules.enlist_error(s)
+				}))
+			return choices
+		"bell":
+			var choices := [row("Leave in peace", "")]
+			if s.map.bell.status == "available":
+				choices.append(row("Offer 1 relic", "offer", {"issue": Rules.Bell.issue(s)}))
+			return choices
 		"altar":
 			var idle := Rules.idle(s)
 			var person: String = idle[0].name if idle else "a settler"

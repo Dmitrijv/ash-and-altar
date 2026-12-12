@@ -18,6 +18,9 @@ func illuminate(s: Dictionary, origin: Vector2, time: float, dark: float) -> voi
 	var halos := PackedVector4Array()
 	if dark:
 		lights.append(Vector4(s.hero.x - origin.x, s.hero.y - origin.y - 10, 72, 207.0 / 255.0))
+		var bell: Dictionary = s.map.get("bell", {})
+		if bell and bell.status != "spent":
+			lights.append(Vector4(bell.x - origin.x, bell.y - origin.y - 26, 56, 0.82))
 	var flicker := sin(time * 8)
 	for b in s.buildings + [s.altar]:
 		var fire: bool = b.kind == "fire"

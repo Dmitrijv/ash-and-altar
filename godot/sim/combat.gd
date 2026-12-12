@@ -1,9 +1,49 @@
 extends "res://sim/colony.gd"
 
+const Bell = preload("res://sim/bell.gd")
 const DEFENSE_COLORS = {"tower": "#ffe6ad", "forge": "#ff8548", "shrine": "#e8a7ff"}
 
 
+# The forecast must survive intervening weather rolls, visitors and save/load.
+static func _split_positions(s: Dictionary) -> Array:
+	var start := random({"rng": s.seed ^ 20855}) * TAU
+	var groups := {}
+	for i in 32:
+		var angle := start + TAU * i / 32
+		var group := []
+		for radius in [272, 248, 296]:
+			var x: float = s.hearth.x + cos(angle) * radius
+			var y: float = s.hearth.y + sin(angle) * radius
+			if not land(s.map, x, y):
+				break
+			group.append({"x": x, "y": y})
+		if group.size() == 3:
+			groups[i] = group
+
+	# Try opposite banks first, then the widest separation the shore allows.
+	for gap in range(16, 0, -1):
+		for i: int in groups:
+			var other := (i + gap) % 32
+			if groups.has(other):
+				return groups[i] + groups[other].slice(0, 2)
+	return []
+
+
+static func raid_warning(s: Dictionary) -> Dictionary:
+	if s.day != 2 or not s.hearth or not s.waves:
+		return {}
+	var wave: Dictionary = s.waves[0]
+	var left: float = wave.time - s.clock
+	if wave.time < DUSK and left <= 10:
+		return {"seconds": ceili(left), "positions": []}
+	if night(s) and wave.count == 5:
+		return {"seconds": ceili(left), "positions": _split_positions(s)}
+	return {}
+
+
 static func spawn_raid(s: Dictionary, count: int, boss: bool = false) -> void:
+	var split := _split_positions(s) if s.day == 2 and count == 5 else []
+	# Consume the original draws for both formations to preserve subsequent events.
 	var bearing := random(s) * TAU
 	for i in count:
 		var kind := "wraith" if i % 3 == 2 else "wolf"
@@ -11,18 +51,17 @@ static func spawn_raid(s: Dictionary, count: int, boss: bool = false) -> void:
 			kind = "brute"
 		var radius := 245 + random(s) * 55
 		bearing += 0.21 + random(s) * 0.22
-		var x: float
-		var y: float
+		var health: int = UNITS[kind].health + 7 * (s.day - 1)
+		if split:
+			s.enemies.append(actor(kind, split[i], health))
+			continue
 		for j in 32:
-			x = s.hearth.x + cos(bearing) * radius
-			y = s.hearth.y + sin(bearing) * radius
+			var x: float = s.hearth.x + cos(bearing) * radius
+			var y: float = s.hearth.y + sin(bearing) * radius
 			if land(s.map, x, y):
+				s.enemies.append(actor(kind, {"x": x, "y": y}, health))
 				break
 			bearing += 0.45
-		if not land(s.map, x, y):
-			continue
-		var health: int = UNITS[kind].health + 7 * (s.day - 1)
-		s.enemies.append(actor(kind, {"x": x, "y": y}, health))
 	announce(s, "The Hollow King approaches" if boss else "Raiders in the woods", "dusk")
 
 
@@ -30,30 +69,47 @@ static func cast(s: Dictionary) -> String:
 	var h: Dictionary = s.hero
 	if h.power > 0:
 		return "Power returns in %ds" % ceili(h.power)
-	var warden: bool = h.kind == "warden"
 	var def := hero_data(s)
 	h.power = def.cooldown
-	for p in [h] + s.people:
-		if distance(p, h) > POWER_RADIUS:
-			continue
-		if warden or 3 in s.tech:
-			heal(p, 55 if warden else 50)
-		if not warden:
-			p.boost = 10.0
-	for b in s.buildings:
-		if distance(b, h) > POWER_RADIUS:
-			continue
-		if (b.kind == "farm") == warden:
-			b.boost = 14.0
-		if warden and b.kind == "fire" and 3 in s.tech:
-			heal(b, 60)
-	if not warden:
-		for e in s.enemies:
-			if distance(e, h) <= POWER_RADIUS:
-				_damage(e, 40)
+	match h.kind:
+		"warden":
+			_wildheart(s, h)
+		"ember":
+			_overfire(s, h)
+		"cantor":
+			announce(s, def.power, "toll", 1.5)
+			return ""
 	effect(s, "power", h, h, def.color, 0.65)
 	announce(s, def.power, "power", 1.5)
 	return ""
+
+
+static func _wildheart(s: Dictionary, h: Dictionary) -> void:
+	for p in [h] + s.people:
+		if distance(p, h) <= POWER_RADIUS:
+			heal(p, 55)
+	for b in s.buildings:
+		if distance(b, h) > POWER_RADIUS:
+			continue
+		if b.kind == "farm":
+			b.boost = 14.0
+		if b.kind == "fire" and 3 in s.tech:
+			heal(b, 60)
+
+
+static func _overfire(s: Dictionary, h: Dictionary) -> void:
+	for p in [h] + s.people:
+		if distance(p, h) > POWER_RADIUS:
+			continue
+		if 3 in s.tech:
+			heal(p, 50)
+		p.boost = 10.0
+	for b in s.buildings:
+		if b.kind != "farm" and distance(b, h) <= POWER_RADIUS:
+			b.boost = 14.0
+	for e in s.enemies:
+		if distance(e, h) <= POWER_RADIUS:
+			_damage(e, 40)
 
 
 static func dodge(s: Dictionary, input: Dictionary) -> String:
@@ -145,6 +201,23 @@ static func _soldier(s: Dictionary, p: Dictionary, dt: float) -> void:
 	_strike(s, p, target, stats, power, "#ffefac")
 
 
+static func _king_target(s: Dictionary, king: Dictionary, reach: int) -> Dictionary:
+	if distance(king, s.hearth) <= reach + 11:
+		return s.hearth
+	var defenders := [s.hero]
+	for p in s.people:
+		if p.kind == "guard":
+			defenders.append(p)
+	var blocker: Variant = nearest(king, defenders, reach)
+	return blocker if blocker else s.hearth
+
+
+static func _in_toll(s: Dictionary, enemy: Dictionary, hall: Variant) -> bool:
+	var radius := toll_radius(s)
+	return distance(enemy, s.hero) <= radius or (hall and distance(enemy, hall) <= radius) \
+		or (3 in s.tech and distance(enemy, s.hearth) <= radius)
+
+
 static func fight(s: Dictionary, dt: float) -> void:
 	var h: Dictionary = s.hero
 	if distance(h, s.hearth) < 62 and not s.enemies:
@@ -160,17 +233,31 @@ static func fight(s: Dictionary, dt: float) -> void:
 	for p in s.people:
 		if p.hp and p.kind != "settler":
 			_soldier(s, p, dt)
+
 	var allies: Array = [s.hero] + s.people
+	var hall: Variant = muster_hall(s) if h.kind == "cantor" else null
+	var toll := toll_active(s)
 	for e in s.enemies:
 		if not e.hp:
 			s.kills += 1
 			effect(s, "ring", e, e, "#ea9dae")
 			continue
 		var stats: Dictionary = UNITS[e.kind]
-		var victim: Variant = nearest(e, allies, 68)
+		var victim: Variant = _king_target(s, e, stats.range) if e.kind == "brute" else nearest(e, allies, 68)
 		if not victim:
 			victim = s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)
-		if walk(s.map, e, victim, dt * stats.speed, reach):
-			_strike(s, e, victim, stats, stats.damage, "#ff7970")
+		if toll and _in_toll(s, e, hall):
+			e.moving = false
+			if distance(e, victim) > reach:
+				continue
+		elif not walk(s.map, e, victim, dt * stats.speed, reach):
+			continue
+
+		var damage: float = stats.damage
+		if hall and 2 in s.tech and victim.kind in ["guard", "archer"] and distance(victim, hall) <= toll_radius(s):
+			damage *= 0.75
+		_strike(s, e, victim, stats, damage, "#ff7970")
+		if not victim.hp:
+			Bell.rescue(s, victim)
 	s.enemies = s.enemies.filter(func(e): return e.hp > 0)

@@ -15,6 +15,9 @@ static func run() -> Array[String]:
 	if not pickup or not saves.save_game(pickup):
 		return ["Could not save pickup fixture in test profile"]
 	_disk(saves, errors)
+	_arrivals_and_bell(errors)
+	_rescue_in_transit(errors)
+	_mid_toll(errors)
 	_transfer(saves, errors)
 	_clock(saves, errors)
 	for name in [Saves.RUN, Saves.SETTINGS, "transfer.json"]:
@@ -94,6 +97,93 @@ static func _disk(saves: Saves, errors: Array[String]) -> void:
 	s.status = "lost"
 	if not saves.save_game(s) or saves.load_game():
 		errors.append("Loss should close the journey")
+
+
+static func _arrivals_and_bell(errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", Rules.START)
+	for tick in 1110:
+		Rules.step(s)
+	s.erase("visitorsResolved")
+	s.map.erase("bell")
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not s.visitor.waiting or Rules.veteran(s) or s.visitorsResolved:
+		errors.append("Legacy visitor changed on reload")
+		return
+	Rules.step(s)
+	if not s.map.has("bell") or s.map.bell.status != "available":
+		errors.append("Legacy journey missed the first rain")
+		return
+	for field in ["visitorsResolved", "status", "x", "kind"]:
+		var invalid := s.duplicate(true)
+		if field == "visitorsResolved":
+			invalid.visitorsResolved = -1
+		else:
+			invalid.map.bell[field] = 0 if field == "x" else "unknown"
+		if Saves.decode_run(Saves.encode_run(invalid)):
+			errors.append("Accepted invalid journey field " + field)
+
+
+static func _rescue_in_transit(errors: Array[String]) -> void:
+	var s := Rules.create_game(42)
+	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "farm", Rules.suggested_site(s))
+	Rules.assign(s, s.buildings[1])
+	Rules.assign(s, Rules.find_work(s, "relic"))
+	for i in 200:
+		Rules.step(s)
+		if s.people[1].carrying:
+			break
+	Rules.Bell.reveal(s)
+	s.hero.x = s.map.bell.x
+	s.hero.y = s.map.bell.y
+	if not s.people[1].carrying or not Rules.Bell.offer(s):
+		errors.append("Spent a relic in transit")
+		return
+	s.stock.relic = 1
+	if Rules.Bell.offer(s):
+		errors.append("Could not arm Rain Bell")
+		return
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.map.bell.status != "armed":
+		errors.append("Lost bell charge on reload")
+		return
+	# Resolve lethal hits in attack order, opposite the order of the roster.
+	var carrier: Dictionary = s.people[1]
+	for p in [carrier, s.people[0]]:
+		p.hp = 1
+		s.enemies.append(Rules.actor("wolf", p, 43))
+	Rules.step(s)
+	if s.losses != 1 or carrier.hp != carrier.maxHp or carrier.carrying != "relic" or s.stock.relic:
+		errors.append("First lethal strike must save just the carrier, with cargo")
+		return
+	s.enemies.clear()
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.map.bell.status != "spent":
+		errors.append("Spent bell rearmed on reload")
+		return
+	for tick in 300:
+		Rules.step(s)
+	if s.stock.relic != 1 or s.people[0].job or s.people[0].carrying:
+		errors.append("Rescued carrier must deliver exactly once")
+
+
+static func _mid_toll(errors: Array[String]) -> void:
+	var s := Rules.create_game(42, "cantor")
+	Rules.build(s, "fire", Rules.START)
+	if Rules.research(s, 0) or Rules.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
+		errors.append("Could not start Toll with a Muster Hall")
+		return
+	for i in 60:
+		Rules.step(s)
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not Rules.toll_active(saved) or not is_same(Rules.muster_hall(saved), saved.buildings[1]):
+		errors.append("Lost Hall or active Toll on reload")
+		return
+	for i in 61:
+		Rules.step(saved)
+	if Rules.toll_active(saved) or not Rules.cast(saved):
+		errors.append("Toll duration or cooldown restarted on reload")
 
 
 static func _transfer(saves: Saves, errors: Array[String]) -> void:

@@ -5,10 +5,12 @@ const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
 const Hud = preload("res://ui/hud.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
+const BELL_COLOR = Color(Rules.Bell.COLOR)
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
 	"import": "Import journey", "discard": "Save failed", "visitor": "A traveler arrives",
-	"altar": "The Old Altar", "farm": "Plantation built", "lost": "Ashes remain", "won": "A new dawn"
+	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
+	"lost": "Ashes remain", "won": "A new dawn"
 }
 
 
@@ -41,10 +43,22 @@ static func modal(c: Paint) -> void:
 			kind = "farm"
 			body = "A plantation needs one worker to grow food. You can change jobs in the council."
 		"visitor":
-			kind = "visitor"
-			body = "A stranger asks for a place by the fire. They will work for food.  %d / %d beds used." % [
-				s.people.size(), Rules.capacity(s)
-			]
+			kind = Rules.veteran(s)
+			if kind:
+				body = "A veteran %s seeks shelter. Welcome them as a worker or enlist them." % kind
+			else:
+				kind = "visitor"
+				body = "A stranger asks for a place by the fire. They will work for food."
+			body += "  %d / %d beds used." % [s.people.size(), Rules.capacity(s)]
+		"bell":
+			kind = "bell"
+			match s.map.bell.status:
+				"available":
+					body = "Offer one delivered relic to save the next settler or soldier struck down in battle."
+				"armed":
+					body = "The bell will restore the next settler or soldier struck down in battle to full health."
+				"spent":
+					body = "The bell has saved a life. It will never ring again."
 		"altar":
 			kind = "altar"
 			body = "Sacrifice one idle settler forever to unlock the Night Spire, a tower that calls down lightning."
@@ -109,18 +123,18 @@ static func guide(c: Paint) -> void:
 			["Found a settlement", "Move with %s. Press %s on open grass to light the hearth and start the clock. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
 			["Feed the camp", "Open Build with %s. Place a plantation, then appoint a farmer. Each settler eats one food every 24 seconds. Another missed meal is fatal." % c.key_name("build")],
 			["Assign work", "Use %s for the council. Assign idle hands to timber, stone, berries or relics. Recall workers under People. Cargo must reach home first." % c.key_name("council")],
-			["Welcome travelers", "Invite or turn away newcomers. Cottages add three beds. Find waiting visitors under Work or speak to them by the fire."]
+			["Welcome travelers", "Find waiting travelers under Work. A Barracks lets you enlist the second traveler for 3 food. Cottages add three beds."]
 		],
 		[
-			["Stand your ground", "Heroes attack automatically. Close in on ranged spirits. Dodge with %s and cast your power with %s. Rest near the hearth between raids." % [c.key_name("dodge"), c.key_name("power")]],
-			["Prepare for night", "Build towers. Train guards or archers at the barracks. Press %s to rally troops or send them home. Red arrows point to raiders, even by day." % c.key_name("rally")],
-			["Protect the fire", "If the fire goes out, your hero falls or everyone dies, the journey ends. Mend the hearth under Work. It grows stronger at dawn."],
-			["Explore the valley", "Check the map with %s. Recover a relic to finish Research. The Old Altar offers a powerful tower in exchange for a life." % c.key_name("map")]
+			["Protect the fire", "Losing the hearth, your hero or all settlers ends the journey. Mend the hearth under Work. Rest near it between raids to heal."],
+			["Prepare for raids", "Build towers. Train guards or archers at the Barracks. Press %s to rally troops or send them home. Protect carriers when warned on Day 2." % c.key_name("rally")],
+			["Hold the line", "Night 2 brings raids from two sides. On Night 3, block the crowned King with your hero or a guard before he reaches the fire."],
+			["Explore the valley", "The Old Altar takes a life for a tower. First rain reveals the Rain Bell on your map. Spend a relic there to save one life in battle or keep it for Research."]
 		],
 		[
 			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
 			["Settlement", "%s opens Build. %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), c.key_name("council"), c.key_name("map")]],
-			["Combat", "%s casts a hero power. %s dodges. The Warden restores health and boosts crops. The Ember burns foes and speeds attacks." % [c.key_name("power"), c.key_name("dodge")]],
+			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and sound", "%s switches between normal and double speed. %s pauses and saves your journey. Adjust the volume in Settings." % [c.key_name("speed"), c.key_name("pause")]]
 		]
 	]
@@ -213,6 +227,9 @@ static func valley(c: Paint) -> void:
 	if s.hearth:
 		marker(c, s.hearth, 11, Color("ff943e"))
 	marker(c, s.altar, 10, Color("dd98ff"))
+	if map.get("bell"):
+		marker(c, map.bell, 12, Paint.INK)
+		marker(c, map.bell, 10, BELL_COLOR)
 	for enemy: Dictionary in s.enemies:
 		marker(c, enemy, 7, Color("ec3239"))
 	marker(c, s.hero, 9, Paint.INK)
@@ -224,7 +241,9 @@ static func valley(c: Paint) -> void:
 		["Hero", Paint.CREAM], ["Hearth", Color("ff943e")], ["Old Altar", Color("dd98ff")],
 		["Relic", Paint.GOLD], ["Stone", colors.stone], ["Berries", colors.berries], ["Raiders", Color("ec3239")]
 	]
+	if map.get("bell"):
+		labels.append(["Rain Bell · " + map.bell.status.capitalize(), BELL_COLOR])
 	for i in labels.size():
 		c.diamond(901, 259 + i * 47, 8, labels[i][1])
-		c.text(labels[i][0], 930, 261 + i * 47, 29)
+		c.text(labels[i][0], 930, 261 + i * 47, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 194)
 	c.hint("back", "Close map", 550, 675, true)
