@@ -35,6 +35,33 @@ async function render({ name, theme, ambient }) {
     mix.effectTone('bell', 53.1, 0, 2.8, 0.058);
     mix.effectTone('bell', 69.2, 0, 1.4, 0.048);
     mix.rustle(1800, 0, 0.08, 0.08);
+  } else if (name === 'herald') {
+    // The score's falling E-flat to D, with the upper harmonics carrying the call.
+    const partials = new Float32Array([0, 0.36, 1, 0.82, 0.53, 0.27, 0.14, 0.06, 0.09, 0.04]);
+    const brass = ctx.createPeriodicWave(new Float32Array(partials.length), partials);
+    for (const [note, at, length] of [[39, 0, 0.72], [38, 0.81, 1.36]]) {
+      const horn = ctx.createOscillator();
+      horn.setPeriodicWave(brass);
+      horn.frequency.value = 440 * 2 ** ((note - 69) / 12);
+      const end = at + length;
+      horn.detune.setValueAtTime(-43, at);
+      horn.detune.linearRampToValueAtTime(6, at + 0.14);
+      horn.detune.linearRampToValueAtTime(-5, end - 0.24);
+      const breath = ctx.createGain();
+      horn.connect(breath).connect(ctx.destination);
+      breath.gain.setValueAtTime(0, at);
+      breath.gain.linearRampToValueAtTime(0.18, at + 0.14);
+      breath.gain.linearRampToValueAtTime(0.14, end - 0.24);
+      for (let i = 1; i <= 8; i++) {
+        const time = end - 0.24 + i * 0.03;
+        horn.detune.linearRampToValueAtTime(-5 * i + 19 * (Math.random() - 0.5), time);
+        breath.gain.linearRampToValueAtTime((0.1 + 0.08 * Math.random()) * (1 - i / 8), time);
+      }
+      horn.start(at);
+      horn.stop(end);
+      mix.rustle(950, at, 0.24, 0.08);
+      mix.effectTone('bow', note, at, length + 0.86, 0.033);
+    }
   } else if (name === 'toll') {
     mix.effectTone('bell', 62, 0, 3.2, 0.13);
     mix.effectTone('bell', 74, 0, 1.5, 0.06);
@@ -112,7 +139,7 @@ try {
   await page.exposeFunction('writePCM', async base64 => {
     if (!encoder.stdin.write(Buffer.from(base64, 'base64'))) await once(encoder.stdin, 'drain');
   });
-  for (const name of [...cues, 'bell', 'toll', 'spark', 'owl', ...ambience, ...themes]) {
+  for (const name of [...cues, 'bell', 'toll', 'herald', 'spark', 'owl', ...ambience, ...themes]) {
     if (process.argv.length > 2 && !process.argv.slice(2).includes(name)) continue;
     encoder = spawn(process.env.FFMPEG || 'ffmpeg', ['-loglevel', 'error', '-y', '-f', 'f32le',
       '-ar', '44100', '-ac', '2', '-i', 'pipe:0', '-c:a', 'libvorbis', '-q:a', '5',

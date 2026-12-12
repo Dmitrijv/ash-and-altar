@@ -34,10 +34,15 @@ static func run() -> Array[String]:
 		errors.append("Terrain sheet or pivot changed")
 	if Terrain.BELL.get_size() != Terrain.CELL:
 		errors.append("Rain Bell must use one terrain cell")
-	for strip in [Sprites.CANTOR, Sprites.HALL]:
+	if Terrain.CART.get_size() != Vector2(128, 80):
+		errors.append("Mason's Cart needs a loaded and an empty terrain cell")
+	if Sprites.PERCH.get_size() != Sprites.CELL:
+		errors.append("Watchtower perch must use one building cell")
+	for strip in [Sprites.CANTOR, Sprites.HALL, Sprites.HERALD]:
 		if strip.get_size() != Vector2(512, 72):
 			errors.append("Expected eight frames in " + strip.resource_path)
-	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, Sprites.CANTOR, Sprites.HALL]:
+	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, Terrain.CART,
+			Sprites.CANTOR, Sprites.HALL, Sprites.PERCH, Sprites.HERALD]:
 		if sheet.get_image().detect_alpha() == Image.ALPHA_NONE:
 			errors.append("Lost sheet transparency in " + sheet.resource_path)
 	var settler: Dictionary = s.people[1]

@@ -19,6 +19,8 @@ var rows: Array
 var index := 0
 var tab := 0
 var cursor: Dictionary = {}
+var tower: Dictionary = {}
+var candidate_id := 0
 var targets: Array = []
 var context: Dictionary = {}
 var camera := Vector2.ZERO
@@ -53,6 +55,9 @@ func open(destination: String) -> void:
 	context = {}
 	index = 0
 	tab = 0
+	candidate_id = 0
+	if panel != "tower":
+		tower = {}
 	error_time = 0
 	if panel == "title":
 		pending_import = {}
@@ -130,6 +135,28 @@ func commit_import() -> void:
 func focus(next: int) -> void:
 	if next != index:
 		index = next
+		error_time = 0
+		cues.append("move")
+
+
+func candidate() -> Dictionary:
+	if not rows or rows[index].action not in ["assign", "recruit"]:
+		return {}
+	if panel == "cart" and rows[index].issue:
+		return {}
+	return Rules.idle_person(game, candidate_id)
+
+
+func cycle_candidate() -> void:
+	var current := candidate()
+	if not current:
+		return
+	var available := Rules.idle(game)
+	if available.size() > 1:
+		var next := (available.find(current) + 1) % available.size()
+		candidate_id = available[next].id
+		if panel == "cart":
+			rows = Menus.menu(self)
 		error_time = 0
 		cues.append("move")
 
@@ -219,6 +246,10 @@ func interact() -> void:
 	var target: Dictionary = nearby.target
 	match target.kind:
 		"visitor": open("visitor")
+		"cart": open("cart")
+		"tower":
+			tower = target
+			open("tower")
 		"bell": open("bell")
 		"altar":
 			if game.sacrificed:
@@ -246,11 +277,14 @@ func play(name: String) -> void:
 	elif not game.hearth:
 		error("Light the hearth first")
 	elif name == "rally":
-		if not Menus.has_troops(game):
-			error("Train soldiers at the Barracks first")
+		var troops := Rules.mobile_troops(game)
+		if not troops:
+			var posted: bool = game.people.any(func(p): return p.has("post"))
+			error("Guards are posted at towers" if posted else "Train soldiers at the Barracks first")
 			return
 		game.rally = not game.rally
-		Rules.announce(game, "Troops rallied to your side" if game.rally else "Troops guarding the hearth")
+		var count := "1 soldier" if troops == 1 else "%d soldiers" % troops
+		Rules.announce(game, count + (" rallied to you" if game.rally else " guarding the hearth"))
 	elif name == "speed":
 		speed = 2 if speed == 1 else 1
 	elif name in ["build", "council"]:
@@ -293,10 +327,13 @@ func action(name: String) -> void:
 	elif panel == "select" and name == "build":
 		seed = randi_range(100000, 999999)
 		cues.append("move")
+	elif name == "build":
+		cycle_candidate()
 	elif panel in ["council", "guide"] and (direction.x or name in ["council", "map"]):
 		if not delta:
 			delta = 1 if name == "map" else -1
 		tab = posmod(tab + delta, Menus.TABS.size())
+		candidate_id = 0
 		index = 0
 		targets.clear()
 		error_time = 0
@@ -344,11 +381,13 @@ func choose(row: Dictionary) -> void:
 			cursor = Rules.suggested_site(game)
 			cursor.kind = row.kind
 			open("place")
-		"assign": resolve(Rules.assign(game, row.target))
+		"assign": resolve(Rules.assign(game, row.target, candidate_id))
 		"release": resolve(Rules.release(game, row.target))
 		"repair": resolve(Rules.repair(game))
 		"research": resolve(Rules.research(game, row.tech))
-		"recruit": resolve(Rules.train(game, row.kind))
+		"recruit": resolve(Rules.train(game, row.kind, candidate_id))
+		"post": resolve(Rules.post_guard(game, tower))
+		"perch": resolve(Rules.add_perch(game, tower))
 		"welcome", "refuse": resolve(Rules.welcome(game, row.action == "welcome"))
 		"enlist": resolve(Rules.enlist(game))
 		"offer": resolve(Rules.Bell.offer(game))

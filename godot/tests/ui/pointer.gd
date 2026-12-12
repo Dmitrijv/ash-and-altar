@@ -120,6 +120,97 @@ func _route() -> void:
 	await _capture("continue")
 	if root.size == Vector2i(1280, 720):
 		await _cantor()
+		if not failed:
+			await _expedition()
+
+
+func _expedition() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("ember", 471064)
+	var s: Dictionary = ui.game
+	_key(KEY_E)
+	_key(KEY_C)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	await _capture("choose-worker")
+	_click(Vector2(580, 668))
+	_key(KEY_B)
+	_expect(ui.candidate() == s.people[2], "click and keyboard cycle to Aster")
+	await _capture("miner")
+	_key(KEY_ENTER)
+	for action in ["build", "down", "accept", "accept", "build", "accept", "accept"]:
+		ui.action(action)
+	await _capture("choose-farmer")
+	for action in ["accept", "build", "down", "down", "accept", "accept"]:
+		ui.action(action)
+	for i in 90:
+		app.frame(0.1)
+	var tower: Dictionary = s.buildings[1]
+	_expect(tower.kind == "tower" and s.stock.stone == 8, "one full stone load before training")
+	for action in ["council", "up", "up", "accept"]:
+		ui.action(action)
+	await _capture("choose-guard")
+	_key(KEY_ENTER)
+	for action in ["council", "up", "up", "accept", "down", "build", "accept"]:
+		ui.action(action)
+	_key(KEY_D, 7)
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	await _capture("tower-post")
+	_click(Vector2(640, 514))
+	_expect(not ui.panel and Rules.posted_guard(s, tower) == s.people[1], "post Finn by clicking")
+	if failed:
+		return
+	for tick in 1200:
+		app.frame(0.1)
+		if ui.panel == "visitor":
+			ui.action("accept" if s.visitorsResolved == 0 else "back")
+		if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
+			ui.action("power")
+		if s.day == 2:
+			break
+	_expect(s.map.has("cart") and not ui.panel and not s.losses, "reach second dawn with five settlers")
+	if failed:
+		return
+	_key(KEY_M)
+	await _capture("cart-map")
+	_key(KEY_M)
+	_key(KEY_R)
+	_key(KEY_D, 34)
+	await _capture("wreck")
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	await _capture("dispatch")
+	_expect(ui.panel == "cart" and ui.rows[ui.index].name == "Send Aster", "walk to wreck")
+	if failed:
+		return
+	_click(Vector2(600, 625))
+	_expect(ui.rows[ui.index].name == "Send Moss", "change carrier by pointer")
+	_click(Vector2(640, 514))
+	for tick in 155:
+		app.frame(0.1)
+		if s.people[4].carrying:
+			break
+	_expect(s.people[4].carrying == "cart", "carrier reached cart")
+	await _capture("carrier")
+	_key(KEY_M)
+	await _capture("cargo-map")
+	_key(KEY_M)
+	_key(KEY_A, 34)
+	for tick in 100:
+		app.frame(0.1)
+		if Rules.perch_available(s):
+			break
+	_key(KEY_E)
+	_key(KEY_UP)
+	_expect(ui.panel == "tower" and ui.rows[ui.index].action == "perch", "perch after delivery")
+	if failed:
+		return
+	await _capture("upgrade")
+	_key(KEY_ENTER)
+	_expect(tower.level == 2 and not Rules.perch_available(s), "one second perch")
+	await _capture("posted-tower")
+	ui.to_title()
 
 
 func _cantor() -> void:

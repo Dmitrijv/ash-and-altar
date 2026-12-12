@@ -1,7 +1,6 @@
 extends RefCounted
 
-const Data = preload("res://sim/data.gd")
-const Bell = preload("res://sim/bell.gd")
+const Rules = preload("res://sim/rules.gd")
 const RUN = "ash-altar.run.v1.json"
 const SETTINGS = "ash-altar.settings.v1.json"
 const DEFAULTS = {"volume": 6, "hints": true, "flashes": true, "shapes": false, "fullscreen": false}
@@ -65,6 +64,15 @@ static func _actor(a: Variant, kinds: Array) -> bool:
 	return true
 
 
+static func _landmark(s: Dictionary, site: Variant, jobs: Dictionary) -> bool:
+	if not s.hearth or not _position(site):
+		return false
+	if Rules.center(site.x) != site.x or Rules.center(site.y) != site.y:
+		return false
+	var cell: int = floori(site.x / Rules.TILE) + s.map.cols * floori(site.y / Rules.TILE)
+	return s.map.tiles[cell] == "grass" and not jobs.has("n" + str(cell))
+
+
 static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Variant = s.get("map")
 	if not _fields(valley, ["seed", "cols", "rows"]) or valley.seed != s.seed or valley.cols != 80 or valley.rows != 60:
@@ -86,9 +94,10 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 
 	s.hearth = null
 	var has_hall := false
+	var has_perch := false
 	for i in s.buildings.size():
 		var b: Variant = s.buildings[i]
-		if not _position(b) or b.get("id") != "b" + str(i) or b.get("kind") not in Data.BUILDINGS or b.kind == "altar":
+		if not _position(b) or b.get("id") != "b" + str(i) or b.get("kind") not in Rules.BUILDINGS or b.kind == "altar":
 			return false
 		if not _fields(b, ["level"], ["boost", "cooldown"]) or b.level < 1 or b.level > 3:
 			return false
@@ -101,48 +110,70 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			s.hearth = b
 		elif b.kind == "farm":
 			jobs[b.id] = "farm"
+		elif b.kind == "tower" and b.level > 1:
+			if has_perch or b.level != 2:
+				return false
+			has_perch = true
 		elif b.kind == "hall":
 			if has_hall or s.hero.kind != "cantor" or 0 not in s.tech:
 				return false
 			has_hall = true
 	if valley.has("bell"):
 		var bell: Variant = valley.bell
-		if not s.hearth or not _position(bell) or bell.get("kind") != "bell":
+		if not _landmark(s, bell, jobs) or bell.get("kind") != "bell":
 			return false
-		if bell.get("status") not in ["available", "armed", "spent"] or Bell.distance(s.hearth, bell) <= Bell.CLEARANCE:
+		if bell.get("status") not in ["available", "armed", "spent"] or Rules.distance(s.hearth, bell) <= Rules.Bell.CLEARANCE:
 			return false
-		if Bell.center(bell.x) != bell.x or Bell.center(bell.y) != bell.y:
+	if valley.has("cart"):
+		var cart: Variant = valley.cart
+		if s.day < 2 or not _landmark(s, cart, jobs) or cart.get("kind") != "cart" or cart.get("id") != "cart":
 			return false
-		var cell: int = floori(bell.x / Data.TILE) + valley.cols * floori(bell.y / Data.TILE)
-		if valley.tiles[cell] != "grass" or jobs.has("n" + str(cell)):
+		if not _fields(cart, ["amount"]) or cart.amount not in [0, 1]:
 			return false
+		if Rules.distance(s.hearth, cart) < Rules.Cart.CLEARANCE or Rules.distance(s.altar, cart) < Rules.Cart.SEPARATION:
+			return false
+		if valley.has("bell") and Rules.distance(valley.bell, cart) < Rules.Cart.SEPARATION:
+			return false
+		# A built perch proves delivery. No carrier may still have the job.
+		if not has_perch:
+			jobs[cart.id] = "cart"
+	if has_perch and (not valley.has("cart") or valley.cart.amount != 0):
+		return false
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitor and not s.elapsed)
 
 
 static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	var ids := {}
+	var towers := {}
+	for b in s.buildings:
+		if b.kind == "tower":
+			towers[b.id] = true
 	for p: Variant in s.people:
 		if not _actor(p, ["settler", "archer", "guard"]) or not _fields(p, ["id", "load"], ["work", "hunger"]):
 			return false
 		if not p.get("name") is String or not p.has("job") or ids.has(p.id) or p.id < 1 or p.id >= s.nextId:
 			return false
 		ids[p.id] = true
+		if p.has("post") and (p.kind != "guard" or not towers.erase(p.post)):
+			return false
 		if p.carrying == null and p.load != 0:
 			return false
 		if p.job != null:
 			if p.kind != "settler" or not jobs.has(p.job):
 				return false
 			var kind: String = jobs[p.job]
+			if kind == "cart" and (s.map.cart.amount == 0) != (p.carrying == "cart"):
+				return false
 			if p.carrying != null:
 				if kind == "farm" or p.carrying != ("food" if kind == "berries" else kind):
 					return false
-				if p.load < 1 or p.load > Data.RESOURCES[kind].load:
+				if p.load < 1 or p.load > Rules.load_limit(p, kind):
 					return false
 			jobs.erase(p.job)
 		elif p.carrying != null:
 			return false
 	for e: Variant in s.enemies:
-		if not _actor(e, ["wolf", "wraith", "brute"]):
+		if not _actor(e, ["wolf", "wraith", "herald", "brute"]):
 			return false
 	if s.visitor != null:
 		if not _actor(s.visitor, ["visitor"]) or not s.visitor.get("waiting", false) is bool or not s.visitor.get("met", false) is bool:
@@ -176,7 +207,7 @@ static func _restore(s: Variant) -> bool:
 		if not _number(tech) or tech != int(tech) or tech < 0 or tech > 3:
 			return false
 		s.tech[i] = int(s.tech[i])
-	if not _actor(s.get("hero"), Data.HEROES.keys()) or not _fields(s.hero, [], ["dash", "dodge", "power"]):
+	if not _actor(s.get("hero"), Rules.HEROES.keys()) or not _fields(s.hero, [], ["dash", "dodge", "power"]):
 		return false
 	if s.hero.dash > 0 and not _fields(s.hero, [], ["dx", "dy"]):
 		return false

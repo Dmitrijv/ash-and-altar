@@ -34,7 +34,10 @@ static func _start_day(s: Dictionary) -> void:
 		fire.maxHp += 45
 		heal(fire, 70)
 		effect(s, "ring", fire, fire, "#ffe599", 1)
-	announce(s, "Dawn  ·  Day %d  ·  Hearth level %d" % [s.day, fire.level], "dawn", 4)
+	var message := "Dawn  ·  Day %d  ·  Hearth level %d" % [s.day, fire.level]
+	if s.day == 2:
+		message += "  ·  Mason's Cart on map"
+	announce(s, message, "dawn", 4)
 
 
 static func _schedule(s: Dictionary) -> void:
@@ -84,6 +87,8 @@ static func _check_outcome(s: Dictionary) -> void:
 		if p.hp:
 			continue
 		return_cargo(s, p)
+		if s.rally and not mobile_troops(s):
+			s.rally = false
 		s.losses += 1
 		announce(s, p.name + (" died of hunger" if p.hunger >= 2 * MEAL else " fell in battle"), "hurt")
 	s.people = s.people.filter(func(p): return p.hp > 0)
@@ -115,6 +120,9 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		return
 	_schedule(s)
 	_update_weather(s)
+	# Also place the cart for journeys saved after the second dawn.
+	if s.day >= 2 and not s.map.has("cart"):
+		Cart.reveal(s)
 	_travelers(s)
 	fight(s, STEP)
 	_check_outcome(s)

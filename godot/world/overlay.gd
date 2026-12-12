@@ -120,13 +120,52 @@ func _bar(unit: Dictionary, height: int, color: Color) -> void:
 	draw_rect(Rect2(x, y, ceili(20.0 * unit.hp / unit.maxHp), 2), color)
 
 
+func _watchtower(tower: Dictionary) -> void:
+	var posted: Variant = Rules.posted_guard(_run, tower)
+	if is_same(_ui.context.get("target"), tower) and (posted or Rules.free_guard(_run)):
+		var center := Vector2(tower.x, tower.y)
+		draw_arc(center, Rules.POST_RADIUS, 0, TAU, 96, Color("101316af"), 3, true)
+		draw_arc(center, Rules.POST_RADIUS, 0, TAU, 96, Color("addec6"), 1, true)
+	if not posted:
+		return
+	var p := Vector2(tower.x + 17, tower.y - 35)
+	var shield := PackedVector2Array([
+		p + Vector2(-6, 0), p + Vector2(6, 0), p + Vector2(6, 7),
+		p + Vector2(0, 12), p + Vector2(-6, 7)
+	])
+	draw_colored_polygon(shield, Color("284b44"))
+	shield.append(shield[0])
+	draw_polyline(shield, Color("100f12"), 4)
+	draw_polyline(shield, Color("ffe6ad"), 2)
+	draw_rect(Rect2(p + Vector2(-1, 2), Vector2(2, 7)), Color("addec6"))
+
+
+func _haste(wolf: Dictionary) -> void:
+	var facing: int = wolf.facing
+	var tip := Vector2(roundi(wolf.x) - facing * 15, roundi(wolf.y) - 23)
+	for color in [Color("ffbb75"), Color("f0533b")]:
+		var points := PackedVector2Array([tip - Vector2(facing * 3, 3), tip, tip + Vector2(-facing * 3, 3)])
+		draw_polyline(points, Color("1d1018"), 4)
+		draw_polyline(points, color, 2)
+		tip.x -= facing * 5
+
+
 func _markers() -> void:
 	for enemy in _run.enemies:
-		_bar(enemy, 36 if enemy.kind == "brute" else 24, Color("ff795e"))
+		var height := 36 if enemy.kind == "brute" else 24
+		if enemy.kind == "herald":
+			height = 55
+		elif enemy.kind == "wolf" and Rules.herald_near(_run, enemy):
+			_haste(enemy)
+		_bar(enemy, height, Color("ff795e"))
 	for unit in [_run.hero] + _run.people:
+		if unit.carrying == "cart":
+			_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color(Rules.Cart.COLOR))
 		if unit.hp < unit.maxHp:
 			_bar(unit, 32 if is_same(unit, _run.hero) else 26, Color("94efaf"))
 	for building in _run.buildings:
+		if building.kind == "tower":
+			_watchtower(building)
 		if building.kind == "farm" and not Rules.worker(_run, building):
 			draw_rect(Rect2(building.x - 4, building.y - 28, 8, 12), Color("402132"))
 			draw_rect(Rect2(building.x - 1, building.y - 26, 2, 5), Color("ffdd6d"))

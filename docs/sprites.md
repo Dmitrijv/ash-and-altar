@@ -31,6 +31,14 @@ Edit [cantor-actor.png](../godot/art/cantor-actor.png) and [hall.png](../godot/a
 
 The [portrait](../godot/art/cantor.png) is separate. Keep the workshop sheet at 27 rows. [Reimport in Godot](godot.md), then check the hero cards, walking in both directions, a hit flash, the Hall preview and Toll at night.
 
+## Watchtower upgrade in Godot
+
+Edit [perch.png](../godot/art/perch.png) as a transparent 64 × 72 overlay with pivot (32, 54). The same overlay sits over all eight Watchtower frames. Keep the extra balcony and green banner on the left so the posted guard's shield stays visible on the right.
+
+## Hollow Herald in Godot
+
+Edit [herald.png](../godot/art/herald.png) as a transparent 512 × 72 strip with the same pivot and animation order as other actors. Keep the torn red standard below the health bar, which sits 55 pixels above the feet. Check the pale emblem in both directions at night. The game adds the banner light, hit flash and paired chevrons beside wolves within reach.
+
 ## Source
 
 [sprites.js](../src/art/sprites.js) defines the row order, frame timing and PNG hooks. Built-in artwork lives in [actors.js](../src/art/sprites/actors.js), [buildings.js](../src/art/sprites/buildings.js) and [ritual.js](../src/art/sprites/ritual.js). In a stamp, one character paints one pixel. Dots and spaces preserve earlier layers. Run `node --test tests/sprites.test.js` after changing those painters to catch undefined colors and pixels spilling into adjacent cells.

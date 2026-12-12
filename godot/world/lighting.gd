@@ -41,10 +41,12 @@ func illuminate(s: Dictionary, origin: Vector2, time: float, dark: float) -> voi
 		for enemy in s.enemies:
 			if lights.size() >= 128:
 				break
+			var herald: bool = enemy.kind == "herald"
+			var reach := 45 if herald else 24
 			var x: float = enemy.x - origin.x
-			var y: float = enemy.y - origin.y - 9
-			if x >= -24 and x <= 664 and y >= -24 and y <= 384:
-				lights.append(Vector4(x, y, 24, 140.0 / 255.0))
+			var y: float = enemy.y - origin.y - (29 if herald else 9)
+			if x >= -reach and x <= 640 + reach and y >= -reach and y <= 360 + reach:
+				lights.append(Vector4(x, y, reach, 0.96 if herald else 140.0 / 255.0))
 
 	var dusk := clampf(1 - absf(s.clock - Data.DUSK + 7) / 12, 0, 1)
 	visible = dark > 0 or dusk > 0 or not halos.is_empty()

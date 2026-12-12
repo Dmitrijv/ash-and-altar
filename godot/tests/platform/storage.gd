@@ -17,6 +17,7 @@ static func run() -> Array[String]:
 	_disk(saves, errors)
 	_arrivals_and_bell(errors)
 	_rescue_in_transit(errors)
+	_expedition(saves, errors)
 	_mid_toll(errors)
 	_transfer(saves, errors)
 	_clock(saves, errors)
@@ -166,6 +167,86 @@ static func _rescue_in_transit(errors: Array[String]) -> void:
 		Rules.step(s)
 	if s.stock.relic != 1 or s.people[0].job or s.people[0].carrying:
 		errors.append("Rescued carrier must deliver exactly once")
+
+
+static func _expedition(saves: Saves, errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "tower", Rules.suggested_site(s))
+	Rules.build(s, "barracks", Rules.suggested_site(s))
+	s.stock.stone = 4
+	Rules.train(s, "guard")
+	Rules.train(s, "guard")
+	# An older journey partway through Day 2 has neither a cart nor posts.
+	s.day = 2
+	s.clock = 5.0
+	s.elapsed = 130.0
+	s.front = 2
+	s.nextWeather = 180.0
+	s.nextVisitor = 180.0
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.map.has("cart"):
+		errors.append("Could not resume a pre-cart valley")
+		return
+	Rules.step(s)
+	if not s.map.has("cart") or not s.map.has("bell"):
+		errors.append("Missing Day 2 landmarks on resume")
+		return
+	var tower: Dictionary = s.buildings[1]
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	if Rules.post_guard(s, tower) or not Rules.add_perch(s, tower):
+		errors.append("Guard or upgrade before salvage")
+		return
+	s.hero.x = s.map.cart.x
+	s.hero.y = s.map.cart.y
+	Rules.assign(s, s.map.cart)
+	for tick in 450:
+		Rules.step(s)
+		if s.people[2].carrying:
+			break
+	if s.people[2].carrying != "cart" or not saves.save_game(s):
+		errors.append("Could not save mixed cargo")
+		return
+	s = saves.load_game()
+	if not s or not is_same(Rules.posted_guard(s, s.buildings[1]), s.people[0]) or Rules.perch_available(s):
+		errors.append("Lost post or unlocked the plans in transit")
+		return
+	for fault in ["two guards", "unknown post", "worker post", "duplicate cargo", "early upgrade", "missing cart", "bad site"]:
+		var bad := s.duplicate(true)
+		match fault:
+			"two guards": bad.people[1].post = tower.id
+			"unknown post": bad.people[0].post = "b0"
+			"worker post": bad.people[2].post = bad.people[0].post
+			"duplicate cargo": bad.map.cart.amount = 1
+			"early upgrade": bad.buildings[1].level = 2
+			"missing cart": bad.map.erase("cart")
+			"bad site": bad.map.cart.x += 1
+		if Saves.decode_run(Saves.encode_run(bad)):
+			errors.append("Invalid expedition save accepted: " + fault)
+
+	var stock: Dictionary = s.stock.duplicate()
+	for tick in 450:
+		Rules.step(s)
+	if not Rules.perch_available(s) or s.stock.wood != stock.wood + 8 or s.stock.stone != stock.stone + 4:
+		errors.append("Reload did not deliver the plans and one tower's materials")
+		return
+	tower = s.buildings[1]
+	if not Rules.add_perch(s, tower):
+		errors.append("Allowed building a perch from the wreck")
+		return
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	if Rules.add_perch(s, tower) or Rules.build(s, "tower", Rules.suggested_site(s)) or not saves.save_game(s):
+		errors.append("Could not save second perch and new tower")
+		return
+	s = saves.load_game()
+	if not s or s.buildings[1].level != 2 or Rules.perch_available(s) or s.map.cart.amount:
+		errors.append("Lost perch or restored the cart after delivery")
+		return
+	s.buildings.back().level = 2
+	if Saves.decode_run(Saves.encode_run(s)):
+		errors.append("Accepted a second upgraded Watchtower")
 
 
 static func _mid_toll(errors: Array[String]) -> void:

@@ -1,6 +1,37 @@
 extends "res://sim/state.gd"
 
+const Cart = preload("res://sim/cart.gd")
 const ENLIST_COST = {"food": 3}
+const TRADES = ["wood", "berries", "stone", "relic"]
+const TRADE_NAMES = {"wood": "Woodcutter", "berries": "Forager", "stone": "Miner", "relic": "Courier"}
+
+
+static func trade(p: Dictionary) -> String:
+	return TRADES[(p.id - 1) % TRADES.size()]
+
+
+static func trade_name(p: Dictionary) -> String:
+	return TRADE_NAMES[trade(p)]
+
+
+static func load_limit(p: Dictionary, kind: String) -> int:
+	var amount: int = RESOURCES[kind].load
+	return amount * 2 if kind != "relic" and kind == trade(p) else amount
+
+
+static func idle_person(s: Dictionary, person_id: int = 0) -> Dictionary:
+	for p in s.people:
+		if p.kind == "settler" and not p.job and (not person_id or p.id == person_id):
+			return p
+	return {}
+
+
+static func mobile_troops(s: Dictionary) -> int:
+	var count := 0
+	for p in s.people:
+		if p.hp > 0 and p.kind != "settler" and not p.has("post"):
+			count += 1
+	return count
 
 
 static func missing(s: Dictionary, cost: Dictionary) -> String:
@@ -104,17 +135,56 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	return ""
 
 
-static func assign(s: Dictionary, target: Dictionary) -> String:
+static func tower_error(s: Dictionary, tower: Dictionary) -> String:
+	if tower.get("kind") != "tower" or not s.buildings.any(func(b): return is_same(b, tower)):
+		return "Choose a Watchtower"
+	if distance(s.hero, tower) > 37:
+		return "Approach the Watchtower"
+	return ""
+
+
+static func cart_delivered(s: Dictionary) -> bool:
+	var cart: Dictionary = s.map.get("cart", {})
+	return cart and cart.amount == 0 and not worker(s, cart)
+
+
+static func perch_available(s: Dictionary) -> bool:
+	return cart_delivered(s) and not s.buildings.any(func(b): return b.kind == "tower" and b.level == 2)
+
+
+static func perch_error(s: Dictionary, tower: Dictionary) -> String:
+	var issue := tower_error(s, tower)
+	if issue:
+		return issue
+	return "" if perch_available(s) else "Need the mason's plans"
+
+
+static func add_perch(s: Dictionary, tower: Dictionary) -> String:
+	var issue := perch_error(s, tower)
+	if issue:
+		return issue
+	tower.level = 2
+	effect(s, "ring", tower, tower, Cart.COLOR, 0.6)
+	announce(s, "Second perch built  ·  Fires at two foes", "build")
+	return ""
+
+
+static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
+	if target.kind == "cart":
+		if not is_same(target, s.map.get("cart")):
+			return "Cart unavailable"
+		var issue := Cart.issue(s)
+		if issue:
+			return issue
 	if worker(s, target):
 		return "Already staffed"
 	if target.get("amount", 1) == 0:
 		return "Depleted"
-	var available := idle(s)
-	if not available:
-		return "No idle settlers"
-	var p: Dictionary = available.front()
+	var p := idle_person(s, person_id)
+	if not p:
+		return "Settler unavailable" if person_id else "No idle settlers"
 	p.job = target.id
 	p.work = 0.0
 	var label: String = "Plantation" if target.kind == "farm" else RESOURCES[target.kind].name
@@ -127,9 +197,10 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		return "Wait for delivery"
 	if p.kind != "settler":
 		p.kind = "settler"
+		p.erase("post")
 		p.hp = ceilf(SETTLER_HEALTH * float(p.hp) / p.maxHp)
 		p.maxHp = SETTLER_HEALTH
-		if not s.people.any(func(a): return a.kind != "settler"):
+		if not mobile_troops(s):
 			s.rally = false
 	p.job = null
 	p.work = 0.0
@@ -137,18 +208,17 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 	return ""
 
 
-static func train(s: Dictionary, kind: String) -> String:
+static func train(s: Dictionary, kind: String, person_id: int = 0) -> String:
 	if not s.buildings.any(func(b): return b.kind == "barracks"):
 		return "Build a Barracks first"
-	var available := idle(s)
-	if not available:
-		return "No idle settlers"
+	var p := idle_person(s, person_id)
+	if not p:
+		return "Settler unavailable" if person_id else "No idle settlers"
 	var def: Dictionary = UNITS[kind]
 	var issue := missing(s, def.cost)
 	if issue:
 		return issue
 	_pay(s, def.cost)
-	var p: Dictionary = available.front()
 	_equip(p, kind)
 	announce(s, p.name + " trained as " + def.name, "train")
 	return ""
@@ -289,13 +359,17 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 
 static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> void:
 	if p.carrying:
-		if not walk(s.map, p, s.hearth, 35 * dt, 19):
+		var speed := 50 if p.carrying == "relic" and trade(p) == "relic" else 35
+		if not walk(s.map, p, s.hearth, speed * dt, 19):
 			return
-		s.stock[p.carrying] += p.load
-		if p.carrying == "relic":
-			announce(s, "Relic delivered to the hearth", "research")
+		if p.carrying == "cart":
+			Cart.deliver(s)
 		else:
-			s.sounds.append("gather")
+			s.stock[p.carrying] += p.load
+			if p.carrying == "relic":
+				announce(s, "Relic delivered to the hearth", "research")
+			else:
+				s.sounds.append("gather")
 		effect(s, "ring", p, p, "#ffda80")
 		p.carrying = null
 		p.load = 0
@@ -309,7 +383,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		return
 	p.work = 0.0
 	p.carrying = "food" if node.kind == "berries" else node.kind
-	p.load = mini(node.amount, RESOURCES[node.kind].load)
+	p.load = mini(node.amount, load_limit(p, node.kind))
 	node.amount -= p.load
 
 

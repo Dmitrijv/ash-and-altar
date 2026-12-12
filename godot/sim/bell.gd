@@ -7,33 +7,10 @@ const CLEARANCE = 294
 
 
 static func _site(s: Dictionary) -> Dictionary:
-	var map: Dictionary = s.map
-	var cols: int = map.cols
-	var occupied := {}
-	for node in map.nodes:
-		occupied[node.id] = true
-
-	var start := _index(map, s.hearth.x, s.hearth.y)
-	var queue := [start]
-	var seen := PackedByteArray()
-	seen.resize(map.tiles.size())
-	seen[start] = 1
-	var i := 0
-	while i < queue.size():
-		var here: int = queue[i]
-		i += 1
-		var x := (here % cols + 0.5) * TILE
-		var y := (floori(here / float(cols)) + 0.5) * TILE
+	return landmark_site(s.map, s.hearth, func(x: float, y: float) -> bool:
 		var clear := absf(x - s.altar.x) >= 48 or absf(y - s.altar.y) >= 48
-		if clear and not occupied.has("n" + str(here)) and _length(s.hearth.x - x, s.hearth.y - y) > CLEARANCE:
-			return {"kind": "bell", "x": x, "y": y, "status": "available"}
-		for next in [here - 1, here + 1, here - cols, here + cols]:
-			if next < 0 or next >= seen.size() or seen[next] or map.tiles[next] != "grass":
-				continue
-			if absi(here % cols - next % cols) <= 1:
-				seen[next] = 1
-				queue.append(next)
-	return {}
+		return clear and _length(s.hearth.x - x, s.hearth.y - y) > CLEARANCE
+	)
 
 
 static func reveal(s: Dictionary) -> void:
@@ -42,6 +19,7 @@ static func reveal(s: Dictionary) -> void:
 	var bell := _site(s)
 	if not bell:
 		return
+	bell.merge({"kind": "bell", "status": "available"})
 	s.map.bell = bell
 	effect(s, "ring", bell, bell, COLOR, 1)
 	announce(s, "A Rain Bell sounds in the woods", "bell", 4)

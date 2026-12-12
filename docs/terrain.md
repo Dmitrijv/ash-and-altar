@@ -25,6 +25,10 @@ Light comes from the upper left. Draw the object and its own shading. The game c
 
 Edit [bell.png](../godot/art/bell.png) directly as a single transparent 64 × 80 cell with pivot (32, 70). Include its ground shadow. Keep the bronze crack visible against dark trees. The renderer adds pale blue motes, dims the spent bell and fades trees in front of it. [Reimport in Godot](godot.md) and check after the first rain settles. Keep the workshop sheet at 32 cells.
 
+## Mason's Cart in Godot
+
+Edit [cart.png](../godot/art/cart.png) as two transparent 64 × 80 cells side by side, both with pivot (32, 70) and a ground shadow. Keep the green pennant on the loaded cart at left. The empty frame at right appears on pickup. The carrier combines the timber and stone rows of the actor sheet. Check both states on Day 2 with trees in front of the cart.
+
 ## Where to change things
 
 [nodes.js](../src/art/terrain/nodes.js) paints the built-in sheet. [terrain.js](../src/art/terrain.js) selects variants, offsets them by a few pixels and projects shadows. [ground.js](../src/art/terrain/ground.js) paints the meadow, ponds and path separately and animates the grass, windblown leaves and ripples. Its first four palettes set the grass, soil, water and bank colors.

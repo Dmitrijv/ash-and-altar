@@ -67,8 +67,8 @@ func _range() -> void:
 			draw_rect(Rect2(p, Vector2(2, 2)), Color("fff8c988"))
 
 
-static func _obscures(object: Dictionary, fighters: Array) -> bool:
-	for p in fighters:
+static func _obscures(object: Dictionary, targets: Array) -> bool:
+	for p in targets:
 		if object.y >= p.y and object.y - p.y < 45 and absf(object.x - p.x) < 20:
 			return true
 	return false
@@ -90,13 +90,18 @@ func _draw() -> void:
 		var target: Dictionary = _ui.context.target
 		Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
 
-	var fighters: Array = [_run.hero] + _run.enemies
-	var visible_through_trees := fighters
-	var objects: Array = _run.buildings + [_run.altar] + _run.people + fighters
-	var bell: Dictionary = _run.map.get("bell", {})
-	if bell:
-		objects.append(bell)
-		visible_through_trees = fighters + [bell]
+	var priority_actors: Array = [_run.hero] + _run.enemies
+	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
+	for person in _run.people:
+		if person.carrying == "cart":
+			priority_actors.append(person)
+			break
+	var visible_through_trees := priority_actors.duplicate()
+	for kind in ["bell", "cart"]:
+		var landmark: Dictionary = _run.map.get(kind, {})
+		if landmark:
+			objects.append(landmark)
+			visible_through_trees.append(landmark)
 	if _run.visitor:
 		objects.append(_run.visitor)
 	for node in _run.map.nodes:
@@ -112,11 +117,13 @@ func _draw() -> void:
 		if not _in_view(object):
 			continue
 		var opacity := 1.0
-		var targets: Array = visible_through_trees if object.kind == "wood" else fighters
-		if (object.kind in ["wood", "bell"] or object.has("level")) and _obscures(object, targets):
+		var targets: Array = visible_through_trees if object.kind == "wood" else priority_actors
+		if (object.kind in ["wood", "bell", "cart"] or object.has("level")) and _obscures(object, targets):
 			opacity = 0.47
 		if object.kind == "bell":
 			Terrain.draw_bell(self, object, _time, opacity)
+		elif object.kind == "cart":
+			Terrain.draw_cart(self, object, _time, opacity)
 		elif object.has("amount"):
 			_terrain.draw_node(self, object, _time, opacity)
 		elif object.has("level"):

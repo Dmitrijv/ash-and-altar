@@ -79,8 +79,12 @@ static func controls(c: Paint, s: Dictionary) -> void:
 			["power", power], ["dodge", dodge], ["pause", "Pause"]
 		]
 		positions = [66, 242, 451, 625, 858, 1059]
-		if Menus.has_troops(s):
-			shortcuts.insert(5, ["rally", "Send home" if s.rally else "Rally"])
+		var troops := Rules.mobile_troops(s)
+		if troops:
+			var order := "Send home" if s.rally else "Rally"
+			if s.people.any(func(p): return p.has("post")):
+				order += " (%d)" % troops
+			shortcuts.insert(5, ["rally", order])
 			positions = [48, 196, 373, 504, 699, 869, 1074]
 	for i in shortcuts.size():
 		var action: String = shortcuts[i][0]
@@ -117,7 +121,7 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", r
 	if not king and not raiders:
 		if Rect2(40, 115, 1200, 517).has_point(screen):
 			return
-		var arrow := _arrow(c, screen, color, 202)
+		var arrow := _arrow(c, screen, color, 180 if screen.y < 360 else 202)
 		if label:
 			c.box(arrow.x - 37, arrow.y + 14, 74, 25, Color("141415df"))
 			c.text(label, arrow.x, arrow.y + 29, 21, Paint.CREAM, CENTER)
@@ -131,6 +135,9 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", r
 		var arrow := _arrow(c, screen, color, vertical)
 		var inward := Vector2(640, 360) - arrow
 		p = arrow + Vector2(33 if king else 42, 0).rotated(inward.angle())
+		# Keep the edge crown beside its arrow, clear of the escort below it.
+		if king and absf(inward.y) >= vertical - 1:
+			p = arrow + Vector2(38 if arrow.x < 640 else -38, 0)
 	if king:
 		_crown(c, p)
 	else:
@@ -152,7 +159,7 @@ static func draw(c: Paint) -> void:
 	if s.hearth:
 		indicator(c, s.hearth, Paint.GOLD, "Hearth")
 		for enemy: Dictionary in s.enemies:
-			indicator(c, enemy, Paint.CORAL)
+			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "")
 	var warning := Rules.raid_warning(s)
 	var notice_y := 129
 	if warning:

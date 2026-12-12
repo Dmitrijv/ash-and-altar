@@ -10,6 +10,8 @@ static func nearby(s: Dictionary) -> Dictionary:
 	var target: Variant
 	if s.visitor and s.visitor.get("waiting", false) and Rules.distance(s.hero, s.visitor) <= 35:
 		target = s.visitor
+	elif s.map.get("cart") and s.map.cart.amount and Rules.distance(s.hero, s.map.cart) <= Rules.Cart.REACH:
+		target = s.map.cart
 	else:
 		var sites: Array = [s.altar] + s.buildings
 		if s.map.get("bell"):
@@ -29,6 +31,8 @@ static func nearby(s: Dictionary) -> Dictionary:
 	var label: String
 	if target.kind == "visitor":
 		label = "Speak to traveler"
+	elif target.kind == "cart":
+		label = Rules.RESOURCES.cart.name
 	elif target.kind == "bell":
 		label = "Rain Bell"
 	elif target.kind == "farm" or target.has("amount"):
@@ -51,10 +55,6 @@ static func resource_action(kind: String) -> String:
 
 static func has_building(s: Dictionary, kind: String) -> bool:
 	return s.buildings.any(func(b: Dictionary) -> bool: return b.kind == kind)
-
-
-static func has_troops(s: Dictionary) -> bool:
-	return s.people.any(func(p: Dictionary) -> bool: return p.kind != "settler")
 
 
 static func hungry(s: Dictionary) -> bool:
@@ -110,7 +110,7 @@ static func work(s: Dictionary) -> Array:
 		var target: Variant = Rules.find_work(s, kind)
 		var farm := kind == "farm"
 		var detail := "Keep one settler on each plot. Rain and Wildheart speed up growth." if farm else \
-			"Send an idle settler to the closest free site. Goods count only when delivered to the hearth."
+			"Work the nearest free site. Goods count once they reach the hearth."
 		var issue := ""
 		if not target:
 			issue = "No free plantations" if farm else "No free sites"
@@ -138,6 +138,8 @@ static func roster(s: Dictionary) -> Array:
 		var job: Variant = Rules.employed_at(s, person) if person.job else null
 		var soldier: bool = person.kind != "settler"
 		var role: String = Rules.UNITS[person.kind].name if soldier else "Idle"
+		if person.has("post"):
+			role = "Posted guard"
 		if job:
 			role = "Farmer" if job.kind == "farm" else Rules.RESOURCES[job.kind].name
 		var issue := ""
@@ -146,11 +148,11 @@ static func roster(s: Dictionary) -> Array:
 		elif not job and not soldier:
 			issue = "Awaiting work"
 		var hunger := "Starving" if person.hunger >= Rules.MEAL else "Fed"
-		var detail := "%s   /   %d of %d health." % [hunger, ceili(person.hp), person.maxHp]
+		var detail := "%s  ·  %s  ·  %d/%d health." % [Rules.trade_name(person), hunger, ceili(person.hp), person.maxHp]
 		if job and not person.carrying:
 			detail += " Select to recall this worker."
 		if soldier:
-			detail += " Select to return to work. Training costs are lost."
+			detail += " Return to work. No refund."
 		result.append(row(person.name + "   ·   " + role, "release", {
 			"kind": person.kind, "target": person, "detail": detail, "issue": issue
 		}))
@@ -250,6 +252,28 @@ static func menu(ui: RefCounted) -> Array:
 			var choices := [row("Leave in peace", "")]
 			if s.map.bell.status == "available":
 				choices.append(row("Offer 1 relic", "offer", {"issue": Rules.Bell.issue(s)}))
+			return choices
+		"cart":
+			var person := Rules.idle_person(s, ui.candidate_id)
+			return [
+				row("Leave the cart", ""),
+				row("Send " + (person.name if person else "a settler"), "assign", {
+					"target": s.map.cart, "issue": Rules.Cart.issue(s)
+				})
+			]
+		"tower":
+			var guard: Variant = Rules.posted_guard(s, ui.tower)
+			var action := "Recall " if guard else "Post "
+			if not guard:
+				guard = Rules.free_guard(s)
+			var choices := [
+				row("Leave the tower", ""),
+				row(action + (guard.name if guard else "a guard"), "post", {
+					"issue": Rules.post_error(s, ui.tower)
+				})
+			]
+			if Rules.perch_available(s):
+				choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, ui.tower)}))
 			return choices
 		"altar":
 			var idle := Rules.idle(s)

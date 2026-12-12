@@ -4,6 +4,7 @@ const Ground = preload("ground.gd")
 const Data = preload("res://sim/data.gd")
 const SHEET := preload("res://art/terrain.png")
 const BELL := preload("res://art/bell.png")
+const CART := preload("res://art/cart.png")
 const FRAMES := {"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31]}
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
@@ -147,6 +148,17 @@ func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float
 			if t > 7 and t < 11:
 				canvas.draw_rect(Rect2(x - 1, y, 3, 1), Color("fff2c6"))
 				canvas.draw_rect(Rect2(x, y - 1, 1, 3), Color("f6c26c"))
+
+
+static func draw_cart(canvas: CanvasItem, cart: Dictionary, time: float, opacity: float) -> void:
+	var foot := Vector2(cart.x, cart.y)
+	var frame := Vector2.ZERO if cart.amount else Vector2(CELL.x, 0)
+	canvas.draw_texture_rect_region(CART, Rect2(foot - PIVOT, CELL), Rect2(frame, CELL), Color(Color.WHITE, opacity))
+	if cart.amount:
+		var glint := Color("f5ffc2", opacity * (0.5 + 0.5 * sin(time * 4)))
+		var point := foot + Vector2(-1, -30)
+		canvas.draw_rect(Rect2(point - Vector2(2, 0), Vector2(5, 1)), glint)
+		canvas.draw_rect(Rect2(point - Vector2(0, 2), Vector2(1, 5)), glint)
 
 
 static func draw_bell(canvas: CanvasItem, bell: Dictionary, time: float, opacity: float) -> void:

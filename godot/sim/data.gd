@@ -53,7 +53,7 @@ const BUILDINGS = {
 	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 8, "stone": 4},
-		"text": "Fires arrows at nearby enemies. No worker needed.",
+		"text": "Fires on its own. Visit the tower to post a guard who stays when you rally.",
 		"range": 122, "damage": 13, "delay": 1.15,
 	},
 	"barracks": {
@@ -90,6 +90,7 @@ const UNITS = {
 	"guard": {"name": "Guard", "cost": {"food": 3, "stone": 2}, "health": 115, "range": 24, "damage": 18, "delay": 0.89},
 	"archer": {"name": "Archer", "cost": {"food": 3, "wood": 3}, "health": 65, "range": 105, "damage": 12, "delay": 1.02},
 	"wolf": {"health": 43, "range": 17, "damage": 7, "delay": 1.2, "speed": 35},
+	"herald": {"health": 54, "range": 20, "damage": 7, "delay": 1.2, "speed": 31},
 	"wraith": {"health": 54, "range": 58, "damage": 9, "delay": 1.6, "speed": 28},
 	"brute": {"health": 230, "range": 27, "damage": 19, "delay": 1.4, "speed": 21},
 }
@@ -99,6 +100,7 @@ const RESOURCES = {
 	"stone": {"name": "Stone", "verb": "Mine", "load": 4},
 	"berries": {"name": "Berries", "verb": "Pick", "load": 4},
 	"relic": {"name": "Relic", "verb": "Haul", "load": 1},
+	"cart": {"name": "Mason's Cart", "verb": "Salvage", "load": 1},
 	"food": {"name": "Food"},
 }
 

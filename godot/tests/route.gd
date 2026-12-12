@@ -252,6 +252,9 @@ func _survive() -> void:
 			if not encounters.has("two-fronts") and Rules.night(s) and wave.count == 5:
 				encounters["two-fronts"] = true
 				await _shot("two-fronts")
+		if not encounters.has("herald") and s.enemies.any(func(e): return e.kind == "herald"):
+			encounters.herald = true
+			await _shot("herald")
 		if not encounters.has("king") and s.enemies.any(func(e): return e.kind == "brute"):
 			encounters.king = true
 			await _shot("king")
@@ -270,7 +273,7 @@ func _survive() -> void:
 		if i % 12 == 0:
 			await tree.process_frame
 	await _shot("outcome", "won")
-	_expect(encounters.size() == 3, "daylight warning, split formation and Hollow King")
+	_expect(encounters.size() == 4, "daylight warning, split formation, Herald and King")
 	_expect(snow >= 5 and forged and s.day == 4, "day four")
 	_pad([A, MENU])
 	var endless: Dictionary = app.platform.load_game()

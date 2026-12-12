@@ -1,0 +1,166 @@
+extends RefCounted
+
+const Controller = preload("res://ui/controller.gd")
+const Controls = preload("res://input/controls.gd")
+const Menus = preload("res://ui/menus.gd")
+const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+const Test = preload("res://tests/ui/controller_test.gd")
+
+
+static func run() -> Array[String]:
+	var errors: Array[String] = []
+	for check in [_people, _tower, _cart, _perch]:
+		var issue: String = check.call()
+		if issue:
+			errors.append("%s: %s" % [check.get_method(), issue])
+	return errors
+
+
+static func _settle() -> Controller:
+	var ui := Controller.new(Test.Memory.new())
+	ui.start_fresh("warden", 42)
+	ui.action("accept")
+	return ui
+
+
+static func _people() -> String:
+	var ui := _settle()
+	var s := ui.game
+	var input := Controls.new(ui)
+	Test.actions(ui, ["council", "down", "down"])
+	if ui.candidate() != s.people[0]:
+		return "Work must start with the first idle settler"
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_B
+	var pad := InputEventJoypadButton.new()
+	pad.device = 0
+	pad.button_index = JOY_BUTTON_X
+	for event in [key, pad]:
+		for pressed in [true, false]:
+			event.pressed = pressed
+			input.handle(event)
+	if ui.candidate() != s.people[2] or ui.index != 2 or not ui.pad:
+		return "keyboard and pad must cycle workers without changing tasks"
+	var stone: Dictionary = ui.rows[ui.index].target
+	ui.action("accept")
+	if ui.panel or s.people[2].job != stone.id or ui.candidate():
+		return "selected miner not dispatched"
+	Test.actions(ui, ["build", "accept", "accept", "build", "build"])
+	if ui.panel != "farm" or ui.candidate() != s.people[3]:
+		return "farm must skip busy settlers"
+	Test.actions(ui, ["accept", "council", "right"])
+	if not s.people[3].job or ui.candidate() or "Courier" not in ui.rows[3].detail:
+		return "roster must show worker trade"
+	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Test.actions(ui, ["back", "council", "up", "up", "accept", "build", "build", "build", "accept"])
+	if s.people[1].kind != "guard" or ui.panel:
+		return "training must wrap and recruit the selected person"
+	Test.actions(ui, ["council", "down", "build", "accept", "council", "down", "build", "accept"])
+	if ui.candidate() or ui.error_text != "No idle settlers":
+		return "empty roster must block assignment"
+	return ""
+
+
+static func _tower() -> String:
+	var ui := _settle()
+	var s := ui.game
+	Rules.build(s, "tower", Rules.suggested_site(s))
+	var tower: Dictionary = s.buildings.back()
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	Test.actions(ui, ["accept", "down", "accept"])
+	if ui.panel != "tower" or ui.error_text != "Need an unposted guard":
+		return "unguarded tower must explain how to post"
+	ui.action("back")
+	Rules.build(s, "barracks", Rules.suggested_site(s))
+	s.stock.stone = 2
+	Rules.train(s, "guard")
+	Test.actions(ui, ["accept", "accept", "accept"])
+	if ui.panel != "tower" or ui.index != 0 or ui.rows[1].name != "Post Nell" or Rules.posted_guard(s, tower):
+		return "tower must default to leaving and name the guard"
+	Test.actions(ui, ["down", "accept", "rally"])
+	if s.rally or "posted" not in ui.error_text or "Posted" not in Menus.roster(s)[0].name:
+		return "posted guard incorrectly rallied or missing from roster"
+	ui.action("accept")
+	if ui.rows[1].name != "Recall Nell":
+		return "tower must name posted guard"
+	Test.actions(ui, ["down", "accept", "rally"])
+	if not s.rally or Rules.posted_guard(s, tower):
+		return "recalled guard must rejoin rally"
+	return ""
+
+
+static func _cart() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.day = 2
+	Rules.Cart.reveal(s)
+	s.hero.x = s.map.cart.x
+	s.hero.y = s.map.cart.y
+	s.clock = Rules.DUSK
+	Test.actions(ui, ["accept", "down", "accept"])
+	if ui.panel != "cart" or ui.error_text != "Return in daylight":
+		return "cart must explain daylight requirement"
+	s.clock = 0
+	Test.actions(ui, ["back", "accept", "accept", "accept"])
+	if ui.panel != "cart" or ui.index != 0 or ui.rows[1].name != "Send Nell" or Rules.worker(s, s.map.cart):
+		return "cart must default to leaving and name the carrier"
+	Test.actions(ui, ["build", "down"])
+	if ui.candidate() != s.people[0]:
+		return "cycling on Leave must have no effect"
+	ui.action("build")
+	if ui.candidate() != s.people[1] or ui.rows[1].name != "Send Finn":
+		return "cart must show the selected carrier"
+	Test.actions(ui, ["accept", "accept", "down", "accept"])
+	if s.people[1].job != "cart" or Rules.idle(s).size() != 3 or ui.error_text != "Already staffed":
+		return "cart should dispatch exactly one carrier"
+	return ""
+
+
+static func _perch() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.stock.stone = 8
+	for i in 2:
+		Rules.build(s, "tower", Rules.suggested_site(s))
+	s.day = 2
+	ui.start(Saves.decode_run(Saves.encode_run(s)))
+	s = ui.game
+	var tower: Dictionary = s.buildings.back()
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	ui.action("accept")
+	if ui.panel != "tower" or ui.rows.size() != 2 or tower.level != 1:
+		return "a journey without a cart should keep its old towers"
+	ui.action("back")
+	Rules.Cart.reveal(s)
+	s.hero.x = s.map.cart.x
+	s.hero.y = s.map.cart.y
+	Test.actions(ui, ["accept", "down", "accept"])
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	var carrier: Dictionary = s.people[0]
+	for tick in 450:
+		Rules.step(s)
+		if carrier.carrying:
+			break
+	ui.action("accept")
+	if not carrier.carrying or ui.panel != "tower" or ui.rows.size() != 2:
+		return "a load in transit must not unlock an upgrade"
+	ui.action("back")
+	for tick in 450:
+		Rules.step(s)
+		if not carrier.job:
+			break
+	ui.action("accept")
+	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 3 or ui.rows[2].name != "Add second perch":
+		return "delivery should add the upgrade after Leave and Post"
+	var stock: Dictionary = s.stock.duplicate()
+	Test.actions(ui, ["up", "accept"])
+	if ui.panel or s.buildings[1].level != 1 or tower.level != 2 or s.stock != stock:
+		return "upgrade should affect the selected tower once at no cost"
+	ui.action("accept")
+	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 2 or s.stock != stock:
+		return "double confirm should reopen at Leave without another upgrade"
+	return ""

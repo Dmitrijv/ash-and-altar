@@ -62,6 +62,38 @@ static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	return true
 
 
+static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable, rotation: int = 0) -> Dictionary:
+	var cols: int = map.cols
+	var occupied := {}
+	for node in map.nodes:
+		occupied[node.id] = true
+	var start := _index(map, origin.x, origin.y)
+	var queue := [start]
+	var seen := PackedByteArray()
+	seen.resize(map.tiles.size())
+	seen[start] = 1
+	# Rotate equal-length choices without consuming a raid or weather roll.
+	var offsets := [-1, 1, -cols, cols]
+	var first := posmod(rotation, 4)
+	offsets = offsets.slice(first) + offsets.slice(0, first)
+	var i := 0
+	while i < queue.size():
+		var here: int = queue[i]
+		i += 1
+		var x := (here % cols + 0.5) * TILE
+		var y := (floori(here / float(cols)) + 0.5) * TILE
+		if not occupied.has("n" + str(here)) and accepts.call(x, y):
+			return {"x": x, "y": y}
+		for offset: int in offsets:
+			var next := here + offset
+			if next < 0 or next >= seen.size() or seen[next] or map.tiles[next] != "grass":
+				continue
+			if absi(here % cols - next % cols) <= 1:
+				seen[next] = 1
+				queue.append(next)
+	return {}
+
+
 static func _route(map: Dictionary, start: int, end: int) -> Array:
 	if start < 0 or end < 0:
 		return []

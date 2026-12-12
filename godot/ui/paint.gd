@@ -8,6 +8,8 @@ const HEROES = preload("res://art/heroes.png")
 const CANTOR = preload("res://art/cantor.png")
 const HALL = preload("res://art/hall.png")
 const BELL = preload("res://art/bell.png")
+const CART = preload("res://art/cart.png")
+const PERCH = preload("res://art/perch.png")
 
 const INK = Color("141415")
 const CREAM = Color("eee5d3")
@@ -195,6 +197,9 @@ func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
 
 
 func preview(kind: String, x: float, y: float) -> void:
+	if kind == "cart":
+		draw_texture_rect_region(CART, Rect2(x - 56, y - 51, 112, 108), Rect2(4, 20, 56, 54))
+		return
 	if kind == "bell":
 		draw_texture_rect(BELL, Rect2(x - 48, y - 65, 96, 120), false)
 		return
@@ -206,10 +211,13 @@ func preview(kind: String, x: float, y: float) -> void:
 		icon(kind, x, y, 7)
 		return
 	var row: int = ROWS[kind]
-	var ratio := 2 if row >= 16 else (3 if kind == "brute" else 4)
+	var ratio := 2.0 if row >= 16 else (3.0 if kind == "brute" else 4.0)
 	var height := 12 if row >= 16 else (15 if kind == "brute" else 9)
 	match kind:
-		"tower": height = 21
+		"tower":
+			height = 21
+			if ui.panel == "tower":
+				ratio = 1.5
 		"grove": height = 17
 		"fire":
 			height = ui.game.hearth.level * 5
@@ -218,6 +226,8 @@ func preview(kind: String, x: float, y: float) -> void:
 	var column := floori(time * fps) % 8 if row >= 16 else floori(time * 2.5) % 2
 	var dst := Rect2(x - 32 * ratio, y + (height - 54) * ratio, 64 * ratio, 72 * ratio)
 	draw_texture_rect_region(ACTORS, dst, Rect2(column * 64, row * 72, 64, 72))
+	if kind == "tower" and ui.panel == "tower" and (ui.tower.level == 2 or ui.rows[ui.index].action == "perch"):
+		draw_texture_rect(PERCH, dst, false)
 
 
 func key_name(action: String) -> String:

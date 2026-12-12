@@ -6,10 +6,12 @@ const Menus = preload("res://ui/menus.gd")
 const Hud = preload("res://ui/hud.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const BELL_COLOR = Color(Rules.Bell.COLOR)
+const CART_COLOR = Color(Rules.Cart.COLOR)
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
 	"import": "Import journey", "discard": "Save failed", "visitor": "A traveler arrives",
 	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
+	"cart": "Mason's Cart", "tower": "Watchtower",
 	"lost": "Ashes remain", "won": "A new dawn"
 }
 
@@ -41,14 +43,30 @@ static func modal(c: Paint) -> void:
 			body = "Your journey could not be saved. Leaving will lose your latest progress."
 		"farm":
 			kind = "farm"
-			body = "A plantation needs one worker to grow food. You can change jobs in the council."
+			var person := ui.candidate()
+			body = "One worker grows food here."
+			if person:
+				body = "%s the %s will tend this plantation. Recall the farmer in People." % [person.name, Rules.trade_name(person).to_lower()]
+		"cart":
+			kind = "cart"
+			body = "Send a worker by day for %d timber, %d stone and plans for a second perch at one Watchtower." % [Rules.Cart.TIMBER, Rules.Cart.STONE]
+		"tower":
+			kind = "tower"
+			var guard: Variant = Rules.posted_guard(s, ui.tower)
+			if ui.rows[ui.index].action == "perch":
+				body = "Use the mason's plans here to fire at two foes at once. Only one tower can gain a second perch."
+			else:
+				body = "Two perches fire at separate foes. " if ui.tower.level == 2 else "The tower fires on its own. "
+				body += "%s stays here when you rally. Recall keeps training." % guard.name if guard else "Post a guard to hold this ground when you rally."
 		"visitor":
 			kind = Rules.veteran(s)
+			var name: String = Rules.NAMES[(s.nextId - 1) % Rules.NAMES.size()]
+			var trade := Rules.trade_name({"id": s.nextId}).to_lower()
 			if kind:
-				body = "A veteran %s seeks shelter. Welcome them as a worker or enlist them." % kind
+				body = "Welcome %s as a %s or enlist this veteran %s." % [name, trade, kind]
 			else:
 				kind = "visitor"
-				body = "A stranger asks for a place by the fire. They will work for food."
+				body = "%s the %s asks for a place by the fire." % [name, trade]
 			body += "  %d / %d beds used." % [s.people.size(), Rules.capacity(s)]
 		"bell":
 			kind = "bell"
@@ -93,6 +111,8 @@ static func modal(c: Paint) -> void:
 		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
 	if ui.panel == "settings":
 		c.hint("move" if ui.pad else "A/D", "Adjust", 526, y + h + 45)
+	if ui.panel in ["farm", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
+		c.hint("build", "Next settler", 553, y + h + 43, true)
 	if ui.panel == "pause":
 		c.text("Valley  %d    /    Day %d" % [s.seed, s.day], 640, y + h + 40, 27, Paint.CREAM, CENTER)
 
@@ -122,14 +142,14 @@ static func guide(c: Paint) -> void:
 		[
 			["Found a settlement", "Move with %s. Press %s on open grass to light the hearth and start the clock. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
 			["Feed the camp", "Open Build with %s. Place a plantation, then appoint a farmer. Each settler eats one food every 24 seconds. Another missed meal is fatal." % c.key_name("build")],
-			["Assign work", "Use %s for the council. Assign idle hands to timber, stone, berries or relics. Recall workers under People. Cargo must reach home first." % c.key_name("council")],
+			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
 			["Welcome travelers", "Find waiting travelers under Work. A Barracks lets you enlist the second traveler for 3 food. Cottages add three beds."]
 		],
 		[
 			["Protect the fire", "Losing the hearth, your hero or all settlers ends the journey. Mend the hearth under Work. Rest near it between raids to heal."],
-			["Prepare for raids", "Build towers. Train guards or archers at the Barracks. Press %s to rally troops or send them home. Protect carriers when warned on Day 2." % c.key_name("rally")],
-			["Hold the line", "Night 2 brings raids from two sides. On Night 3, block the crowned King with your hero or a guard before he reaches the fire."],
-			["Explore the valley", "The Old Altar takes a life for a tower. First rain reveals the Rain Bell on your map. Spend a relic there to save one life in battle or keep it for Research."]
+			["Hold a post", "Train guards or archers at the Barracks. Visit a Watchtower to post or recall a guard. %s rallies the others or sends them home." % c.key_name("rally")],
+			["Hold the line", "Night 2 splits the raid. On Night 3, slay the Herald to slow nearby wolves. Block the crowned King with your hero or a guard."],
+			["Explore the valley", "Offer a life at the Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]
 		],
 		[
 			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
@@ -188,8 +208,23 @@ static func detail(c: Paint) -> void:
 		tech_tree(c, s)
 	else:
 		c.preview(selected.kind, 865, 304)
-	c.text(selected.name, 865, 383, 35, Paint.GOLD, CENTER, false, 408)
+	var person := ui.candidate()
+	var heading: String = selected.name
+	if person:
+		heading = "%s  ·  %s" % [person.name, Rules.trade_name(person)]
+	c.text(heading, 865, 383, 35, Paint.GOLD, CENTER, false, 408)
 	c.paragraph(selected.detail, 865, 424, 388, 27, true)
+	if person and selected.action == "assign" and selected.kind != "farm" and selected.target:
+		var match_trade: bool = Rules.trade(person) == selected.kind
+		var capacity := Rules.load_limit(person, selected.kind)
+		var benefit := "%d per trip" % capacity
+		if selected.kind == "relic":
+			benefit = "Faster return" if match_trade else "Normal return"
+		elif selected.target.amount < capacity:
+			benefit = "%d left  ·  One trip" % selected.target.amount
+		elif match_trade:
+			benefit += "  ·  Double load"
+		c.text(benefit, 865, 525, 28, Paint.MINT if match_trade else Paint.MUTED, CENTER)
 	var costs: Array = selected.cost.keys()
 	for i in costs.size():
 		var kind: String = costs[i]
@@ -201,8 +236,13 @@ static func detail(c: Paint) -> void:
 	if selected.issue:
 		var color := Paint.MINT if selected.issue == "Learned" else Paint.CORAL
 		c.text(selected.issue, 865, 570, 26, color, CENTER, false, 405)
-	c.hint("back", "Back", 437, 668, true)
-	c.hint("choose", "Choose site" if ui.panel == "build" else "Select", 684, 668, true)
+	if person and Rules.idle(s).size() > 1:
+		c.hint("back", "Back", 326, 668, true)
+		c.hint("build", "Next settler", 543, 668, true)
+		c.hint("choose", "Select", 818, 668, true)
+	else:
+		c.hint("back", "Back", 437, 668, true)
+		c.hint("choose", "Choose site" if ui.panel == "build" else "Select", 684, 668, true)
 
 
 static func marker(c: Paint, actor: Dictionary, radius: int, color: Color) -> void:
@@ -230,6 +270,12 @@ static func valley(c: Paint) -> void:
 	if map.get("bell"):
 		marker(c, map.bell, 12, Paint.INK)
 		marker(c, map.bell, 10, BELL_COLOR)
+	var salvage: Variant = null
+	if map.has("cart"):
+		salvage = map.cart if map.cart.amount else Rules.worker(s, map.cart)
+	if salvage:
+		marker(c, salvage, 13, Paint.INK)
+		marker(c, salvage, 10, CART_COLOR)
 	for enemy: Dictionary in s.enemies:
 		marker(c, enemy, 7, Color("ec3239"))
 	marker(c, s.hero, 9, Paint.INK)
@@ -243,7 +289,10 @@ static func valley(c: Paint) -> void:
 	]
 	if map.get("bell"):
 		labels.append(["Rain Bell · " + map.bell.status.capitalize(), BELL_COLOR])
+	if salvage:
+		labels.append(["Mason's Cart" if map.cart.amount else "Returning cargo", CART_COLOR])
+	var spacing := 41 if labels.size() > 8 else 47
 	for i in labels.size():
-		c.diamond(901, 259 + i * 47, 8, labels[i][1])
-		c.text(labels[i][0], 930, 261 + i * 47, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 194)
+		c.diamond(901, 259 + i * spacing, 8, labels[i][1])
+		c.text(labels[i][0], 930, 261 + i * spacing, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 194)
 	c.hint("back", "Close map", 550, 675, true)

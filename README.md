@@ -12,6 +12,14 @@ To transfer a browser save, open the game in the original browser profile at its
 
 ### New in the Windows game
 
+**Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
+
+**Hold a Watchtower.** Walk up to a tower to post one trained guard. Rally the rest of your troops for an escort. A shield marks the post. Return to the tower to recall the guard for free. Returning a soldier to work under People still costs their training.
+
+**Salvage the Mason's Cart.** On Day 2, find the green diamond on the map. Visit in daylight, highlight **Send**, then choose a carrier. Follow the green marker home. Delivery brings 8 timber, 4 stone and plans for one upgrade. Visit the Watchtower you want to improve and choose **Add second perch**. That tower can fire at two different foes at once.
+
+**Break the charge.** On Night 3, listen for a low horn and look for the red banner. The Hollow Herald speeds up nearby wolves until you bring it down or draw them away. The King follows in the second wave with another Herald.
+
 **The Cantor** can hold two approaches at once. Research **Call to arms** and build a Muster Hall on one side of the hearth. Stand on the other and press Y or Q. **Toll** stops enemies moving near you and the Hall for four seconds. They can still attack within reach.
 
 The second traveler is a veteran. Welcome a worker or spend three food to enlist a guard or archer at your Barracks. Both need a free bed.
@@ -51,6 +59,7 @@ At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Fin
 | Back | B | Esc |
 | Dodge | B in the world | Shift |
 | Build, reroll on hero selection | X | B |
+| Cycle idle settlers in Windows menus | X | B |
 | Hero power | Y | Q |
 | Council, previous tab | LB | C in the world, left in menus |
 | Valley map, next tab | RB | M in the world, right in menus |

@@ -108,6 +108,8 @@ static func _trace(name: String) -> String:
 			continue
 		var expected: Dictionary = data.checkpoints[str(tick)]
 		expected.visitorsResolved = 0
+		if expected.message == "Dawn  ·  Day 2  ·  Hearth level 2":
+			expected.message += "  ·  Mason's Cart on map"
 		var actual := s.duplicate()
 		actual.erase("map")
 		actual.erase("hearth")

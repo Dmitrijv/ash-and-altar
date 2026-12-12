@@ -100,6 +100,8 @@ static func worker(s: Dictionary, target: Dictionary) -> Variant:
 static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 	if not p.job:
 		return null
+	if p.job == "cart":
+		return s.map.cart
 	for b in s.buildings:
 		if b.id == p.job:
 			return b

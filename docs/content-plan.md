@@ -1,8 +1,50 @@
 # Ash & Altar · Content plan
 
+## Days 2 and 3 · The Mason's Cart and the Hollow Herald
+
+**Who can you spare before the raid?** A wreck holds enough material for one Watchtower and plans for a second firing perch. Choose a carrier, lead an escort and leave a guard at home. Or stay close, send specialists to familiar sites and spend the day preparing for the split attack.
+
+At `0449abe`, the [colony](../godot/sim/colony.gd) always assigns the first idle worker. The [troops](../godot/sim/combat.gd) all follow the same rally order. Rain Bell, veteran, Cantor and split raids are already playable in Godot. This pass connects those choices without extending the campaign, adding upkeep or changing the browser demo.
+
+### Parallel work · first 12 minutes
+
+| Owner | Assignment | Files under `godot/` |
+|---|---|---|
+| Settlers | Give workers one trade each. Show the candidate before work or training. X on a controller or B on the keyboard cycles idle people. Keep one-press assignment. Wire the two new interactions. | `sim/colony.gd`, `ui/{menus,controller}.gd`, trade and choice tests |
+| Expedition | Place the Mason's Cart on reachable land at dawn on Day 2. Let one idle worker set out by day and return even after dark. Draw the wreck and its cargo. | `sim/{cart,bell,movement}.gd`, `world/` except `overlay.gd`, cart art and tests |
+| Defense | Post one guard per Watchtower. Hold nearby raiders while other troops rally. Recall at the tower without losing training. Show occupied posts. | `sim/combat.gd`, `ui/hud.gd`, `world/overlay.gd`, post tests |
+| Lead | Own shared state, Day 2 timing, saves, panels, map, prompts, Field Guide, combined tests and Windows build. | `sim/{data,state,rules}.gd`, `platform/saves.gd`, `ui/{paint,panels}.gd`, test runner, storage, replay and input captures |
+
+**Shared rules.** Derive trades from person ID. A woodcutter, forager or miner can carry a full matching site in one trip. Couriers bring relics home faster. Save a posted guard's tower ID in `post`. Store the single load in `map.cart`, with job ID `cart`. Pickup reserves the cargo. Delivery adds 8 timber and 4 stone once. A fallen carrier leaves it at the wreck. Older journeys have no posts and reveal a missing cart from Day 2 onward.
+
+### Follow-up work after the first trials
+
+Two specialists clear nearby timber and stone in parallel in about seven seconds from a central camp. A trip to the wreck and back takes roughly 23–26 seconds on the 54 reference maps. Give the trip a unique payoff. After delivery, let the player choose **one** tower to shoot two different enemies per volley. The extra perch never doubles damage to a lone target.
+
+On Night 3, replace one wolf in each wave with a **Hollow Herald**. A low horn warns of the first banner. Nearby wolves move 35% faster within 110 pixels. The bonus ends on leaving the banner or killing the Herald. Keep the King's entrance, wave sizes, positions and random draws intact.
+
+| Owner | Parallel assignment after handoff |
+|---|---|
+| Settlers | Add the perch choice, then compare three openings with every hero. Hand `colony.gd` to Lead. |
+| Expedition | Take over `world/overlay.gd` from Defense. Draw the perch, carrier marker, animated standard and speed marks. |
+| Defense | Add the second target, Herald behavior and horn. Test range, cooldowns, Toll and the King's escort. |
+| Lead | Validate the delivery and one-time upgrade. Integrate the Herald into saves, UI, guide and the Windows journey. |
+
+### Integration
+
+First verify specialist loads, posted guards and cart cargo across save and reload. Check no idle workers, failed training, recall, carrier death, rescue and late departures. Then walk the route in valley **471064**, inspect 1280 × 720 captures and run the original three-night journey through endless play. Finish with a clean Windows install and an upgrade from the previous package. Physical controller feel and couch readability need a separate playtest.
+
+**Balance finding.** All 144 scripted campaigns won across three heroes, 16 valleys and three openings. The hearth took damage on Night 3 in 17 of 48 runs with one tower, 12 with two ordinary towers and 9 with two towers including a second perch. When movement and powers stopped at dusk on Day 3, 71 of 72 runs still won. These results suggest a forgiving final night for a prepared camp. Test with new players before raising enemy strength.
+
+To repeat the comparison, use seeds 471064, 42, 2026, 43 and 100004–100015. Use just the first eight for the stationary test. Settle at spawn, farm south, post a guard west and build the Barracks north. Assign Finn to farm, Nell to timber and Aster to stone. Train Bryn as an archer and Nell as a guard after delivery. Accept only the first traveler. On Day 2, stay home or send Moss to the cart. For two-tower runs build east at 25 seconds. Use the plans on the west tower. Recall the guard on Day 3. In active defense, approach enemies within 170 pixels and cast at close range or when wounded.
+
+---
+
+# Previous pass · Implemented in 0449abe
+
 **Build toward a two-front attack on Night 2.** Give the player a reason to take in a veteran, send a worker after a relic and decide which approach to defend in person. Keep Night 1 familiar. On Night 3, let the player intercept the Hollow King before he reaches the fire.
 
-Target [Godot](godot.md) first, keeping the browser game playable and its saves importable. Preserve three nights, endless play, one plane and the existing buttons. All additions and tuning below are proposals.
+Target [Godot](godot.md) first, keeping the browser game playable and its saves importable. Preserve three nights, endless play, one plane and the existing buttons.
 
 ## Why start here
 
