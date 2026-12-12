@@ -2,7 +2,7 @@ import { CYCLE, DUSK, POWER_RADIUS, TILE } from '../game/data.js';
 import { defenseRange } from '../game/combat.js';
 import { siteError } from '../game/colony.js';
 import { center } from '../game/movement.js';
-import { worker } from '../game/state.js';
+import { weatherBlend, worker } from '../game/state.js';
 import { drawActor, drawBuilding } from './sprites.js';
 import { createTerrain } from './terrain.js';
 
@@ -84,81 +84,80 @@ function particles(ctx, s, t) {
   if (!s.hearth) return;
   for (let i = 0; i < 14; i++) {
     const f = (i / 14 + t * 0.7) % 1;
-    const x = s.hearth.x + Math.sin(t * 3 + i) * (4 + 8 * f);
+    const x = s.hearth.x + Math.sin(t * 3 + i) * (4 + 8 * f) + 10 * f;
     const y = s.hearth.y - 12 - f * (23 + 6 * s.hearth.level);
-    ctx.fillStyle = i % 2 ? '#ffb34e' : '#fff49f';
+    ctx.fillStyle = i % 2 ? '#ff8b38' : '#ffda89';
     ctx.fillRect(Math.floor(x), Math.floor(y), 1, 2);
   }
 }
 
-function weather(ctx, s, t, dark, flashes) {
-  const storm = s.weather === 'storm';
-  if (storm || s.weather === 'rain') {
-    ctx.fillStyle = '#344f8047';
+function weather(ctx, kind, t, dark, strength) {
+  if (!strength) return;
+  ctx.globalAlpha = strength;
+  const storm = kind === 'storm';
+  if (storm || kind === 'rain') {
+    ctx.fillStyle = storm ? '#0c1a2960' : '#26384238';
     ctx.fillRect(0, 0, 640, 360);
-    ctx.strokeStyle = '#b7ebff62';
+    ctx.strokeStyle = '#c9dfed55';
     ctx.beginPath();
-    for (let i = 1; i < (storm ? 450 : 235); i++) {
+    for (let i = 1; i < (storm ? 450 : 235) * (0.4 + strength * 0.6); i++) {
       const y = (i * 3317 + t * (180 + (i % 5) * 55)) % 380;
-      const x = (i * 773 + 713 - y * (storm ? 0.4 : 0.2)) % 670;
+      const x = (i * 773 + 713 - y * (storm ? 0.4 : 0.14)) % 670;
       ctx.moveTo(x, y);
       ctx.lineTo(x + (storm ? 4 : 1), y - 6 - (i % 5));
     }
     ctx.stroke();
-    if (s.lightning && flashes) {
-      ctx.fillStyle = 'rgba(230,239,255,' + s.lightning + ')';
-      ctx.fillRect(0, 0, 640, 360);
-    }
-  } else if (s.weather === 'snow') {
-    ctx.fillStyle = '#bed8f037';
+  } else if (kind === 'snow') {
+    ctx.fillStyle = '#bfced624';
     ctx.fillRect(0, 0, 640, 360);
-    for (let i = 1; i < 245; i++) {
+    for (let i = 1; i < 245 * (0.4 + strength * 0.6); i++) {
       const y = (i * 159 + t * (14 + i % 23)) % 360;
       const x = (i * 451 + 700 + 14 * Math.sin(i + t) - y * 0.3) % 652;
       ctx.fillStyle = i % 3 ? '#ffffffb0' : '#ffffff66';
       ctx.fillRect(Math.floor(x), Math.floor(y), 1 + i % 2, 1 + i % 2);
     }
   } else if (dark) {
-    for (let i = 0; i < 30; i++) {
-      const x = i * 233 % 640 + 16 * Math.cos(i * 2 + t);
-      const y = i * 79 % 360 + 5 * Math.sin(i - 2 * t);
-      ctx.globalAlpha = (0.55 + 0.4 * Math.sin(t * 1.6 + i)) * dark;
-      glow(ctx, x, y, 5, '#d7fe7d98');
-      ctx.fillStyle = '#fffba5';
-      ctx.fillRect(x, y, 1.5, 1.5);
+    // Windblown ash, with the occasional coal still alight.
+    for (let i = 0; i < 36; i++) {
+      const x = (i * 233 + t * (8 + i % 7)) % 640;
+      const y = (i * 79 + t * 7 + 4 * Math.sin(i + t)) % 360;
+      ctx.globalAlpha = (0.4 + 0.3 * Math.sin(t * 1.6 + i)) * dark * strength;
+      ctx.fillStyle = i % 5 ? '#aaa9a1' : '#ff9954';
+      ctx.fillRect(Math.floor(x), Math.floor(y), 1, 1);
     }
-    ctx.globalAlpha = 1;
   }
+  ctx.globalAlpha = 1;
 }
 
 function lighting(ctx, shade, s, x, y, t, dark) {
   const dusk = clamp(1 - Math.abs(s.clock - DUSK + 7) / 12);
   if (dusk) {
-    ctx.fillStyle = 'rgba(243,105,22,' + dusk * 0.24 + ')';
+    ctx.fillStyle = 'rgba(200,76,25,' + dusk * 0.17 + ')';
     ctx.fillRect(0, 0, 640, 360);
   }
   if (dark) {
     shade.clearRect(0, 0, 640, 360);
-    shade.fillStyle = 'rgba(12,21,62,' + dark * 0.69 + ')';
+    shade.fillStyle = 'rgba(8,23,39,' + dark * 0.54 + ')';
     shade.fillRect(0, 0, 640, 360);
     shade.globalCompositeOperation = 'destination-out';
-    glow(shade, s.hero.x - x, s.hero.y - y, 64, '#0000009e');
+    glow(shade, s.hero.x - x, s.hero.y - y - 10, 72, '#000000cf');
+    for (const e of s.enemies) glow(shade, e.x - x, e.y - y - 9, 24, '#0000008c');
     for (const b of [...s.buildings, s.altar]) {
       const fire = b === s.hearth;
-      const r = fire ? 124 + b.level * 15 : 50;
+      const r = fire ? 114 + b.level * 15 : 50;
       glow(shade, b.x - x, b.y - y - 8, r + 4 * Math.sin(t * 8), fire ? '#000' : '#000000a0');
     }
     shade.globalCompositeOperation = 'source-over';
     ctx.drawImage(shade.canvas, 0, 0);
   }
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = 'screen';
   for (const b of [...s.buildings, s.altar]) {
     const fire = b === s.hearth;
     const magic = b.kind === 'shrine' || b.kind === 'altar';
     if (!fire && !magic && (!dark || b.kind === 'farm')) continue;
-    const r = (fire ? 63 + 6 * b.level : 28) + Math.sin(t * 8) * 2 + Math.sin(t * 19) * 1.2;
-    ctx.globalAlpha = fire ? 0.55 + dark * 0.45 : dark * 0.7 + 0.15;
-    glow(ctx, b.x - x, b.y - y - 12, r, magic ? '#b765ff98' : '#ff8118aa');
+    const r = (fire ? 69 + 6 * b.level : 29) + Math.sin(t * 8) * 2 + Math.sin(t * 19) * 1.2;
+    ctx.globalAlpha = fire ? 0.42 + dark * 0.58 : dark * 0.66 + 0.12;
+    glow(ctx, b.x - x, b.y - y - 12, r, magic ? '#b670c17a' : '#ff6a17ac');
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -170,8 +169,8 @@ export function createWorld(ctx) {
   shade.canvas.width = 640;
   shade.canvas.height = 360;
   const rim = ctx.createRadialGradient(320, 175, 130, 320, 175, 380);
-  rim.addColorStop(0, '#10102c00');
-  rim.addColorStop(1, '#07102085');
+  rim.addColorStop(0, '#0a0c0d00');
+  rim.addColorStop(1, '#0a0c0d82');
 
   return function render(ui, context, t) {
     const s = ui.game;
@@ -230,7 +229,13 @@ export function createWorld(ctx) {
 
     const dark = clamp(Math.min((s.clock - DUSK + 12) / 13, (CYCLE - s.clock) / 8));
     lighting(ctx, shade, s, x, y, t, dark);
-    weather(ctx, s, t, dark, ui.options.flashes);
+    const blend = weatherBlend(s);
+    weather(ctx, s.previousWeather, t, dark, 1 - blend);
+    weather(ctx, s.weather, t, dark, blend);
+    if (s.lightning && ui.options.flashes) {
+      ctx.fillStyle = 'rgba(230,239,255,' + s.lightning + ')';
+      ctx.fillRect(0, 0, 640, 360);
+    }
     ctx.fillStyle = rim;
     ctx.fillRect(0, 0, 640, 360);
 

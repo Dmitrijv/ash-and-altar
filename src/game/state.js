@@ -9,6 +9,7 @@ export function createGame(seed, hero = 'warden') {
     buildings: [], people: [], enemies: [], effects: [], sounds: [], rally: false,
     stock: { wood: 24, stone: 7, food: 20, relic: 0 }, tech: [], sacrificed: false,
     day: 1, clock: 0, weather: 'clear', front: 0, nextWeather: 30, lightning: 0,
+    previousWeather: 'clear', weatherSince: 0,
     nextVisitor: 19, visitor: null, waves: [], kills: 0, losses: 0,
     message: '', messageTime: 0, status: 'playing', endless: false, elapsed: 0,
   };
@@ -43,6 +44,13 @@ export function addSettler(s, pos) {
 }
 
 export const night = s => s.clock >= DUSK;
+
+export function weatherBlend(s) {
+  if (s.weather === s.previousWeather) return 1;
+  const t = Math.min(1, (s.elapsed - s.weatherSince) / 6);
+  return t * t * (3 - 2 * t);
+}
+
 export const heroData = s => HEROES[s.hero.kind];
 export const capacity = s => CAPACITY + s.buildings.filter(b => b.kind === 'house').length * 3;
 export const idle = s => s.people.filter(p => p.kind === 'settler' && !p.job);

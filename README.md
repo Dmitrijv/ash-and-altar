@@ -1,6 +1,6 @@
 # Ash & Altar
 
-Lead four settlers into a wooded valley. Choose where to light your hearth, feed the camp and defend it through three nights. A victory lets you continue with the same settlement.
+Lead four settlers into a valley of dead oaks and ruined shrines. Choose where to light your hearth, feed the camp and defend it through three nights. A victory lets you continue with the same settlement.
 
 ![A settlement under the night sky](docs/gameplay.png)
 
@@ -12,9 +12,15 @@ Use a standard gamepad with Chrome or Edge. Press a button to switch the prompts
 
 The game autosaves one journey in this browser on this address. It saves every six seconds during play, when pausing, and on page exit. Starting a new journey asks before replacing an active one. A defeat ends that save. Changing browser, profile, host or port changes where the save lives.
 
+## Offline build
+
+Run `npm ci --ignore-scripts` once, then `npm run build`. Open `output/Ash-and-Altar.html` in Chrome or Edge. The file includes the game, artwork, score and font licenses. It needs no server. Treat its saves as separate from the local server's saves. See [release preparation](docs/release.md) for packaged testing and the remaining platform work.
+
 ## First night
 
 Explore as long as you like before lighting the fire. Start on open ground, build a **Plantation** and assign a farmer. One plantation normally feeds six people. Add a **Watchtower**. Send someone to mine stone through **Council → Work**. Workers carry everything home, including relic chests. Recall a worker in **People**.
+
+The first rain starts 30 seconds after settlement. Weather then changes every 36–60 game seconds, with a six-second fade in the landscape and sound. Rain speeds up farming while the clock reads Rain. Storms bring thunder once the rain has built up.
 
 Train a guard or archer in the **Barracks**. Your hero attacks automatically within reach. Close in on ranged spirits as the Warden. As the Ember, stay near your defenses to hasten them with Overfire. Night raids come in waves. You lose if the hero falls, all settlers die or the hearth goes out.
 

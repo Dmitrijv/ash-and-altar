@@ -1,12 +1,30 @@
 import { drawActor, drawBuilding } from '../art/sprites.js';
+import { randomStream } from '../art/terrain/map.js';
 import { BUILDINGS } from '../game/data.js';
 
-export const ink = '#101b26';
-export const cream = '#fff2cd';
-export const gold = '#ffcd72';
-export const mint = '#a2e3bf';
-export const muted = '#b7c8c0';
-export const coral = '#ff967b';
+export const ink = '#141415';
+export const cream = '#eee5d3';
+export const gold = '#edbe80';
+export const mint = '#a6cfad';
+export const muted = '#c1bab0';
+export const coral = '#ff947b';
+
+let grain;
+
+// One tile of pitted metal for both the lettering and the panel inlays.
+export function patina(c) {
+  if (grain) return grain;
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 96;
+  const brush = tile.getContext('2d');
+  const random = randomStream(41);
+  for (let i = 0; i < 3200; i++) {
+    brush.fillStyle = i % 2 ? '#30190a4d' : '#fff1cf45';
+    brush.fillRect(Math.floor(random() * 96), Math.floor(random() * 96), 1, i % 4 ? 1 : 2);
+  }
+  grain = c.createPattern(tile, 'repeat');
+  return grain;
+}
 
 export function rect(c, x, y, w, h, color) {
   c.fillStyle = color;
@@ -46,8 +64,8 @@ export function diamond(c, x, y, r, color) {
   c.fill();
 }
 
-export function rule(c, x, y, w, color = '#b88952') {
-  rect(c, x, y, w, 2, color);
+export function rule(c, x, y, w, color = '#a78155') {
+  rect(c, x, y, w, 1, color);
   diamond(c, x, y + 1, 4, color);
   diamond(c, x + w, y + 1, 4, color);
   diamond(c, x + w / 2, y + 1, 9, ink);
@@ -65,13 +83,32 @@ function cut(c, x, y, w, h, color, r) {
 }
 
 export function frame(c, x, y, w, h, active = false, color = ink) {
-  cut(c, x - 2, y - 2, w + 4, h + 7, '#050e17cf', 8);
-  cut(c, x, y, w, h, active ? '#f7be68' : '#98754e', 7);
-  cut(c, x + 2, y + 2, w - 4, h - 4, color, 6);
-  rect(c, x + 10, y + 3, w - 20, 2, active ? '#ffcc753a' : '#9cbeba1e');
+  const metal = active ? '#cd9857' : '#75634d';
+  cut(c, x - 2, y - 2, w + 4, h + 7, '#060505db', 8);
+  cut(c, x, y, w, h, metal, 7);
+  cut(c, x + 2, y + 2, w - 4, h - 4, '#080808', 6);
+  cut(c, x + 4, y + 4, w - 8, h - 8, color, 5);
+  const edge = c.createLinearGradient(0, y, 0, y + h);
+  edge.addColorStop(0, '#bea38124');
+  edge.addColorStop(0.45, '#bea38100');
+  edge.addColorStop(1, '#00000053');
+  rect(c, x + 5, y + 5, w - 10, h - 10, edge);
+  c.save();
+  c.globalAlpha *= 0.07;
+  rect(c, x + 5, y + 5, w - 10, h - 10, patina(c));
+  c.restore();
+  rect(c, x + 9, y + 4, w - 18, 1, '#ffdc9d45');
   if (w >= 200 && h >= 80) {
-    for (const i of [x + 7, x + w - 7]) {
-      for (const j of [y + 7, y + h - 7]) diamond(c, i, j, 3, '#edbb71');
+    for (const dx of [-1, 1]) {
+      for (const dy of [-1, 1]) {
+        const i = dx > 0 ? x + 5 : x + w - 5;
+        const j = dy > 0 ? y + 5 : y + h - 5;
+        rect(c, i, j, dx * 22, dy, metal);
+        rect(c, i, j, dx, dy * 18, metal);
+        diamond(c, i, j, 5, metal);
+        diamond(c, i, j, 3, '#382c24');
+        diamond(c, i, j - 1, 2, gold);
+      }
     }
   }
 }
@@ -81,18 +118,19 @@ const art = {
   stone: ['.........','...ccd...','..ccdda..','.ccddaab.','.cddaabb.','ddaaabbbd','aaabbbdda','.bbbaaaa.','.........'],
   food: ['.....bb..','..a.bba..','...a.a...','.bcdddaa.','bcdddddaa','bcdddddaa','.bddddaa.','.bdddaaa.','..aa.aa..'],
   relic: ['....c....','...cdc...','..cddda..','.cdddaaa.','cdddbaaab','.dddbbaa.','..ddaba..','...dba...','....a....'],
-  people: ['...ccc...','..ccccc..','..ddcdd..','...ddd...','.bbaaabb.','bbccaccbb','bacccccab','.acccccb.','..bbabb..'],
+  people: ['....cc...','...dccb..','..dcbbb..','..c..ab..','..c..ab..','.bcbbabb.','bcdccbbba','ccbbabbba','bbaa.abba'],
   sun: ['....d....','.d.....d.','...ddd...','..dcccd..','d.dcccd.d','..dcccd..','...ddd...','.d.....d.','....d....'],
   moon: ['...ddd...','..dca....','.dca...c.','dcaa.....','dcaa.....','dccaa...a','.dccaaaa.','..dccca..','...ddd...'],
   fire: ['....d....','....dd...','...add...','.a.addd..','.addddda.','adddcddd.','addccdda.','.ddccda..','..acca...'],
 };
 const palettes = {
-  wood: ['#9a5832','#cd8544','#eda963','#ffe1a0'],
-  stone: ['#8895ad','#555d7a','#dfebf1','#b3c9d3'],
-  food: ['#ad3442','#8ecd62','#fff4ba','#fa7053'],
-  relic: ['#9963d8','#663773','#fff3ff','#e9a1fa'],
-  people: ['#418c91','#479d91','#91e0ca','#fce0a7'],
-  moon: ['#749dd6','','#e7faff','#b5dfff'],
+  wood: ['#925638','#b47949','#e4b477','#ffdda3'],
+  stone: ['#8c8d8a','#555a5c','#d7d6c6','#aeb6b8'],
+  food: ['#8b2f29','#a9ae67','#ffcc92','#da5440'],
+  relic: ['#9167a4','#754965','#edd9ec','#c998d7'],
+  people: ['#3d5148','#728778','#afc6af','#ebdec6'],
+  moon: ['#708391','','#e3e7df','#b9ced1'],
+  sun: ['#a24223','#d7853d','#fff3b7','#e8a34c'],
 };
 art.berries = art.food;
 palettes.berries = palettes.food;
@@ -109,16 +147,18 @@ export function icon(c, kind, x, y, scale = 3) {
   });
 }
 
-export function preview(c, kind, x, y, t) {
-  if (art[kind]) return icon(c, kind, x, y, 7);
+export function preview(c, kind, x, y, t, level = 1) {
+  const building = BUILDINGS[kind];
+  if (!building && art[kind]) return icon(c, kind, x, y, 7);
   c.save();
   c.translate(x, y);
   c.imageSmoothingEnabled = false;
-  const building = BUILDINGS[kind];
-  const size = building ? 2 : 4;
+  const size = building ? 2 : kind === 'brute' ? 3 : 4;
   c.scale(size, size);
-  if (building) drawBuilding(c, { kind, x: 0, y: kind === 'tower' ? 21 : 12 }, t);
-  else drawActor(c, { kind, x: 0, y: 9 }, t);
+  if (building) {
+    const height = { tower: 21, grove: 17, fire: level * 5 }[kind] ?? 12;
+    drawBuilding(c, { kind, x: 0, y: height, level }, t);
+  } else drawActor(c, { kind, x: 0, y: kind === 'brute' ? 15 : 9 }, t);
   c.restore();
 }
 
@@ -138,7 +178,7 @@ function buttonShape(c, k, x, y) {
   c.translate(x, y);
   c.beginPath();
   c.arc(0, 0, 16, 0, Math.PI * 2);
-  c.fillStyle = '#0c141f';
+  c.fillStyle = ink;
   c.fill();
   c.strokeStyle = shapeColors[k];
   c.lineWidth = 3;
@@ -181,7 +221,7 @@ export function hint(c, ui, action, label, x, y, click = false) {
     text(c, k, x + 15, y + 1, 26, ink, 'center');
   } else {
     cut(c, x, y - 14, w, 30, color, 3);
-    cut(c, x + 2, y - 12, w - 4, 25, '#18232c', 2);
+    cut(c, x + 2, y - 12, w - 4, 25, '#252321', 2);
     text(c, k, x + w / 2, y + 1, 23, color, 'center');
   }
   text(c, label, x + w + 9, y + 2, 26, cream);
@@ -195,10 +235,10 @@ export function ribbon(c, ui, row, i, x, y, w, h, font = 32) {
   const done = row.issue === 'Learned';
   const color = active ? gold : done ? mint : row.issue ? '#97a5a6' : cream;
   if (active) {
-    frame(c, x, y, w, h, true, '#34312b');
+    frame(c, x, y, w, h, true, '#532820');
     diamond(c, x + 20, y + h / 2, 7, gold);
   } else {
-    rect(c, x + 6, y + 2, w - 12, h - 3, '#22313c');
+    rect(c, x + 6, y + 2, w - 12, h - 3, '#292727');
   }
   text(c, row.name, x + 39, y + h / 2 + 2, font, color);
   if (row.value) text(c, row.value, x + w - 28, y + h / 2 + 2, font, active ? gold : mint, 'right');

@@ -1,12 +1,12 @@
 # Sound
 
-The soundtrack and cues are original Web Audio synthesis. They need no downloads. Some browsers require a click or keypress before a controller session can play sound.
+The score and cues use original Web Audio synthesis with no samples or downloads. Low bowed strings and a paired-string lute trade a falling E-flat to D phrase. A distant drum marks the title. The day theme leaves space for work sounds. At night the drum moves to the foreground. Some browsers require a click or keypress before a controller session can play sound.
 
-Create one `createAudio()` instance per page. Call `unlock()` directly on user input and `update({ screen, weather, night, nearFire })` each frame. Send one-shot events through `play(name)`. The simulation never waits for audio. `setVolume(0)` mutes every source, including active reverb. The range is 0–1 with a 0.6 default.
+Create one `createAudio()` instance per page. Call `unlock()` directly on user input and `update({ screen, weather, previousWeather, weatherBlend, night, nearFire })` each frame. Wind and rain use the same eased transition as the landscape, from 0 for `previousWeather` to 1 for `weather`. Send one-shot events through `play(name)`. The simulation never waits for audio. `setVolume(0)` mutes every source, including active reverb. The range is 0–1 with a 0.6 default.
 
 ## Editing
 
-In [score.js](../src/audio/score.js), each theme has eight bars. Each chord matches one six-note melody array. The numbers are MIDI notes, with 60 for middle C and 0 for a rest. Each bar lasts twelve pulses. The lead plays every second pulse and the accompaniment every third. Four passes change the orchestration. Each theme resumes at a bar boundary.
+In [score.js](../src/audio/score.js), each theme has eight bars. Each row gives the bass, tenor and twelve melody pulses in MIDI notes, with 60 for middle C and 0 for a rest. Four passes vary the orchestration. Each theme resumes at a bar boundary.
 
 In [effects.js](../src/audio/effects.js), edit the cue table for chimes, the switch for physical sounds, and the cooldowns for repeated events. Times are seconds. Keep cue names stable so simulation and menus can share them.
 

@@ -30,12 +30,12 @@ function makeShadow(frame) {
   drawCell(ctx, frame, 0, 0);
   ctx.resetTransform();
   ctx.globalCompositeOperation = 'source-in';
-  ctx.fillStyle = '#1624464a';
+  ctx.fillStyle = '#13191e63';
   ctx.fillRect(0, 0, 96, 40);
   ctx.globalCompositeOperation = 'source-over';
   const { oval } = brush(ctx);
-  oval('#16244636', 34, 13, 14, 6);
-  oval('#17283840', 32, 12, 9, 4);
+  oval('#14181b42', 34, 13, 14, 6);
+  oval('#16181a62', 32, 12, 9, 4);
   return ctx.canvas;
 }
 
@@ -57,7 +57,7 @@ export function createTerrain(map) {
     const w = ground.image.width;
     const h = ground.image.height;
     if (left < 0 || top < 0 || left + 640 > w || top + 360 > h) {
-      ctx.fillStyle = '#132732';
+      ctx.fillStyle = '#242825';
       ctx.fillRect(left, top, 640, 360);
       for (let y = Math.floor(top / 16) * 16; y < top + 422; y += 16) {
         for (let x = Math.floor(left / 22) * 22; x < left + 674; x += 22) {
@@ -66,7 +66,7 @@ export function createTerrain(map) {
           drawCell(ctx, n % 11, x + n % 13, y + n % 7);
         }
       }
-      ctx.fillStyle = '#09182cc4';
+      ctx.fillStyle = '#0c1116ae';
       ctx.fillRect(left, top, 640, 360);
     }
     ctx.drawImage(ground.image, 0, 0);
@@ -88,10 +88,10 @@ export function createTerrain(map) {
     for (let i = 0; i < 3; i++) {
       const t = (time * 9 + i * 7) % 21;
       const px = x + Math.sin(t * 0.3 + i) * 9;
-      rect('#fff8ad', px, y - 11 - t);
+      rect('#f6c26c', px, y - 11 - t);
       if (t > 7 && t < 11) {
-        rect('#fff19b', px - 1, y - 11 - t, 3);
-        rect('#ffeb80', px, y - 13 - t, 1, 5);
+        rect('#fff2c6', px - 1, y - 11 - t, 3);
+        rect('#f6c26c', px, y - 12 - t, 1, 3);
       }
     }
   }

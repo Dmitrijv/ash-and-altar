@@ -1,364 +1,414 @@
 import { gold, ink, light } from './pixels.js';
 
+// Iron, worn leather, skin and cloth share the same light direction.
 const common = {
-  '#': ink, w: light, g: gold, s: '#bd6b34', i: '#e8ffff', j: '#9abace', z: '#4d617c',
-  m: '#713e31', o: '#c78546', f: '#ffcb8b', p: '#dc855d', n: '#8f4642',
+  '#': ink, w: light, g: gold, s: '#995835', i: '#e5ece5', j: '#a3b2b1', z: '#5a6870', k: '#31363f',
+  m: '#452d27', o: '#866046', f: '#e6b287', p: '#b57250', n: '#754236',
 };
-
 const warden = {
-  ...common, a: '#94ffe0', b: '#29c5ae', c: '#137b80', d: '#20435a',
-  R: '#fff2c6', H: '#c6a37b', f: '#dd9059', p: '#b76444', n: '#72333b',
+  ...common, a: '#b5cda4', b: '#628b70', c: '#365949', d: '#1f3430',
+  R: '#928e86', H: '#2b2424', f: '#ce916a', p: '#935337', n: '#61352a',
 };
 const ember = {
-  ...common, a: '#ffab46', b: '#ed4f29', c: '#a72736', d: '#581f3c',
-  R: '#ff792d', H: '#a33132',
+  ...common, a: '#f08452', b: '#b4422f', c: '#812229', d: '#461a23',
+  R: '#de7532', H: '#8f3824', e: '#ff5922',
 };
 
-// Skin, hair and tunic, from light to shade.
 const outfits = [
-  { f: '#ffd69e', p: '#ed9466', n: '#a7513e', R: '#dc7941', H: '#843637', b: '#ffc15e', c: '#b15b3c', d: '#6f3640' },
-  { f: '#bc6e49', p: '#8d4737', n: '#632f37', R: '#70404a', H: '#352039', b: '#9ed3e0', c: '#4673a0', d: '#2a4268' },
-  { f: '#e39a66', p: '#be644c', n: '#7d3942', R: '#fff0bd', H: '#bd9662', b: '#c2da6d', c: '#5e914a', d: '#38554a' },
-  { f: '#ffc28d', p: '#dd7b60', n: '#8f4642', R: '#fcb943', H: '#b86126', b: '#ef8876', c: '#b04855', d: '#6c2c41' },
+  { R: '#b06d43', H: '#562f23', b: '#cb9e65', c: '#866039', d: '#543624' },
+  { f: '#d79168', p: '#a65b3e', n: '#4a2824', R: '#685445', H: '#261b18', b: '#90a6b0', c: '#526875', d: '#303947' },
+  { f: '#dc9967', p: '#ab6749', n: '#703e31', R: '#d2c4a4', H: '#74695c', b: '#a5aa75', c: '#687044', d: '#3b452f' },
+  { R: '#dbb274', H: '#845633', b: '#bc6d53', c: '#833935', d: '#4d2426' },
 ];
 
-function boots(p, step, hero) {
-  for (const side of [-1, 1]) {
-    const x = side * (hero ? 3 : 2) + step * side - 2;
-    const y = step * side < 0 ? -5 : -4;
-    p.stamp(x, y, common, ['#mm#', '#om#', '#zmm#', '#####']);
-  }
-}
-
-function hero(p, kind, frame, bob, step) {
-  const isWarden = kind === 'warden';
-  const colors = isWarden ? warden : ember;
-  const windup = frame === 6;
-  const strike = frame === 7;
-  const x = strike ? 2 : windup ? -1 : 0;
-
-  p.stamp(x - 11 - step, bob - 12, colors, [
-    '........#######',
-    '......##bbbcdd#',
-    '.....#aabbccdd#',
-    '....#aabbcccdd#',
-    '...#aabbbccddd#',
-    '.##bbbcbcccddd#',
-    '#gcccdbcccddddd#',
-    '.#ggddcccdddddg#',
-    '..##ggdddddggg#',
-    '....##ggggg###',
-    '......#####',
-  ]);
-  boots(p, step, true);
-  p.stamp(x - 6, bob - 12, colors, [
-    '..#########',
-    '.#ggbbbbbbg#',
-    '#gabbcwgbcgg#',
-    '#gbcddsgdccd#',
-    '#cd#dcbbcc#p#',
-    '.#p#msgsm##n#',
-    '.###dbgcdd##',
-    '...#bcgbcd#',
-    '..#gsggssdg#',
-    '..##########',
-  ]);
-  p.stamp(x - 7, bob - 21, colors, [
-    '....########',
-    '..##aaabbbcc##',
-    '.#abbbaabbbcc#',
-    '#abbccccbbbbb##',
-    '#bbccssggggggg#',
-    '#bccgRRHRRRHRH#',
-    '#bcgsRHpppfppH#',
-    '#ccs#Hpf#fff#H#',
-    '#cds#Hff#ffp#H#',
-    '.#ds#Rpfffpff#',
-    '..#cgHnppppn#',
-    '...##gs####g#',
-    '.....##gggg#',
-  ]);
-
-  if (isWarden) {
-    p.stamp(x - 6, bob - 24, colors, [
-      '..#..........#',
-      '#.w#........#g#',
-      '#gg#.#...#.#gg#',
-      '.#gwgg#.#gwgsg#',
-      '..#wgs##gggs##',
-      '...#gggwags#',
-      '....#ssgags#',
-      '......#sgs#',
-    ]);
-    if (strike) {
-      p.stamp(x + 3, -9, colors, [
-        '...#......####',
-        '..#g######iii#',
-        '##wgiiiiiiij#',
-        '#pggjjjjjjz#',
-        '##sg#######',
-        '..#g#',
-        '...#',
-      ]);
-    } else {
-      p.stamp(x + 4, bob - (windup ? 21 : 16), colors, [
-        '......##',
-        '.....#ij#',
-        '.....#ij#',
-        '....#ij#',
-        '....#ij#',
-        '...#ij#',
-        '.#.#ij#',
-        '#g#ij#',
-        '.#ggg##',
-        '..#ggwg#',
-        '.#p##s#',
-        '.##',
-      ]);
+function boots(p, frame, hero) {
+  const stride = [0, 0, 4, 0, -4, 0, 0, 4][frame] || (hero ? 3 : 2);
+  const passing = frame === 3 || frame === 5;
+  for (const side of [1, -1]) {
+    const lifted = (frame === 3 && side < 0) || (frame === 5 && side > 0);
+    const foot = passing ? (lifted ? -3 : 0) : side * stride;
+    const y = lifted ? -6 : -4;
+    const knee = side * (hero ? 2 : 1);
+    for (let i = -2; i <= 1; i++) {
+      p.line(knee + i, hero ? -10 : -7, foot + i, y + 1, [ink, common.z, common.k, ink][i + 2]);
     }
-  } else {
-    p.stamp(x - 3, bob - 25, colors, [
-      '.....#',
-      '..#.#b#',
-      '.#b#ba#',
-      '.#abagb#',
-      '.#bgggb#',
-      '..#gwg#',
-      '..#gwg#',
-      '...#g#',
-    ]);
-    const tip = x + (strike ? 16 : 11);
-    const top = bob - (strike ? 8 : windup ? 23 : 17);
-    for (let i = -1; i <= 1; i++) p.line(x + 5 + i, bob - 2, tip + i, top, i ? ink : gold);
-    p.stamp(tip - 3, top - 4, colors, [
-      '...b',
-      '..bab',
-      '..gwg',
-      '.agwga',
-      '#sgwgs#',
-      '.#ggg#',
-      '..#g#',
-    ]);
-    p.stamp(x + 4, bob - 8, colors, ['.###', '#gpp#', '.#n#', '..#']);
+    const boot = side < 0 ? ['#om#', '#mm#', '#moo#', '#####'] : ['#mm#', '#km#', '#kmm#', '#####'];
+    p.stamp(foot - 2, y, common, boot);
   }
 }
 
-function villager(p, kind, frame, bob, step, variant) {
+function mantle(p, x, y, colors) {
+  p.stamp(x - 13, y - 21, colors, [
+    '..........####',
+    '........##aabc#',
+    '.......#abbcd#',
+    '......#aacdcd#',
+    '.....#acbccdd#',
+    '.....#bcbbcd#',
+    '....#bcbbcdd#',
+    '....#ccbccdd#',
+    '...#bcbccdd#',
+    '..#acbccddd#',
+    '..#ccbccdcd#',
+    '.#bcbccdcd#',
+    '#bcccdcddc#',
+    '.#ccdcddcd#',
+    '.#cdccdcdd#',
+    '#ddccdcd#d#',
+    '#sddcd#d.#',
+    '..#sdd##',
+    '...#s#',
+    '....#',
+  ]);
+}
+
+function blade(p, x, y, frame) {
+  if (frame === 7) {
+    p.stamp(x + 4, y - 15, warden, [
+      '....#',
+      '....g............##',
+      '.###s##########ji#',
+      '#zmswjiiiiiiiijz#',
+      '.###gjzzzzzzzk##',
+      '....s#########',
+      '....g',
+      '....#',
+    ]);
+  } else {
+    p.stamp(x + 5, y - (frame === 6 ? 28 : 23), warden, [
+      '........#',
+      '.......#i#',
+      '.......ij#',
+      '......#iz#',
+      '......ij#',
+      '.....#iz#',
+      '.....ij#',
+      '....#iz#',
+      '....ij#',
+      '...#iz#',
+      '.g.jz#',
+      '.#gjz#',
+      '..#wsgo',
+      '..zm##g#',
+      '.#m#',
+      '.#g#',
+      '..#',
+    ]);
+  }
+}
+
+function firebrand(p, x, y, frame) {
+  const tip = x + (frame === 7 ? 17 : 10);
+  const top = y - (frame === 7 ? 13 : frame === 6 ? 23 : 20);
+  for (let i = -1; i <= 1; i++) {
+    p.line(x + 5 + i, y - 2, tip + i, top, i ? ink : ember.o);
+  }
+  p.stamp(tip - 4, top - 5, ember, [
+    '.....e', '...ee', '.#.ege.#', '.s.egweo', '.#egwge#', '.#sgwes#', '..#sog#', '...#g#', '...#s#',
+  ]);
+}
+
+function hero(p, kind, frame, y, step) {
+  const knight = kind === 'warden';
+  const colors = knight ? warden : ember;
+  const x = frame === 7 ? 2 : frame === 6 ? -1 : 0;
+  mantle(p, x - Math.abs(step), y, colors);
+  boots(p, frame, true);
+  p.stamp(x - 6, y - 20, colors, [
+    '....######',
+    '..#aabcddzj#',
+    '.#acbcgwgszj#',
+    '#aiijz#sgzkk#',
+    '#jzzk#jjizmo#',
+    '#kzkd#zjjz#k#',
+    '.#k#mogzzz#o#',
+    '.#oz#moogg#jz#',
+    '.#zs#smmms#zk#',
+    '.#kz#jjzkk###',
+    '..#om#jzzzc#',
+    '..#m#czkzkd#',
+    '..##bcddcbd#',
+    '..#cbcd#dcd#',
+    '.#gscd#.#ds#',
+    '..####...##',
+  ]);
+  if (knight) {
+    p.stamp(x - 5, y - 27, colors, [
+      '....#####',
+      '..##abbcb##',
+      '.#abccccag#',
+      '.#bccdsgsgs#',
+      '#abcd##R####',
+      '#bcd#Hnp#f#',
+      '#bc#RHnpnpf#',
+      '#cds#HRHnn#',
+      '#ddgs#HHRH#',
+      '.#ccdg#HH#',
+      '...#bs#R#',
+    ]);
+    blade(p, x, y, frame);
+  } else {
+    p.stamp(x - 6, y - 27, colors, [
+      '.....####',
+      '...##abcb##',
+      '..#abcccabs#',
+      '.#abccddsgag#',
+      '.#bccdRHn#H#',
+      '#bccdRRnp#f#',
+      '#bccHRHpfnpf#',
+      '#bcdRHHRnff#',
+      '.#dHRHnH#p#',
+      '..#RH#Rn#',
+      '..#HRH',
+      '.#RH##',
+      '.#HR',
+    ]);
+    p.stamp(x - 4, y - 16, colors, [
+      '...#bgocd#', '...#cbsd#', '...#dcb#', '...#dcb#', '...#goo#', '..#ssgm#',
+      '..#bbcdd#', '.#cbcbcdd#', '.#bcbcddc#', '#bcdbcddc#', '#ccdbcd#cd#', '#cdcbcd#dc#',
+      'd#dcbc#.#s#', '#dcbcd#..#', '##dsgs#', '.####',
+    ]);
+    firebrand(p, x, y, frame);
+  }
+  if (frame === 7) p.stamp(x + 5, y - 14, colors, ['####', 'zjzk', 'kzzk', '####']);
+  const hand = frame === 7 ? 8 : frame === 6 ? 6 : 5;
+  p.stamp(x + hand, y - (frame === 6 ? 17 : frame === 7 ? 13 : 11), colors,
+    ['.###', '#zjj#', '#mzz#', '.#k#']);
+}
+
+function villager(p, kind, frame, y, variant) {
   const colors = { ...common, ...outfits[variant] };
   const x = frame === 7 ? 1 : 0;
   const guard = kind === 'guard';
   const archer = kind === 'archer';
-  if (guard) Object.assign(colors, { b: colors.j, c: colors.z, d: '#35384e' });
-  if (archer) Object.assign(colors, { b: '#9bb74b', c: '#537745', d: '#254441' });
+  if (guard) Object.assign(colors, { b: colors.j, c: colors.z, d: colors.k, r: '#8b332c', t: '#4e2424' });
+  if (archer) Object.assign(colors, { b: '#9e995d', c: '#5d6139', d: '#323c2c' });
 
   if (kind === 'visitor') {
-    p.stamp(-8, bob - 12, colors, [
-      '.#####', '#wgggo#', '#ossss#', '.####m#', '#omoo#', '#oomm#', '#gomm#', '#mmmm#', '.####',
+    p.stamp(-9, y - 16, colors, [
+      '.######', '#wgsooo#', '#ossmmm#', '.####m#', '#obmmms#', '#ommoom#',
+      '#gssmms#', '#momssm#', '#ommsmm#', '#mmmmm#', '.#####',
     ]);
-    p.box(6, bob - 14, 2, 14, ink);
-    p.box(6, bob - 13, 1, 12, colors.o);
+    p.box(6, y - 18, 3, 18, ink);
+    p.box(7, y - 17, 1, 16, colors.o);
+    p.dot(7, y - 17, gold);
+    p.stamp(4, y - 12, colors, ['.###', 'mfpp#', '#nnp#', '.###']);
   }
-
-  boots(p, step, false);
-  p.stamp(x - 5, bob - 9, colors, [
-    '.########',
-    '#wbcbbbcb#',
-    '#bbcbbccdp#',
-    '#ccdcgmm#n#',
-    '#fp#mdgd##',
-    '.###bccd#',
+  boots(p, frame, false);
+  p.stamp(x - 5, y - 15, colors, [
     '...#####',
+    '..#wbbcdo#',
+    '.#bbcdbos#',
+    '#bccdcccd#',
+    '#ccd#bcd#p#',
+    '.#dm#mosg#',
+    '.#co#ogsm#',
+    '.#fp#bcbcd#',
+    '..##bccdcd#',
+    '..#cbdcdd#',
+    '..#dd#dd#',
+    '...##.##',
   ]);
-  p.stamp(x - 5, bob - 16, colors, [
-    '...#######',
-    '..#RRRRRRH#',
-    '.#RRRHHHRR#',
-    '.#HRHfppHH#',
-    '.#HHff#ff#',
-    '.#Hpff#ff##',
-    '..#Hpfpfpp#',
-    '...#npppp#',
-    '....#####',
+  p.stamp(x - 3, y - 20, colors, [
+    '..#####', '.#RRRHH#', '#RRHHHRH#', '#RHnppp#', '#HHpn#p#', '.#Hnpppf#', '.#mnnpn#', '...#nn#',
   ]);
   if (guard) {
-    p.stamp(x - 6, bob - 20, { ...colors, r: '#ef5533', t: '#942742' }, [
-      '.#####',
-      '#rrrtr##',
-      '#t###trt#',
-      '#...##gg##',
-      '...#iijjjz#',
-      '..#ijjjjjzz#',
-      '.#ijzjjjjgzz#',
-      '.#jzzjiiiijj#',
-      '.#zzjz#######',
-      '..#zz#...#j#',
-      '..#z#....#z#',
-      '...#......#',
+    p.stamp(x - 4, y - 22, colors, [
+      '....###', '..##ijz#', '.#ijjjzz#', '.#jzzjzz#', '#jjjiijjj#', '#zzzksk###',
+      '.#zk#k#z#', '.#z#jzkz#', '.#k#zkzk#', '..#zkzk#', '....###',
     ]);
-    p.stamp(x - 8, bob - 10, { ...colors, r: '#b43639' }, [
-      '.######', '#iggggg#', '#grrwrg#', '#grwwrg#', '#grgwrg#', '.#grrg#', '..#gg#', '...##',
+    p.stamp(x - 8, y - 14, colors, [
+      '..######', '.#ijjjzj#', '#jgrrgrt#', '#zrtrgtz#', '#jrgrggz#', '#zrtgtrz#', '#zrrgtz#',
+      '.#zrgtz#', '.#zrgt#', '..#ztz#', '...#z#', '....#',
     ]);
     if (frame === 7) {
-      p.stamp(x + 3, -8, colors, ['..#..#####', '.#g##iiij#', '#mgiijjz#', '.#g#####', '..#']);
+      p.stamp(x + 3, y - 11, colors, ['..#..#######', '.#g##iiiiij#', '#mgiijjzz##', '.#g######', '..#']);
     } else {
-      p.stamp(x + 4, bob - (frame === 6 ? 16 : 13), colors, [
-        '....#', '...#i#', '...#i#', '..#j#', '..#j#', '.#ggg#', '.#m#', '.##',
+      p.stamp(x + 4, y - (frame === 6 ? 21 : 18), colors, [
+        '.....#', '....#i#', '....ij#', '...#jz#', '...ij#', '..#jz#', '..ij#', '.#jz#', 'ogjs#', '.#msgo', '.#z#', '.##',
       ]);
     }
   } else if (archer) {
-    p.stamp(x - 7, bob - 17, colors, [
-      '....#######', '..##bbbbbcc#', '.#bbccbbbbb##', '#bbcccsogggg#',
-      '#bcccs######', '.#ccd#', '.#cdd#', '..#dg#', '...#sg##', '....##gg###',
+    p.stamp(x - 5, y - 21, colors, [
+      '....#####', '..##bbcbb#', '.#gbcccccb#', '.#bcdcddss#',
+      '#bcdd###', '#ccd#', '#cdd#', '#cd#', '#dbbcd##', '.#ccdbbg#', '..#dddd#',
     ]);
     const hand = x + (frame === 6 ? 1 : 5);
-    p.line(x + 5, bob - 13, hand, bob - 7, light);
-    p.line(x + 5, bob - 1, hand, bob - 7, light);
-    p.stamp(x + 5, bob - 13, colors, [
-      '#', 'og#', '.#g#', '..#o#', '...#o#', '...#o#', '...#m#', '...#o#', '...#o#', '..#o#', '.#g#', 'og#', '#',
+    p.line(x + 5, y - 18, hand, y - 10, colors.j);
+    p.line(x + 5, y - 2, hand, y - 10, colors.j);
+    p.stamp(x + 5, y - 18, colors, [
+      'o#', '.g#', '..o#', '..#g#', '...o#', '...#g#', '....o#', '....s#', '...#m#',
+      '....s#', '....o#', '...#g#', '...o#', '..#g#', '..o#', '.g#', 'o#',
     ]);
-    if (frame === 6) p.line(hand, -7, x + 12, -7, light);
+    p.line(x + 3, y - 10, x + 8, y - 10, colors.p);
+    if (frame === 6) p.line(hand, y - 10, x + 12, y - 10, light);
   } else if (kind === 'visitor') {
-    p.stamp(x - 7, bob - 19, colors, [
-      '.....######', '....#wggggo#', '...#gggggoo#', '..#ooooommmm#', '.#ggggggooogg##', '#oooooommmm##', '.########',
+    p.stamp(x - 5, y - 22, colors, [
+      '...####', '..#bboo#', '.#booms#', '.#osmmm#', '#boosgoso#', '#oooommmmo##',
+      '#mm##', '#om#', '.#o#R', '..#o#RHHH#', '...##RRH#', '.....#RH#', '......##',
     ]);
   } else if (variant === 2) {
-    p.stamp(x - 6, bob - 17, colors, ['.###..###', '#RRR##RRH#', '#RHH#RRRR#', '.##H#']);
+    p.stamp(x - 4, y - 20, colors, ['...#RRRH#', '..#RwwRR#', '.#RHH###', '.#RH#', '#RH#', '#H#', '#H']);
   } else if (variant === 3) {
-    p.stamp(x - 6, bob - 13, colors, ['.##', '#RH#', '.#H#', '#RH#', '.#H#', '.#g#', '.#H#']);
+    p.stamp(x - 4, y - 18, colors, ['.##', '#RH#', '.#H#', '#RH#', '.#H#', '.#g#', '.#H#']);
+  } else if (variant === 0) {
+    p.stamp(x, y - 15, colors, ['..#.', '#RHHH#', '.#RH#', '..#H#', '...#']);
   }
 }
 
 const shadow = {
-  '#': '#170f26', a: '#c288c4', b: '#6c4a86', c: '#392c55', d: '#21182e',
-  r: '#ff3756', p: '#ba2047', g: '#ffb34b', w: light, t: '#edc699', n: '#966867',
+  '#': '#0d0e13', a: '#b8af98', b: '#817572', c: '#52494b', d: '#312932', e: '#1b181f',
+  r: '#ff482e', p: '#9c2325', g: '#ffb34b', w: light, t: '#dcc498', n: '#875042',
 };
 
-function wolf(p, frame, bob, step) {
-  const x = frame === 7 ? 3 : 0;
-  p.stamp(-14, bob - 10 + step, shadow, [
-    '###', '#ra##', '.#bba##', '..#cbca#', '...#dcb#', '....#dd#',
+function wolf(p, frame, y, step) {
+  const x = frame === 7 ? 3 : frame === 6 ? -1 : 0;
+  p.stamp(-17, y - 11 + step, shadow, [
+    '.........###', '.......##bc#', '.....##abcc#', '....#bccdd#', '...#bcddd#', '..#cdded#',
+    '.#ceee##', '#ee###', '#e#', '#',
   ]);
   for (const side of [-1, 1]) {
-    p.stamp(side * 5 + step * side - 2, -6, shadow, ['#ccc#', '#dd#', '.#d#', '.#d#', '.#dd#', '.####']);
+    const foot = side * (6 + step * 2);
+    p.stamp(foot - 3, -8, shadow, [
+      '.#ccc##', '#ccdd#', '#cde#', '#de#', '.#de#', '..#e#', '..#dbn#', '..#####',
+    ]);
+    p.stamp(foot - 6, -6, shadow, ['.#d#', '#de#', '#e#', '#e#', '#ed#', '.###']);
   }
-  p.stamp(-9, bob - 13, shadow, [
-    '..........##..#',
-    '.....##..#rg##b#',
-    '...##ar##rrbbaa#',
-    '..#aabprapcbcbc#',
-    '.#bccccpcbccdcc#',
-    '#bccdcccccdddddd#',
-    '#cdcdccccddddddd#',
-    '#dddcdddddddddd#',
-    '.#dd########dd#',
-    '..##........##',
+  p.stamp(-11, y - 15, shadow, [
+    '..............#',
+    '..........##.#n##',
+    '.......##.#a#nbbc##',
+    '.....##nb#nbncccbcb#',
+    '...##bcbbcccccbccdc#',
+    '..#bcccccddbbccdcdde#',
+    '.#bcddbdcdcccdcdcde#',
+    '.#ccddcddcddcdddee#',
+    '#cddeddddddeedeee##',
+    '#deee#eeeee##eeed#',
+    '#de##.#####..#ee#',
+    '.##..........#e#',
   ]);
-  p.stamp(x + 1, bob - 15, shadow, [
-    '#.......#',
-    '#a#...##a#',
-    '#cb###aab#',
-    '.#caabbcp#',
-    '.#bbccccd#',
-    '#bcd##cd##',
-    '#cdcrwrcg#',
-    '.#ddrpcrp##',
-    '..#dcdccb###',
-    '..#ddddd###',
-    '...#d#wtp#',
-    '....##dd#',
+  p.stamp(x, y - 16, shadow, [
+    '....#.....#',
+    '....#b#..#c#',
+    '...##cc##c#',
+    '..#abdbbbbb#',
+    '.#cbcedcabcc#',
+    '..#cbdedc###b##',
+    '.#bcdde##rgrcccc#',
+    '#ccdddebccddccde#',
+    '.#cddddebbaat###',
+    '#ddee#ee#t#p#t',
+    '.#e#..#eepnn#',
+    '..#....#eded#',
+    '........###',
   ]);
 }
 
 function wraith(p, frame, bob, step) {
-  const colors = { ...shadow, w: '#f3fff6', l: '#a9fff5', a: '#62e3ee', b: '#508ec7', c: '#444d89' };
+  const colors = { ...shadow, l: '#b5f4dd', a: '#75b8b2', b: '#477076', c: '#34404f' };
   const x = frame === 7 ? 3 : 0;
-  p.stamp(-10 - step, bob - 12, colors, [
-    '......#babaaabb#',
-    '.....#babcccccbb#',
-    '...##abcbccccccb#',
-    '..#labdcbdcdccca#',
-    '##labddcbdcbdcca#',
-    'laabddcbdccbdba#',
-    '..labdcabdbcb#al',
-    '.#aabbdccbca#..a',
-    'al..#bcccba#',
-    '.....babla#',
-    '....alb.a',
-    '...l...a',
+  p.stamp(-12 - step, bob - 14, colors, [
+    '........#albbecbed#',
+    '.......#abbbcdddcdc#',
+    '......#aaacbdclbddc#',
+    '....#bacbcddebbedd#',
+    '...ab#bcacddedbeec#',
+    '..a..#abccddebeeec#',
+    '.....abcbcdedcecdc#',
+    '...abb#bcdedcee#eb#',
+    '..a..abddedcecb#.c#',
+    '....abc#.dcecb#...a',
+    '..lab#..b#dcba#',
+    '.a...b...cbla',
+    '....a...ab#',
+    '......la',
   ]);
-  p.stamp(x - 6, bob - 23, colors, [
-    '.......####',
-    '.....##lwla#',
-    '...##lllaaba#',
-    '..#aabaaccbb#',
-    '.#aabbc####cb#',
-    '#abbcc######b#',
-    '#bcbbc#######b#',
-    '#bccc##lw##lw#',
-    '#bcdc###a###a#',
-    '.#cdc########',
-    '.#bcdba####b#',
-    '..#aabbbabbb#',
-    '...##bbblb#',
-    '.....##lw#',
+  p.stamp(x - 4, bob - 20, colors, [
+    '....####',
+    '..##laba#',
+    '.#abbcbbb#',
+    '#abcdd##ba#',
+    '#abdeblab#',
+    '#bcde#l#l#',
+    '#cdde#lcab#',
+    '#dded#cba#',
+    '#cdeea#l#',
+    '.#dddel#',
+  ]);
+  if (frame === 7) p.stamp(3, bob - 10, colors, ['....ab', '.aabba', 'abbbc#', 'ccc##']);
+  p.stamp(x + (frame === 7 ? 5 : 3), bob - 14, colors, [
+    '........a', '......al', '....aba.la', '...bcabl', '..bbdl..a', 'babc#', '#bc#', '.##',
   ]);
 }
 
 function brute(p, frame, bob, step) {
   for (const side of [-1, 1]) {
-    p.stamp(side * 8 + step * side * 2 - 5, -12, shadow, [
-      '.#cbbccc#', '#cccccdd#', '#cccdcdd#', '#cccddd#', '.#ccddd#', '.#dcddd#',
-      '..#cddd#', '..#ccdd#', '.#bccddd#', '.#ccbbbbc#', '.#dtntntn#', '..#######',
+    p.stamp(side * (6 + step * 2) - 5, -12, shadow, [
+      '.#cbbccc#', '#bcddcc#', '#cdcdd##', '#ddcde#', '.#acd#', '.#bec#', '.#cdd#',
+      '#bade#', '#ccbde#', '#cdecde#', '.#dbatn#', '.########',
     ]);
   }
-  p.stamp(-15, bob - 30, shadow, [
-    '.............#......##',
-    '.......#.....#r#...#gr#....#',
-    '.......#r#..#grr#.#grr#..#rp#',
-    '..#....#rr##grpr##grpp###rpp#',
-    '..#r#..#grppprrpppppbbabbbba#',
-    '..#rr##prpbbbbbbbaaabccbbcccb#',
-    '..#prpppbbababbbabccbcccbbccb#',
-    '...#ppbabbcccbbcbbcddddccbcdc#',
-    '...#bbbbcccccccbbcdddcccdccdd#',
-    '.##acbcccbcccccccdcdddcdddddd#',
-    '#babbccdddcccccddddccddddddd#',
-    '#bbcbbccdddcccccccdddddddddd#',
-    '#cbccccccddddcdcccddddddddd#',
-    '#cccccdddccddcdccddddddddddd#',
-    '.#ccccdddccddddddddddddddddd#',
-    '.#ccdddddccdddddddddddddddd#',
-    '.#ccd#dddccdddcdddddddddddd#',
-    '.#dd##dddcddddcddddddddddddd#',
-    '..##.#dddddddcddddddddddddd#',
-    '.....##ddddd##ddddddd#ddd##',
-    '.......#####..#######.###',
+  p.stamp(-15, bob - 31, shadow, [
+    '.........#',
+    '.........#n#.##..#',
+    '......#..#bn#bn##b#',
+    '.....#n##bcnbncnbnc##',
+    '.....#tbbbccbcbbcccca#',
+    '...##abbcbcccccbcccccc##',
+    '..#bacbccddcdddcdcdcddcd#',
+    '..#bcccdceecddddcedecdedd#',
+    '.#cccddeeeeceddeecedeeede#',
+    '..#cdde#eeedeee##eeedeee#',
+    '.#ccde#ecdeedeebb#eeede##',
+    '.#cde#cbcccee#bcca#cde#d#',
+    '#ced#caabcc#abcbdc#cde#e#',
+    '#dd#bbccccbeccdcd#dede#d#',
+    '#de#cbbddce#ddede#cedd#c#',
+    '#de#cddeddde#dee#eeed#db#',
+    '.#e#dddepdde#ee#dded#c#d#',
+    '..#ddedeppeede#ppde#cd#e#',
+    '.#e#ecedeppeecpdeedee#e#',
+    '.#.#dedeepdedededcdee#d#',
+    '...#e#ddededeecdeedee##',
+    '....##ede##eeede#eed#',
+    '......##e#..##e#.#e#',
+    '........#.....#...#',
   ]);
-  p.stamp(frame === 7 ? 1 : -2, bob - 27, shadow, [
-    '#...................#',
-    '#w#................#t#',
-    '#wt#..............#wt#',
-    '.#wt#.###########.#tt#',
-    '.#wtn#bbabbbabbbb#ttn#',
-    '..#ttncbbcccbcbcbttn#',
-    '...##ncccbccbcccdn##',
-    '..#bccppcccdcddppdcc#',
-    '.#cccc##ppcddpp###cc#',
-    '.#ccd#rrgr####rgr#cd#',
-    '.#ccdd###dcccd###dd#',
-    '.#cdddcccbabbbccddd#',
-    '..#d#tdcddd#dddc#t#',
-    '..#d#wtdd##d##d#wt#',
-    '...##wtnddddddnttn#',
-    '....##tntptptpttn#',
-    '......#nppprprpn#',
-    '.......##dddd##',
-    '.........####',
+  const x = frame === 7 ? 2 : frame === 6 ? -3 : 0;
+  p.stamp(x - 5, bob - 32, shadow, [
+    '....#................#',
+    '#..#a#..............#a#',
+    '#t##a#...........#..#b#',
+    '.#tab##.#........#t#bc#',
+    '..#bn#.#t#.......#bnb#',
+    '...#tab#b#.......#abn#',
+    '....#tnbb##..####cbc#',
+    '.....#tncc#bbbcacbc#',
+    '......#bc#bbttaabbc#',
+    '.....#cde#atabattbb#',
+    '....#dce#bbbatabtbb#',
+    '...#cdee#b###bata##b#',
+    '....#de#bn#rg#tt#r#c#',
+    '...#dec#b######a##eb#',
+    '..#deeecb#cb#ata#b#b#',
+    '...#deec#b#b#btbb###',
+    '....#ee##.#b#b##cb#',
+    '....#e#...#a#ab#bb#',
+    '.....#.....#btata#',
+    '...........#nbnbn#',
+    '............#####',
+  ]);
+  p.stamp(x - 14, bob - (frame === 6 ? 24 : 20), shadow, [
+    '...#######', '..#abbaac##', '.#bbccdccba#', '#cccccdedcb#', '#cddbcccddc#',
+    '#ddcbcceedd#', '.#cbeeeecb#', '.#dbnnnacc#', '.#bcdeeec#', '.#bcdeeee#',
+    '..#ceeeed#', '..#bnnaab#', '..#cbdbcc#', '...#deeec#', '...#decde#',
+    '...#dcbcb#', '....#ctbn#', '....#bn#t#', '.....#..#',
   ]);
 }
 
 const cargo = {
-  wood: ['..######', '.#ooooom#', '#gowmmmom#', '#osgommm#', '.#sommm#', '######om#', '#gooooms#', '#sogmms#', '.######'],
+  wood: ['..######', '.#oooosm#', '#gowmmmom#', '#osgommm#', '.#sommm#', '######om#', '#gooooms#', '#sogmms#', '.######'],
   stone: ['...####', '..#iiij#', '.#ijjjzz#', '#ijjzzjz#', '#jzjjzzz#', '#zzzzzzz#', '.#######'],
   food: ['....#b#', '..###a###', '.#rprgrr#', '#orgrprrg#', '#wgggggoo#', '.#omomom#', '.#mommom#', '..######'],
   relic: ['...##', '..#gw#', '.#gwlg#', '#gllabg#', '#galbbg#', '.#gbbg#', '..#gg#', '...##'],
@@ -368,11 +418,11 @@ export function actorFrame(p, kind, frame, variant = 0) {
   const bob = [0, 1, -1, 0, -1, 0, -1, 1][frame];
   const step = [0, 0, 1, 0, -1, 0, 0, 1][frame];
   if (kind in cargo) {
-    const colors = { ...common, b: '#7745bb', a: '#cf6dff', l: '#f8c5ff', r: '#d34a35' };
+    const colors = { ...common, b: '#613e7d', a: '#a77bc9', l: '#e5c4ff', r: '#a7382d' };
     p.stamp(2, bob - 13, colors, cargo[kind]);
   } else if (kind === 'warden' || kind === 'ember') hero(p, kind, frame, bob, step);
   else if (kind === 'wolf') wolf(p, frame, bob, step);
   else if (kind === 'brute') brute(p, frame, bob, step);
   else if (kind === 'wraith') wraith(p, frame, bob, step);
-  else villager(p, kind, frame, bob, step, variant);
+  else villager(p, kind, frame, bob, variant);
 }

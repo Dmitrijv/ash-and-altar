@@ -39,5 +39,5 @@ export function brush(ctx) {
   function stamp(colors, x, y, rows) {
     pixel.stamp(x, y, colors, rows);
   }
-  return { rect, oval, shape, stamp };
+  return { rect, oval, shape, stamp, line: pixel.line };
 }

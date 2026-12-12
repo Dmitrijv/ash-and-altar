@@ -38,6 +38,8 @@ export function loadGame() {
     s.endless = true;
   }
   if (s.status !== 'playing') return null;
+  s.previousWeather ??= s.weather;
+  s.weatherSince ??= s.elapsed;
   s.hearth = s.buildings.find(b => b.kind === 'fire') || null;
   return s;
 }

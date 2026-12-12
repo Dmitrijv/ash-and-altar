@@ -25,11 +25,11 @@ export function createMixer(ctx, volume) {
   compressor.ratio.value = 8;
   compressor.connect(master);
 
-  // Shared short reverb for pitched sounds. Leave the weather outside it.
+  // Give the instruments a stone hall. Leave the weather outside it.
   const room = ctx.createConvolver();
-  room.buffer = noiseBuffer(ctx, 2.2, true);
+  room.buffer = noiseBuffer(ctx, 3.8, true);
   const wet = ctx.createGain();
-  wet.gain.value = 0.26;
+  wet.gain.value = 0.37;
   room.connect(wet).connect(compressor);
 
   const music = ctx.createGain();
@@ -40,8 +40,9 @@ export function createMixer(ctx, volume) {
   }
 
   const voices = {
-    bow: wave(ctx, [0, 1, 0.34, 0.2, 0.07, 0.05, 0.03]),
-    lute: wave(ctx, [0, 1, 0.56, 0.32, 0.28, 0.14, 0.1, 0.04]),
+    bow: wave(ctx, [0, 1, 0.52, 0.42, 0.18, 0.28, 0.09, 0.14, 0.06, 0.08, 0.03, 0.07]),
+    lute: wave(ctx, [0, 1, 0.68, 0.41, 0.19, 0.06, 0.14, 0.2, 0.15, 0.07, 0.04]),
+    drum: wave(ctx, [0, 1, 0.33, 0.18, 0.04]),
     bell: wave(ctx, [0, 1, 0.13, 0.02, 0.17, 0, 0.05]),
   };
   const noise = noiseBuffer(ctx, 6);
@@ -51,8 +52,12 @@ export function createMixer(ctx, volume) {
     const attack = sustained ? 0.65 : 0.007;
     gain.gain.setValueAtTime(0, at);
     gain.gain.linearRampToValueAtTime(level, at + attack);
-    if (sustained) gain.gain.linearRampToValueAtTime(level * 0.66, at + length * 0.64);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    if (sustained) {
+      gain.gain.linearRampToValueAtTime(level * 0.73, at + length * 0.63);
+      gain.gain.linearRampToValueAtTime(0, at + length);
+    } else {
+      gain.gain.exponentialRampToValueAtTime(0.0001, at + length);
+    }
 
     const position = ctx.createStereoPanner();
     position.pan.value = pan;
@@ -63,20 +68,47 @@ export function createMixer(ctx, volume) {
     return function tone(voice, note, at, length, level, pan = 0, bend = 0) {
       const osc = ctx.createOscillator();
       osc.setPeriodicWave(voices[voice]);
-      osc.frequency.value = 440 * 2 ** ((note - 69) / 12);
+      const pitch = 440 * 2 ** ((note - 69) / 12);
+      osc.frequency.value = pitch;
       osc.detune.setValueAtTime(Math.random() * 6 - 3, at);
       if (bend) osc.detune.linearRampToValueAtTime(bend * 100, at + length * 0.3);
+
+      let output = osc;
       if (voice === 'lute') {
-        // A plucked string loses its upper harmonics before the fundamental.
         const wood = ctx.createBiquadFilter();
         wood.Q.value = -4;
-        wood.frequency.setValueAtTime(osc.frequency.value * 7, at);
-        wood.frequency.exponentialRampToValueAtTime(osc.frequency.value * 1.15, at + 0.19);
+        wood.frequency.setValueAtTime(pitch * 10, at);
+        wood.frequency.exponentialRampToValueAtTime(pitch * 1.7, at + 0.32);
         osc.connect(wood);
-        envelope(wood, bus, at, length, level, pan);
-      } else {
-        envelope(osc, bus, at, length, level, pan, voice === 'bow');
+        output = wood;
+
+        // Pick the second string one cycle later to keep the attack in phase.
+        if (bus === music) {
+          const pair = ctx.createOscillator();
+          pair.setPeriodicWave(voices.lute);
+          pair.frequency.value = pitch;
+          pair.detune.value = 8;
+          pair.connect(wood);
+          pair.start(at + 1 / pitch);
+          pair.stop(at + length);
+          level *= 0.56;
+        }
+      } else if (voice === 'bow') {
+        const vibrato = ctx.createOscillator();
+        const depth = ctx.createGain();
+        depth.gain.value = 9;
+        vibrato.frequency.value = 4.2 + Math.random();
+        vibrato.connect(depth).connect(osc.detune);
+        vibrato.start(at);
+        vibrato.stop(at + length);
+        rustle(1800, at, length, level * 0.22, pan, bus, true);
+      } else if (voice === 'drum') {
+        osc.frequency.setValueAtTime(pitch * 1.75, at);
+        osc.frequency.exponentialRampToValueAtTime(pitch, at + 0.085);
+        rustle(1300, at, 0.31, level * 1.9, pan, bus);
       }
+
+      envelope(output, bus, at, length, level, pan, voice === 'bow');
       osc.start(at);
       osc.stop(at + length);
     };
@@ -93,9 +125,9 @@ export function createMixer(ctx, volume) {
     return { source, filter };
   }
 
-  function rustle(frequency, at, length, level, pan = 0) {
+  function rustle(frequency, at, length, level, pan = 0, bus = compressor, sustained = false) {
     const { source, filter } = filteredNoise(frequency, at);
-    envelope(filter, compressor, at, length, level, pan);
+    envelope(filter, bus, at, length, level, pan, sustained);
     source.stop(at + length);
   }
 

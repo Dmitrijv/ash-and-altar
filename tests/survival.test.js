@@ -5,7 +5,7 @@ import { cast } from '../src/game/combat.js';
 import { CYCLE, MEAL, NIGHTS, START, STEP, TILE, UNITS } from '../src/game/data.js';
 import { distance, nearest } from '../src/game/movement.js';
 import { step } from '../src/game/simulation.js';
-import { actor, addSettler, capacity, createGame, heroData, night } from '../src/game/state.js';
+import { actor, addSettler, capacity, createGame, heroData, night, weatherBlend } from '../src/game/state.js';
 
 function advance(s, seconds) {
   for (let i = 0; i < Math.ceil(seconds / STEP); i++) step(s);
@@ -26,6 +26,29 @@ test('scouting before settlement spends neither food nor daylight', () => {
   assert.ok(s.people.every(p => p.hunger === 0));
   assert.equal(s.enemies.length, 0);
   assert.equal(s.visitor, null);
+});
+
+test('weather eases in and out over six seconds, then holds for at least thirty', () => {
+  const s = createGame(42);
+  place(s, 'fire');
+  assert.equal(weatherBlend(s), 1);
+  for (const kind of ['rain', 'clear', 'storm', 'clear', 'snow', 'clear']) {
+    const from = s.weather;
+    s.nextWeather = s.elapsed;
+    step(s);
+    assert.equal(s.previousWeather, from);
+    assert.equal(s.weather, kind);
+    assert.equal(weatherBlend(s), 0);
+    assert.ok(s.nextWeather >= s.elapsed + 36 && s.nextWeather <= s.elapsed + 60);
+    advance(s, 1.5);
+    assert.ok(weatherBlend(s) > 0 && weatherBlend(s) < 0.25);
+    advance(s, 3);
+    assert.ok(weatherBlend(s) > 0.75 && weatherBlend(s) < 1);
+    assert.ok(!s.sounds.includes('thunder'));
+    advance(s, 1.5 + STEP);
+    assert.equal(weatherBlend(s), 1);
+    s.sounds.length = 0;
+  }
 });
 
 test('settlers and soldiers survive one missed meal but starve after two', () => {

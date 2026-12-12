@@ -6,10 +6,11 @@ import { serve } from './server.js';
 
 const A = 0, B = 1, X = 2, Y = 3, LB = 4, RB = 5, RT = 7, View = 8, Menu = 9;
 const Up = 12, Down = 13, Right = 15;
+const packaged = process.argv.includes('--packaged');
 
 // Drive only browser APIs. The application uses its regular input, loop and save path.
 function harness() {
-  if (location.pathname !== '/') return;
+  if (location.pathname === '/artist.html') return;
   const pad = {
     index: 0, mapping: 'standard', axes: [0, 0],
     buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
@@ -46,10 +47,21 @@ async function run(browser, url) {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  if (packaged) {
+    await page.context().setOffline(true);
+    page.on('request', request => {
+      if (!request.isNavigationRequest() && !request.url().startsWith('data:')) errors.push(request.url());
+    });
+  }
   await page.addInitScript(harness);
-  await page.goto(url + '/?seed=471064');
+  await page.goto(url + '?seed=471064');
   const ready = () => page.waitForFunction(() => window.ready, null, { polling: 50, timeout: 5000 });
   await ready();
+  if (packaged) {
+    const notices = await page.locator('#font-licenses').textContent();
+    assert.match(notices, /Cinzel Project Authors/);
+    assert.match(notices, /Soft Type Project Authors/);
+  }
   const labels = () => page.evaluate(() => window.tick());
   const shot = async (name, label) => {
     const actual = await labels();
@@ -152,17 +164,15 @@ async function run(browser, url) {
   if (process.argv.includes('--full')) {
     await button(Menu);
     await button(LB, Down, A, LB, Down, Down, A);
-    let snow = false;
+    let snowFrames = 0;
     let forged = false;
     for (let i = 0; i < 175; i++) {
       const current = await page.evaluate(() => window.tick(10, 100));
       if (current.includes('A new dawn') || current.includes('Ashes remain')) break;
       if (current.includes('Welcome in')) await button(Down, A);
       if (current.includes('Overfire') && current.some(s => s.startsWith('Defend the hearth'))) await button(Y);
-      if (!snow && current.some(s => s.endsWith('Snow'))) {
-        await shot('snow');
-        snow = true;
-      }
+      // Capture settled snowfall after the six-second fade at double speed.
+      if (current.some(s => s.endsWith('Snow')) && ++snowFrames === 5) await shot('snow');
       if (!forged && current.some(s => s.startsWith('Day 2   /'))) {
         await button(X, Down, Down, Down, Down, A, A);
         await shot('forge', 'Sun Forge built');
@@ -170,7 +180,7 @@ async function run(browser, url) {
       }
     }
     await shot('outcome', 'A new dawn');
-    assert.ok(snow && forged);
+    assert.ok(snowFrames >= 5 && forged);
     await button(A, Menu);
     const endless = await save();
     assert.ok(endless.endless && endless.day === 4 && endless.status === 'playing');
@@ -183,20 +193,24 @@ async function run(browser, url) {
   await page.keyboard.press('ArrowUp');
   await page.keyboard.press('Enter');
   await shot('saved', 'Continue');
-  await page.goto(url + '/artist.html');
-  await page.getByText('Save sheet').first().waitFor();
-  await page.screenshot({ path: 'output/workshop.png' });
+  if (!packaged) {
+    await page.goto(url + 'artist.html');
+    await page.getByText('Save sheet').first().waitFor();
+    await page.screenshot({ path: 'output/workshop.png' });
+  }
   assert.deepEqual(errors, []);
   console.log('Passed with', process.env.BROWSER || 'chrome', browser.version());
 }
 
 await mkdir('output', { recursive: true });
 const browser = await chromium.launch({ channel: process.env.BROWSER || 'chrome' });
-const server = serve(0);
+const server = packaged ? null : serve(0);
 try {
-  await once(server, 'listening');
-  await run(browser, 'http://127.0.0.1:' + server.address().port);
+  if (server) await once(server, 'listening');
+  const url = packaged ? new URL('../output/Ash-and-Altar.html', import.meta.url).href
+    : 'http://127.0.0.1:' + server.address().port + '/';
+  await run(browser, url);
 } finally {
-  server.close();
+  server?.close();
   await browser.close();
 }

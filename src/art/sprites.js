@@ -79,7 +79,7 @@ export function drawActor(ctx, actor, time) {
   ctx.save();
   ctx.translate(Math.round(actor.x), Math.round(actor.y));
   const radius = kind === 'brute' ? 14 : kind === 'wolf' ? 10 : 7;
-  const shade = '#19162880';
+  const shade = '#100f12a0';
   ctx.fillStyle = shade;
   ctx.fillRect(2 - radius, -2, radius * 2 - 2, 1);
   ctx.fillRect(-radius, -1, radius * 2 + 3, 3);

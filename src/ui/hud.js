@@ -16,12 +16,12 @@ export function inventory(c, s, y = 28) {
     const x = 393 + i * 106;
     icon(c, kind, x, y + 30);
     text(c, value, x + 24, y + 32, 33, empty ? coral : cream);
-    if (i !== 0) rect(c, x - 33, y + 15, 2, 30, '#425056');
+    if (i !== 0) rect(c, x - 33, y + 15, 1, 30, '#685746');
   });
 }
 
 function gauge(c, a, x, y, color) {
-  rect(c, x, y, 156, 12, '#080e19');
+  rect(c, x, y, 156, 12, '#090606');
   rect(c, x + 2, y + 2, 152 * a.hp / a.maxHp, 8, color);
   rect(c, x + 2, y + 2, 152 * a.hp / a.maxHp, 2, '#fff3dd7a');
 }
@@ -30,14 +30,14 @@ function vitals(c, s, heroes) {
   const h = s.hero;
   const hero = heroData(s);
   frame(c, 38, 28, 284, 92);
-  rect(c, 47, 37, 74, 74, '#ca9252');
+  rect(c, 47, 37, 74, 74, '#917654');
   portrait(c, heroes, h.kind, 49, 39, 70);
-  text(c, hero.name, 137, 54, 29);
-  gauge(c, h, 137, 71, '#d95a54');
+  text(c, hero.name, 135, 53, 21, cream, 'left', true);
+  gauge(c, h, 137, 71, '#bd3f32');
   if (s.hearth) {
     icon(c, 'fire', 143, 99, 2);
-    rect(c, 161, 95, 132, 9, '#060c15');
-    rect(c, 163, 97, 128 * s.hearth.hp / s.hearth.maxHp, 5, '#ffb64f');
+    rect(c, 161, 95, 132, 9, '#0a0808');
+    rect(c, 163, 97, 128 * s.hearth.hp / s.hearth.maxHp, 5, '#e49742');
   } else text(c, 'Unsettled', 137, 101, 22, muted);
 }
 
@@ -51,8 +51,8 @@ function clock(c, ui, s) {
   text(c, (dark ? 'Night ' : 'Day ') + s.day + '   /   ' + weather, 1045, 58, 28);
   text(c, s.hearth ? to + ' in ' + time + 's' : 'Morning', 1045, 87, 24, time <= 10 ? coral : muted);
   const progress = dark ? (s.clock - DUSK) / (CYCLE - DUSK) : s.clock / DUSK;
-  rect(c, 976, 105, 248, 4, '#38434c');
-  rect(c, 976, 105, progress * 248, 4, dark ? '#9aa9ff' : gold);
+  rect(c, 976, 105, 248, 4, '#514c44');
+  rect(c, 976, 105, progress * 248, 4, dark ? '#9ab9ce' : gold);
   diamond(c, 976 + progress * 248, 107, 5, dark ? '#bde0ff' : gold);
   if (ui.speed === 2) {
     frame(c, 1167, 129, 75, 38);
@@ -71,8 +71,8 @@ function tip(c, ui, name, label, y, color = cream) {
 function controls(c, ui, s) {
   const gradient = c.createLinearGradient(0, 599, 0, 720);
   gradient.addColorStop(0, 'transparent');
-  gradient.addColorStop(0.42, '#091423c5');
-  gradient.addColorStop(1, '#061120f5');
+  gradient.addColorStop(0.42, '#0d0b0bc5');
+  gradient.addColorStop(1, '#090808fa');
   rect(c, 0, 599, 1280, 121, gradient);
   if (ui.panel === 'place') {
     const issue = siteError(s, ui.cursor);
@@ -128,7 +128,7 @@ function indicator(c, ui, target, color, label) {
   c.fill();
   c.restore();
   if (label) {
-    rect(c, cx - 37, cy + 14, 74, 25, '#0f1b28df');
+    rect(c, cx - 37, cy + 14, 74, 25, '#141415df');
     text(c, label, cx, cy + 29, 21, cream, 'center');
   }
 }

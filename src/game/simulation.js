@@ -1,7 +1,7 @@
 import { CYCLE, DUSK, MEAL, NIGHTS, STEP } from './data.js';
 import { feedAndWork, returnCargo } from './colony.js';
 import { fight, moveHero, spawnRaid } from './combat.js';
-import { actor, announce, effect, heal, night, random } from './state.js';
+import { actor, announce, effect, heal, night, random, weatherBlend } from './state.js';
 import { land, walk } from './movement.js';
 
 const seasons = ['rain', 'clear', 'storm', 'clear', 'snow', 'clear'];
@@ -12,11 +12,13 @@ const forecasts = {
 
 function updateWeather(s) {
   if (s.elapsed >= s.nextWeather) {
+    s.previousWeather = s.weather;
+    s.weatherSince = s.elapsed;
     s.weather = seasons[s.front++ % seasons.length];
-    s.nextWeather = s.elapsed + 24 + Math.floor(random(s) * 25);
+    s.nextWeather = s.elapsed + 36 + Math.floor(random(s) * 25);
     announce(s, forecasts[s.weather], 'move');
   }
-  if (s.weather === 'storm' && random(s) < STEP / 6) {
+  if (s.weather === 'storm' && weatherBlend(s) === 1 && random(s) < STEP / 6) {
     s.lightning = 0.32;
     s.sounds.push('thunder');
   }

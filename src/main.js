@@ -4,7 +4,7 @@ import { setTerrainSheet } from './art/terrain.js';
 import { setSpriteSheet } from './art/sprites.js';
 import { STEP } from './game/data.js';
 import { distance } from './game/movement.js';
-import { night } from './game/state.js';
+import { night, weatherBlend } from './game/state.js';
 import { step } from './game/simulation.js';
 import { createInput } from './input.js';
 import { Controller } from './ui/controller.js';
@@ -21,9 +21,16 @@ const audio = createAudio();
 const seed = new URLSearchParams(location.search).get('seed');
 const ui = new Controller(audio, /^\d{1,9}$/.test(seed) ? Number(seed) : null);
 
+// The standalone build embeds only the sheets present when it was made.
+const images = import.meta.images ?? {
+  title: 'assets/title.png', heroes: 'assets/heroes.png',
+  sprites: 'assets/sprites.png', terrain: 'assets/terrain.png',
+};
+
 async function optionalArt(name, setSheet) {
+  if (!images[name]) return;
   try {
-    const response = await fetch('assets/' + name + '.png');
+    const response = await fetch(images[name]);
     if (!response.ok || response.status === 204) return;
     setSheet(await createImageBitmap(await response.blob()));
   } catch (error) {
@@ -32,9 +39,9 @@ async function optionalArt(name, setSheet) {
 }
 
 const background = new Image();
-background.src = 'assets/title.png';
+background.src = images.title;
 const heroes = new Image();
-heroes.src = 'assets/heroes.png';
+heroes.src = images.heroes;
 await Promise.all([
   background.decode(), heroes.decode(), document.fonts.load('800 120px Cinzel'),
   document.fonts.load('700 36px Cinzel'), document.fonts.load('28px Jersey'),
@@ -98,7 +105,8 @@ function frame(now) {
   if (ui.errorTime) notice(c, ui.errorText, 576, coral);
   audio.update({
     screen: !s ? 'title' : s.status !== 'playing' ? s.status : ui.panel ? 'pause' : 'game',
-    weather: s?.weather || 'clear', night: s ? night(s) : false,
+    weather: s?.weather || 'clear', previousWeather: s?.previousWeather || 'clear',
+    weatherBlend: s ? weatherBlend(s) : 1, night: s ? night(s) : false,
     nearFire: !s || Boolean(s.hearth && distance(s.hero, s.hearth) < 110),
   });
   requestAnimationFrame(frame);

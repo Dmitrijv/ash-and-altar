@@ -1,177 +1,228 @@
 import { brush, surface } from './pixels.js';
 import { randomStream } from './map.js';
 
-const ink = '#192c37';
-const pine = [ink, '#173b3f', '#1c5249', '#266d50', '#498f59', '#81ad59', '#c4d966'];
-const spruce = [ink, '#183746', '#1c4d55', '#216365', '#37856f', '#59af7f', '#93d885'];
-const oak = [ink, '#21453d', '#2d6443', '#437f43', '#68a344', '#96bb4c', '#c5d860'];
-const maple = [ink, '#533d34', '#8f5132', '#b26b32', '#d08b33', '#edb745', '#ffdf6e'];
+const ink = '#121719';
+const bark = [ink, '#302722', '#4b392f', '#71513a', '#9d7953'];
+const pine = [ink, '#192627', '#243932', '#364c3c', '#556943', '#7d854d', '#a7a15f'];
+const spruce = [ink, '#152326', '#253737', '#314c47', '#4b6a5a', '#728876', '#9ca387'];
+const oak = [ink, '#242923', '#343724', '#48492b', '#666334', '#877939', '#b69b50'];
+const maple = [ink, '#302020', '#492827', '#673627', '#914b2c', '#af6934', '#d99949'];
 
-function trunk({ rect, shape }, int) {
-  shape(ink, [[-4,-28], [4,-28], [4,-4], [9,1], [3,0], [1,3], [-3,1], [-9,2], [-4,-5]]);
-  shape('#563937', [[-3,-25], [3,-25], [3,-4], [6,0], [1,-1], [0,2], [-2,-1], [-7,1], [-3,-5]]);
-  shape('#855339', [[-3,-13], [0,-15], [0,-4], [-6,0], [-3,-6]]);
-  rect('#c78948', -3, -9, 1, 4);
-  rect('#ac6a36', -1, -6, 1, 5);
-  rect('#2e2933', 1, -11, 1, 8);
-  for (let i = 0; i < 9; i++) rect('#3f2a2e', int(6) - 3, int(12) - 14, 1, 2);
-}
-
-function fir(pen, int, palette, variety) {
-  const { rect, shape } = pen;
-  trunk(pen, int);
-  const tiers = 4 + variety % 3;
-  const width = variety % 6 < 3 ? 15 : 19;
-  for (let n = 0; n < tiers; n++) {
-    const r = 5 + Math.round((width - 5) * (1 - n / (tiers - 1)));
-    const y = -10 - n * 8;
-    const x = n === tiers - 1 ? 0 : int(3) - 1;
-    function layer(color, dy, points) {
-      shape(palette[color], points.map(([u, v]) => [x + Math.round(u * r), y + dy + v]));
-    }
-    // The branch tips turn upward. Next tier casts a cool shadow across this one.
-    const bough = [[0,-14], [.45,-7], [.68,-6], [.63,-5], [1,-2], [.77,-1], [.83,2],
-      [.56,1], [.48,4], [.2,2], [.02,5], [-.21,3], [-.42,4], [-.5,2], [-.76,3],
-      [-.71,0], [-1,0], [-.69,-4], [-.72,-5], [-.46,-6]];
-    layer(0, 0, bough);
-    layer(1, -1, bough);
-    layer(2, -3, bough);
-    layer(3, -4, [[0,-11],[.44,-4],[.59,-4],[.47,-2],[.86,1],[.3,0],[.4,3],
-      [.08,1],[-.12,4],[-.32,2],[-.54,3],[-.45,0],[-.89,2],[-.57,-3]]);
-    layer(4, -4, [[0,-10],[-.06,-4],[.16,-1],[-.09,-2],[-.22,2],[-.34,0],
-      [-.64,2],[-.45,-1],[-.95,1],[-.55,-4]]);
-    for (let t = 0; t < r; t++) {
-      const dx = int(2 * r) - r;
-      const dy = -int(4) - 4 + Math.round(Math.abs(dx) * 3 / r);
-      rect(palette[dx < 0 ? 4 + int(2) : 2 + int(2)], x + dx, y + dy, 2, 1 + int(2));
-    }
-    rect(palette[5], x - r + 2, y - 4, 3);
-    rect(palette[6], x - r + 4, y - 5, 2);
-    rect(palette[5], x - Math.round(r * 0.3), y - 4, 2, 3);
-  }
-  const top = -10 - 8 * (tiers - 1);
-  pen.stamp(palette, -4, top - 19, [
-    '....0....', '....0....', '...050...', '...052...',
-    '..05420..', '..065420.', '.0544320.', '056443320',
-    '..644332.', '..54332..', '.6544332.', '...4432..'
+function roots({ stamp }) {
+  stamp(bark, -10, -11, [
+    '......03221110........',
+    '......03212110........',
+    '......02312110........',
+    '......03212110........',
+    '.....032231110........',
+    '.....0422312100.......',
+    '....032123112110......',
+    '...032213211121100....',
+    '...04213221101211100..',
+    '..0321321100011001100.',
+    '.0210321100..0110..000',
+    '00..02110.....0100....',
+    '...00100........00....',
+    '....00................'
   ]);
 }
 
-// Scalloped, stepped foliage. Shade the underside towards the right.
+// Uneven descending sprays with exposed wood between the lower boughs.
+function fir(pen, int, colors, variety) {
+  const { rect, line } = pen;
+  const height = 50 + variety % 3 * 7 + int(5);
+  const spread = 12 + int(8);
+  const lean = int(11) - 5;
+  for (let h = 8; h <= height; h++) {
+    const x = Math.round(lean * h / height);
+    const r = Math.round(3 * (1 - h / height));
+    rect(ink, x - r - 1, -h, r * 2 + 2);
+    if (r) rect(bark[2], x - r, -h, r);
+    if (r && int(4)) rect(bark[3], x - r, -h, 1, 2);
+  }
+  roots(pen);
+
+  for (let h = 18; h < height; h += 4 + int(4)) {
+    const x = Math.round(lean * h / height);
+    const width = Math.round((height - h) / (height - 18) * spread);
+    for (const dir of [-1, 1]) {
+      const length = Math.max(1, width + int(4));
+      const drop = Math.floor(length / 3) + int(4);
+      line(x, -h, x + length * dir, -h + drop + 2, ink);
+      if (h < 28 && !int(5)) continue;
+      for (let i = length; i >= 0; i--) {
+        const u = x + i * dir;
+        const v = -h + Math.round(drop * i / length);
+        const size = 2 + Math.round((1 - i / length) * 5) + int(3);
+        const shade = dir < 0 ? 3 + int(2) : 2 + int(2);
+        line(u, v - 1, u + 2 * dir, v + size, colors[1]);
+        line(u, v - 2, u + 2 * dir, v + size - 2, colors[shade - 1]);
+        rect(colors[shade], u, v - 2, 1, Math.ceil(size / 2));
+        if (!int(3)) rect(colors[shade + 1], u, v - 3, 3);
+      }
+    }
+    const length = 2 + int(6);
+    line(x - 1, -h - 3, x + 1, -h + length, colors[3]);
+    line(x - 2, -h - 3, x - 1, -h + length - 2, colors[4]);
+  }
+  pen.stamp(colors, lean - 4, -height, [
+    '....0....', '....5....', '...040...', '...0430..',
+    '..053120.', '.0543220.', '...543...', '..65432..',
+    '.5434302.', '.5.34.20.', '...34....', '...3.....'
+  ]);
+}
+
+// Leaves collect on one side of the crown, exposing crooked branch tips.
 function foliage({ rect, oval }, int, colors, x, y, radius, light) {
-  const count = radius * 2;
-  const edge = [];
-  for (let i = 0; i < count; i++) {
-    const angle = 2 * Math.PI * i / count;
-    edge.push([Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius * 0.8), 1 + int(3)]);
-  }
-  for (const [dx, dy, r] of edge) oval(colors[0], x + dx, y + dy, r, r);
-  oval(colors[1], x, y, radius, Math.round(radius * 0.8));
-  for (const [dx, dy, r] of edge) {
-    const shade = dx + dy < -2 ? light : dx + dy < 3 ? light - 1 : 1;
-    oval(colors[shade], x + dx, y + dy, r - 1, r > 1 ? r - 1 : 1);
-  }
-  for (let i = 0; i < radius * 8; i++) {
+  oval(colors[0], x, y, radius, Math.round(radius * 0.6));
+  for (let i = 0; i < radius * 9; i++) {
     const dx = int(radius * 2) - radius;
     const dy = int(radius * 2) - radius;
-    if (dx * dx + dy * dy * 1.4 > radius * radius) continue;
-    const shade = light - Math.round((dx + dy) / radius) - int(2);
-    rect(colors[Math.max(1, shade)], x + dx - 1, y + dy, 2 + int(3), 1 + int(3));
-    rect(colors[Math.max(1, shade + 1)], x + dx - 1, y + dy - 1, 2);
+    if (dx * dx + dy * dy * 2 > radius * radius) continue;
+    const shade = Math.max(1, light - Math.round((dx + dy) / radius) - int(2));
+    const w = 2 + int(3);
+    const h = 1 + int(3);
+    rect(colors[1], x + dx - 1, y + dy + 1, w, h + int(3));
+    rect(colors[shade], x + dx - 1, y + dy, w, h);
+    rect(colors[shade + 1], x + dx - 1, y + dy - 1, 1 + int(2));
   }
 }
 
-function broadleaf(pen, int, palette) {
-  const y = -20 - int(8);
-  const crown = int(6) - 3;
-  trunk(pen, int);
-  pen.shape(ink, [[-13,y], [-1,-8], [11,y], [9,y-2], [0,-15], [-10,y-2]]);
-  const groups = [
-    [-10,0,8,2], [9,1,8,2], [0,4,8,2], [12+crown,-6,7,3],
-    [-12-crown,-6,7,3], [5,-9,8,3], [-3+crown,-13-int(6),9,4]
-  ];
-  for (const [dx, dy, r, light] of groups) {
-    foliage(pen, int, palette, dx + int(4) - 2, y + dy + int(3), r + int(2), light);
+function broadleaf(pen, int, colors, variety) {
+  const { line } = pen;
+  const dir = variety % 2 ? 1 : -1;
+  const bend = int(5);
+  const top = -43 - int(9);
+  const bare = variety === 12 || variety === 15;
+  function branch(width, points) {
+    for (let i = 1; i < points.length; i++) {
+      const [x0, y0] = points[i - 1];
+      const [x1, y1] = points[i];
+      const r = Math.max(0, width - i + 1);
+      for (let offset = -r; offset <= r; offset++) {
+        const shade = Math.abs(offset) === r ? 0 : offset < 0 ? 3 : int(2) + 1;
+        line(x0 * dir + offset, y0, x1 * dir + offset, y1, bark[shade]);
+      }
+    }
+  }
+
+  branch(4, [[0,-8],[3+bend,-19],[-2,-27],[-3,top+9],[4,top+2],[3,top-5],[-1,top-9]]);
+  branch(3, [[1,-24],[-11,-26],[-17,-36],[-16,-42],[-21,-46]]);
+  branch(1, [[-14,-31],[-21,-32],[-25,-38],[-24,-41]]);
+  branch(1, [[-17,-36],[-12,-41],[-13,-46]]);
+  branch(3, [[-1,-29],[9,-32],[14,-41],[12,-49],[16,-53]]);
+  branch(1, [[10,-33],[19,-34],[24,-41],[28,-42]]);
+  branch(1, [[19,-34],[19,-39],[18,-42]]);
+  branch(2, [[2+bend,-16],[11,-21],[16,-20],[21,-27],[26,-30]]);
+  branch(1, [[11,-21],[13,-27],[16,-30]]);
+  branch(1, [[-3,top+9],[-8,top+4],[-6,top-3],[-10,top-5]]);
+  branch(1, [[4,top+2],[8,top-4],[10,top-9]]);
+  roots(pen);
+  if (bare) return;
+
+  for (const [x, y, light] of [[-16,-38,3],[16,-37,2],[8,-46,3],[-4,top,4],[-7,-31,2],[10,-26,2]]) {
+    if (light < 4 && !int(4)) continue;
+    foliage(pen, int, colors, x * dir, y + int(5) - 2, 6 + int(6), light);
   }
 }
 
 function fallenLog({ stamp, rect }) {
-  stamp([ink, '#432f30', '#6d4532', '#945737', '#be8141', '#e3b759', '#4b813e', '#95b948'], -13, -11, [
-    '..............00..........',
-    '.............0320.........',
-    '....000000000230000000....',
-    '..0045554455554555444400..',
-    '.045433445433234333232220.',
-    '0454554332233333222211220.',
-    '0445445333434443344433320.',
-    '0454244222332221122222210.',
-    '0445444321112222122111110.',
-    '.03444311111111111111110..',
-    '..033200000000000000000...',
-    '...000....................'
+  stamp([ink, '#30231f', '#4b3929', '#664c35', '#967047', '#c69965'], -15, -15, [
+    '......................0......',
+    '.....................030.....',
+    '........0...........0320.....',
+    '.......020......00003100.....',
+    '......002200000033442210000..',
+    '....004422144343332111121110.',
+    '..00455544555322111223332210.',
+    '.0454334454332343332322221110',
+    '04545543322333332222112211110',
+    '04454453334344433444333221110',
+    '04542442223322211222222111110',
+    '0445444321112222122111111110.',
+    '.03444311111111111111110000..',
+    '..033200000000000000000......',
+    '...000.......................'
   ]);
-  rect('#527f42', 1, -9, 8, 3);
-  rect('#9caf43', 2, -10, 4, 2);
-  rect('#99b84b', 8, -9, 2, 2);
+  rect('#526033', -4, -10, 7, 3);
+  rect('#83803f', -3, -11, 4, 2);
+  rect('#60663b', 6, -10, 3, 2);
 }
 
-function boulder({ shape, rect, stamp }, int) {
+function boulder({ shape, rect, stamp, line }, int) {
   const h = 12 + int(11);
-  const x = int(9) - 4;
-  shape(ink, [[-14,-1],[-12,-7],[x-7,-h+2],[x+1,-h],[x+8,-h+4],[12,-5],[13,1],[5,4],[-8,4]]);
-  shape('#485168', [[-12,-1],[-10,-7],[x-6,-h+3],[x,-h+1],[x+7,-h+5],[11,-4],[11,1],[4,3],[-7,3]]);
-  shape('#76818e', [[-10,-2],[-10,-9],[x,-h+1],[x+6,-h+5],[x+1,-5],[0,2],[-8,1]]);
-  shape('#abb4b3', [[-12,-4],[-10,-8],[x-6,-h+3],[x,-h+1],[x+5,-h+5],[x-3,-7],[-8,-7]]);
-  rect('#e1dfbe', x-6, -h+3, 5);
-  rect('#cad2c3', x-6, -h+4, 6);
-  rect('#939b9e', x-3, -h+4, 2, 3);
-  rect('#343d4c', x+4, -6, 3, 2);
-  rect('#91989c', x+3, -5, 2, 3);
-  stamp([ink, '#47546a','#7f8e98','#b8c2bb','#e1dfbe'], x > 0 ? -13 : 4, -9, [
-    '...00000..','..0444330.','.043331210','0322222110','0222222110',
-    '0221211110','001111110.','..000000..'
+  const x = int(8) - 4;
+  const ridge = int(5) - 2;
+  shape(ink, [[-13,1],[-12,-8],[x-6,-h],[x+5,-h+ridge],[12,-h+6],[14,1],[9,4],[-6,4]]);
+  shape('#33383d', [[-12,1],[-11,-8],[x-6,-h+1],[x+5,-h+ridge+1],[11,-h+6],[13,1],[8,3],[-5,3]]);
+  shape('#545c5f', [[-11,0],[-10,-8],[x-5,-h+2],[x+4,-h+ridge+2],[10,-h+6],[8,-6],[2,-1],[-4,2]]);
+  shape('#777e7a', [[-11,-2],[-10,-8],[x-5,-h+2],[x+4,-h+ridge+2],[x+1,-7],[-4,0]]);
+  shape('#a6a69a', [[-11,-7],[x-6,-h+1],[x+4,-h+ridge+1],[x+1,-h+5],[-5,-8]]);
+  line(x - 5, -h + 1, x + 3, -h + ridge + 1, '#d9cdb0');
+  line(x + 2, -h + 1, x - 2, -h + 5, '#464a4d');
+  line(x - 2, -h + 5, x - 1, -6, '#313336');
+  line(x - 1, -h + 5, x + 3, -h + 5, '#565952');
+  line(x + 2, -h + 6, x - 1, -3, '#939a91');
+  line(x + 5, -h + ridge + 3, 4, -5, '#6d7575');
+  line(4, -5, 6, -1, '#25292b');
+  line(4, -5, 9, -7, '#3c4143');
+  for (let i = 0; i < 10; i++) {
+    rect(int(2) ? '#828679' : '#54574f', int(11) - 7, -1 - int(8), 1 + int(3));
+  }
+  stamp([ink, '#3c4143','#646862','#8e948a','#cac8af'], x > -1 ? -15 : 4, -8, [
+    '....000000.', '...0443320.', '..043321210','.0322221210',
+    '.0222222110','03222112110','02222111110','0111111110.',
+    '000000000..'
   ]);
-  for (let i = 0; i < 4; i++) {
-    const x = int(22) - 14;
-    const y = int(4);
-    rect(ink, x, y, 5, 3);
-    rect('#666f78', x, y - 1, 4, 3);
-    rect('#abb4a9', x, y - 1, 3);
+  for (let i = 0; i < 7; i++) {
+    const x = int(25) - 14;
+    const y = int(5);
+    const w = 2 + int(4);
+    rect(ink, x, y, w + 1, 2);
+    rect('#57594a', x, y - 1, w, 2);
+    rect(int(2) ? '#8a884c' : '#a9a58f', x, y - 1, w - 1);
   }
 }
 
 function bramble(pen, int) {
-  const leaves = [ink, '#214438', '#256346', '#428644', '#77a747', '#a8c94e', '#d3df71'];
-  foliage(pen, int, leaves, 6, -4, 5, 3);
-  foliage(pen, int, leaves, -6, -3, 5, 3);
-  const top = -6 - int(6);
-  foliage(pen, int, leaves, 0, top, 6, 4);
-  for (const [x, y] of [[-8,-7],[-4,-3],[3,-5],[7,-9],[-2,top-3],[2,top-4]]) {
-    pen.rect('#582437', x - 1, y, 4, 3);
-    pen.rect('#d53747', x - 1, y - 1, 3, 3);
-    pen.rect('#ff8861', x - 1, y - 1, 2);
-    pen.rect('#ffe199', x, y - 1);
+  const leaves = [ink, '#1c2822', '#2c3b28', '#42502c', '#576439', '#83813d', '#a8a458'];
+  const top = -6 - int(5);
+  for (const dir of [-1, 1]) {
+    const y = -9 - int(4);
+    pen.line(0, 0, dir * 12, y, '#251e1a');
+    pen.line(dir * 9, y + 3, dir * 8, y - 4, '#36261e');
+    pen.line(dir * 9, y + 3, dir * 14, y + 1, '#3c271c');
+    foliage(pen, int, leaves, 6 * dir, -3, 6, 3);
+  }
+  foliage(pen, int, leaves, 0, top, 7, 4);
+  for (const [x, y] of [[-8,-7],[-4,-3],[3,-5],[7,-9],[-2,top-3],[3,top-1]]) {
+    pen.rect('#370f18', x - 1, y - 1, 4, 4);
+    pen.rect('#9f1f29', x - 1, y - 1, 3, 3);
+    pen.rect('#de3f36', x - 1, y - 1, 2, 2);
+    pen.rect('#ffaf76', x - 1, y - 1);
+    pen.rect('#bf372a', x + 2, y + 2);
   }
 }
 
 function chest({ stamp }) {
-  stamp([ink, '#512f35', '#7b3832', '#b05832', '#bb7c31', '#f7be43', '#fff5a2', '#70ffda'], -10, -15, [
-    '....0000000000000....',
-    '..00665555555555400..',
-    '.0655554444444455540.',
-    '065333511111115333540',
-    '053222533333335222540',
-    '054222433323234222440',
-    '066555555555555555540',
-    '041111115775111111140',
-    '066555556776555555540',
-    '054222545445445222540',
-    '054333532111235333540',
-    '054222522222225222540',
-    '054111511111115111540',
-    '056555555555555555540',
-    '044444444444444444440',
-    '.0000000000000000000.'
+  stamp([ink, '#361f1d', '#613924', '#895531', '#9d6d35', '#e3b764', '#ffec9b', '#464649', '#93948c'], -11, -16, [
+    '....00000000000000.....',
+    '..0085833333333385800..',
+    '.085548444443333845580.',
+    '08588182233322228188580',
+    '05717171111111117171750',
+    '08157173332222227175180',
+    '05544444455555444444550',
+    '07117111545554511171170',
+    '05655555556765555555450',
+    '07447444457075444474470',
+    '08117111145754111171180',
+    '07337333221412233373370',
+    '07217222222122222271270',
+    '08117111111111111171180',
+    '05447444444444444474450',
+    '07777777777777777777770',
+    '.000000000000000000000.'
   ]);
 }
 
@@ -182,7 +233,7 @@ export function terrainFrame(pen, frame) {
   const random = randomStream(frame * 751);
   const int = n => Math.floor(random() * n);
   if (frame < 12) fir(pen, int, frame < 6 ? pine : spruce, frame);
-  else if (frame < 20) broadleaf(pen, int, frame < 18 ? oak : maple);
+  else if (frame < 20) broadleaf(pen, int, frame < 18 ? oak : maple, frame);
   else if (frame === 20) fallenLog(pen);
   else if (frame < 26) boulder(pen, int);
   else if (frame < 31) bramble(pen, int);

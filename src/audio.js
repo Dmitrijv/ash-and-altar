@@ -2,6 +2,13 @@ import { createEffects } from './audio/effects.js';
 import { createMixer } from './audio/mixer.js';
 import { BAR_PULSES, scoreStep } from './audio/score.js';
 
+const ambience = {
+  clear: { wind: 0.085, rain: 0 },
+  rain:  { wind: 0.085, rain: 0.052 },
+  snow:  { wind: 0.12, rain: 0 },
+  storm: { wind: 0.23, rain: 0.094 },
+};
+
 export function createAudio() {
   let context;
   let mixer;
@@ -10,9 +17,9 @@ export function createAudio() {
   let theme;
   const steps = { title: 0, day: 0, night: 0 };
   let nextNote = 0;
-  let nextBird = 4;
+  let nextOwl = 12;
   let nextSpark = 0;
-  let previous = {};
+  const previous = {};
 
   function unlock() {
     if (!globalThis.AudioContext || document.hidden) return;
@@ -49,22 +56,29 @@ export function createAudio() {
     if (context?.state === 'running' && volume && !document.hidden) effects(name, context.currentTime);
   }
 
-  function update({ screen, weather, night, nearFire }) {
+  function update({ screen, weather = 'clear', previousWeather = weather, weatherBlend = 1, night, nearFire }) {
     if (!context || context.state !== 'running' || document.hidden) return;
     const now = context.currentTime;
     const menu = screen === 'title' || screen === 'select';
     const active = screen === 'game' || menu;
-    const storm = weather === 'storm';
-    const rain = weather === 'rain' || storm;
+    const intensity = active ? 1 : 0.25;
 
-    if (screen !== previous.screen || weather !== previous.weather || nearFire !== previous.nearFire) {
-      const intensity = active ? 1 : 0.25;
-      const wind = storm ? 0.23 : weather === 'snow' ? 0.12 : 0.085;
-      mixer.wind.setTargetAtTime(wind * intensity, now, 0.85);
-      mixer.rain.setTargetAtTime((storm ? 0.094 : rain ? 0.052 : 0) * intensity, now, 0.65);
+    const screenChanged = screen !== previous.screen;
+    if (screenChanged || weather !== previous.weather || weatherBlend !== previous.weatherBlend) {
+      const from = ambience[previousWeather];
+      const to = ambience[weather];
+      const wind = from.wind + (to.wind - from.wind) * weatherBlend;
+      const rain = from.rain + (to.rain - from.rain) * weatherBlend;
+      mixer.wind.setTargetAtTime(wind * intensity, now, 0.24);
+      mixer.rain.setTargetAtTime(rain * intensity, now, 0.24);
+      previous.weather = weather;
+      previous.weatherBlend = weatherBlend;
+    }
+    if (screenChanged || nearFire !== previous.nearFire) {
       mixer.fire.setTargetAtTime(nearFire ? 0.068 * intensity : 0, now, 0.3);
       mixer.music.setTargetAtTime(active ? 1 : 0, now, 0.42);
-      previous = { screen, weather, nearFire };
+      previous.screen = screen;
+      previous.nearFire = nearFire;
     }
     if (!active || !volume) return;
 
@@ -89,12 +103,12 @@ export function createAudio() {
       }
       nextSpark = now + 0.08 + Math.random() * 1.3;
     }
-    if (!rain && weather !== 'snow' && now >= nextBird) {
+    if (night && weather === 'clear' && weatherBlend === 1 && now >= nextOwl) {
       const pan = Math.random() * 1.6 - 0.8;
-      const pitch = (night ? 72 : 93) + Math.random() * 4;
-      mixer.scoreTone('bell', pitch, now, night ? 0.74 : 0.26, 0.021, pan, night ? -4 : 3);
-      mixer.scoreTone('bell', pitch + 2, now + 0.29, night ? 1.3 : 0.23, 0.018, pan, -4);
-      nextBird = now + 9 + Math.random() * 14;
+      const pitch = 69 + Math.random() * 3;
+      mixer.scoreTone('bell', pitch, now, 0.74, 0.021, pan, -4);
+      mixer.scoreTone('bell', pitch + 2, now + 0.29, 1.3, 0.018, pan, -4);
+      nextOwl = now + 13 + Math.random() * 17;
     }
   }
 

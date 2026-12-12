@@ -6,11 +6,13 @@
   "engines": { "node": ">=20" },
   "scripts": {
     "start": "node tools/server.js",
+    "build": "node tools/build.js",
     "test": "node --test tests/*.test.js",
     "smoke": "node tools/smoke.js",
     "playtest": "node tools/smoke.js --full"
   },
   "devDependencies": {
+    "esbuild-wasm": "0.25.9",
     "playwright-core": "1.56.1"
   }
 }

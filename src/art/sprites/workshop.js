@@ -92,7 +92,7 @@ function paint() {
   }
   cell(preview, current, frame, 48, top);
   if (backdrop === 'Night') {
-    preview.fillStyle = '#14245b82';
+    preview.fillStyle = '#0817278a';
     preview.fillRect(0, 0, 160, 88);
   }
   if (ui('pivot').checked) {

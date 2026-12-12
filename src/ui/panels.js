@@ -13,6 +13,7 @@ function modal(c, ui, t) {
     lost: 'Ashes remain', won: 'A new dawn',
   };
   let body = '';
+  let totals;
   let kind;
   if (panel === 'replace') body = 'Starting a new journey replaces your saved settlement.';
   if (panel === 'discard') body = 'Browser storage is unavailable. Leaving will lose your progress.';
@@ -31,16 +32,19 @@ function modal(c, ui, t) {
   if (panel === 'lost' || panel === 'won') {
     kind = panel === 'won' ? 'fire' : 'brute';
     const reason = !s.hero.hp ? 'Your hero fell.' : !s.people.length ? 'No settlers remain.' : 'The hearth went cold.';
-    body = (panel === 'won' ? 'You held the hearth for three nights.' : reason) +
-      '   Day ' + s.day + '   /   ' + s.kills + ' foes defeated   /   ' + s.losses + ' settlers lost';
+    body = panel === 'won' ? 'You held the hearth for three nights.' : reason;
+    totals = 'Day ' + s.day + '   /   ' + s.kills + ' foes defeated   /   ' + s.losses + ' settlers lost';
   }
   const h = 162 + ui.rows.length * 62 + (body ? 102 : 0) + (kind ? 76 : 0);
   const y = 350 - h / 2;
   frame(c, 342, y, 596, h, true);
   text(c, titles[panel], 640, y + 57, 35, cream, 'center', true);
   rule(c, 403, y + 98, 474);
-  if (kind) preview(c, kind, 640, y + 153, t);
-  if (body) paragraph(c, body, 640, y + (kind ? 232 : 145), 490, 28, cream, 'center');
+  if (kind) preview(c, kind, 640, y + 155, t, s.hearth?.level);
+  if (totals) {
+    text(c, body, 640, y + 238, 29, cream, 'center');
+    text(c, totals, 640, y + 271, 26, muted, 'center');
+  } else if (body) paragraph(c, body, 640, y + (kind ? 232 : 145), 490, 28, cream, 'center');
   const top = y + h - ui.rows.length * 62 - 34;
   ui.rows.forEach((row, i) => ribbon(c, ui, row, i, 388, top + i * 62, 504, 54));
   const issue = ui.rows[ui.index]?.issue;
@@ -115,7 +119,7 @@ function detailPanel(c, ui, t) {
   const step = ui.rows.length > 6 ? 54 : 62;
   ui.rows.slice(first, first + 7).forEach((row, j) => ribbon(c, ui, row, first + j, 187, 211 + j * step, 417, step - 6, 30));
   if (ui.rows.length > 7) {
-    rect(c, 614, 211, 4, 372, '#37434d');
+    rect(c, 614, 211, 4, 372, '#504641');
     rect(c, 614, 211 + 342 * ui.index / (ui.rows.length - 1), 4, 30, gold);
   }
   rect(c, 638, 216, 2, 353, '#554a3a');
@@ -132,7 +136,7 @@ function detailPanel(c, ui, t) {
       diamond(c, x, y, 9, ink);
       if (s.tech.includes(i) || ui.index === i) diamond(c, x, y, 6, heroData(s).color);
     });
-  } else preview(c, selected.kind, 865, 304, t);
+  } else preview(c, selected.kind, 865, 304, t, s.hearth?.level);
   text(c, selected.name, 865, 383, 35, gold, 'center');
   paragraph(c, selected.detail, 865, 424, 388, 27, cream, 'center');
   if (selected.cost) {
@@ -157,15 +161,15 @@ function mapPanel(c, ui) {
   const y = 107;
   const k = 8;
   const scale = k / TILE;
-  rect(c, x - 3, y - 3, 646, 486, '#c0945d');
-  rect(c, x, y, 640, 480, '#63855b');
+  rect(c, x - 3, y - 3, 646, 486, '#a58051');
+  rect(c, x, y, 640, 480, '#716b54');
   map.tiles.forEach((tile, i) => {
-    if (tile === 'water') rect(c, x + (i % map.cols) * k, y + Math.floor(i / map.cols) * k, k, k, '#26658a');
+    if (tile === 'water') rect(c, x + (i % map.cols) * k, y + Math.floor(i / map.cols) * k, k, k, '#2b414a');
   });
   const point = (p, r, color) => diamond(c, x + p.x * scale, y + p.y * scale, r, color);
   for (const node of map.nodes) {
     if (!node.amount) continue;
-    const colors = { wood: '#264c41', berries: '#ed8f7a', stone: '#ced3ce', relic: gold };
+    const colors = { wood: '#272e24', berries: '#ed8f7a', stone: '#ced3ce', relic: gold };
     point(node, node.kind === 'relic' ? 8 : 4, colors[node.kind]);
   }
   for (const b of s.buildings) point(b, 5, '#d08b52');
@@ -186,7 +190,7 @@ function mapPanel(c, ui) {
 }
 
 export function panels(c, ui, t) {
-  rect(c, 0, 0, 1280, 720, '#050e1aae');
+  rect(c, 0, 0, 1280, 720, '#090707ae');
   if (['build', 'train', 'council'].includes(ui.panel)) return detailPanel(c, ui, t);
   if (ui.panel === 'guide') return guide(c, ui);
   if (ui.panel === 'map') return mapPanel(c, ui);

@@ -12,17 +12,17 @@ The sheet is 512 × 320 pixels. Cells are 64 × 80, eight across, with no gaps. 
 | --- | --- |
 | 0–5 | Pine |
 | 6–11 | Spruce |
-| 12–17 | Oak |
+| 12–17 | Oak, bare in frames 12 and 15 |
 | 18–19 | Maple |
 | 20 | Fallen log |
 | 21–25 | Stone |
 | 26–30 | Berries |
 | 31 | Relic chest |
 
-Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 20 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
+Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 27 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
 
 ## Where to change things
 
-[nodes.js](../src/art/terrain/nodes.js) paints the built-in sheet. [terrain.js](../src/art/terrain.js) selects variants, offsets them by a few pixels and projects shadows. [ground.js](../src/art/terrain/ground.js) paints the meadow, ponds and path separately and animates the grass, butterflies and glints. Its first three palettes set the grass, water and bank colors.
+[nodes.js](../src/art/terrain/nodes.js) paints the built-in sheet. [terrain.js](../src/art/terrain.js) selects variants, offsets them by a few pixels and projects shadows. [ground.js](../src/art/terrain/ground.js) paints the meadow, ponds and path separately and animates the grass, windblown leaves and ripples. Its first four palettes set the grass, soil, water and bank colors.
 
 [map.js](../src/art/terrain/map.js) controls land, water and resource placement. The broken road is decorative. Changes to the PNG cannot change what blocks movement, what can be harvested or where players can build. Run `node --test tests/terrain.test.js` after changing generation.

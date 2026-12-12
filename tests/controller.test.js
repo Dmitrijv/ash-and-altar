@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { padState, stick } from '../src/input.js';
-import { createGame } from '../src/game/state.js';
+import { createGame, weatherBlend } from '../src/game/state.js';
 import { assign, build, findWork, repair } from '../src/game/colony.js';
 import { START } from '../src/game/data.js';
 import { step } from '../src/game/simulation.js';
@@ -70,6 +70,28 @@ test('backing out of replacement keeps the old valley and hero', t => {
   assert.equal(ui.panel, '');
   assert.equal(ui.game.seed, 1337);
   assert.equal(ui.game.hero.kind, 'warden');
+});
+
+test('loading resumes a weather fade and treats older saves as settled weather', t => {
+  storage(t);
+  const s = createGame(42);
+  build(s, 'fire', START);
+  s.nextWeather = 0;
+  for (let i = 0; i < 91; i++) step(s);
+  assert.ok(saveGame(s));
+  const resumed = loadGame();
+  assert.equal(resumed.previousWeather, 'clear');
+  assert.equal(resumed.weather, 'rain');
+  assert.equal(weatherBlend(resumed), weatherBlend(s));
+  assert.ok(Math.abs(weatherBlend(resumed) - 0.5) < 1e-6);
+
+  delete s.previousWeather;
+  delete s.weatherSince;
+  assert.ok(saveGame(s));
+  const legacy = loadGame();
+  assert.equal(legacy.previousWeather, 'rain');
+  assert.equal(weatherBlend(legacy), 1);
+  assert.equal(legacy.nextWeather, s.nextWeather);
 });
 
 test('a victorious settlement resumes in endless play and a loss closes the save', t => {

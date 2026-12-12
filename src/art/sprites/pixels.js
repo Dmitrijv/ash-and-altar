@@ -1,7 +1,7 @@
 // Coordinates in the painters are relative to the sprite pivot. No half pixels.
-export const ink = '#1c1c30';
-export const gold = '#ffcb5b';
-export const light = '#fff3bb';
+export const ink = '#141316';
+export const gold = '#dba35d';
+export const light = '#ffedbc';
 
 export function painter(ctx) {
   function box(x, y, w, h, color) {
