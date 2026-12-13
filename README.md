@@ -6,7 +6,9 @@ Lead four settlers into a valley of dead oaks and ruined shrines. Choose where t
 
 ## Windows game
 
-Keep the package together and launch `Ash-and-Altar.exe`. To play from source, open [project.godot](godot/project.godot) in Godot 4.8 Standard and press F5. See [building and testing on Windows](docs/godot.md) for setup and export instructions.
+After cloning, double-click **Play.cmd** in the repository root. The first launch downloads Godot 4.8 Standard (about 70 MB) into `output/godot-tools/` and prepares the game. Later launches work offline. Double-click **Install.cmd** to set up the game without launching it.
+
+If you have the Windows package, keep its files together and launch `Ash-and-Altar.exe`. To edit the game, open [project.godot](godot/project.godot) in Godot 4.8 Standard and press F5. See [building and testing on Windows](docs/godot.md) for export instructions.
 
 To load a save exported by the old browser demo, choose **Import journey** on the title screen and select the JSON file. Confirm the valley before replacing your journey and settings. See [save transfer](docs/godot.md#saves) if you still need to export it.
 
