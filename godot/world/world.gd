@@ -68,7 +68,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	var dark := clampf(minf(dusk, dawn), 0, 1)
 	_lights.illuminate(run, _origin, _time, dark)
 	_precipitation.update_view(run, Rect2(_origin, get_viewport_rect().size), _time)
-	_overlay.update_view(run, ui, settings, _origin, dark)
+	_overlay.update_view(run, ui, settings, _origin, dark, _terrain.nodes)
 	_ground.queue_redraw()
 	queue_redraw()
 
@@ -117,6 +117,7 @@ func _draw() -> void:
 	elif _ui.context.get("target"):
 		var target: Dictionary = _ui.context.target
 		Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
+	_overlay.draw_assignment_rings(self)
 
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors

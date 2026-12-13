@@ -9,6 +9,7 @@ var _origin: Vector2
 var _dark: float
 var _flashes: bool
 var _time: float
+var _assigned_nodes: Array[Dictionary] = []
 var _vignette := _radial(760, Color("0a0c0d00"), Color("0a0c0d82"), 130.0 / 380)
 var _glow := _radial(256, Color.WHITE, Color(0, 0, 0, 0))
 
@@ -26,14 +27,43 @@ static func _radial(size: int, center: Color, edge: Color, start := 0.0) -> Grad
 	return texture
 
 
-func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, origin: Vector2, dark: float) -> void:
+func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, origin: Vector2,
+		dark: float, nodes: Array[Dictionary]) -> void:
 	_run = run
 	_ui = ui
 	_origin = origin
 	_dark = dark
 	_flashes = settings.flashes
 	_time = ui.time
+
+	_assigned_nodes.clear()
+	var jobs := {}
+	for person in run.people:
+		if person.job:
+			jobs[person.job] = true
+	if jobs:
+		for node in nodes:
+			if jobs.has(node.id) and node.amount:
+				_assigned_nodes.append(node)
+
 	queue_redraw()
+
+
+# Keep the ring on the ground, with a faint trace over dense foliage and night shadows.
+func draw_assignment_rings(canvas: CanvasItem) -> void:
+	if not _assigned_nodes:
+		return
+	var foreground := canvas == self
+	var color := Color("9dffdc", 0.42 if foreground else 1.0)
+	for node in _assigned_nodes:
+		var radius := 21 if is_same(_ui.context.get("target"), node) else 16
+		canvas.draw_set_transform(Vector2(node.x, node.y) - _origin, 0, Vector2(1, 0.6))
+		for i in 3:
+			var start := _time * 1.4 + i * TAU / 3
+			if not foreground:
+				canvas.draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, Color("122c2a"), 4, true)
+			canvas.draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, color, 2, true)
+	canvas.draw_set_transform(-_origin)
 
 
 static func ellipse(canvas: CanvasItem, pos: Vector2, radius: float, color: Color, aspect: float) -> void:
@@ -267,6 +297,7 @@ func _draw() -> void:
 		draw_rect(SCREEN, Color(Color("e6efff"), _run.lightning))
 	draw_texture(_vignette, Vector2(-60, -205))
 	draw_set_transform(-_origin)
+	draw_assignment_rings(self)
 	if _run.hero.kind == "cantor":
 		_toll()
 	_effects()
