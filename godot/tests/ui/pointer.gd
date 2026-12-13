@@ -200,7 +200,7 @@ func _expedition() -> void:
 	for i in 90:
 		app.frame(0.1)
 	var tower: Dictionary = s.buildings[1]
-	_expect(tower.kind == "tower" and s.stock.stone == 8, "one full stone load before training")
+	_expect(tower.kind == "tower" and s.stock.stone == 12, "one full stone load before training")
 	for action in ["council", "up", "up", "accept"]:
 		ui.action(action)
 	await _capture("choose-guard")
@@ -211,8 +211,8 @@ func _expedition() -> void:
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("tower-post")
-	_click(Vector2(640, 514))
-	_expect(not ui.panel and Rules.posted_guard(s, tower) == s.people[1], "post Finn by clicking")
+	_click(Vector2(640, 451))
+	_expect(not ui.panel and Rules.posted_troop(s, tower, "guard") == s.people[1], "post Finn by clicking")
 	if failed:
 		return
 	for tick in 1200:
@@ -264,6 +264,21 @@ func _expedition() -> void:
 	_key(KEY_ENTER)
 	_expect(tower.level == 2 and not Rules.perch_available(s), "one second perch")
 	await _capture("posted-tower")
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	await _capture("tower-archer")
+	_click(Vector2(640, 514))
+	_expect(not ui.panel and Rules.posted_troop(s, tower, "deck") == s.people[3], "post Bryn on the upgraded tower")
+	for tick in 25:
+		app.frame(0.1)
+	_expect(Rules.boosted_confidence(s, s.people[1]), "staffed deck boosts Finn")
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	await _capture("tower-recall")
+	_click(Vector2(640, 482))
+	_expect(not ui.panel and not Rules.posted_troop(s, tower, "guard") and s.people[1].kind == "guard", "recall Finn without retraining")
+	_expect(Rules.posted_troop(s, tower, "deck") == s.people[3], "guard recall leaves Bryn on deck")
 	ui.to_title()
 
 

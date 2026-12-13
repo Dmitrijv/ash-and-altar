@@ -1,8 +1,7 @@
 extends "res://sim/colony.gd"
 
 const Bell = preload("res://sim/bell.gd")
-const DEFENSE_COLORS = {"tower": "#ffe6ad", "forge": "#ff8548", "shrine": "#e8a7ff"}
-const POST_RADIUS = 80
+const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
 const SECOND_WAVE = DUSK + 18
 
@@ -211,21 +210,44 @@ static func _wind_up(attacker: Dictionary, target: Dictionary, stats: Dictionary
 	attacker.facing = -1 if target.x < attacker.x else 1
 
 
-static func _strike(s: Dictionary, attacker: Dictionary, target: Dictionary, stats: Dictionary, power: float, color: String) -> void:
+static func _strike(s: Dictionary, attacker: Dictionary, target: Dictionary, stats: Dictionary, power: float, color: String) -> bool:
 	if attacker.cooldown > 0:
-		return
+		return false
 	_wind_up(attacker, target, stats)
 	var ranged: bool = stats.range > 45
 	_impact(s, attacker, target, power, color, ranged)
 	var hurt := is_same(target, s.hero) or is_same(target, s.hearth)
 	s.sounds.append("hurt" if hurt else ("shoot" if ranged else "hit"))
+	return true
+
+
+static func _far_sight(s: Dictionary) -> int:
+	return 40 if s.hero.kind == "ember" and 1 in s.tech else 0
 
 
 static func defense_range(s: Dictionary, kind: String) -> int:
 	var radius: int = BUILDINGS[kind].get("range", 0)
-	if radius and s.hero.kind == "ember" and 1 in s.tech:
-		radius += 40
-	return radius
+	return radius + _far_sight(s) if radius else 0
+
+
+static func sight_radius(s: Dictionary, source: Dictionary) -> int:
+	match source.kind:
+		"tower": return TOWER_SIGHT + _far_sight(s)
+		"fire": return 114 + source.level * 15
+	if source.kind in HEROES:
+		return 144
+	if source.kind in PEOPLE:
+		return 108
+	return maxi(50, defense_range(s, source.kind))
+
+
+static func in_sight(s: Dictionary, enemy: Dictionary) -> bool:
+	if not night(s):
+		return true
+	for source in [s.hero] + s.people + s.buildings:
+		if distance(source, enemy) <= sight_radius(s, source):
+			return true
+	return false
 
 
 static func _defend(s: Dictionary, b: Dictionary) -> void:
@@ -247,56 +269,67 @@ static func _defend(s: Dictionary, b: Dictionary) -> void:
 		return
 	var color: String = DEFENSE_COLORS[b.kind]
 	_strike(s, b, target, stats, stats.damage, color)
-	if b.kind == "tower" and b.level == 2:
-		var others: Array = s.enemies.filter(func(e): return not is_same(e, target))
-		var second: Variant = nearest(b, others, radius)
-		if second:
-			_impact(s, b, second, stats.damage, color, true)
-	elif b.kind == "forge":
+	if b.kind == "forge":
 		for e in s.enemies:
 			if not is_same(e, target) and distance(e, target) < 38:
 				_damage(e, 13)
 		effect(s, "ring", target, target, color)
 
 
-static func posted_guard(s: Dictionary, tower: Dictionary) -> Variant:
+static func post_slot(kind: String) -> String:
+	return "guard" if kind == "guard" else "deck"
+
+
+static func posted_troop(s: Dictionary, tower: Dictionary, slot: String) -> Dictionary:
 	for p in s.people:
-		if p.kind == "guard" and p.hp > 0 and p.get("post") == tower.id:
+		if p.hp > 0 and p.get("post") == tower.id and post_slot(p.kind) == slot:
 			return p
-	return null
+	return {}
 
 
-static func free_guard(s: Dictionary) -> Variant:
-	for p in s.people:
-		if p.kind == "guard" and p.hp > 0 and not p.has("post"):
-			return p
-	return null
+static func free_troops(s: Dictionary, kind: String) -> Array:
+	return s.people.filter(func(p): return p.kind == kind and p.hp > 0 and not p.has("post"))
 
 
-static func post_error(s: Dictionary, tower: Dictionary) -> String:
+static func post_troop(s: Dictionary, tower: Dictionary, troop: Dictionary) -> String:
 	var issue := tower_error(s, tower)
 	if issue:
 		return issue
-	if not posted_guard(s, tower) and not free_guard(s):
-		return "Need an unposted guard"
+	if troop.get("kind") not in TROOPS or not free_troops(s, troop.kind).any(func(p): return is_same(p, troop)):
+		return "Troop unavailable"
+	if posted_troop(s, tower, post_slot(troop.kind)):
+		return "Recall the current troop first"
+	troop.post = tower.id
+	if not mobile_troops(s):
+		s.rally = false
+	announce(s, troop.name + " posted at the Watchtower")
 	return ""
 
 
-static func post_guard(s: Dictionary, tower: Dictionary) -> String:
-	var issue := post_error(s, tower)
+static func recall_troop(s: Dictionary, tower: Dictionary, slot: String) -> String:
+	var issue := tower_error(s, tower)
 	if issue:
 		return issue
-	var guard: Variant = posted_guard(s, tower)
-	if guard:
-		guard.erase("post")
-		announce(s, guard.name + " rejoins the troops")
-	else:
-		guard = free_guard(s)
-		guard.post = tower.id
-		if not mobile_troops(s):
-			s.rally = false
-		announce(s, guard.name + " posted at the Watchtower")
+	var troop := posted_troop(s, tower, slot)
+	if not troop:
+		return "No troops posted here"
+	troop.erase("post")
+	announce(s, troop.name + " rejoins the troops")
 	return ""
+
+
+static func post_radius(s: Dictionary, kind: String) -> int:
+	return POST_RADIUS if kind == "guard" else UNITS[kind].range + TOWER_RANGE_BONUS + _far_sight(s)
+
+
+static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
+	if guard.kind != "guard" or not guard.has("post"):
+		return false
+	var tower := assigned_tower(s, guard)
+	if not tower or distance(guard, tower) > POST_RADIUS:
+		return false
+	var crew := posted_troop(s, tower, "deck")
+	return not crew.is_empty() and manning_deck(s, crew)
 
 
 static func _patient(priest: Dictionary, allies: Array, reach: int) -> Dictionary:
@@ -314,13 +347,20 @@ static func _patient(priest: Dictionary, allies: Array, reach: int) -> Dictionar
 
 static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
 	var stats: Dictionary = UNITS[p.kind]
-	var anchor: Dictionary = s.hero if s.rally else s.hearth
+	var tower := assigned_tower(s, p)
+	var on_deck: bool = not tower.is_empty() and p.kind != "guard"
+	if tower and not walk(s.map, p, tower, dt * 55, 0 if on_deck else POST_RADIUS):
+		return
+
+	var anchor: Dictionary = tower if tower else (s.hero if s.rally else s.hearth)
+	var reach: int = post_radius(s, p.kind) if on_deck else stats.range
 	if p.kind == "priest":
 		if p.attack > 0:
 			return
-		var patient := _patient(p, allies, stats.range) if p.cooldown <= 0 else {}
+		var patient := _patient(p, allies, reach) if p.cooldown <= 0 else {}
 		if not patient:
-			fall_back(s, p, dt, anchor)
+			if not on_deck:
+				fall_back(s, p, dt, anchor)
 			return
 		p.moving = false
 		_wind_up(p, patient, stats)
@@ -329,23 +369,26 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 		s.effects.back().targetId = patient.get("id", 0)
 		return
 
-	var target: Variant
-	if p.has("post"):
-		for b in s.buildings:
-			if b.id == p.post:
-				anchor = b
-				break
-		# Measure from the tower so a retreating raider cannot draw the guard away.
-		target = nearest(anchor, s.enemies, POST_RADIUS)
-	else:
-		target = nearest(p, s.enemies, 105 if s.rally else 158)
+	# Measure from the tower so a retreating raider cannot draw the guard away.
+	var radius := post_radius(s, p.kind) if tower else (105 if s.rally else 158)
+	var target: Variant = nearest(tower if tower else p, s.enemies, radius)
+	# Don't take a long detour around water to intercept a nearby raider.
+	if tower and not on_deck and target and not _clear(s.map, p, target):
+		target = null
 	if not target or distance(p, anchor) > 180:
-		fall_back(s, p, dt, anchor)
+		if not on_deck:
+			fall_back(s, p, dt, anchor)
 		return
-	if not walk(s.map, p, target, dt * 49, stats.range):
+	if not on_deck and not walk(s.map, p, target, dt * 49, reach):
 		return
 	var power: float = stats.damage * (1.5 if s.hero.kind == "warden" and 2 in s.tech else 1)
-	_strike(s, p, target, stats, power, "#ffefac")
+	if not _strike(s, p, target, stats, power, "#ffefac"):
+		return
+	if on_deck and tower.level == 2:
+		var others: Array = s.enemies.filter(func(e): return not is_same(e, target))
+		var second: Variant = nearest(p, others, reach)
+		if second:
+			_impact(s, p, second, power, "#ffefac", true)
 
 
 static func _king_target(s: Dictionary, king: Dictionary, reach: int) -> Dictionary:
@@ -409,6 +452,8 @@ static func fight(s: Dictionary, dt: float) -> void:
 				continue
 
 		var damage: float = stats.damage
+		if boosted_confidence(s, victim):
+			damage *= 1.0 - CONFIDENCE / 100.0
 		if hall and 2 in s.tech and victim.kind in TROOPS and distance(victim, hall) <= toll_radius(s):
 			damage *= 0.75
 		_strike(s, e, victim, stats, damage, "#ff7970")

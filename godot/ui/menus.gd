@@ -80,7 +80,7 @@ static func objective(s: Dictionary) -> String:
 	if not staffed:
 		return "Assign a farmer at the plantation or in Work"
 	if not has_building(s, "tower"):
-		return "Build a watchtower before nightfall"
+		return "Build a Watchtower to see farther at night"
 	if not s.tech:
 		return "Explore Research in the council"
 	return "Defend your settlement" if s.endless else "Survive three nights  ·  %d / 3" % (s.day - 1)
@@ -142,7 +142,7 @@ static func roster(s: Dictionary) -> Array:
 		var soldier: bool = person.kind != "settler"
 		var role: String = Rules.UNITS[person.kind].name if soldier else "Idle"
 		if person.has("post"):
-			role = "Posted guard"
+			role = "Posted " + role.to_lower()
 		if job:
 			role = "Farmer" if job.kind == "farm" else Rules.RESOURCES[job.kind].name
 		var issue := ""
@@ -181,6 +181,33 @@ static func training(s: Dictionary) -> Array:
 			"kind": kind, "cost": unit.cost, "detail": unit.text, "issue": Rules.training_error(s, kind)
 		}))
 	return result
+
+
+static func tower_choices(s: Dictionary, tower: Dictionary) -> Array:
+	var choices := [row("Leave the tower", "")]
+	for kind: String in Rules.TROOPS:
+		var slot := Rules.post_slot(kind)
+		var posted := Rules.posted_troop(s, tower, slot)
+		if posted:
+			if posted.kind == kind:
+				choices.append(row("Recall " + posted.name, "recall", {
+					"kind": kind, "value": Rules.UNITS[kind].name, "slot": slot
+				}))
+			continue
+		var troops := Rules.free_troops(s, kind)
+		if troops.is_empty():
+			var role := "an archer" if kind == "archer" else "a " + kind
+			var issue := "Need an unposted " + kind
+			if not has_building(s, Rules.UNITS[kind].building):
+				issue = "Train at the " + Rules.BUILDINGS[Rules.UNITS[kind].building].name
+			choices.append(row("Post " + role, "post", {"kind": kind, "issue": issue}))
+		else:
+			choices.append(row("Post " + troops[0].name, "post", {
+				"kind": kind, "value": Rules.UNITS[kind].name, "target": troops[0], "troops": troops
+			}))
+	if Rules.perch_available(s):
+		choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, tower)}))
+	return choices
 
 
 static func menu(ui: RefCounted) -> Array:
@@ -263,20 +290,7 @@ static func menu(ui: RefCounted) -> Array:
 					"target": s.map.cart, "issue": Rules.Cart.issue(s)
 				})
 			]
-		"tower":
-			var guard: Variant = Rules.posted_guard(s, ui.tower)
-			var action := "Recall " if guard else "Post "
-			if not guard:
-				guard = Rules.free_guard(s)
-			var choices := [
-				row("Leave the tower", ""),
-				row(action + (guard.name if guard else "a guard"), "post", {
-					"issue": Rules.post_error(s, ui.tower)
-				})
-			]
-			if Rules.perch_available(s):
-				choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, ui.tower)}))
-			return choices
+		"tower": return tower_choices(s, ui.tower)
 		"altar":
 			var idle := Rules.idle(s)
 			var person: String = idle[0].name if idle else "a settler"

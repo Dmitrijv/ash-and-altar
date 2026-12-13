@@ -153,7 +153,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	var has_chapel := false
 	for b in s.buildings:
 		if b.kind == "tower":
-			towers[b.id] = true
+			towers[b.id] = {"guard": true, "deck": true}
 		elif b.kind == "chapel":
 			if has_chapel:
 				return false
@@ -166,8 +166,9 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		if not p.get("name") is String or not p.has("job") or ids.has(p.id) or p.id < 1 or p.id >= s.nextId:
 			return false
 		ids[p.id] = true
-		if p.has("post") and (p.kind != "guard" or not towers.erase(p.post)):
-			return false
+		if p.has("post"):
+			if p.kind not in Rules.TROOPS or not towers.has(p.post) or not towers[p.post].erase(Rules.post_slot(p.kind)):
+				return false
 		if p.carrying == null and p.load != 0:
 			return false
 		if p.job != null:

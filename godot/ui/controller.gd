@@ -151,6 +151,13 @@ func candidate() -> Dictionary:
 
 
 func cycle_candidate() -> void:
+	if panel == "tower" and rows[index].get("troops", []).size() > 1:
+		var row: Dictionary = rows[index]
+		var next: int = (row.troops.find(row.target) + 1) % row.troops.size()
+		row.target = row.troops[next]
+		row.name = "Post " + row.target.name
+		cues.append("move")
+		return
 	var current := candidate()
 	if not current:
 		return
@@ -237,7 +244,7 @@ func move_site(x: float, y: float) -> void:
 		if _within_site_limits(cursor):
 			return
 		# The mouse can preview tiles beyond the directional cursor's reach.
-		site = Rules.suggested_site(game)
+		site = Rules.suggested_site(game, cursor.kind)
 	site.kind = cursor.kind
 	cursor = site
 	error_time = 0
@@ -319,7 +326,7 @@ func play(name: String) -> void:
 		var troops := Rules.mobile_troops(game)
 		if not troops:
 			var posted: bool = game.people.any(func(p): return p.has("post"))
-			error("Guards are posted at towers" if posted else "Train troops at the Barracks or Chapel")
+			error("All troops are posted at towers" if posted else "Train troops at the Barracks or Chapel")
 			return
 		game.rally = not game.rally
 		var count := "1 soldier" if troops == 1 else "%d soldiers" % troops
@@ -418,7 +425,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"fullscreen": fullscreen()
 		"place":
 			if pointer == Vector2.INF:
-				cursor = Rules.suggested_site(game)
+				cursor = Rules.suggested_site(game, row.kind)
 			else:
 				point(pointer)
 			cursor.kind = row.kind
@@ -429,7 +436,8 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"research": resolve(Rules.research(game, row.tech))
 		"train": open_training(row.kind)
 		"recruit": resolve(Rules.train(game, row.kind, candidate_id))
-		"post": resolve(Rules.post_guard(game, tower))
+		"post": resolve(Rules.post_troop(game, tower, row.target))
+		"recall": resolve(Rules.recall_troop(game, tower, row.slot))
 		"perch": resolve(Rules.add_perch(game, tower))
 		"welcome", "refuse": resolve(Rules.welcome(game, row.action == "welcome"))
 		"enlist": resolve(Rules.enlist(game))

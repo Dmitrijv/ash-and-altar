@@ -33,30 +33,37 @@ static func _cloud_cover(s: Dictionary) -> float:
 
 
 func illuminate(s: Dictionary, origin: Vector2, time: float, dark: float) -> void:
+	var view := Rect2(origin, size)
 	var lights := PackedVector4Array()
 	var halos := PackedVector4Array()
 	if dark:
-		lights.append(Vector4(s.hero.x - origin.x, s.hero.y - origin.y - 10, 72, 207.0 / 255.0))
-		var bell: Dictionary = s.map.get("bell", {})
-		if bell and bell.status != "spent":
-			lights.append(Vector4(bell.x - origin.x, bell.y - origin.y - 26, 56, 0.82))
+		lights.append(Vector4(s.hero.x - origin.x, s.hero.y - origin.y, Rules.sight_radius(s, s.hero), 0.8))
+		for person in s.people:
+			var sight := Rules.sight_radius(s, person)
+			var pos := Vector2(person.x, person.y)
+			if lights.size() < 128 and view.grow(sight).has_point(pos):
+				lights.append(Vector4(pos.x - origin.x, pos.y - origin.y, sight, 0.0))
 	var flicker := sin(time * 8)
 	for b in s.buildings + [s.altar]:
 		var fire: bool = b.kind == "fire"
 		var magic: bool = b.kind in ["shrine", "altar"]
 		var x: float = b.x - origin.x
 		var y: float = b.y - origin.y
-		var radius: float = (114 + b.level * 15 if fire else 50) + 4 * flicker
-		if x < -radius or x > 640 + radius or y < -radius or y > 372 + radius:
+		var radius := Rules.sight_radius(s, b)
+		if x < -radius or x > size.x + radius or y < -radius or y > size.y + 12 + radius:
 			continue
-		if dark:
-			lights.append(Vector4(x, y - 8, radius, 1.0 if fire else 160.0 / 255.0))
-		if fire or magic or (dark and b.kind != "farm"):
+		if dark and b.kind != "altar" and lights.size() < 128:
+			lights.append(Vector4(x, y, radius, 1.0 if fire else (0.45 if b.kind == "tower" else 0.63)))
+		if halos.size() < 96 and (fire or magic or (dark and b.kind != "farm")):
 			var halo: float = (69 + 6 * b.level if fire else 29) + flicker * 2 + sin(time * 19) * 1.2
 			var strength := 0.42 + dark * 0.58 if fire else dark * 0.66 + 0.12
 			strength *= (-122.0 if magic else 172.0) / 255.0
 			halos.append(Vector4(x, y - 12, halo, strength))
+	_shader.set_shader_parameter("sight_count", lights.size())
 	if dark:
+		var bell: Dictionary = s.map.get("bell", {})
+		if bell and bell.status != "spent" and lights.size() < 128:
+			lights.append(Vector4(bell.x - origin.x, bell.y - origin.y - 26, 56, 0.82))
 		for enemy in s.enemies:
 			if lights.size() >= 128:
 				break

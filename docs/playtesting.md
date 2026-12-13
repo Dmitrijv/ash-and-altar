@@ -6,7 +6,7 @@ Follow the [Godot setup and test commands](godot.md#verification-and-release). R
 
 The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the main scene and advances a manual clock. It plays the Ember on valley 471064 with an isolated save, disconnects, resumes, survives three nights and enters endless play. It then imports a [legacy save](../godot/tests/sim/fixtures/pickup.json) from valley 42.
 
-The [pointer route](../godot/tests/ui/pointer.gd) also sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
+The [pointer route](../godot/tests/ui/pointer.gd) also sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
 
 ## Reproducible valleys
 

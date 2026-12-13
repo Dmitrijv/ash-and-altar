@@ -191,8 +191,10 @@ static func _research(hero: String) -> String:
 		Rules.step(s)
 	if Rules.research(s, 3) or s.stock.relic or s.tech != [0, 1, 2, 3]:
 		return "final research"
-	if Rules.defense_range(s, "farm") != 0 or Rules.defense_range(s, "tower") != (162 if hero == "ember" else 122):
+	if Rules.defense_range(s, "farm") or Rules.defense_range(s, "tower") or Rules.defense_range(s, "shrine") != (214 if hero == "ember" else 174):
 		return "defense range"
+	if Rules.sight_radius(s, {"kind": "tower"}) != (256 if hero == "ember" else 216):
+		return "Watchtower night sight"
 	s.hearth.hp = 100
 	s.people[0].hp = 1
 	s.enemies.append(Rules.actor("wolf", s.hero, 43))

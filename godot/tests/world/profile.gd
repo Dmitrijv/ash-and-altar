@@ -46,7 +46,7 @@ func _profile() -> void:
 		var before := Time.get_ticks_usec()
 		Rules.step(s)
 		ui.time += 1.0 / 60
-		world.update_view(s, ui, settings)
+		world.update_view(World.visible_state(s), ui, settings)
 		await RenderingServer.frame_post_draw
 		times.append((Time.get_ticks_usec() - before) / 1000.0)
 	times.sort()

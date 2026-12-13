@@ -1,6 +1,7 @@
 extends Control
 
 const Controller = preload("res://ui/controller.gd")
+const Rules = preload("res://sim/rules.gd")
 const JERSEY = preload("res://art/fonts/jersey10.ttf")
 const CINZEL = preload("res://art/fonts/cinzel.ttf")
 const ACTORS = preload("res://art/actors.png")
@@ -196,7 +197,7 @@ func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
 	draw_texture_rect(icons["food" if kind == "berries" else kind], Rect2(roundf(x - w * 0.5), roundf(y - w * 0.5), w, w), false)
 
 
-func preview(kind: String, x: float, y: float) -> void:
+func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:
 	if kind == "cart":
 		draw_texture_rect_region(CART, Rect2(x - 56, y - 51, 112, 108), Rect2(4, 20, 56, 54))
 		return
@@ -218,10 +219,7 @@ func preview(kind: String, x: float, y: float) -> void:
 	var ratio := 2.0 if row >= 16 else (3.0 if kind == "brute" else 4.0)
 	var height := 12 if row >= 16 else (15 if kind == "brute" else 9)
 	match kind:
-		"tower":
-			height = 21
-			if ui.panel == "tower":
-				ratio = 1.5
+		"tower": height = 25 if ui.panel == "tower" else 17
 		"grove": height = 17
 		"fire":
 			height = ui.game.hearth.level * 5
@@ -232,6 +230,14 @@ func preview(kind: String, x: float, y: float) -> void:
 	draw_texture_rect_region(ACTORS, dst, Rect2(column * 64, row * 72, 64, 72))
 	if kind == "tower" and ui.panel == "tower" and (ui.tower.level == 2 or ui.rows[ui.index].action == "perch"):
 		draw_texture_rect(PERCH, dst, false)
+	for troop: String in [crew, "guard" if guard else ""]:
+		if not troop:
+			continue
+		var offset := Vector2(18, 3) if troop == "guard" else Vector2(0, -Rules.DECK_HEIGHT)
+		var frame_x := (floori(time * 2.5) % 2) * 64
+		var sheet: Texture2D = Sprites.ACTOR_STRIPS.get(troop, ACTORS)
+		var src := Rect2(frame_x, ROWS.get(troop, 0) * 72, 64, 72)
+		draw_texture_rect_region(sheet, Rect2(dst.position + offset * ratio, dst.size), src)
 
 
 func key_name(action: String) -> String:

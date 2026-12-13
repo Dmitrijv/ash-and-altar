@@ -59,11 +59,11 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 		canvas.draw_texture(PERCH, pos - PIVOT, Color(Color.WHITE, opacity))
 
 
-func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float) -> void:
+func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, height: int = 0) -> void:
 	var kind: String = actor.kind
 	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
 	var frame := actor_frame(actor, time)
-	var pos := Vector2(roundi(actor.x), roundi(actor.y))
+	var pos := Vector2(roundi(actor.x), roundi(actor.y) - height)
 	var r := 14 if kind == "brute" else (10 if kind == "wolf" else 7)
 	const SHADE := Color("100f12a0")
 	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)

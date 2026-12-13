@@ -77,7 +77,7 @@ func _healing(fx: Dictionary, f: float) -> void:
 		if not target:
 			return
 
-	var feet := Vector2(target.x, target.y)
+	var feet := Vector2(target.x, target.y - Rules.deck_height(_run, target))
 	var mint := Color(fx.color)
 	var staff := Vector2(fx.x + (13 if fx.endX >= fx.x else -13), fx.y - 25)
 	# The light leaves the raised staff, then blooms around the moving patient.
@@ -149,24 +149,36 @@ func _bar(unit: Dictionary, height: int, color: Color) -> void:
 	draw_rect(Rect2(x, y, ceili(20.0 * unit.hp / unit.maxHp), 2), color)
 
 
+func _post_ring(center: Vector2, radius: int, color: Color) -> void:
+	draw_arc(center, radius, 0, TAU, 96, Color("101316af"), 3, true)
+	draw_arc(center, radius, 0, TAU, 96, color, 1, true)
+
+
 func _watchtower(tower: Dictionary) -> void:
-	var posted: Variant = Rules.posted_guard(_run, tower)
-	if is_same(_ui.context.get("target"), tower) and (posted or Rules.free_guard(_run)):
+	var guard := Rules.posted_troop(_run, tower, "guard")
+	if is_same(_ui.context.get("target"), tower):
 		var center := Vector2(tower.x, tower.y)
-		draw_arc(center, Rules.POST_RADIUS, 0, TAU, 96, Color("101316af"), 3, true)
-		draw_arc(center, Rules.POST_RADIUS, 0, TAU, 96, Color("addec6"), 1, true)
-	if not posted:
+		var crew := Rules.posted_troop(_run, tower, "deck")
+		if guard:
+			_post_ring(center, Rules.POST_RADIUS, Color("ffe6ad"))
+		if crew:
+			_post_ring(center, Rules.post_radius(_run, crew.kind), Color("addec6"))
+		else:
+			_post_ring(center, Rules.sight_radius(_run, tower), Color("b0c9df"))
+	if not guard:
 		return
-	var p := Vector2(tower.x + 17, tower.y - 35)
+	var confident := Rules.boosted_confidence(_run, guard)
+	var p := Vector2(roundi(guard.x), roundi(guard.y) - 42)
 	var shield := PackedVector2Array([
 		p + Vector2(-6, 0), p + Vector2(6, 0), p + Vector2(6, 7),
 		p + Vector2(0, 12), p + Vector2(-6, 7)
 	])
-	draw_colored_polygon(shield, Color("284b44"))
+	draw_colored_polygon(shield, Color("284b44" if confident else "354254"))
 	shield.append(shield[0])
 	draw_polyline(shield, Color("100f12"), 4)
-	draw_polyline(shield, Color("ffe6ad"), 2)
-	draw_rect(Rect2(p + Vector2(-1, 2), Vector2(2, 7)), Color("addec6"))
+	draw_polyline(shield, Color("ffe6ad" if confident else "b0c9df"), 2)
+	if confident:
+		draw_rect(Rect2(p + Vector2(-1, 2), Vector2(2, 7)), Color("addec6"))
 
 
 func _haste(wolf: Dictionary) -> void:
@@ -191,7 +203,7 @@ func _markers() -> void:
 		if unit.carrying == "cart":
 			_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color(Rules.Cart.COLOR))
 		if unit.hp < unit.maxHp:
-			_bar(unit, 32 if is_same(unit, _run.hero) else 26, Color("94efaf"))
+			_bar(unit, 32 if is_same(unit, _run.hero) else 26 + Rules.deck_height(_run, unit), Color("94efaf"))
 	for building in _run.buildings:
 		if building.kind == "tower":
 			_watchtower(building)
@@ -213,7 +225,7 @@ func _toll() -> void:
 			draw_arc(Vector2(hall.x, hall.y), radius, 0, TAU, 96, Color(color, 0.44), 1, true)
 		for person in _run.people:
 			if person.kind in Rules.TROOPS and Rules.distance(hall, person) <= radius:
-				var pos := Vector2(person.x, person.y - 7)
+				var pos := Vector2(person.x, person.y - 7 - Rules.deck_height(_run, person))
 				draw_arc(pos, 9, PI * 0.2, PI * 0.8, 14, color, 2, true)
 	if not active:
 		return
@@ -228,10 +240,10 @@ func _toll() -> void:
 		draw_arc(center, radius * pulse, 0, TAU, 96, Color(color, (1.0 - pulse) * 0.65), 2, true)
 
 
-func _brackets(pos: Dictionary, color: Color) -> void:
+func _brackets(pos: Dictionary, color: Color, half_width: int = 24) -> void:
 	for i: int in [-1, 1]:
 		for j: int in [-1, 1]:
-			var corner := Vector2(pos.x + i * 23, pos.y + j * 23)
+			var corner := Vector2(pos.x + i * (half_width - 1), pos.y + j * 23)
 			draw_rect(Rect2(corner, Vector2(-7 * i, -2 * j)).abs(), color)
 			draw_rect(Rect2(corner, Vector2(-2 * i, -7 * j)).abs(), color)
 
@@ -269,9 +281,10 @@ func _draw() -> void:
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
 		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")
-		draw_rect(Rect2(cursor.x - 22, cursor.y - 22, 44, 44), Color(color, 66.0 / 255))
-		_brackets(cursor, color)
+		var half_width := Rules.site_half_width(cursor.kind)
+		draw_rect(Rect2(cursor.x - half_width + 2, cursor.y - 22, 2 * half_width - 4, 44), Color(color, 66.0 / 255))
 		Sprites.draw_building(self, cursor, _time, 0.8)
+		_brackets(cursor, color, half_width)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))
 		if _run.visitor and _run.visitor.get("waiting"):

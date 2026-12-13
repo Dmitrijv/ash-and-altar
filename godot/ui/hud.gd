@@ -63,7 +63,10 @@ static func controls(c: Paint, s: Dictionary) -> void:
 	if c.ui.panel == "place":
 		var issue := Rules.site_error(s, c.ui.cursor)
 		if not c.ui.error_time:
-			c.notice(issue if issue else Rules.BUILDINGS[c.ui.cursor.kind].name, 590, Paint.CORAL if issue else Paint.CREAM)
+			var label: String = Rules.BUILDINGS[c.ui.cursor.kind].name
+			if c.ui.cursor.kind == "tower":
+				label += "  ·  Night sight  %d" % Rules.sight_radius(s, c.ui.cursor)
+			c.notice(issue if issue else label, 590, Paint.CORAL if issue else Paint.CREAM)
 		if c.ui.cursor.has("mouse_camera"):
 			c.text("Left-click to place    ·    Right-click to cancel", 640, 669, 26, Paint.CREAM, CENTER)
 		else:

@@ -8,6 +8,11 @@ const NIGHTS = 3
 const POWER_RADIUS = 128
 const TOLL_DURATION = 4
 const BUILD_RADIUS = 226
+const TOWER_RANGE_BONUS = 60
+const TOWER_SIGHT = 216
+const POST_RADIUS = 60
+const CONFIDENCE = 25
+const DECK_HEIGHT = 26
 
 const HEROES = {
 	"warden": {
@@ -24,10 +29,10 @@ const HEROES = {
 	"ember": {
 		"name": "The Ember", "title": "Daughter of cinders", "color": "#ffac72",
 		"building": "forge", "power": "Overfire", "cooldown": 24, "range": 106, "damage": 18, "delay": 0.82,
-		"description": "A ranged spellcaster. Scorch nearby foes and hasten your troops and towers.",
+		"description": "A ranged spellcaster. Scorch nearby foes and hasten your troops and defenses.",
 		"tech": [
 			{"name": "Fire craft", "cost": {"stone": 3}, "text": "Unlock the Sun Forge."},
-			{"name": "Far sight", "cost": {"wood": 6}, "text": "All defenses gain 40 range."},
+			{"name": "Far sight", "cost": {"wood": 6}, "text": "Defenses and Watchtower sight gain 40 range."},
 			{"name": "Hot coals", "cost": {"stone": 6}, "text": "Your firebolts strike for 12 more damage."},
 			{"name": "Phoenix", "cost": {"relic": 1}, "text": "Overfire also heals nearby allies for 50."},
 		],
@@ -52,9 +57,8 @@ const BUILDINGS = {
 		"text": "One worker grows 3 food every 12s. Assign after placing.",
 	},
 	"tower": {
-		"name": "Watchtower", "cost": {"wood": 8, "stone": 4},
-		"text": "Fires on its own. Visit the tower to post a guard who stays when you rally.",
-		"range": 122, "damage": 13, "delay": 1.15,
+		"name": "Watchtower", "cost": {"wood": 4},
+		"text": "Reveals raiders at night. Post an archer to shoot or a priest to heal farther.",
 	},
 	"barracks": {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},

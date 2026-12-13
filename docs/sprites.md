@@ -31,9 +31,13 @@ The [portrait](../godot/art/cantor.png) is separate. Keep the main sheet at 27 r
 
 The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.
 
-## Watchtower upgrade in Godot
+## Watchtower and second perch
 
-Edit [perch.png](../godot/art/perch.png) as a transparent 64 × 72 overlay with pivot (32, 54). The same overlay sits over all eight Watchtower frames. Keep the extra balcony and green banner on the left so the posted guard's shield stays visible on the right.
+Keep all eight frames in row 23 within the middle 24 pixels of each cell. The archer or priest stands on the open deck at (32, 28), 26 pixels above the ground pivot. Keep the space above the rear rail clear. The lamp flickers beneath the deck.
+
+The [second perch](../godot/art/perch.png) is a transparent 64 × 72 overlay with the same pivot. Its lower gallery and green banner fit between the supports without widening the tower.
+
+The original [roofed tower strip](art/roofed-tower.png) and [matching perch](art/roofed-perch.png) are reserved for a future defensive building. They use the same 64 × 72 cells and (32, 54) pivot.
 
 ## Hollow Herald and Husk
 

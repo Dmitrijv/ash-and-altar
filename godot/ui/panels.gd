@@ -30,6 +30,8 @@ static func modal(c: Paint) -> void:
 	var s: Dictionary = ui.game
 	var body := ""
 	var kind := ""
+	var crew := ""
+	var show_guard := false
 	var totals := ""
 	match ui.panel:
 		"replace":
@@ -52,12 +54,31 @@ static func modal(c: Paint) -> void:
 			body = "Send a worker by day for %d timber, %d stone and plans for a second perch at one Watchtower." % [Rules.Cart.TIMBER, Rules.Cart.STONE]
 		"tower":
 			kind = "tower"
-			var guard: Variant = Rules.posted_guard(s, ui.tower)
-			if ui.rows[ui.index].action == "perch":
-				body = "Use the mason's plans here to fire at two foes at once. Only one tower can gain a second perch."
+			var guard := Rules.posted_troop(s, ui.tower, "guard")
+			show_guard = not guard.is_empty()
+			crew = Rules.posted_troop(s, ui.tower, "deck").get("kind", "")
+			var choice: Dictionary = ui.rows[ui.index]
+			if choice.action == "perch":
+				body = "A posted archer can shoot two foes at once. Only one tower can gain a second perch."
+			elif choice.get("kind") == "guard":
+				show_guard = true
+				body = "Guard patrol radius  %d" % Rules.POST_RADIUS
+				if guard and Rules.boosted_confidence(s, guard):
+					totals = "Boosted confidence  ·  Takes %d%% less damage" % Rules.CONFIDENCE
+				else:
+					totals = "Takes %d%% less damage with someone on deck" % Rules.CONFIDENCE
+			elif choice.action in ["post", "recall"]:
+				crew = choice.kind
+				if crew == "priest":
+					body = "Priests heal allies from the deck."
+				else:
+					body = "Archers shoot two foes at once." if ui.tower.level == 2 else "Archers shoot from the deck."
+				var reach := Rules.post_radius(s, crew)
+				var base: int = Rules.UNITS[crew].range
+				totals = "Range  %d to %d  (+%d)" % [base, reach, reach - base]
 			else:
-				body = "Two perches fire at separate foes. " if ui.tower.level == 2 else "The tower fires on its own. "
-				body += "%s stays here when you rally. Recall keeps training." % guard.name if guard else "Post a guard to hold this ground when you rally."
+				body = "Only a posted archer can shoot."
+				totals = "Night sight  %d  ·  One guard and one on deck" % Rules.sight_radius(s, ui.tower)
 		"visitor":
 			kind = Rules.veteran(s)
 			var name: String = Rules.NAMES[(s.nextId - 1) % Rules.NAMES.size()]
@@ -92,21 +113,28 @@ static func modal(c: Paint) -> void:
 				body = "The hearth went cold."
 			totals = "Day %d   /   %d foes defeated   /   %d settlers lost" % [s.day, s.kills, s.losses]
 	var spacing := 50 if ui.panel == "settings" else 62
+	if ui.panel == "tower" and ui.rows.size() == 5:
+		spacing = 54
 	var h: int = 162 + ui.rows.size() * spacing + (102 if body else 0) + (76 if kind else 0)
 	var y := 350 - roundi(h * 0.5)
 	c.frame(342, y, 596, h, true)
 	c.text(TITLES[ui.panel], 640, y + 57, 35, Paint.CREAM, CENTER, true)
-	c.rule(403, y + 98, 474)
+	c.rule(403, y + (90 if ui.panel == "tower" else 98), 474)
 	if kind:
-		c.preview(kind, 640, y + 155)
+		c.preview(kind, 640, y + 155, crew, show_guard)
 	if totals:
 		c.text(body, 640, y + 238, 29, Paint.CREAM, CENTER)
 		c.text(totals, 640, y + 271, 26, Paint.MUTED, CENTER)
 	elif body:
-		c.paragraph(body, 640, y + (232 if kind else 145), 490, 28, true)
+		var offset := 238 if ui.panel == "tower" else (232 if kind else 145)
+		c.paragraph(body, 640, y + offset, 490, 28, true)
 	var top: int = y + h - ui.rows.size() * spacing - 34
 	for i in ui.rows.size():
-		c.ribbon(i, 388, top + i * spacing, 504, spacing - 8)
+		var row_y := top + i * spacing
+		var cycle: bool = ui.panel == "tower" and i == ui.index and ui.rows[i].get("troops", []).size() > 1
+		c.ribbon(i, 388, row_y, 392 if cycle else 504, spacing - 8)
+		if cycle:
+			c.hint("build", "Next", 793, row_y + (spacing - 8) * 0.5, true)
 	var issue: String = ui.rows[ui.index].issue
 	if issue:
 		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
@@ -149,7 +177,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Chapel priests heal nearby allies."],
-			["Hold a post", "Train guards or archers at the Barracks. Visit a Watchtower to post or recall a guard. %s rallies the others or sends them home." % c.key_name("rally")],
+			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "A red marker shows raid size and direction. Slay the Herald to slow wolves. Block the crowned King with your hero or a guard."],
 			["Explore the valley", "Offer a life at the Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]
 		],
@@ -279,7 +307,8 @@ static func valley(c: Paint) -> void:
 		marker(c, salvage, 13, Paint.INK)
 		marker(c, salvage, 10, CART_COLOR)
 	for enemy: Dictionary in s.enemies:
-		marker(c, enemy, 7, Color("ec3239"))
+		if Rules.in_sight(s, enemy):
+			marker(c, enemy, 7, Color("ec3239"))
 	marker(c, s.hero, 9, Paint.INK)
 	marker(c, s.hero, 6, Paint.CREAM)
 	c.text("The Valley", 977, 143, 30, Paint.GOLD, CENTER, true)

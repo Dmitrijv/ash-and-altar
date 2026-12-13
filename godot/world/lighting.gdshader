@@ -8,6 +8,7 @@ uniform float cover;
 uniform vec4 lights[128]; // Center, radius, darkness removed.
 uniform vec4 halos[96]; // Center, radius, intensity (negative for spires and altar).
 uniform int light_count;
+uniform int sight_count;
 uniform int halo_count;
 uniform float dusk;
 uniform float darkness;
@@ -26,9 +27,15 @@ void fragment() {
 	}
 	rgb = mix(rgb, vec3(200.0, 76.0, 25.0) / 255.0, dusk * 0.17);
 	float shade = darkness * 0.54;
+	float sight = 0.0;
 	for (int i = 0; i < light_count; i++) {
-		shade *= 1.0 - falloff(point, lights[i]) * lights[i].w;
+		float light = falloff(point, lights[i]);
+		if (i < sight_count) {
+			sight = max(sight, light);
+		}
+		shade *= 1.0 - light * lights[i].w;
 	}
+	shade += darkness * 0.32 * (1.0 - smoothstep(0.0, 0.18, sight));
 	rgb = mix(rgb, vec3(8.0, 23.0, 39.0) / 255.0, shade);
 	for (int i = 0; i < halo_count; i++) {
 		vec4 halo = halos[i];

@@ -59,18 +59,23 @@ static func locked(s: Dictionary, kind: String) -> String:
 	return ""
 
 
-static func site_error(s: Dictionary, pos: Dictionary) -> String:
+static func site_half_width(kind: String) -> int:
+	return TILE >> 1 if kind == "tower" else TILE
+
+
+static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
 	if s.hearth and distance(s.hearth, pos) > BUILD_RADIUS:
 		return "Too far from the hearth"
+	var half_width := site_half_width(kind if kind else pos.get("kind", ""))
 	for b in [s.altar] + s.buildings:
-		if absf(pos.x - b.x) < 48 and absf(pos.y - b.y) < 48:
+		if absf(pos.x - b.x) < half_width + site_half_width(b.kind) and absf(pos.y - b.y) < 48:
 			return "Site occupied"
-	for x in [-18, 0, 18]:
+	for x in [-half_width + 6, 0, half_width - 6]:
 		for y in [-17, 0, 17]:
 			if not land(s.map, pos.x + x, pos.y + y):
 				return "Find dry land"
 	for n in s.map.nodes:
-		if absf(pos.x - n.x) >= 30 or absf(pos.y - n.y) >= 30:
+		if absf(pos.x - n.x) >= half_width + 6 or absf(pos.y - n.y) >= 30:
 			continue
 		if n.amount:
 			return "Clear resources first"
@@ -79,7 +84,7 @@ static func site_error(s: Dictionary, pos: Dictionary) -> String:
 	return ""
 
 
-static func suggested_site(s: Dictionary) -> Dictionary:
+static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 	var fire: Dictionary = s.hearth
 	var reach := floori(BUILD_RADIUS / float(TILE))
 	# Preserve search order for equally distant sites. Array.sort_custom is unstable.
@@ -97,7 +102,7 @@ static func suggested_site(s: Dictionary) -> Dictionary:
 	var blocked := {}
 	for d2 in distances:
 		for pos in by_distance[d2]:
-			var issue := site_error(s, pos)
+			var issue := site_error(s, pos, kind)
 			if not issue:
 				return pos
 			if not blocked and issue == "Clear resources first":
@@ -115,7 +120,7 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	if not issue:
 		issue = missing(s, def.cost)
 	if not issue:
-		issue = site_error(s, pos)
+		issue = site_error(s, pos, kind)
 	if issue:
 		return issue
 	_pay(s, def.cost)
@@ -165,7 +170,7 @@ static func add_perch(s: Dictionary, tower: Dictionary) -> String:
 		return issue
 	tower.level = 2
 	effect(s, "ring", tower, tower, Cart.COLOR, 0.6)
-	announce(s, "Second perch built  ·  Fires at two foes", "build")
+	announce(s, "Second perch built  ·  A posted archer can hit two foes", "build")
 	return ""
 
 
@@ -347,8 +352,13 @@ static func find_work(s: Dictionary, kind: String) -> Variant:
 
 static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionary) -> void:
 	var angle: float = p.id * 2.4
+	var patrol: bool = p.has("post") and p.kind == "guard"
+	if patrol:
+		angle += floorf(s.elapsed / 3) * PI / 2
 	var pos := {"x": origin.x + 30 * cos(angle), "y": origin.y + 30 * sin(angle)}
-	walk(s.map, p, pos if land(s.map, pos.x, pos.y) else origin, 55 * dt, 7)
+	if not land(s.map, pos.x, pos.y) or (patrol and not _clear(s.map, p, pos)):
+		pos = origin
+	walk(s.map, p, pos, 55 * dt, 7)
 
 
 static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> void:

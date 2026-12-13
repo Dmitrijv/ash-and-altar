@@ -10,7 +10,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_people, _chapel, _tower, _cart, _perch]:
+	for check in [_people, _chapel, _tower, _deck, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -94,14 +94,14 @@ static func _tower() -> String:
 	s.hero.x = tower.x
 	s.hero.y = tower.y
 	Test.actions(ui, ["accept", "down", "accept"])
-	if ui.panel != "tower" or ui.error_text != "Need an unposted guard":
+	if ui.panel != "tower" or ui.error_text != "Train at the Barracks":
 		return "unguarded tower must explain how to post"
 	ui.action("back")
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	s.stock.stone = 2
 	Rules.train(s, "guard")
 	Test.actions(ui, ["accept", "accept", "accept"])
-	if ui.panel != "tower" or ui.index != 0 or ui.rows[1].name != "Post Nell" or Rules.posted_guard(s, tower):
+	if ui.panel != "tower" or ui.index != 0 or ui.rows[1].name != "Post Nell" or Rules.posted_troop(s, tower, "guard"):
 		return "tower must default to leaving and name the guard"
 	Test.actions(ui, ["down", "accept", "rally"])
 	if s.rally or "posted" not in ui.error_text or "Posted" not in Menus.roster(s)[0].name:
@@ -110,8 +110,37 @@ static func _tower() -> String:
 	if ui.rows[1].name != "Recall Nell":
 		return "tower must name posted guard"
 	Test.actions(ui, ["down", "accept", "rally"])
-	if not s.rally or Rules.posted_guard(s, tower):
+	if not s.rally or Rules.posted_troop(s, tower, "guard"):
 		return "recalled guard must rejoin rally"
+	return ""
+
+
+static func _deck() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.stock.wood = 35
+	s.stock.stone = 15
+	for kind: String in ["tower", "barracks", "chapel"]:
+		Rules.build(s, kind, Rules.suggested_site(s, kind))
+	for kind: String in ["archer", "archer", "priest", "guard"]:
+		Rules.train(s, kind)
+	var tower: Dictionary = s.buildings[1]
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	Test.actions(ui, ["accept", "down", "down", "build"])
+	if ui.rows[ui.index].name != "Post Finn" or ui.rows[ui.index].value != "Archer":
+		return "tower must cycle only free archers"
+	Test.actions(ui, ["accept", "rally", "accept"])
+	if not s.rally or ui.rows.size() != 3 or ui.rows[2].name != "Recall Finn":
+		return "tower must hold the chosen archer during rally"
+	Test.actions(ui, ["down", "accept", "accept"])
+	if Rules.posted_troop(s, tower, "guard") != s.people[3] or ui.rows[2].name != "Recall Finn":
+		return "guard should join the archer at the same tower"
+	Test.actions(ui, ["up", "accept", "accept", "up", "accept"])
+	if Rules.posted_troop(s, tower, "deck") != s.people[2] or "Posted priest" not in Menus.roster(s)[2].name:
+		return "tower must allow a priest after recalling the archer"
+	if Rules.posted_troop(s, tower, "guard") != s.people[3]:
+		return "changing the crew recalled the guard"
 	return ""
 
 
@@ -155,7 +184,7 @@ static func _perch() -> String:
 	s.hero.x = tower.x
 	s.hero.y = tower.y
 	ui.action("accept")
-	if ui.panel != "tower" or ui.rows.size() != 2 or tower.level != 1:
+	if ui.panel != "tower" or ui.rows.size() != 4 or tower.level != 1:
 		return "a journey without a cart should keep its old towers"
 	ui.action("back")
 	Rules.Cart.reveal(s)
@@ -170,7 +199,7 @@ static func _perch() -> String:
 		if carrier.carrying:
 			break
 	ui.action("accept")
-	if not carrier.carrying or ui.panel != "tower" or ui.rows.size() != 2:
+	if not carrier.carrying or ui.panel != "tower" or ui.rows.size() != 4:
 		return "a load in transit must not unlock an upgrade"
 	ui.action("back")
 	for tick in 450:
@@ -178,13 +207,13 @@ static func _perch() -> String:
 		if not carrier.job:
 			break
 	ui.action("accept")
-	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 3 or ui.rows[2].name != "Add second perch":
+	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 5 or ui.rows.back().name != "Add second perch":
 		return "delivery should add the upgrade after Leave and Post"
 	var stock: Dictionary = s.stock.duplicate()
 	Test.actions(ui, ["up", "accept"])
 	if ui.panel or s.buildings[1].level != 1 or tower.level != 2 or s.stock != stock:
 		return "upgrade should affect the selected tower once at no cost"
 	ui.action("accept")
-	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 2 or s.stock != stock:
+	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 4 or s.stock != stock:
 		return "double confirm should reopen at Leave without another upgrade"
 	return ""

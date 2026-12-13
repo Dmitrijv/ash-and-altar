@@ -45,6 +45,15 @@ static func camera(run: Dictionary, ui: Dictionary = {}) -> Vector2:
 	return Vector2(floorf(x + 0.5), floorf(y + 0.5))
 
 
+# The world and HUD share the same sightings. Keep every raider in the simulation.
+static func visible_state(run: Dictionary) -> Dictionary:
+	if not Rules.night(run) or not run.enemies:
+		return run
+	var scene := run.duplicate()
+	scene.enemies = run.enemies.filter(func(e): return Rules.in_sight(run, e))
+	return scene
+
+
 func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	visible = not run.is_empty()
 	if not visible:
@@ -67,6 +76,8 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 func _range() -> void:
 	var pos := Vector2(_ui.cursor.x, _ui.cursor.y)
 	var radius := Rules.toll_radius(_run) if _ui.cursor.kind == "hall" else Rules.defense_range(_run, _ui.cursor.kind)
+	if _ui.cursor.kind == "tower":
+		radius = Rules.sight_radius(_run, _ui.cursor)
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0
@@ -146,4 +157,4 @@ func _draw() -> void:
 		elif object.has("level"):
 			Sprites.draw_building(self, object, _time, opacity)
 		else:
-			_sprites.draw_actor(self, object, _origin, _time)
+			_sprites.draw_actor(self, object, _origin, _time, Rules.deck_height(_run, object))

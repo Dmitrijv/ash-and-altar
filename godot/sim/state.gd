@@ -113,6 +113,26 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 	return null
 
 
+static func assigned_tower(s: Dictionary, p: Dictionary) -> Dictionary:
+	if p.has("post"):
+		for b in s.buildings:
+			if b.id == p.post:
+				return b
+	return {}
+
+
+static func manning_deck(s: Dictionary, p: Dictionary) -> bool:
+	if not p.has("post") or p.kind == "guard":
+		return false
+	var tower := assigned_tower(s, p)
+	return tower and p.x == tower.x and p.y == tower.y
+
+
+# The deck raises the sprite and its effects. Combat still uses ground coordinates.
+static func deck_height(s: Dictionary, p: Dictionary) -> int:
+	return DECK_HEIGHT if manning_deck(s, p) else 0
+
+
 static func announce(s: Dictionary, message: String, sound: String = "confirm", seconds: float = 3) -> void:
 	s.message = message
 	s.messageTime = seconds
@@ -121,7 +141,8 @@ static func announce(s: Dictionary, message: String, sound: String = "confirm", 
 
 static func effect(s: Dictionary, kind: String, origin: Dictionary, to: Dictionary, color: String, duration: float = 0.3) -> void:
 	s.effects.append({
-		"kind": kind, "x": origin.x, "y": origin.y, "endX": to.x, "endY": to.y,
+		"kind": kind, "x": origin.x, "y": origin.y - deck_height(s, origin),
+		"endX": to.x, "endY": to.y - deck_height(s, to),
 		"color": color, "duration": duration, "life": duration,
 	})
 

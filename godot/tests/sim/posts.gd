@@ -1,12 +1,26 @@
-extends RefCounted
+extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+
+
+func _initialize() -> void:
+	quit(1)
+	var issues := run()
+	for issue in issues:
+		printerr(issue)
+	if issues.is_empty():
+		print("Passed Watchtower checks.")
+		quit(0)
 
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_orders, _rally, _perimeter, _casualties, _volley]:
-		var issue: String = check.call()
+	for check in [_placement, _orders, _rally, _perimeter, _shore, _deck, _archer, _priest, _confidence, _casualties, _volley]:
+		var issue: Variant = check.call()
+		if issue == null:
+			issues.append("Aborted Watchtower check: " + check.get_method())
+			continue
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
 	return issues
@@ -15,7 +29,7 @@ static func run() -> Array[String]:
 static func _camp() -> Dictionary:
 	var s := Rules.create_game(42)
 	s.stock.stone = 15
-	s.stock.wood = 26
+	s.stock.wood = 40
 	Rules.build(s, "fire", Rules.START)
 	Rules.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	Rules.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
@@ -24,36 +38,65 @@ static func _camp() -> Dictionary:
 	return s
 
 
+static func _placement() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	var site := {"x": tower.x + Rules.TILE, "y": tower.y}
+	var cell := floori(site.y / Rules.TILE) * int(s.map.cols) + floori(site.x / Rules.TILE)
+	s.map.nodes.clear()
+	s.map.tiles[cell + 1] = "water"
+	s.map.tiles[cell] = "water"
+	s.stock.stone = 0
+	var stock: Dictionary = s.stock.duplicate()
+	if Rules.build(s, "tower", site) != "Find dry land":
+		return "allowed a tower in water"
+	s.map.tiles[cell] = "grass"
+	if Rules.build(s, "tower", tower) != "Site occupied" or Rules.build(s, "farm", site) != "Site occupied":
+		return "tower overlapped a building"
+	if s.stock != stock:
+		return "invalid tower site charged resources"
+	s.stock.wood = 4
+	if Rules.build(s, "tower", site) or s.stock.wood or s.stock.stone:
+		return "one dry column should fit a second tower without paying for invalid sites"
+	return ""
+
+
 static func _orders() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
-	if not Rules.post_guard(s, tower):
+	if not Rules.post_troop(s, tower, s.people[0]):
 		return "posted an untrained settler"
 	Rules.train(s, "guard")
 	var guard: Dictionary = s.people[0]
 	guard.hp = 60
 	s.rally = true
 	s.hero.x += 38
-	if not Rules.post_guard(s, tower):
+	if not Rules.post_troop(s, tower, guard):
 		return "posted at a distant tower"
 	s.hero.x -= 1
-	if not Rules.post_guard(s, tower.duplicate()) or not Rules.post_guard(s, s.hearth):
+	if not Rules.post_troop(s, tower.duplicate(), guard) or not Rules.post_troop(s, s.hearth, guard):
 		return "allowed a foreign or invalid post"
+	if not Rules.post_troop(s, tower, guard.duplicate()):
+		return "posted a soldier outside the roster"
 	var stock: Dictionary = s.stock.duplicate()
-	if Rules.post_guard(s, tower) or s.rally or Rules.free_guard(s) or guard.post != tower.id or s.stock != stock:
+	if Rules.post_troop(s, tower, guard) or s.rally or Rules.free_troops(s, "guard") or guard.post != tower.id or s.stock != stock:
 		return "last guard should leave the rally to hold the tower"
 	s.hero.x = s.buildings[3].x
-	if not Rules.post_guard(s, s.buildings[3]) or Rules.posted_guard(s, s.buildings[3]):
+	if not Rules.post_troop(s, s.buildings[3], guard) or Rules.posted_troop(s, s.buildings[3], "guard"):
 		return "assigned a guard to two towers"
 	Rules.train(s, "guard")
-	if Rules.post_guard(s, s.buildings[3]) or not is_same(Rules.posted_guard(s, s.buildings[3]), s.people[1]):
+	s.hero.x = tower.x
+	if not Rules.post_troop(s, tower, s.people[1]):
+		return "posted two guards at the same tower"
+	s.hero.x = s.buildings[3].x
+	if Rules.post_troop(s, s.buildings[3], s.people[1]) or not is_same(Rules.posted_troop(s, s.buildings[3], "guard"), s.people[1]):
 		return "second tower did not receive the second guard"
 	s.hero.x = tower.x
 	stock = s.stock.duplicate()
-	if Rules.post_guard(s, tower) or guard.has("post") or guard.kind != "guard" or guard.hp != 60 or s.stock != stock:
+	if Rules.recall_troop(s, tower, "guard") or guard.has("post") or guard.kind != "guard" or guard.hp != 60 or s.stock != stock:
 		return "recall should preserve training, health and resources"
 	Rules.release(s, s.people[1])
-	return "demoted guard kept a post" if Rules.posted_guard(s, s.buildings[3]) or s.people[1].has("post") else ""
+	return "demoted guard kept a post" if Rules.posted_troop(s, s.buildings[3], "guard") or s.people[1].has("post") else ""
 
 
 static func _rally() -> String:
@@ -62,7 +105,7 @@ static func _rally() -> String:
 	Rules.train(s, "guard")
 	s.rally = true
 	var tower: Dictionary = s.buildings[1]
-	if Rules.post_guard(s, tower) or not s.rally or Rules.mobile_troops(s) != 1:
+	if Rules.post_troop(s, tower, s.people[1]) or not s.rally or Rules.mobile_troops(s) != 1:
 		return "posting a guard should keep the archer rallied"
 	s.hero.x -= 144
 	for tick in 100:
@@ -78,26 +121,178 @@ static func _perimeter() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
 	Rules.train(s, "guard")
-	Rules.post_guard(s, tower)
+	Rules.post_troop(s, tower, s.people[0])
 	var guard: Dictionary = s.people[0]
-	guard.x = tower.x + 45
+	guard.x = tower.x + 33
 	guard.y = tower.y
 	var wolf := Rules.actor("wolf", {"x": tower.x + Rules.POST_RADIUS, "y": tower.y}, 50)
 	s.enemies = [wolf]
 	Rules.fight(s, Rules.STEP)
-	if guard.x <= tower.x + 45 or wolf.hp != 37:
-		return "guard did not intercept at the limit or tower stopped shooting"
+	if guard.x <= tower.x + 33 or wolf.hp != 50:
+		return "guard missed the patrol limit or tower fired with only a guard"
 	var x: float = guard.x
 	wolf.x = tower.x + Rules.POST_RADIUS + 1
 	Rules.fight(s, Rules.STEP)
-	return "guard pursued beyond the post" if guard.x >= x else ""
+	if guard.x >= x:
+		return "guard pursued beyond the post"
+	s.enemies.clear()
+	for tick in 80:
+		Rules.step(s)
+	var start := guard.duplicate()
+	for tick in 90:
+		Rules.step(s)
+		if Rules.distance(guard, tower) > Rules.POST_RADIUS:
+			return "guard wandered outside the patrol"
+	return "guard did not patrol" if Rules.distance(start, guard) < 20 else ""
+
+
+static func _shore() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	Rules.train(s, "guard")
+	var guard: Dictionary = s.people[0]
+	Rules.post_troop(s, tower, guard)
+	guard.x = tower.x
+	guard.y = tower.y
+	# A wraith can stay in range across a narrow inlet.
+	var bank := floori(tower.y / Rules.TILE) * int(s.map.cols) + floori(tower.x / Rules.TILE)
+	for row in range(-4, 5):
+		s.map.tiles[bank + 1 + row * s.map.cols] = "water"
+	s.map.tiles[bank + 2] = "grass"
+	s.enemies = [Rules.actor("wraith", {"x": tower.x + 48, "y": tower.y}, 50)]
+	for tick in 150:
+		Rules.step(s)
+		if Rules.distance(guard, tower) > Rules.POST_RADIUS:
+			return "guard left the post to go around the water"
+	return ""
+
+
+static func _deck() -> String:
+	var s := _camp()
+	if Rules.build(s, "chapel", Rules.suggested_site(s)) or Rules.train(s, "archer") or Rules.train(s, "priest"):
+		return "could not train the tower crew"
+	var east: Dictionary = s.buildings[1]
+	var west: Dictionary = s.buildings[3]
+	s.rally = true
+	if Rules.post_troop(s, east, s.people[0]) or not Rules.post_troop(s, east, s.people[1]) or not s.rally:
+		return "posting an archer should leave the priest free"
+	s.hero.x = west.x
+	if Rules.post_troop(s, west, s.people[1]) or s.rally:
+		return "posting the last mobile troop should end rally"
+	Rules.step(s)
+	if Rules.deck_height(s, s.people[0]) or Rules.deck_height(s, s.people[1]):
+		return "ranged troops must walk to their posts"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.people[0].post != east.id or s.people[1].post != west.id:
+		return "lost orders on the way to the towers"
+	for tick in 90:
+		Rules.step(s)
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not Rules.deck_height(s, s.people[0]) or not Rules.deck_height(s, s.people[1]):
+		return "archer and priest should stay on their decks across reloads"
+	s.people[0].post = west.id
+	return "accepted two soldiers on the same deck" if Saves.decode_run(Saves.encode_run(s)) else ""
+
+
+static func _archer() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	Rules.train(s, "archer")
+	var archer: Dictionary = s.people[0]
+	Rules.post_troop(s, tower, archer)
+	var wolf := Rules.actor("wolf", {"x": tower.x + 165, "y": tower.y}, 50)
+	s.enemies = [wolf]
+	Rules.fight(s, 0)
+	if wolf.hp != 50:
+		return "archer fired before reaching the deck"
+	archer.x = tower.x
+	archer.y = tower.y
+	s.effects.clear()
+	Rules.fight(s, Rules.STEP)
+	if wolf.hp != 38 or archer.cooldown != Rules.UNITS.archer.delay or s.effects[0].y != tower.y - Rules.DECK_HEIGHT:
+		return "missing shot from the deck at the range limit"
+	wolf.x = tower.x + 166
+	archer.cooldown = 0.0
+	Rules.fight(s, Rules.STEP)
+	if wolf.hp != 38 or archer.moving or Rules.distance(archer, tower):
+		return "archer chased or hit a raider beyond the deck's range"
+	Rules.recall_troop(s, tower, "deck")
+	wolf.x = tower.x + 135
+	Rules.fight(s, Rules.STEP)
+	return "recalled archer kept the bonus" if wolf.hp != 38 or not archer.moving else ""
+
+
+static func _priest() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	Rules.build(s, "chapel", Rules.suggested_site(s))
+	Rules.train(s, "priest")
+	var priest: Dictionary = s.people[0]
+	Rules.post_troop(s, tower, priest)
+	priest.x = tower.x
+	priest.y = tower.y
+	priest.hp = 1
+	s.hero.x = tower.x + 166
+	s.hero.hp = 50
+	Rules.fight(s, Rules.STEP)
+	if s.hero.hp != 50 or priest.hp != 1 or priest.moving:
+		return "priest left the deck, healed self or reached beyond the post"
+	s.hero.x -= 1
+	Rules.fight(s, Rules.STEP)
+	if s.hero.hp != 62 or priest.cooldown != 2 or s.effects.back().kind != "heal" or s.effects.back().y != tower.y - Rules.DECK_HEIGHT:
+		return "priest did not heal from the deck at the range limit"
+	for tick in 40:
+		Rules.step(s)
+	return "priest moved or cast again during cooldown" if s.hero.hp != 62 or Rules.distance(priest, tower) else ""
+
+
+static func _confidence() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	Rules.build(s, "chapel", Rules.suggested_site(s))
+	Rules.train(s, "guard")
+	Rules.train(s, "priest")
+	var guard: Dictionary = s.people[0]
+	guard.x = tower.x + 50
+	guard.y = tower.y
+	if Rules.post_troop(s, tower, guard) or Rules.post_troop(s, tower, s.people[1]):
+		return "guard and priest should share the tower"
+	if Rules.boosted_confidence(s, guard):
+		return "guard gained confidence before the priest arrived"
+	for tick in 90:
+		Rules.step(s)
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not Rules.boosted_confidence(s, s.people[0]):
+		return "reload lost the staffed tower or guard bonus"
+	tower = s.buildings[1]
+	guard = s.people[0]
+	guard.x = tower.x + Rules.POST_RADIUS + 1
+	guard.y = tower.y
+	if Rules.boosted_confidence(s, guard):
+		return "guard retained the bonus outside the patrol"
+	guard.x -= 1
+	var wolf := Rules.actor("wolf", guard, 50)
+	s.enemies = [wolf]
+	Rules.fight(s, 0)
+	if guard.hp != guard.maxHp - 5.25 or wolf.hp != 32:
+		return "expected 25% less damage and only a melee hit at a priest's tower"
+	s.people[1].hp = 0
+	if Rules.boosted_confidence(s, guard):
+		return "a fallen priest still boosted the guard"
+	s.people[1].hp = 60
+	if Rules.recall_troop(s, tower, "deck") or not guard.has("post") or Rules.boosted_confidence(s, guard):
+		return "deck recall removed the guard or kept the bonus"
+	wolf.cooldown = 0
+	s.people[1].cooldown = 1
+	Rules.fight(s, 0)
+	return "guard kept damage reduction after recall" if guard.hp != guard.maxHp - 12.25 else ""
 
 
 static func _casualties() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
 	Rules.train(s, "guard")
-	Rules.post_guard(s, tower)
+	Rules.post_troop(s, tower, s.people[0])
 	var guard: Dictionary = s.people[0]
 	s.hero.x -= 100
 	guard.x = tower.x
@@ -108,54 +303,58 @@ static func _casualties() -> String:
 	s.enemies = [king]
 	guard.hp = 1
 	Rules.step(s)
-	if guard.hp != guard.maxHp or not is_same(Rules.posted_guard(s, tower), guard):
+	if guard.hp != guard.maxHp or not is_same(Rules.posted_troop(s, tower, "guard"), guard):
 		return "the King should strike the guard and the Rain Bell should preserve the post"
 	king.cooldown = 0.0
 	guard.hp = 1
 	Rules.step(s)
-	return "fallen guard kept the post" if s.losses != 1 or Rules.posted_guard(s, tower) else ""
+	return "fallen guard kept the post" if s.losses != 1 or Rules.posted_troop(s, tower, "guard") else ""
 
 
 static func _volley() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
 	s.hero.cooldown = 10.0
-	s.buildings[3].cooldown = 10.0
 	var first := Rules.actor("wolf", {"x": tower.x + 80, "y": tower.y}, 50)
-	var second := Rules.actor("wolf", {"x": tower.x + 122, "y": tower.y}, 50)
-	var far := Rules.actor("wolf", {"x": tower.x + 123, "y": tower.y}, 50)
+	var second := Rules.actor("wolf", {"x": tower.x + 165, "y": tower.y}, 50)
+	var far := Rules.actor("wolf", {"x": tower.x + 166, "y": tower.y}, 50)
 	s.enemies = [far, second, first]
 	Rules.fight(s, 0)
-	if first.hp != 37 or second.hp != 50 or far.hp != 50:
-		return "ordinary Watchtower should fire once at the nearest raider"
-
 	tower.level = 2
-	tower.cooldown = 0.0
+	Rules.fight(s, 0)
+	if first.hp != 50 or second.hp != 50 or far.hp != 50:
+		return "unstaffed Watchtower fired"
+
+	Rules.train(s, "archer")
+	var archer: Dictionary = s.people[0]
+	Rules.post_troop(s, tower, archer)
+	archer.x = tower.x
+	archer.y = tower.y
 	s.effects.clear()
 	s.sounds.clear()
 	Rules.fight(s, 0)
 	Rules.fight(s, 0)
-	if first.hp != 24 or second.hp != 37 or far.hp != 50:
+	if first.hp != 38 or second.hp != 38 or far.hp != 50:
 		return "two perches should hit two different targets once per volley"
-	if s.sounds != ["shoot"] or s.effects.size() != 2 or tower.cooldown != Rules.BUILDINGS.tower.delay:
+	if s.sounds != ["shoot"] or s.effects.size() != 2 or archer.cooldown != Rules.UNITS.archer.delay:
 		return "a volley needs two bolts, one sound and one normal cooldown"
 
 	second.hp = 0
-	tower.cooldown = 0.0
+	archer.cooldown = 0.0
 	Rules.fight(s, 0)
-	if first.hp != 11 or far.hp != 50:
+	if first.hp != 26 or far.hp != 50:
 		return "a lone target in range should take only one hit"
 	s.hero.kind = "ember"
 	s.tech = [0, 1]
-	tower.boost = 10.0
-	tower.cooldown = 0.0
+	archer.boost = 10.0
+	archer.cooldown = 0.0
 	Rules.fight(s, 0)
-	if first.hp or far.hp != 37 or tower.cooldown != Rules.BUILDINGS.tower.delay / 1.75:
+	if first.hp != 14 or far.hp != 38 or archer.cooldown != Rules.UNITS.archer.delay / 1.75:
 		return "Far sight or Overfire did not carry over to the whole volley"
 
+	Rules.recall_troop(s, tower, "deck")
 	tower.kind = "shrine"
-	tower.cooldown = 0.0
 	second.hp = 50
-	s.enemies.append(second)
+	s.enemies = [second, far]
 	Rules.fight(s, 0)
-	return "Night Spire fired a second bolt" if second.hp != 18 or far.hp != 37 else ""
+	return "Night Spire fired a second bolt" if second.hp != 18 or far.hp != 38 else ""

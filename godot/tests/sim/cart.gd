@@ -107,7 +107,7 @@ static func _delivery() -> String:
 	if courier.job or courier.carrying or courier.load or Rules.distance(courier, s.hearth) > 19:
 		return "could not finish the haul after dusk"
 	if s.stock.wood != 8 or s.stock.stone != 4 or s.stock.has("cart") or not Rules.perch_available(s):
-		return "expected the cost of one Watchtower and a second perch"
+		return "expected the mason's supplies and second perch plans"
 	s.day += 1
 	s.clock = 0
 	Cart.reveal(s)

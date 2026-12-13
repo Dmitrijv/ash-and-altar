@@ -119,6 +119,7 @@ func frame(delta: float) -> void:
 	$Valley.visible = not ui.game.is_empty()
 	var scene := clock.render_state(ui.game)
 	if ui.game:
+		scene = World.visible_state(scene)
 		var view := ui.world_state(elapsed)
 		ui.camera = World.camera(scene, view)
 		world.update_view(scene, view, ui.options)

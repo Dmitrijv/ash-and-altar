@@ -40,7 +40,7 @@ For an older browser save, open the [archived demo](https://github.com/Dmitrijv/
 
 Older journeys keep a waiting traveler ordinary. Their first resolved visit counts toward the new veteran offer. Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
 
-Trades follow settler IDs, including in browser imports. A missing Mason's Cart appears on the next step from Day 2 onward. The cart holds one load. While a worker carries it, the plans remain unavailable. After delivery, one level 2 Watchtower records that the plans were used. A posted guard keeps the tower ID through reloads.
+Trades follow settler IDs, including in browser imports. A missing Mason's Cart appears on the next step from Day 2 onward. The cart holds one load. While a worker carries it, the plans remain unavailable. After delivery, one level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 
 ## Maintaining the native game
 

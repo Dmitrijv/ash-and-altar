@@ -96,8 +96,14 @@ static func _trace(name: String) -> String:
 			var issue := _issue(s, command)
 			if issue:
 				return "seed %d tick %d %s RNG %d %s" % [s.seed, tick, command, s.rng, issue]
-		Rules.step(s, frame.get("move", Rules.STILL))
 		var sounds: Array = frame.get("sounds", [])
+		# On the Warden's first pass by the tower, post Aster and spend
+		# some of the stone saved on construction to train Finn as a guard.
+		if name == "warden" and tick == 1245:
+			if Rules.post_troop(s, s.buildings[2], s.people[2]) or Rules.train(s, "guard"):
+				return "Warden could not staff the Watchtower and train a guard"
+			sounds = ["confirm", "train"] + sounds
+		Rules.step(s, frame.get("move", Rules.STILL))
 		var actual_sounds: Array = s.sounds
 		if tick == 1080:
 			sounds.append("bell")
@@ -113,16 +119,22 @@ static func _trace(name: String) -> String:
 		if not data.checkpoints.has(str(tick)):
 			continue
 		var expected: Dictionary = data.checkpoints[str(tick)]
+		# The two campaign recordings built a tower for 8 timber and 4 stone.
+		if name != "relic":
+			expected.stock.wood += 4
+			expected.stock.stone += 4
+		if name == "warden" and tick >= 1245:
+			expected.stock.stone -= 2
+			expected.stock.food -= 3
 		for wave in expected.waves:
 			wave.count -= 1
-		# Both guards fall before the last meal. The Warden also loses the
-		# farmer after the final harvest. Keep every other stock check intact.
+		# The Ember loses a guard before the last meal, the Warden after it.
 		if name == "ember" and tick >= 10689:
 			expected.losses = 1
-		elif name == "warden" and tick >= 10788:
-			expected.losses = 2 if tick >= 11122 else 1
-		if expected.elapsed >= 360:
-			expected.stock.food += 1
+			if expected.elapsed >= 360:
+				expected.stock.food += 1
+		elif name == "warden" and tick >= 10981:
+			expected.losses = 1
 		expected.visitorsResolved = 0
 		# Replay the original front times so weather rolls still interleave with
 		# raids and visitors on the same ticks. Verify each longer interval first.

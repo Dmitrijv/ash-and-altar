@@ -73,4 +73,24 @@ static func run() -> Array[String]:
 		errors.append("Ground decoration diverged from seed 471064")
 	if s.rng != s.seed:
 		errors.append("Rendering advanced gameplay randomness")
+	_night_sight(errors)
 	return errors
+
+
+static func _night_sight(errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", Rules.START)
+	var site := {"x": s.hearth.x + 48, "y": s.hearth.y}
+	var near := Rules.actor("wolf", s.hero, 50)
+	var edge := Rules.actor("wolf", {"x": site.x + 216, "y": site.y}, 50)
+	var far := Rules.actor("herald", {"x": site.x + 217, "y": site.y}, 50)
+	s.enemies = [near, edge, far]
+	if World.visible_state(s).enemies.size() != 3:
+		errors.append("Daylight hid raiders")
+	s.clock = Rules.DUSK
+	if World.visible_state(s).enemies != [near]:
+		errors.append("Night sight should be limited to friendly positions")
+	if Rules.build(s, "tower", site) or World.visible_state(s).enemies != [near, edge]:
+		errors.append("Empty Watchtower did not reveal raiders up to its sight limit")
+	if s.enemies.size() != 3:
+		errors.append("Night fog removed a raider from the simulation")

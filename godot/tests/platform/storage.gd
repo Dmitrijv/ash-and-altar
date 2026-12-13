@@ -211,7 +211,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	var tower: Dictionary = s.buildings[1]
 	s.hero.x = tower.x
 	s.hero.y = tower.y
-	if Rules.post_guard(s, tower) or not Rules.add_perch(s, tower):
+	if Rules.post_troop(s, tower, s.people[0]) or not Rules.add_perch(s, tower):
 		errors.append("Guard or upgrade before salvage")
 		return
 	s.hero.x = s.map.cart.x
@@ -225,7 +225,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 		errors.append("Could not save mixed cargo")
 		return
 	s = saves.load_game()
-	if not s or not is_same(Rules.posted_guard(s, s.buildings[1]), s.people[0]) or Rules.perch_available(s):
+	if not s or not is_same(Rules.posted_troop(s, s.buildings[1], "guard"), s.people[0]) or Rules.perch_available(s):
 		errors.append("Lost post or unlocked the plans in transit")
 		return
 	for fault in ["two guards", "unknown post", "worker post", "duplicate cargo", "early upgrade", "missing cart", "bad site"]:
@@ -245,7 +245,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	for tick in 450:
 		Rules.step(s)
 	if not Rules.perch_available(s) or s.stock.wood != stock.wood + 8 or s.stock.stone != stock.stone + 4:
-		errors.append("Reload did not deliver the plans and one tower's materials")
+		errors.append("Reload did not deliver the plans and supplies")
 		return
 	tower = s.buildings[1]
 	if not Rules.add_perch(s, tower):

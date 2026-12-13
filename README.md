@@ -18,9 +18,11 @@ To load a save exported by the old browser demo, choose **Import journey** on th
 
 **Train a Priest.** Build a Chapel and visit it to train an idle settler. Priests rally with your troops and heal the nearby ally with the lowest share of health, including your hero. They cannot heal themselves.
 
-**Hold a Watchtower.** Walk up to a tower to post one trained guard. Rally the rest of your troops for an escort. A shield marks the post. Return to the tower to recall the guard for free. Returning a soldier to work under People still costs their training.
+**Hold a Watchtower.** Four timber buys a narrow lookout that reveals raiders up to nine tiles away at night, even when empty. Only a posted archer can shoot. A priest can take the deck instead to heal allies. The deck increases either unit's range from 105 to 165.
 
-**Salvage the Mason's Cart.** On Day 2, find the green diamond on the map. Visit in daylight, highlight **Send**, then choose a carrier. Follow the green marker home. Delivery brings 8 timber, 4 stone and plans for one upgrade. Visit the Watchtower you want to improve and choose **Add second perch**. That tower can fire at two different foes at once.
+Post a guard at the same tower to patrol the ground below. While an archer or priest is on deck, **Boosted confidence** lets the guard take 25% less damage within the patrol area. Visit the tower to assign or recall either soldier. Press X on a controller or B on the keyboard to cycle soldiers of the same role. Posted soldiers stay when you rally. Recall keeps their training.
+
+**Salvage the Mason's Cart.** On Day 2, find the green diamond on the map. Visit in daylight, highlight **Send**, then choose a carrier. Follow the green marker home. Delivery brings 8 timber, 4 stone and plans for one upgrade. Visit the Watchtower you want to improve and choose **Add second perch**. Its archer can hit two different foes at once.
 
 **Break the charge.** On Night 3, listen for a low horn and look for the red banner. The Hollow Herald speeds up nearby wolves until you bring it down or draw them away. The King follows in the second wave with another Herald.
 
@@ -38,7 +40,7 @@ Explore as long as you like before lighting the fire. Start on open ground, buil
 
 The first rain starts 30 seconds after settlement. Rain, storms and snow last 48–72 game seconds, with 60–84 seconds of clear or cloudy skies between them. Watch the wind carry cloud shadows across the valley before a storm. Rain speeds up farming while the clock reads Rain. Thunder starts only once the storm has built up.
 
-Train a guard or archer in the **Barracks**. Your hero attacks automatically within reach. Close in on ranged spirits as the Warden. As the Ember, stay near your defenses to hasten them with Overfire. Night raids come in waves. You lose if the hero falls, all settlers die or the hearth goes out.
+Train an archer in the **Barracks** and post them at the Watchtower. Your hero attacks automatically within reach. Close in on ranged spirits as the Warden. As the Ember, stay near your defenses to hasten them with Overfire. Night raids come in waves. You lose if the hero falls, all settlers die or the hearth goes out.
 
 At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Finish both branches and recover a relic for the final upgrade. The purple marker on the map is the Old Altar. An offering permanently costs a settler and unlocks the Night Spire for that journey.
 
