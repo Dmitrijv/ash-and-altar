@@ -45,17 +45,17 @@ static func _start_day(s: Dictionary) -> void:
 static func _schedule(s: Dictionary) -> void:
 	if not s.clock:
 		s.waves = [
-			{"time": DUSK, "count": 2 + s.day},
-			{"time": DUSK + 18, "count": 1 + s.day * 2, "boss": s.day >= NIGHTS},
+			{"time": DUSK, "count": s.day + 1},
+			{"time": SECOND_WAVE, "count": s.day * 2, "boss": s.day >= NIGHTS},
 		]
 		if random(s) < 0.62 or s.day == 2:
-			s.waves.push_front({"time": 37 + random(s) * 24, "count": mini(4, s.day + 1)})
+			s.waves.push_front({"time": 37 + random(s) * 24, "count": mini(3, s.day)})
 	s.clock += STEP
 	s.elapsed += STEP
 	if s.clock >= CYCLE:
 		_start_day(s)
 	if s.clock >= DUSK - 10 and s.clock - STEP < DUSK - 10:
-		announce(s, "Dusk in 10 seconds. Guard the hearth!", "dusk", 4)
+		s.sounds.append("dusk")
 	if s.waves and s.clock >= s.waves[0].time:
 		var wave: Dictionary = s.waves.pop_front()
 		spawn_raid(s, wave.count, wave.get("boss", false))

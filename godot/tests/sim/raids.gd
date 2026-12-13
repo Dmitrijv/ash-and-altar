@@ -6,7 +6,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_warning, _split, _king]:
+	for check in [_warning, _approach, _endless, _king]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -16,57 +16,90 @@ static func run() -> Array[String]:
 static func _warning() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", Rules.START)
-	s.clock = 35.0
-	s.waves = [{"time": 45.0, "count": 3}]
-	if Rules.raid_warning(s):
-		return "day one must remain unchanged"
-	s.day = 2
-	s.clock -= Rules.STEP
+	Rules.step(s)
+	if s.waves.map(func(w): return w.count) != [1, 2, 2]:
+		return "expected a lone scout, then two pairs on the first night"
+	s.clock = s.waves[0].time - 10 - Rules.STEP
 	if Rules.raid_warning(s):
 		return "daylight warning too early"
-	s.clock = 35.0
+	s.clock = s.waves[0].time - 10
 	if Rules.raid_warning(s).get("seconds") != 10:
 		return "missing ten second warning"
-	s.clock = 44.99
+	s.clock = s.waves[0].time - 0.01
 	if Rules.raid_warning(s).get("seconds") != 1:
 		return "warning ended before raid"
 	Rules.step(s)
-	if Rules.raid_warning(s) or s.enemies.size() != 3:
-		return "warning must end on arrival"
+	if Rules.raid_warning(s) or s.enemies.size() != 1 or not s.enemies[0].moving:
+		return "the scout must start walking as the warning ends"
 	return ""
 
 
-static func _split() -> String:
+static func _approach() -> String:
 	for seed in [42, 9]:
 		var s := Rules.create_game(seed)
 		var shore: bool = seed == 9
 		Rules.build(s, "fire", {"x": 1860, "y": 1356} if shore else Rules.START)
 		s.day = 2
-		s.clock = Rules.DUSK
-		s.waves = [{"time": Rules.DUSK + 18, "count": 5}]
+		s.clock = Rules.SECOND_WAVE - 10
+		s.waves = [{"time": Rules.SECOND_WAVE, "count": 4}]
 		var forecast := Rules.raid_warning(s)
-		if forecast.get("seconds") != 18 or forecast.positions.size() != 5 or s.rng != seed:
-			return "forecast at dusk must be complete and leave RNG unchanged"
-		var positions: Array = forecast.positions
-		var separation := Rules.distance(positions[0], positions[3])
-		if (shore and not (400 < separation and separation < 500)) or (not shore and separation < 543):
-			return "expected opposing fronts or widest viable shore approach"
+		if forecast.get("count") != 4 or forecast.positions.size() != 4 or s.rng != seed:
+			return "forecast must be complete and leave RNG unchanged"
+		# Stand at a clamped corner or walk into the forecast before it spawns.
+		var vantage: Dictionary = s.hearth if shore else forecast.positions[0]
+		s.hero.x = vantage.x
+		s.hero.y = vantage.y
+		var positions: Array = Rules.raid_warning(s).positions
 		Rules.random(s)
 		s = Saves.decode_run(Saves.encode_run(s))
 		if not s or Rules.raid_warning(s).positions != positions:
-			return "wind, weather or reload changed the forecast"
+			return "weather or reload changed the forecast"
 		var control := {"rng": s.rng}
 		for i in 11:
 			Rules.random(control)
-		Rules.spawn_raid(s, 5)
-		if s.rng != control.rng or s.enemies.size() != 5:
-			return "split raid changed RNG consumption or enemy count"
-		for i in 5:
+		s.clock = Rules.SECOND_WAVE
+		Rules.spawn_raid(s, 4)
+		if s.rng != control.rng or s.enemies.size() != 4:
+			return "raid changed ambient random draws or enemy count"
+		var left := clampf(s.hero.x - 640, -48, s.map.cols * Rules.TILE - 1232)
+		var top := clampf(s.hero.y - 370, -135, s.map.rows * Rules.TILE - 620)
+		var view := Rect2(left, top, 1280, 720)
+		for i in 4:
 			var e: Dictionary = s.enemies[i]
-			if e.kind != ("wraith" if i == 2 else "wolf") or not Rules.land(s.map, e.x, e.y):
-				return "invalid composition or spawn tile"
-			if Rules.distance(e, positions[i]) > 0.001 or Rules.distance(e, positions[0 if i < 3 else 3]) > 25:
-				return "spawn missed its forecast group"
+			if view.intersects(Rect2(e.x - 32, e.y - 54, 64, 72)) or not Rules.land(s.map, e.x, e.y):
+				return "raider spawned in view or on blocked ground"
+			if Rules.distance(e, positions[i]) > 0.001 or Rules.distance(e, positions[0]) > 150:
+				return "spawn missed the announced approach"
+		if Rules.distance(positions[0], positions[2]) < 100:
+			return "the second pair should trail the first"
+		s = Saves.decode_run(Saves.encode_run(s))
+		if not s or s.enemies[3].kind != "husk":
+			return "reload lost the husk"
+		# Let every attacker reach an undefended hearth via normal combat movement.
+		s.people.clear()
+		s.hero.x = 12.0
+		s.hero.y = 12.0
+		for i in 45 * 30:
+			Rules.fight(s, Rules.STEP)
+			if s.enemies.all(func(e): return e.attack > 0):
+				break
+		if not s.enemies.all(func(e): return e.attack > 0 and Rules.distance(e, s.hearth) <= Rules.UNITS[e.kind].range + 11):
+			return "raiders failed to walk to the hearth and strike it on seed %d" % seed
+	return ""
+
+
+static func _endless() -> String:
+	var s := Rules.create_game(42)
+	Rules.build(s, "fire", Rules.START)
+	s.endless = true
+	s.day = 8
+	s.clock = Rules.SECOND_WAVE
+	Rules.spawn_raid(s, 16, true)
+	if s.enemies.size() != 16 or s.enemies.filter(func(e): return e.kind == "brute").size() != 1:
+		return "endless wave lost attackers or duplicated the King"
+	for i in s.enemies.size():
+		if Rules.nearest(s.enemies[i], s.enemies.slice(0, i), 16):
+			return "endless ranks overlap"
 	return ""
 
 

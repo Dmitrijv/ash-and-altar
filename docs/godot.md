@@ -13,7 +13,7 @@ To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471
 
 ## Verification and release
 
-Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. Replays check each longer weather interval, then use the recorded times to preserve the order of random draws. The scripted journey uses the current forecast throughout. From the split wave on tick 6,692, the original inputs continue through victory with separate encounter checks.
+Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. Replays check each longer weather interval, then use the recorded times to preserve the order of random draws. The scripted journey uses the current forecast throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.
 
 The [scripted journey](playtesting.md) also tests save import. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 

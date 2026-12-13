@@ -235,7 +235,7 @@ func _survive() -> void:
 	_expect(ui.rows.size() == 4 and ui.rows[3].action == "enlist" and not ui.rows[3].issue, "second traveler can enlist")
 	_pad([DOWN, A, X, DOWN, A, A])
 	_tick(95)
-	_expect(Rules.night(s) and not s.visitor and s.kills + s.enemies.size() >= 3, "refusal and night raid")
+	_expect(Rules.night(s) and not s.visitor and s.kills + s.enemies.size() >= 2, "refusal and night raid")
 	await _shot("night")
 	_pad([MENU, MENU, LB, DOWN, A, LB, DOWN, DOWN, A])
 
@@ -254,9 +254,9 @@ func _survive() -> void:
 			if not encounters.has("day-raid") and wave.time < Rules.DUSK and wave.time - s.clock <= 10:
 				encounters["day-raid"] = true
 				await _shot("day-raid")
-			if not encounters.has("two-fronts") and Rules.night(s) and wave.count == 5:
-				encounters["two-fronts"] = true
-				await _shot("two-fronts")
+			if not encounters.has("night-raid") and Rules.night(s) and wave.time - s.clock <= 10:
+				encounters["night-raid"] = true
+				await _shot("night-raid")
 		if not encounters.has("herald") and s.enemies.any(func(e): return e.kind == "herald"):
 			encounters.herald = true
 			await _shot("herald")
@@ -278,7 +278,7 @@ func _survive() -> void:
 		if i % 12 == 0:
 			await tree.process_frame
 	await _shot("outcome", "won")
-	_expect(encounters.size() == 4, "daylight warning, split formation, Herald and King")
+	_expect(encounters.size() == 4, "daylight warning, night raid, Herald and King")
 	_expect(weather.size() == 3 and forged and s.day == 4, "clouds, storm and snow through day four")
 	_pad([A, MENU])
 	var endless: Dictionary = app.platform.load_game()

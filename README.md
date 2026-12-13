@@ -30,7 +30,7 @@ The second traveler is a veteran. Welcome a worker or spend three food to enlist
 
 When the first rain settles, look for the **Rain Bell** on the map. Visit it to offer a delivered relic. The bell saves one worker or soldier from a fatal blow. Hunger and sacrifice are final. Keep the relic for research or haul a second one.
 
-Watch for a daytime warning on Day 2. At dusk, numbered markers show where the next two groups will arrive. On Night 3, intercept the crowned Hollow King with your hero or a guard before he reaches the fire.
+The red marker shows how many raiders are coming and from which direction. Each wave marches in from one side. On Night 2, look for a slower, tougher Husk behind the wolves. On Night 3, intercept the crowned Hollow King with your hero or a guard before he reaches the fire.
 
 ## First night
 

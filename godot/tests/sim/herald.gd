@@ -27,14 +27,14 @@ static func _waves() -> String:
 		s.day = day
 		s.clock = 45.0
 		s.enemies.clear()
-		Rules.spawn_raid(s, mini(4, day + 1))
-		if s.enemies[1].kind != "wolf":
+		Rules.spawn_raid(s, mini(3, day))
+		if s.enemies.any(func(e): return e.kind == "herald"):
 			return "daylight raids should have no Herald"
 		for boss in [false, true]:
 			s.clock = Rules.DUSK + (18 if boss else 0)
 			s.enemies.clear()
 			s.sounds.clear()
-			var count: int = 1 + day * 2 if boss else 2 + day
+			var count: int = day * 2 if boss else day + 1
 			var before: int = s.rng
 			Rules.spawn_raid(s, count, boss and day >= 3)
 			if s.sounds != ["herald" if day >= 3 and not boss else "dusk"]:
@@ -42,23 +42,24 @@ static func _waves() -> String:
 			if s.enemies.size() != count:
 				return "the Herald changed wave size"
 			if day < 3:
-				if s.enemies[1].kind != "wolf":
+				if s.enemies.any(func(e): return e.kind == "herald"):
 					return "the Herald arrived before Night 3"
 				continue
 			var herald: Dictionary = s.enemies[1]
 			if herald.kind != "herald" or herald.hp != 54 + 7 * (day - 1):
 				return "wrong Herald position or health"
-			if s.enemies[0].kind != ("brute" if boss else "wolf") or s.enemies[2].kind != "wraith":
-				return "the Herald displaced a King or a wraith"
+			if s.enemies[0].kind != ("brute" if boss else "wolf") or s.enemies[2].kind != ("husk" if boss else "wolf"):
+				return "the Herald displaced a King or its escort"
+			if not Rules.herald_near(s, s.enemies[4 if boss else 0]):
+				return "wolves started outside the banner's reach"
 			if ("Hollow King" if boss else "Hollow Herald") not in s.message:
 				return "missing wave announcement"
-			var control := s.duplicate()
-			control.enemies = []
-			control.rng = before
-			control.clock = 45.0
-			Rules.spawn_raid(control, count, boss)
-			if s.rng != control.rng or Rules.distance(herald, control.enemies[1]) > 0.001:
-				return "the Herald changed formation or consumed extra randomness"
+			var control := {"rng": before}
+			var original: int = day * 2 + 1 if boss else day + 2
+			for i in 1 + 2 * original:
+				Rules.random(control)
+			if s.rng != control.rng:
+				return "the Herald consumed extra randomness"
 	return ""
 
 

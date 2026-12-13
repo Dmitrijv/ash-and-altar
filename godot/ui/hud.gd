@@ -94,10 +94,15 @@ static func controls(c: Paint, s: Dictionary) -> void:
 		c.hint(action, shortcuts[i][1], positions[i], 667, action != "move")
 
 
-static func _arrow(c: Paint, screen: Vector2, color: Color, vertical: int) -> Vector2:
+static func _arrow(c: Paint, screen: Vector2, color: Color, vertical: int, arrows: Array[Vector2] = []) -> Vector2:
 	var delta := screen - Vector2(640, 360)
 	var ratio := minf(570 / maxf(absf(delta.x), 0.001), vertical / maxf(absf(delta.y), 0.001))
 	var p := Vector2(640, 360) + delta * ratio
+	# Raiders in the same file can share an arrow until their paths diverge.
+	for marked in arrows:
+		if marked.distance_to(p) < 28:
+			return marked
+	arrows.append(p)
 	var points := PackedVector2Array()
 	for offset: Vector2 in [Vector2(15, 0), Vector2(-9, 11), Vector2(-5, 0), Vector2(-9, -11)]:
 		points.append(p + offset.rotated(delta.angle()))
@@ -118,13 +123,15 @@ static func _crown(c: Paint, p: Vector2) -> void:
 	c.diamond(p.x, p.y + 2, 4, Color("9c2c22"))
 
 
-static func indicator(c: Paint, target: Dictionary, color: Color, label := "", raiders := 0) -> void:
+static func indicator(c: Paint, target: Dictionary, color: Color, label := "", raiders := 0, arrows: Array[Vector2] = []) -> void:
 	var screen: Vector2 = (Vector2(target.x, target.y) - c.ui.camera) * 2
 	var king: bool = target.get("kind") == "brute"
+	# Reserve space above the interaction prompt for the Herald's label.
+	var vertical := 130 if screen.y < 360 else 140
 	if not king and not raiders:
 		if Rect2(40, 115, 1200, 517).has_point(screen):
 			return
-		var arrow := _arrow(c, screen, color, 180 if screen.y < 360 else 202)
+		var arrow := _arrow(c, screen, color, vertical, arrows)
 		if label:
 			c.box(arrow.x - 37, arrow.y + 14, 74, 25, Color("141415df"))
 			c.text(label, arrow.x, arrow.y + 29, 21, Paint.CREAM, CENTER)
@@ -134,14 +141,14 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", r
 	var p := screen - Vector2(0, 94) if king else screen
 	var safe := Rect2(40, 170, 1200, 355) if king else Rect2(40, 235, 1200, 275)
 	if not safe.has_point(p):
-		var vertical := 156 if screen.y > 360 else (180 if king else 130)
-		var arrow := _arrow(c, screen, color, vertical)
+		var arrow := _arrow(c, screen, color, vertical, arrows)
 		var inward := Vector2(640, 360) - arrow
 		p = arrow + Vector2(33 if king else 42, 0).rotated(inward.angle())
 		# Keep the edge crown beside its arrow, clear of the escort below it.
 		if king and absf(inward.y) >= vertical - 1:
 			p = arrow + Vector2(38 if arrow.x < 640 else -38, 0)
 	if king:
+		arrows.append(p)
 		_crown(c, p)
 	else:
 		c.diamond(p.x, p.y, 26, Paint.INK)
@@ -164,16 +171,17 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 		return
 	if s.hearth:
 		indicator(c, s.hearth, Paint.GOLD, "Hearth")
+		var arrows: Array[Vector2] = []
 		for enemy: Dictionary in scene.enemies:
-			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "")
+			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "", 0, arrows)
 	var warning := Rules.raid_warning(s)
 	var notice_y := 129
 	if warning:
-		var title := "Raid in %ds  ·  Watch your workers"
+		var title := "Next raid in %ds" if Rules.night(s) else "Raid in %ds  ·  Watch your workers"
+		if s.waves[0].time == Rules.DUSK:
+			title = "Dusk in %ds  ·  Guard the hearth"
 		if warning.positions:
-			title = "Raid from two sides in %ds"
-			indicator(c, warning.positions[0], Paint.CORAL, "", 3)
-			indicator(c, warning.positions[3], Paint.CORAL, "", 2)
+			indicator(c, warning.positions[0], Paint.CORAL, "", warning.count)
 		c.notice(title % warning.seconds, notice_y, Paint.CORAL)
 		notice_y += 52
 	var alert: bool = Menus.hungry(s) or not s.enemies.is_empty()

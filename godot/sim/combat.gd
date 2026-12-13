@@ -4,69 +4,108 @@ const Bell = preload("res://sim/bell.gd")
 const DEFENSE_COLORS = {"tower": "#ffe6ad", "forge": "#ff8548", "shrine": "#e8a7ff"}
 const POST_RADIUS = 80
 const HERALD_RADIUS = 110
+const SECOND_WAVE = DUSK + 18
+
+# Unit, lateral offset and distance behind the lead rank, in world pixels.
+const SCOUTS = [["wolf", 0, 0], ["wraith", 0, 48], ["wolf", 0, 144]]
+const PACK = [["wolf", -65, 0], ["wolf", 65, 0], ["husk", 0, 36]]
+const PAIRS = [["wolf", -48, 0], ["wolf", 48, 0], ["wolf", 48, 112], ["husk", -48, 112]]
+const CHARGE = [["wolf", 0, 0], ["herald", 0, 58], ["wolf", -65, 32], ["wolf", 65, 32]]
+const ESCORT = [
+	["brute", 0, 0], ["herald", 0, 72], ["husk", -68, 132],
+	["wraith", 68, 132], ["wolf", -68, 0], ["wolf", 68, 0],
+]
 
 
-# The forecast must survive intervening weather rolls, visitors and save/load.
-static func _split_positions(s: Dictionary) -> Array:
-	var start := random({"rng": s.seed ^ 20855}) * TAU
-	var groups := {}
-	for i in 32:
-		var angle := start + TAU * i / 32
-		var group := []
-		for radius in [272, 248, 296]:
-			var x: float = s.hearth.x + cos(angle) * radius
-			var y: float = s.hearth.y + sin(angle) * radius
-			if not land(s.map, x, y):
-				break
-			group.append({"x": x, "y": y})
-		if group.size() == 3:
-			groups[i] = group
+static func _formation(day: int, time: float, boss: bool, count: int) -> Array:
+	var pattern := PACK
+	if boss:
+		pattern = ESCORT
+	elif time < DUSK:
+		pattern = SCOUTS
+	elif day >= NIGHTS:
+		pattern = CHARGE
+	elif time >= SECOND_WAVE:
+		pattern = SCOUTS if day == 1 else PAIRS
+	var group := pattern.slice(0, count)
+	# Older saves and endless journeys can have additional ranks.
+	for i in count - pattern.size():
+		group.append(["wolf" if i % 2 else "wraith", (i % 5 - 2) * 28, 168 + floori(i / 5.0) * 36])
+	return group
 
-	# Try opposite banks first, then the widest separation the shore allows.
-	for gap in range(16, 0, -1):
-		for i: int in groups:
-			var other := (i + gap) % 32
-			if groups.has(other):
-				return groups[i] + groups[other].slice(0, 2)
-	return []
+
+static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
+	# Leave room for the widest view, including the camera clamps and tall banners.
+	const VIEW := Vector2(1280, 720)
+	var x := clampf(s.hero.x - VIEW.x / 2, -48, s.map.cols * TILE - VIEW.x + 48)
+	var y := clampf(s.hero.y - VIEW.y / 2 - 10, -135, s.map.rows * TILE - VIEW.y + 100)
+	var visible := Rect2(Vector2(x, y), VIEW).grow_individual(48, 36, 48, 72)
+	var hearth := Vector2(s.hearth.x, s.hearth.y)
+	# Forecasts use a private bearing so weather and travelers cannot shift them.
+	var phase := int(time >= DUSK) + int(time >= SECOND_WAVE)
+	var start := random({"rng": s.seed ^ (20855 * s.day + 873 * phase)}) * TAU
+	var best := []
+	for radius: int in [444, 492, 564, 660, 756, 852]:
+		for i in 16:
+			var outward := Vector2.from_angle(start + i * TAU * 5 / 16)
+			var front := hearth + outward * radius
+			if visible.has_point(front):
+				continue
+			var positions := []
+			for rank: Array in formation:
+				var pos: Vector2 = front + outward * rank[2] + outward.orthogonal() * rank[1]
+				if visible.has_point(pos) or not land(s.map, pos.x, pos.y):
+					break
+				positions.append({"x": pos.x, "y": pos.y})
+			if positions.size() > best.size():
+				best = positions
+			if positions.size() == formation.size() and _clear(s.map, positions[0], s.hearth):
+				return positions
+		# Prefer a short detour around water to a distant straight run.
+		if best.size() == formation.size() and radius >= 492:
+			return best
+
+	# Tight shores can break up a formation. Close ranks on reachable ground.
+	while best.size() < formation.size():
+		var origin: Dictionary = best[0] if best else s.hearth
+		var site := landmark_site(s.map, origin, func(px: float, py: float) -> bool:
+			return not visible.has_point(Vector2(px, py)) and not nearest({"x": px, "y": py}, best, 18)
+		)
+		if not site:
+			break
+		best.append(site)
+	return best
 
 
 static func raid_warning(s: Dictionary) -> Dictionary:
-	if s.day != 2 or not s.hearth or not s.waves:
+	if not s.hearth or not s.waves:
 		return {}
 	var wave: Dictionary = s.waves[0]
 	var left: float = wave.time - s.clock
-	if wave.time < DUSK and left <= 10:
-		return {"seconds": ceili(left), "positions": []}
-	if night(s) and wave.count == 5:
-		return {"seconds": ceili(left), "positions": _split_positions(s)}
-	return {}
+	if left > 10 or not wave.count:
+		return {}
+	var formation := _formation(s.day, wave.time, wave.get("boss", false), wave.count)
+	var positions := _approach(s, formation, wave.time)
+	return {"seconds": ceili(left), "positions": positions, "count": wave.count}
 
 
 static func spawn_raid(s: Dictionary, count: int, boss: bool = false) -> void:
-	var split := _split_positions(s) if s.day == 2 and count == 5 else []
-	var herald: bool = s.day >= NIGHTS and night(s) and count >= 2
-	# Consume the original draws for both formations to preserve subsequent events.
-	var bearing := random(s) * TAU
-	for i in count:
-		var kind := "wraith" if i % 3 == 2 else "wolf"
-		if boss and i == 0:
-			kind = "brute"
-		elif herald and i == 1:
-			kind = "herald"
-		var radius := 245 + random(s) * 55
-		bearing += 0.21 + random(s) * 0.22
+	if count <= 0:
+		return
+	var formation := _formation(s.day, s.clock, boss, count)
+	var positions := _approach(s, formation, s.clock)
+	# Keep the former bearing and two draws per original attacker so later
+	# weather, travelers and gifts stay stable, even with an older save's queue.
+	var original_count := mini(4, s.day + 1)
+	if night(s):
+		original_count = s.day * 2 + 1 if s.clock >= SECOND_WAVE else s.day + 2
+	for i in 1 + 2 * original_count:
+		random(s)
+	for i in positions.size():
+		var kind: String = formation[i][0]
 		var health: int = UNITS[kind].health + 7 * (s.day - 1)
-		if split:
-			s.enemies.append(actor(kind, split[i], health))
-			continue
-		for j in 32:
-			var x: float = s.hearth.x + cos(bearing) * radius
-			var y: float = s.hearth.y + sin(bearing) * radius
-			if land(s.map, x, y):
-				s.enemies.append(actor(kind, {"x": x, "y": y}, health))
-				break
-			bearing += 0.45
+		s.enemies.append(actor(kind, positions[i], health))
+	var herald: bool = s.day >= NIGHTS and night(s) and count >= 2
 	var message := "Raiders in the woods"
 	if boss:
 		message = "The Hollow King approaches"
@@ -360,7 +399,12 @@ static func fight(s: Dictionary, dt: float) -> void:
 			if distance(e, victim) > reach:
 				continue
 		else:
-			var speed: float = stats.speed * (1.35 if herald_near(s, e) else 1.0)
+			var speed: float = stats.speed
+			# March together from the outskirts, then slow to combat pace near camp.
+			if is_same(victim, s.hearth):
+				speed = lerpf(speed, 64.0, smoothstep(192, 264, distance(e, s.hearth)))
+			if herald_near(s, e):
+				speed *= 1.35
 			if not walk(s.map, e, victim, dt * speed, reach):
 				continue
 

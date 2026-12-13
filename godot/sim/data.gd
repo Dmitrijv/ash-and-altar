@@ -109,6 +109,7 @@ const UNITS = {
 		"health": 60, "range": 105, "heal": 12, "delay": 2.0,
 	},
 	"wolf": {"health": 43, "range": 17, "damage": 7, "delay": 1.2, "speed": 35},
+	"husk": {"health": 65, "range": 19, "damage": 6, "delay": 1.6, "speed": 26},
 	"herald": {"health": 54, "range": 20, "damage": 7, "delay": 1.2, "speed": 31},
 	"wraith": {"health": 54, "range": 58, "damage": 9, "delay": 1.6, "speed": 28},
 	"brute": {"health": 230, "range": 27, "damage": 19, "delay": 1.4, "speed": 21},

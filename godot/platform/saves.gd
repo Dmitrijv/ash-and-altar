@@ -185,7 +185,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		elif p.carrying != null:
 			return false
 	for e: Variant in s.enemies:
-		if not _actor(e, ["wolf", "wraith", "herald", "brute"]):
+		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute"]):
 			return false
 	if s.visitor != null:
 		if not _actor(s.visitor, ["visitor"]) or not s.visitor.get("waiting", false) is bool or not s.visitor.get("met", false) is bool:

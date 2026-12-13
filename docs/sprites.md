@@ -35,9 +35,11 @@ The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use 
 
 Edit [perch.png](../godot/art/perch.png) as a transparent 64 × 72 overlay with pivot (32, 54). The same overlay sits over all eight Watchtower frames. Keep the extra balcony and green banner on the left so the posted guard's shield stays visible on the right.
 
-## Hollow Herald in Godot
+## Hollow Herald and Husk
 
 Edit [herald.png](../godot/art/herald.png) as a transparent 512 × 72 strip with the same pivot and animation order as other actors. Keep the torn red standard below the health bar, which sits 55 pixels above the feet. Check the pale emblem in both directions at night. The game adds the banner light, hit flash and paired chevrons beside wolves within reach.
+
+The [Husk](../godot/art/husk.png) uses the same strip layout. Keep its crouched silhouette and ember cracks visible below the health bar, 24 pixels above the feet.
 
 ## Renderer and checks
 
