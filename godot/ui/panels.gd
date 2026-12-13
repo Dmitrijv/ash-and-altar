@@ -148,7 +148,7 @@ static func guide(c: Paint) -> void:
 			["Welcome travelers", "Find waiting travelers under Work. A Barracks lets you enlist the second traveler for 3 food. Cottages add three beds."]
 		],
 		[
-			["Protect the fire", "Losing the hearth, your hero or all settlers ends the journey. Mend the hearth under Work. Rest near it between raids to heal."],
+			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Chapel priests heal nearby allies."],
 			["Hold a post", "Train guards or archers at the Barracks. Visit a Watchtower to post or recall a guard. %s rallies the others or sends them home." % c.key_name("rally")],
 			["Hold the line", "Night 2 splits the raid. On Night 3, slay the Herald to slow nearby wolves. Block the crowned King with your hero or a guard."],
 			["Explore the valley", "Offer a life at the Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]

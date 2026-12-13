@@ -27,6 +27,10 @@ Edit [cantor-actor.png](../godot/art/cantor-actor.png) and [hall.png](../godot/a
 
 The [portrait](../godot/art/cantor.png) is separate. Keep the main sheet at 27 rows. [Reimport in Godot](godot.md), then check the hero cards, walking in both directions, a hit flash, the Hall preview and Toll at night.
 
+## Priest and Chapel
+
+The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.
+
 ## Watchtower upgrade in Godot
 
 Edit [perch.png](../godot/art/perch.png) as a transparent 64 × 72 overlay with pivot (32, 54). The same overlay sits over all eight Watchtower frames. Keep the extra balcony and green banner on the left so the posted guard's shield stays visible on the right.

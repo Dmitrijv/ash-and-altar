@@ -60,6 +60,10 @@ const BUILDINGS = {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},
 		"text": "Train idle settlers as guards or archers.",
 	},
+	"chapel": {
+		"name": "Chapel", "cost": {"wood": 6, "stone": 3},
+		"text": "Train idle settlers as priests to heal nearby allies.",
+	},
 	"house": {
 		"name": "Cottage", "cost": {"wood": 5, "stone": 2},
 		"text": "Room for 3 more settlers at your hearth.",
@@ -86,9 +90,24 @@ const BUILDINGS = {
 	"altar": {"name": "The Old Altar", "cost": {}},
 }
 
+const TROOPS = ["guard", "archer", "priest"]
+const PEOPLE = ["settler"] + TROOPS
 const UNITS = {
-	"guard": {"name": "Guard", "cost": {"food": 3, "stone": 2}, "health": 115, "range": 24, "damage": 18, "delay": 0.89},
-	"archer": {"name": "Archer", "cost": {"food": 3, "wood": 3}, "health": 65, "range": 105, "damage": 12, "delay": 1.02},
+	"guard": {
+		"name": "Guard", "building": "barracks", "cost": {"food": 3, "stone": 2},
+		"text": "Intercepts raiders in close combat. 115 health.",
+		"health": 115, "range": 24, "damage": 18, "delay": 0.89,
+	},
+	"archer": {
+		"name": "Archer", "building": "barracks", "cost": {"food": 3, "wood": 3},
+		"text": "Shoots from range, but has only 65 health.",
+		"health": 65, "range": 105, "damage": 12, "delay": 1.02,
+	},
+	"priest": {
+		"name": "Priest", "building": "chapel", "cost": {"food": 4, "stone": 1},
+		"text": "Restores 12 health to one nearby ally every 2s. Cannot heal self.",
+		"health": 60, "range": 105, "heal": 12, "delay": 2.0,
+	},
 	"wolf": {"health": 43, "range": 17, "damage": 7, "delay": 1.2, "speed": 35},
 	"herald": {"health": 54, "range": 20, "damage": 7, "delay": 1.2, "speed": 31},
 	"wraith": {"health": 54, "range": 58, "damage": 9, "delay": 1.6, "speed": 28},

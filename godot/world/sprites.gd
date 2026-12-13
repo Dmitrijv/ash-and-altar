@@ -3,8 +3,11 @@ extends RefCounted
 const SHEET := preload("res://art/actors.png")
 const CANTOR := preload("res://art/cantor-actor.png")
 const HERALD := preload("res://art/herald.png")
-const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD}
+const PRIEST := preload("res://art/priest.png")
+const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST}
 const HALL := preload("res://art/hall.png")
+const CHAPEL := preload("res://art/chapel.png")
+const BUILDING_STRIPS := {"hall": HALL, "chapel": CHAPEL}
 const PERCH := preload("res://art/perch.png")
 const CELL := Vector2(64, 72)
 const PIVOT := Vector2(32, 54)
@@ -40,7 +43,7 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 
 
 static func _cell(kind: String, frame: int) -> Rect2:
-	var row := 0 if kind == "hall" or kind in ACTOR_STRIPS else ROWS.find(kind)
+	var row := 0 if kind in BUILDING_STRIPS or kind in ACTOR_STRIPS else ROWS.find(kind)
 	return Rect2(Vector2(frame, row) * CELL, CELL)
 
 
@@ -49,7 +52,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	var row := "fire%d" % building.get("level", 1) if kind == "fire" else kind
 	var frame := floori(time * (10 if kind in ["fire", "forge"] else 5)) % 8
 	var pos := Vector2(roundi(building.x), roundi(building.y))
-	var sheet := HALL if kind == "hall" else SHEET
+	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
 	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(row, frame), Color(Color.WHITE, opacity))
 	if kind == "tower" and building.get("level", 1) == 2:
 		canvas.draw_texture(PERCH, pos - PIVOT, Color(Color.WHITE, opacity))

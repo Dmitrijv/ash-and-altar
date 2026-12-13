@@ -66,6 +66,47 @@ static func _bolt(start: Vector2, end: Vector2, fraction: float) -> Vector2:
 	return start.lerp(end, fraction) + Vector2(0, h)
 
 
+func _healing(fx: Dictionary, f: float) -> void:
+	var target: Dictionary = _run.hero
+	if fx.targetId:
+		target = {}
+		for person in _run.people:
+			if person.id == fx.targetId:
+				target = person
+				break
+		if not target:
+			return
+
+	var feet := Vector2(target.x, target.y)
+	var mint := Color(fx.color)
+	var staff := Vector2(fx.x + (13 if fx.endX >= fx.x else -13), fx.y - 25)
+	# The light leaves the raised staff, then blooms around the moving patient.
+	if f < 0.68:
+		for i in 9:
+			var t := clampf((f - 0.12 - i * 0.023) / 0.36, 0, 1)
+			var point := staff.lerp(feet, t) - Vector2(0, 12 * t + 14 * sin(PI * t))
+			var size := 3 if i < 3 else 2
+			var tint := Color("fff7ce") if i == 0 else Color(mint, 1 - i * 0.1)
+			draw_rect(Rect2(point.round() - Vector2.ONE, Vector2(size, size)), tint)
+			if i == 0:
+				draw_texture_rect(_glow, Rect2(point, Vector2.ZERO).grow(11), false, Color(mint, 0.55))
+	if f < 0.45:
+		return
+	var bloom := (f - 0.45) / 0.55
+	var alpha := 1.0 - smoothstep(0.55, 1.0, bloom)
+	draw_texture_rect(_glow, Rect2(feet - Vector2(0, 11), Vector2.ZERO).grow(23), false, Color(mint, 0.5 * alpha))
+	ellipse(self, feet, 5 + bloom * 12, Color(mint, alpha), 0.42)
+	for i in 8:
+		var angle := TAU * i / 8 + bloom
+		var mote := feet + Vector2(14 * cos(angle), 5 * sin(angle) - 25 * bloom)
+		draw_rect(Rect2(mote.round(), Vector2(2, 2)), Color(mint, alpha))
+	var mark := (feet - Vector2(0, (42 if not fx.targetId else 32) + 10 * bloom)).round()
+	for thickness in [2, 1]:
+		var color := Color("164442" if thickness == 2 else "acffcd", alpha)
+		draw_rect(Rect2(mark - Vector2(3, 0), Vector2(7, 1)).grow(thickness), color)
+		draw_rect(Rect2(mark - Vector2(0, 3), Vector2(1, 7)).grow(thickness), color)
+
+
 func _effects() -> void:
 	for fx in _run.effects:
 		var f: float = 1 - fx.life / fx.duration
@@ -73,6 +114,8 @@ func _effects() -> void:
 		var start := Vector2(fx.x, fx.y)
 		var end := Vector2(fx.endX, fx.endY)
 		match fx.kind:
+			"heal":
+				_healing(fx, f)
 			"bolt":
 				draw_line(_bolt(start, end, maxf(0, f - 0.35)), _bolt(start, end, f), c, 2, true)
 			"slash":
@@ -169,7 +212,7 @@ func _toll() -> void:
 		if not active:
 			draw_arc(Vector2(hall.x, hall.y), radius, 0, TAU, 96, Color(color, 0.44), 1, true)
 		for person in _run.people:
-			if person.kind in ["guard", "archer"] and Rules.distance(hall, person) <= radius:
+			if person.kind in Rules.TROOPS and Rules.distance(hall, person) <= radius:
 				var pos := Vector2(person.x, person.y - 7)
 				draw_arc(pos, 9, PI * 0.2, PI * 0.8, 14, color, 2, true)
 	if not active:

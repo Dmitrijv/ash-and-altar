@@ -38,11 +38,11 @@ static func run() -> Array[String]:
 		errors.append("Mason's Cart needs a loaded and an empty terrain cell")
 	if Sprites.PERCH.get_size() != Sprites.CELL:
 		errors.append("Watchtower perch must use one building cell")
-	for strip in [Sprites.CANTOR, Sprites.HALL, Sprites.HERALD]:
+	var strips := Sprites.ACTOR_STRIPS.values() + Sprites.BUILDING_STRIPS.values()
+	for strip in strips:
 		if strip.get_size() != Vector2(512, 72):
 			errors.append("Expected eight frames in " + strip.resource_path)
-	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, Terrain.CART,
-			Sprites.CANTOR, Sprites.HALL, Sprites.PERCH, Sprites.HERALD]:
+	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, Terrain.CART, Sprites.PERCH] + strips:
 		if sheet.get_image().detect_alpha() == Image.ALPHA_NONE:
 			errors.append("Lost sheet transparency in " + sheet.resource_path)
 	var settler: Dictionary = s.people[1]

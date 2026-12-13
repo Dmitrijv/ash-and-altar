@@ -92,7 +92,7 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 
 static func construction(s: Dictionary) -> Array:
 	var result := []
-	for kind: String in ["farm", "tower", "barracks", "house", Rules.hero_data(s).building, "shrine"]:
+	for kind: String in ["farm", "tower", "barracks", "house", Rules.hero_data(s).building, "shrine", "chapel"]:
 		var definition: Dictionary = Rules.BUILDINGS[kind]
 		var issue := Rules.locked(s, kind)
 		if issue.is_empty():
@@ -119,9 +119,12 @@ static func work(s: Dictionary) -> Array:
 		result.append(row("Tend plantation" if farm else resource_action(kind), "assign", {
 			"kind": kind, "target": target, "detail": detail, "issue": issue
 		}))
+	var barracks := has_building(s, "barracks")
+	var chapel := has_building(s, "chapel")
 	result.append(row("Train troops", "train", {
-		"kind": "barracks", "detail": "Choose a guard or an archer to defend the settlement.",
-		"issue": "" if has_building(s, "barracks") else "Build a Barracks first"
+		"kind": "chapel" if chapel and not barracks else "barracks",
+		"detail": "Train guards and archers at the Barracks or priests at the Chapel.",
+		"issue": "" if barracks or chapel else "Build a Barracks or Chapel first"
 	}))
 	result.append(row("Mend hearth", "repair", {
 		"kind": "fire", "detail": "Restore 70 health to the hearth.", "cost": Rules.REPAIR,
@@ -172,13 +175,10 @@ static func research(s: Dictionary) -> Array:
 
 static func training(s: Dictionary) -> Array:
 	var result := []
-	for kind: String in ["guard", "archer"]:
+	for kind: String in Rules.TROOPS:
 		var unit: Dictionary = Rules.UNITS[kind]
-		var detail := "Intercepts raiders in close combat. 115 health." if kind == "guard" else \
-			"Shoots from range, but has only 65 health."
 		result.append(row(unit.name, "recruit", {
-			"kind": kind, "cost": unit.cost, "detail": detail,
-			"issue": Rules.missing(s, unit.cost) if Rules.idle(s) else "No idle settlers"
+			"kind": kind, "cost": unit.cost, "detail": unit.text, "issue": Rules.training_error(s, kind)
 		}))
 	return result
 

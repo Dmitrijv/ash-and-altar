@@ -96,7 +96,7 @@ static func _sanctuary() -> String:
 	# Victim, distance from Hall, research, expected damage. Toll is idle.
 	for sample in [
 		["guard", 96, [0], 7], ["guard", 96, [0, 2], 5.25], ["archer", 97, [0, 2], 7],
-		["archer", 120, [0, 1, 2], 5.25], ["settler", 48, [0, 1, 2], 7],
+		["archer", 120, [0, 1, 2], 5.25], ["priest", 48, [0, 2], 5.25], ["settler", 48, [0, 1, 2], 7],
 	]:
 		p.kind = sample[0]
 		p.x = hall.x + sample[1]

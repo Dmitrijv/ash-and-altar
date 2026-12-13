@@ -280,7 +280,7 @@ func _cantor() -> void:
 	if failed:
 		return
 
-	for action in ["accept", "council", "left", "accept", "build", "up", "up"]:
+	for action in ["accept", "council", "left", "accept", "build", "up", "up", "up"]:
 		ui.action(action)
 	await _capture("hall")
 	for action in ["accept", "accept", "council", "down", "down", "down", "down", "accept"]:

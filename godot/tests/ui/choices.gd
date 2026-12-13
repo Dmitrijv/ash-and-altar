@@ -10,7 +10,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_people, _tower, _cart, _perch]:
+	for check in [_people, _chapel, _tower, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -59,6 +59,30 @@ static func _people() -> String:
 	Test.actions(ui, ["council", "down", "build", "accept", "council", "down", "build", "accept"])
 	if ui.candidate() or ui.error_text != "No idle settlers":
 		return "empty roster must block assignment"
+	return ""
+
+
+static func _chapel() -> String:
+	var ui := _settle()
+	var s := ui.game
+	Test.actions(ui, ["build", "up", "accept", "accept", "council", "up", "up", "accept"])
+	if ui.panel != "train" or ui.rows[ui.index].kind != "priest" or ui.rows[0].issue != "Build a Barracks first":
+		return "Work must offer priest training with only a Chapel"
+	ui.action("back")
+	var chapel: Dictionary = s.buildings.back()
+	s.hero.x = chapel.x
+	s.hero.y = chapel.y
+	var input := Controls.new(ui)
+	for button: int in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A]:
+		var event := InputEventJoypadButton.new()
+		event.device = 0
+		event.button_index = button
+		for pressed in [true, false]:
+			event.pressed = pressed
+			input.handle(event)
+	ui.action("rally")
+	if not ui.pad or ui.panel or s.people[1].kind != "priest" or not s.rally or "Priest" not in Menus.roster(s)[1].name:
+		return "the Chapel must train the selected settler as a mobile priest"
 	return ""
 
 

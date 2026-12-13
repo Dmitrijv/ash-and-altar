@@ -16,6 +16,8 @@ To load a save exported by the old browser demo, choose **Import journey** on th
 
 **Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
 
+**Train a Priest.** Build a Chapel and visit it to train an idle settler. Priests rally with your troops and heal the nearby ally with the lowest share of health, including your hero. They cannot heal themselves.
+
 **Hold a Watchtower.** Walk up to a tower to post one trained guard. Rally the rest of your troops for an escort. A shield marks the post. Return to the tower to recall the guard for free. Returning a soldier to work under People still costs their training.
 
 **Salvage the Mason's Cart.** On Day 2, find the green diamond on the map. Visit in daylight, highlight **Send**, then choose a carrier. Follow the green marker home. Delivery brings 8 timber, 4 stone and plans for one upgrade. Visit the Watchtower you want to improve and choose **Add second perch**. That tower can fire at two different foes at once.

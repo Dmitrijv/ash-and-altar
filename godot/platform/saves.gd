@@ -150,11 +150,18 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	var ids := {}
 	var towers := {}
+	var has_chapel := false
 	for b in s.buildings:
 		if b.kind == "tower":
 			towers[b.id] = true
+		elif b.kind == "chapel":
+			if has_chapel:
+				return false
+			has_chapel = true
 	for p: Variant in s.people:
-		if not _actor(p, ["settler", "archer", "guard"]) or not _fields(p, ["id", "load"], ["work", "hunger"]):
+		if not _actor(p, Rules.PEOPLE) or not _fields(p, ["id", "load"], ["work", "hunger"]):
+			return false
+		if p.kind == "priest" and not has_chapel:
 			return false
 		if not p.get("name") is String or not p.has("job") or ids.has(p.id) or p.id < 1 or p.id >= s.nextId:
 			return false

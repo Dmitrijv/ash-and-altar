@@ -166,12 +166,16 @@ static func _impact(s: Dictionary, attacker: Dictionary, target: Dictionary, pow
 	effect(s, "bolt" if ranged else "slash", attacker, target, color, 0.18 if ranged else 0.22)
 
 
-static func _strike(s: Dictionary, attacker: Dictionary, target: Dictionary, stats: Dictionary, power: float, color: String) -> void:
-	if attacker.cooldown > 0:
-		return
+static func _wind_up(attacker: Dictionary, target: Dictionary, stats: Dictionary) -> void:
 	attacker.attack = 0.25
 	attacker.cooldown = stats.delay / (1.75 if attacker.boost > 0 else 1.0)
 	attacker.facing = -1 if target.x < attacker.x else 1
+
+
+static func _strike(s: Dictionary, attacker: Dictionary, target: Dictionary, stats: Dictionary, power: float, color: String) -> void:
+	if attacker.cooldown > 0:
+		return
+	_wind_up(attacker, target, stats)
 	var ranged: bool = stats.range > 45
 	_impact(s, attacker, target, power, color, ranged)
 	var hurt := is_same(target, s.hero) or is_same(target, s.hearth)
@@ -256,9 +260,36 @@ static func post_guard(s: Dictionary, tower: Dictionary) -> String:
 	return ""
 
 
-static func _soldier(s: Dictionary, p: Dictionary, dt: float) -> void:
+static func _patient(priest: Dictionary, allies: Array, reach: int) -> Dictionary:
+	var target := {}
+	var lowest := 1.0
+	for ally: Dictionary in allies:
+		if is_same(ally, priest) or ally.hp <= 0:
+			continue
+		var health: float = float(ally.hp) / ally.maxHp
+		if health < lowest and distance(priest, ally) <= reach:
+			lowest = health
+			target = ally
+	return target
+
+
+static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
 	var stats: Dictionary = UNITS[p.kind]
 	var anchor: Dictionary = s.hero if s.rally else s.hearth
+	if p.kind == "priest":
+		if p.attack > 0:
+			return
+		var patient := _patient(p, allies, stats.range) if p.cooldown <= 0 else {}
+		if not patient:
+			fall_back(s, p, dt, anchor)
+			return
+		p.moving = false
+		_wind_up(p, patient, stats)
+		heal(patient, stats.heal)
+		effect(s, "heal", p, patient, "#8dffd1", 0.65)
+		s.effects.back().targetId = patient.get("id", 0)
+		return
+
 	var target: Variant
 	if p.has("post"):
 		for b in s.buildings:
@@ -307,11 +338,11 @@ static func fight(s: Dictionary, dt: float) -> void:
 
 	for b in s.buildings:
 		_defend(s, b)
+	var allies: Array = [s.hero] + s.people
 	for p in s.people:
 		if p.hp and p.kind != "settler":
-			_soldier(s, p, dt)
+			_soldier(s, p, allies, dt)
 
-	var allies: Array = [s.hero] + s.people
 	var hall: Variant = muster_hall(s) if h.kind == "cantor" else null
 	var toll := toll_active(s)
 	for e in s.enemies:
@@ -334,7 +365,7 @@ static func fight(s: Dictionary, dt: float) -> void:
 				continue
 
 		var damage: float = stats.damage
-		if hall and 2 in s.tech and victim.kind in ["guard", "archer"] and distance(victim, hall) <= toll_radius(s):
+		if hall and 2 in s.tech and victim.kind in TROOPS and distance(victim, hall) <= toll_radius(s):
 			damage *= 0.75
 		_strike(s, e, victim, stats, damage, "#ff7970")
 		if not victim.hp:

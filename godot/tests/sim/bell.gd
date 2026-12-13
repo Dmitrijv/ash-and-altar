@@ -77,7 +77,7 @@ static func _offering() -> String:
 
 
 static func _rescue() -> String:
-	for kind in ["settler", "guard", "archer"]:
+	for kind in Rules.PEOPLE:
 		var s := _visit()
 		s.map.bell.status = "armed"
 		var p: Dictionary = s.people[0]

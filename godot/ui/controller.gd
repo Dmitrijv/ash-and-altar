@@ -260,6 +260,12 @@ func back() -> void:
 		_: open("" if game else "title")
 
 
+func open_training(building: String) -> void:
+	open("train")
+	if building == "chapel":
+		index = Rules.TROOPS.find("priest")
+
+
 func interact() -> void:
 	var nearby := Menus.nearby(game)
 	if not nearby:
@@ -289,7 +295,7 @@ func interact() -> void:
 				error("The altar is silent")
 			else:
 				open("altar")
-		"barracks": open("train")
+		"barracks", "chapel": open_training(target.kind)
 		_:
 			if target.kind == "farm" or target.has("amount"):
 				var person: Variant = Rules.worker(game, target)
@@ -313,7 +319,7 @@ func play(name: String) -> void:
 		var troops := Rules.mobile_troops(game)
 		if not troops:
 			var posted: bool = game.people.any(func(p): return p.has("post"))
-			error("Guards are posted at towers" if posted else "Train soldiers at the Barracks first")
+			error("Guards are posted at towers" if posted else "Train troops at the Barracks or Chapel")
 			return
 		game.rally = not game.rally
 		var count := "1 soldier" if troops == 1 else "%d soldiers" % troops
@@ -421,6 +427,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"release": resolve(Rules.release(game, row.target))
 		"repair": resolve(Rules.repair(game))
 		"research": resolve(Rules.research(game, row.tech))
+		"train": open_training(row.kind)
 		"recruit": resolve(Rules.train(game, row.kind, candidate_id))
 		"post": resolve(Rules.post_guard(game, tower))
 		"perch": resolve(Rules.add_perch(game, tower))

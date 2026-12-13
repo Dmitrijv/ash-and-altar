@@ -51,7 +51,7 @@ static func offer(s: Dictionary) -> String:
 
 
 static func rescue(s: Dictionary, victim: Dictionary) -> void:
-	if victim.hp > 0 or victim.kind not in ["settler", "guard", "archer"]:
+	if victim.hp > 0 or victim.kind not in PEOPLE:
 		return
 	var bell: Dictionary = s.map.get("bell", {})
 	if bell.get("status") != "armed":

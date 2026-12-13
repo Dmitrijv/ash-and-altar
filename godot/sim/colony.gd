@@ -54,7 +54,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 		return "Make an offering at the Old Altar"
 	if kind == hero_data(s).building and 0 not in s.tech:
 		return "Research " + hero_data(s).tech[0].name
-	if kind in ["barracks", "hall"] and s.buildings.any(func(b): return b.kind == kind):
+	if kind in ["barracks", "chapel", "hall"] and s.buildings.any(func(b): return b.kind == kind):
 		return BUILDINGS[kind].name + " already built"
 	return ""
 
@@ -208,16 +208,23 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 	return ""
 
 
-static func train(s: Dictionary, kind: String, person_id: int = 0) -> String:
-	if not s.buildings.any(func(b): return b.kind == "barracks"):
-		return "Build a Barracks first"
-	var p := idle_person(s, person_id)
-	if not p:
+static func training_error(s: Dictionary, kind: String, person_id: int = 0) -> String:
+	if kind not in TROOPS:
+		return "Choose a troop to train"
+	var building: String = UNITS[kind].building
+	if not s.buildings.any(func(b): return b.kind == building):
+		return "Build a %s first" % BUILDINGS[building].name
+	if not idle_person(s, person_id):
 		return "Settler unavailable" if person_id else "No idle settlers"
-	var def: Dictionary = UNITS[kind]
-	var issue := missing(s, def.cost)
+	return missing(s, UNITS[kind].cost)
+
+
+static func train(s: Dictionary, kind: String, person_id: int = 0) -> String:
+	var issue := training_error(s, kind, person_id)
 	if issue:
 		return issue
+	var p := idle_person(s, person_id)
+	var def: Dictionary = UNITS[kind]
 	_pay(s, def.cost)
 	_equip(p, kind)
 	announce(s, p.name + " trained as " + def.name, "train")

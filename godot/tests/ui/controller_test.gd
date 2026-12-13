@@ -184,11 +184,11 @@ static func cantor(errors: Array) -> void:
 		if ui.pad != pad or not ui.game or ui.game.hero.kind != "cantor":
 			errors.append("Select the Cantor with keyboard or gamepad")
 			return
-		actions(ui, ["accept", "build", "up", "up", "accept"])
+		actions(ui, ["accept", "build", "up", "up", "up", "accept"])
 		if ui.panel != "build" or ui.error_text != "Research Call to arms":
 			errors.append("Muster Hall must require research")
 			return
-		actions(ui, ["back", "council", "left", "accept", "build", "up", "up", "accept", "accept"])
+		actions(ui, ["back", "council", "left", "accept", "build", "up", "up", "up", "accept", "accept"])
 		if ui.panel or not Rules.muster_hall(ui.game):
 			errors.append("Research and place the Muster Hall")
 			return

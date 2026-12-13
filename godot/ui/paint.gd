@@ -6,7 +6,7 @@ const CINZEL = preload("res://art/fonts/cinzel.ttf")
 const ACTORS = preload("res://art/actors.png")
 const HEROES = preload("res://art/heroes.png")
 const CANTOR = preload("res://art/cantor.png")
-const HALL = preload("res://art/hall.png")
+const Sprites = preload("res://world/sprites.gd")
 const BELL = preload("res://art/bell.png")
 const CART = preload("res://art/cart.png")
 const PERCH = preload("res://art/perch.png")
@@ -203,9 +203,13 @@ func preview(kind: String, x: float, y: float) -> void:
 	if kind == "bell":
 		draw_texture_rect(BELL, Rect2(x - 48, y - 65, 96, 120), false)
 		return
-	if kind == "hall":
+	if kind in Sprites.BUILDING_STRIPS:
 		var frame_x := (floori(time * 5) % 8) * 64
-		draw_texture_rect_region(HALL, Rect2(x - 64, y - 64, 128, 144), Rect2(frame_x, 0, 64, 72))
+		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], Rect2(x - 64, y - 64, 128, 144), Rect2(frame_x, 0, 64, 72))
+		return
+	if kind == "priest":
+		var frame_x := (floori(time * 2.5) % 2) * 64
+		draw_texture_rect_region(Sprites.PRIEST, Rect2(x - 136, y - 168, 256, 288), Rect2(frame_x, 0, 64, 72))
 		return
 	if kind not in ROWS:
 		icon(kind, x, y, 7)
