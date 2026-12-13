@@ -41,19 +41,25 @@ static func _scouting() -> String:
 
 static func _weather() -> String:
 	var s := _settle()
-	for kind in ["rain", "clear", "storm", "clear", "snow", "clear"]:
+	for kind in ["rain", "cloudy", "storm", "clear", "snow", "clear"]:
 		var before: String = s.weather
 		s.nextWeather = s.elapsed
 		Rules.step(s)
 		if s.previousWeather != before or s.weather != kind or Rules.weather_blend(s) != 0:
 			return "unexpected weather transition"
-		if s.nextWeather < s.elapsed + 36 or s.nextWeather > s.elapsed + 60:
+		var minimum := 60 if kind in ["clear", "cloudy"] else 48
+		if s.nextWeather < s.elapsed + minimum or s.nextWeather > s.elapsed + minimum + 24:
 			return "weather duration"
-		for i in 90:
+		var half := 90 if kind in ["rain", "storm"] else 180
+		for i in half:
 			Rules.step(s)
+		if kind == "cloudy" or before == "cloudy":
+			s = Saves.decode_run(Saves.encode_run(s))
+			if not s or s.weather != kind or s.previousWeather != before:
+				return "cloudy transition lost on reload"
 		if absf(Rules.weather_blend(s) - 0.5) > 0.000001:
 			return "weather midpoint"
-		for i in 89:
+		for i in half - 1:
 			Rules.step(s)
 		if "thunder" in s.sounds:
 			return "thunder before storm settled"

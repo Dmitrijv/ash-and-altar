@@ -34,7 +34,7 @@ Watch for a daytime warning on Day 2. At dusk, numbered markers show where the n
 
 Explore as long as you like before lighting the fire. Start on open ground, build a **Plantation** and assign a farmer. One plantation normally feeds six people. Add a **Watchtower**. Send someone to mine stone through **Council → Work**. Workers carry everything home, including relic chests. Recall a worker in **People**.
 
-The first rain starts 30 seconds after settlement. Weather then changes every 36–60 game seconds, with a six-second fade in the landscape and sound. Rain speeds up farming while the clock reads Rain. Storms bring thunder once the rain has built up.
+The first rain starts 30 seconds after settlement. Rain, storms and snow last 48–72 game seconds, with 60–84 seconds of clear or cloudy skies between them. Watch the wind carry cloud shadows across the valley before a storm. Rain speeds up farming while the clock reads Rain. Thunder starts only once the storm has built up.
 
 Train a guard or archer in the **Barracks**. Your hero attacks automatically within reach. Close in on ranged spirits as the Warden. As the Ember, stay near your defenses to hasten them with Overfire. Night raids come in waves. You lose if the hero falls, all settlers die or the hearth goes out.
 

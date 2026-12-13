@@ -1,8 +1,9 @@
 extends "res://sim/combat.gd"
 
-const SEASONS = ["rain", "clear", "storm", "clear", "snow", "clear"]
+const SEASONS = ["rain", "cloudy", "storm", "clear", "snow", "clear"]
 const FORECASTS = {
 	"clear": "The clouds part", "rain": "Rain quickens the harvest",
+	"cloudy": "Clouds gather over the valley",
 	"storm": "Thunder rolls over the valley", "snow": "Snow falls on the pines",
 }
 const STILL = {"x": 0.0, "y": 0.0}
@@ -14,7 +15,8 @@ static func _update_weather(s: Dictionary) -> void:
 		s.weatherSince = s.elapsed
 		s.weather = SEASONS[s.front % SEASONS.size()]
 		s.front += 1
-		s.nextWeather = s.elapsed + 36 + floori(random(s) * 25)
+		var duration := 60 if s.weather in ["clear", "cloudy"] else 48
+		s.nextWeather = s.elapsed + duration + floori(random(s) * 25)
 		announce(s, FORECASTS[s.weather], "move")
 	# Older journeys can resume after the first rain has passed.
 	if not s.map.has("bell") and (s.front > 1 or (s.front == 1 and weather_blend(s) == 1)):

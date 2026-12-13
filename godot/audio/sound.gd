@@ -3,7 +3,7 @@ extends Node
 const Rules = preload("res://sim/rules.gd")
 const BARS = {"title": 4.68, "day": 4.08, "night": 3.18}
 const WEATHER = {
-	"clear": Vector2(0.085, 0), "snow": Vector2(0.12, 0),
+	"clear": Vector2(0.085, 0), "cloudy": Vector2(0.16, 0), "snow": Vector2(0.12, 0),
 	"rain": Vector2(0.085, 0.052), "storm": Vector2(0.23, 0.094)
 }
 const COOLDOWN = {"gather": 0.28, "hit": 0.14, "shoot": 0.21, "hurt": 0.34, "thunder": 1.6}

@@ -108,6 +108,19 @@ static func _trace(name: String) -> String:
 			continue
 		var expected: Dictionary = data.checkpoints[str(tick)]
 		expected.visitorsResolved = 0
+		# Replay the original front times so weather rolls still interleave with
+		# raids and visitors on the same ticks. Verify each longer interval first.
+		if expected.front and expected.weatherSince == expected.elapsed:
+			var extra := 24 if expected.weather == "clear" else 12
+			if absf(s.nextWeather - expected.nextWeather - extra) > 0.000001:
+				return "%s tick %d weather duration" % [name, tick]
+			s.nextWeather -= extra
+		if int(expected.front) % 6 == 2:
+			expected.weather = "cloudy"
+			if expected.message == "The clouds part":
+				expected.message = "Clouds gather over the valley"
+		elif int(expected.front) % 6 == 3:
+			expected.previousWeather = "cloudy"
 		if expected.message == "Dawn  ·  Day 2  ·  Hearth level 2":
 			expected.message += "  ·  Mason's Cart on map"
 		var actual := s.duplicate()

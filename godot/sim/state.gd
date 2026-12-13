@@ -55,7 +55,9 @@ static func night(s: Dictionary) -> bool:
 static func weather_blend(s: Dictionary) -> float:
 	if s.weather == s.previousWeather:
 		return 1.0
-	var t := minf(1.0, (s.elapsed - s.weatherSince) / 6.0)
+	# Showers build quickly. Give the wind and the last drops longer to die away.
+	var seconds := 6.0 if s.weather in ["rain", "storm"] else 12.0
+	var t := minf(1.0, (s.elapsed - s.weatherSince) / seconds)
 	return t * t * (3 - 2 * t)
 
 

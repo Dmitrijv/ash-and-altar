@@ -47,25 +47,11 @@ static func ellipse(canvas: CanvasItem, pos: Vector2, radius: float, color: Colo
 func _weather(kind: String, strength: float) -> void:
 	if strength <= 0:
 		return
-	var count := 0.4 + strength * 0.6
 	if kind == "rain" or kind == "storm":
-		var storm := kind == "storm"
-		var tint := Color("0c1a2960") if storm else Color("26384238")
+		var tint := Color("0c1a2950") if kind == "storm" else Color("2638422a")
 		draw_rect(SCREEN, Color(tint, tint.a * strength))
-		var drops := PackedVector2Array()
-		for i in range(1, ceili((450 if storm else 235) * count)):
-			var y := fmod(i * 3317 + _time * (180 + (i % 5) * 55), 380)
-			var x := fmod(i * 773 + 713 - y * (0.4 if storm else 0.14), 670)
-			drops.append(Vector2(x, y))
-			drops.append(Vector2(x + (4 if storm else 1), y - 6 - (i % 5)))
-		draw_multiline(drops, Color(Color("c9dfed"), strength / 3), 1.0, true)
 	elif kind == "snow":
 		draw_rect(SCREEN, Color(Color("bfced6"), strength * 36 / 255))
-		for i in range(1, ceili(245 * count)):
-			var y := fmod(i * 159 + _time * (14 + i % 23), 360)
-			var x := fmod(i * 451 + 700 + 14 * sin(i + _time) - y * 0.3, 652)
-			var a := strength * (176.0 if i % 3 else 102.0) / 255
-			draw_rect(Rect2(floorf(x), floorf(y), 1 + i % 2, 1 + i % 2), Color(Color.WHITE, a))
 	elif _dark:
 		for i in 36:
 			var x := fmod(i * 233 + _time * (8 + i % 7), 640)

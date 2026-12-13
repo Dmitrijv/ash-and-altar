@@ -1,7 +1,8 @@
 extends ColorRect
 
-const Data = preload("res://sim/data.gd")
+const Rules = preload("res://sim/rules.gd")
 const LIGHTING := preload("lighting.gdshader")
+const COVER := {"clear": 0.0, "cloudy": 1.0, "rain": 0.6, "storm": 0.7, "snow": 0.4}
 var _shader := ShaderMaterial.new()
 
 
@@ -9,8 +10,26 @@ func _init() -> void:
 	size = Vector2(640, 360)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shader.shader = LIGHTING
+	var noise := FastNoiseLite.new()
+	noise.frequency = 0.024
+	noise.fractal_octaves = 4
+	var clouds := NoiseTexture2D.new()
+	clouds.seamless = true
+	clouds.generate_mipmaps = false
+	clouds.noise = noise
+	_shader.set_shader_parameter("clouds", clouds)
 	material = _shader
 	visible = false
+
+
+static func _cloud_cover(s: Dictionary) -> float:
+	# Roll in shade for the last 16 seconds of clear skies, before the first drops.
+	var previous: float = COVER.rain if s.previousWeather == "clear" else COVER[s.previousWeather]
+	var cover := lerpf(previous, COVER[s.weather], Rules.weather_blend(s))
+	if s.weather == "clear":
+		var until_front: float = s.nextWeather - s.elapsed
+		cover = maxf(cover, COVER.rain * smoothstep(0, 16, 16 - until_front))
+	return cover
 
 
 func illuminate(s: Dictionary, origin: Vector2, time: float, dark: float) -> void:
@@ -48,8 +67,12 @@ func illuminate(s: Dictionary, origin: Vector2, time: float, dark: float) -> voi
 			if x >= -reach and x <= 640 + reach and y >= -reach and y <= 360 + reach:
 				lights.append(Vector4(x, y, reach, 0.96 if herald else 140.0 / 255.0))
 
-	var dusk := clampf(1 - absf(s.clock - Data.DUSK + 7) / 12, 0, 1)
-	visible = dark > 0 or dusk > 0 or not halos.is_empty()
+	var cover := _cloud_cover(s)
+	var drift := Vector2(20 * time + 12 * sin(time * 0.68), 5 * time)
+	_shader.set_shader_parameter("cloud_origin", origin - drift)
+	_shader.set_shader_parameter("cover", cover)
+	var dusk := clampf(1 - absf(s.clock - Rules.DUSK + 7) / 12, 0, 1)
+	visible = cover > 0 or dark > 0 or dusk > 0 or not halos.is_empty()
 	_shader.set_shader_parameter("dusk", dusk)
 	_shader.set_shader_parameter("darkness", dark)
 	_shader.set_shader_parameter("light_count", lights.size())

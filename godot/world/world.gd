@@ -4,11 +4,14 @@ const Rules = preload("res://sim/rules.gd")
 const Terrain = preload("terrain.gd")
 const Sprites = preload("sprites.gd")
 const Lighting = preload("lighting.gd")
+const Precipitation = preload("precipitation.gd")
 const Overlay = preload("overlay.gd")
 
 var _terrain := Terrain.new()
+var _ground := Node2D.new()
 var _sprites := Sprites.new()
 var _lights := Lighting.new()
+var _precipitation := Precipitation.new()
 var _overlay := Overlay.new()
 var _run: Dictionary
 var _ui: Dictionary
@@ -18,7 +21,12 @@ var _time: float
 
 func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ground.show_behind_parent = true
+	_ground.draw.connect(_draw_ground)
+	add_child(_ground)
+	_ground.add_child(_precipitation.impacts)
 	add_child(_lights)
+	add_child(_precipitation)
 	add_child(_overlay)
 
 
@@ -48,7 +56,9 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
 	_lights.illuminate(run, _origin, _time, dark)
+	_precipitation.update_view(run, Rect2(_origin, get_viewport_rect().size), _time)
 	_overlay.update_view(run, ui, settings, _origin, dark)
+	_ground.queue_redraw()
 	queue_redraw()
 
 
@@ -79,11 +89,16 @@ func _in_view(a: Dictionary) -> bool:
 		and a.y > _origin.y - 22 and a.y < _origin.y + 431
 
 
+func _draw_ground() -> void:
+	if _run:
+		_ground.draw_set_transform(-_origin)
+		_terrain.draw_ground(_ground, _origin, _time)
+
+
 func _draw() -> void:
 	if not _run:
 		return
 	draw_set_transform(-_origin)
-	_terrain.draw_ground(self, _origin, _time)
 	if _ui.panel == "place":
 		_range()
 	elif _ui.context.get("target"):

@@ -241,7 +241,7 @@ func _survive() -> void:
 
 	var forged := false
 	var encounters := {}
-	var snow := 0
+	var weather := {}
 	for i in 175:
 		_tick(10)
 		if s.status != "playing":
@@ -265,10 +265,10 @@ func _survive() -> void:
 			await _shot("king")
 		if s.enemies and not s.hero.power:
 			_pad([Y])
-		if s.weather == "snow":
-			snow += 1
-			if snow == 5:
-				await _shot("snow")
+		if s.weather in ["cloudy", "storm", "snow"] and not weather.has(s.weather) \
+				and s.day >= 2 and Rules.weather_blend(s) == 1:
+			weather[s.weather] = true
+			await _shot(s.weather)
 		if not forged and s.day == 2:
 			await _shot("dawn")
 			_pad([X, DOWN, DOWN, DOWN, DOWN, A, A])
@@ -279,7 +279,7 @@ func _survive() -> void:
 			await tree.process_frame
 	await _shot("outcome", "won")
 	_expect(encounters.size() == 4, "daylight warning, split formation, Herald and King")
-	_expect(snow >= 5 and forged and s.day == 4, "day four")
+	_expect(weather.size() == 3 and forged and s.day == 4, "clouds, storm and snow through day four")
 	_pad([A, MENU])
 	var endless: Dictionary = app.platform.load_game()
 	_expect(endless.endless and endless.status == "playing" and endless.day == 4, "endless save")

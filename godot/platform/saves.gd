@@ -9,7 +9,7 @@ const DEFAULTS = {
 	"volume": 6, "hints": true, "flashes": true, "shapes": false,
 	"fullscreen": false, "fps": AUTO_FPS, "showFps": false
 }
-const WEATHER = ["clear", "rain", "snow", "storm"]
+const WEATHER = ["clear", "cloudy", "rain", "snow", "storm"]
 const MAX_BYTES = 4 * 1024 * 1024
 
 var directory: String
