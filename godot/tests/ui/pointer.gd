@@ -34,6 +34,12 @@ func _send(event: InputEvent) -> void:
 	Input.flush_buffered_events()
 
 
+func _hover(pos: Vector2) -> void:
+	var motion := InputEventMouseMotion.new()
+	motion.position = pos
+	_send(motion)
+
+
 func _click(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
 	for pressed in [true, false]:
 		var click := InputEventMouseButton.new()
@@ -87,9 +93,7 @@ func _route() -> void:
 	ui.save = {}
 	ui.open("title")
 	await _capture("title")
-	var motion := InputEventMouseMotion.new()
-	motion.position = Vector2(248, 473) * ratio + offset
-	_send(motion)
+	_hover(Vector2(248, 473) * ratio + offset)
 	_expect(ui.rows[ui.index].name == "Settings", "hover changed focus")
 	_click(Vector2(248, 361) * ratio + offset)
 	_expect(ui.panel == "select", "click opens hero selection once")
@@ -103,15 +107,43 @@ func _route() -> void:
 
 	ui.action("accept")
 	ui.action("build")
-	ui.action("accept")
+	await _capture("construction")
+	var camera: Vector2 = ui.camera
+	_click(Vector2(201, 239) * ratio + offset)
 	await _capture("placement")
-	_click(Vector2(784, 408) * ratio + offset)
-	_expect(ui.panel == "place" and ui.cursor.x == 1044 and ui.cursor.y == 756, "site alignment")
+	_expect(ui.panel == "place" and ui.camera == camera, "selecting a building keeps the view still")
+	_expect(ui.cursor.x == Rules.START.x - 240 and ui.cursor.y == Rules.START.y - 48, "preview starts under the click even beyond build range")
+	if failed:
+		return
+	var stock: Dictionary = ui.game.stock.duplicate()
+	_click(Vector2(201, 239) * ratio + offset)
+	_expect(ui.panel == "place" and ui.error_time and ui.game.stock == stock, "invalid click keeps placement open without charging")
+	_hover(Vector2(814, 529) * ratio + offset)
+	await _capture("placement-hover")
+	_expect(ui.camera == camera and ui.cursor.x == Rules.START.x + 72 and ui.cursor.y == Rules.START.y + 96, "preview follows the mouse after a rejected click")
+	_click(Vector2(820, 396) * ratio + offset)
+	var farm: Dictionary = ui.game.buildings.back()
+	_expect(ui.panel == "farm" and farm.x == Rules.START.x + 72 and farm.y == Rules.START.y + 24, "one left-click builds on the clicked tile")
+	_expect(ui.game.buildings.size() == 2 and ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "charge for one plantation")
+	if failed:
+		return
+	ui.action("back")
+	ui.action("build")
+	await _capture("construction-second")
+	stock = ui.game.stock.duplicate()
+	_click(Vector2(740, 668) * ratio + offset)
+	_click(Vector2(820, 396) * ratio + offset)
+	_expect(ui.panel == "place" and ui.error_text == "Site occupied" and ui.cursor.x == farm.x and ui.cursor.y == farm.y, "click checks the occupied tile")
 	if offset.y > 0:
 		_click(Vector2(400, offset.y / 2), MOUSE_BUTTON_RIGHT)
 		_expect(ui.panel == "place", "letterbox must ignore right-click")
+	_hover(Vector2(100, 360) * ratio + offset)
+	_key(KEY_RIGHT)
+	_expect(not Rules.site_error(ui.game, ui.cursor), "keyboard can resume placement from a distant mouse tile")
+	_hover(Vector2(814, 529) * ratio + offset)
+	_expect(ui.cursor.y == Rules.START.y + 96, "mouse resumes tracking after keyboard placement input")
 	_click(Vector2(700, 120) * ratio + offset, MOUSE_BUTTON_RIGHT)
-	_expect(ui.panel == "build", "right-click cancels placement")
+	_expect(ui.panel == "build" and ui.game.stock == stock and ui.game.buildings.size() == 2, "right-click cancels without building or charging")
 	for action in ["back", "pause", "down", "down", "accept", "up", "up", "up"]:
 		ui.action(action)
 	await _capture("frame-rate")
@@ -134,6 +166,9 @@ func _route() -> void:
 	ui.action("map")
 	ui.action("map")
 	await _capture("research")
+	for action in ["back", "pause", "down", "accept", "left"]:
+		ui.action(action)
+	await _capture("controls")
 	ui.to_title()
 	_expect(ui.rows[ui.index].name == "Continue", "save and return")
 	await _capture("continue")
@@ -237,12 +272,10 @@ func _cantor() -> void:
 	ui.save = {}
 	ui.open("select")
 	await _capture("heroes")
-	var motion := InputEventMouseMotion.new()
-	motion.position = Vector2(1036, 200)
-	_send(motion)
+	_hover(Vector2(1036, 200))
 	_expect(ui.rows[ui.index].kind == "cantor", "hover Cantor")
 	await _capture("cantor")
-	_click(motion.position)
+	_click(Vector2(1036, 200))
 	_expect(ui.game and ui.game.hero.kind == "cantor", "choose Cantor")
 	if failed:
 		return

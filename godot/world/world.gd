@@ -36,6 +36,8 @@ static func camera(run: Dictionary, ui: Dictionary = {}) -> Vector2:
 	var cx: float = run.hero.x
 	var cy: float = run.hero.y
 	if ui.get("panel") == "place":
+		if ui.cursor.has("mouse_camera"):
+			return ui.cursor.mouse_camera
 		cx = clampf(run.hearth.x, ui.cursor.x - 180, ui.cursor.x + 180)
 		cy = clampf(run.hearth.y, ui.cursor.y - 68, ui.cursor.y + 68)
 	var x := clampf(cx - 320, -48, run.map.cols * Rules.TILE - 592)

@@ -64,9 +64,12 @@ static func controls(c: Paint, s: Dictionary) -> void:
 		var issue := Rules.site_error(s, c.ui.cursor)
 		if not c.ui.error_time:
 			c.notice(issue if issue else Rules.BUILDINGS[c.ui.cursor.kind].name, 590, Paint.CORAL if issue else Paint.CREAM)
-		c.hint("move", "Move site", 317, 667)
-		c.hint("accept", "Place", 573, 667, true)
-		c.hint("back", "Cancel", 806, 667, true)
+		if c.ui.cursor.has("mouse_camera"):
+			c.text("Left-click to place    ·    Right-click to cancel", 640, 669, 26, Paint.CREAM, CENTER)
+		else:
+			c.hint("move", "Move site", 317, 667)
+			c.hint("accept", "Place", 573, 667)
+			c.hint("back", "Cancel", 806, 667)
 		return
 	var h: Dictionary = s.hero
 	var power: String = "%ds" % ceili(h.power) if h.power else Rules.hero_data(s).power

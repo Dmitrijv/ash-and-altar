@@ -57,7 +57,7 @@ At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Fin
 | Normal or double speed | View | Tab |
 | Pause | Menu | Esc or P |
 
-Menus and placement stop time. Disconnecting a controller or leaving the active window pauses play. Mouse clicks work on menus and action prompts. Use a gamepad or keyboard to walk. **Settings** offers ABXY or shape icons, full screen, volume, guidance and lightning flashes.
+Menus and placement stop time. Disconnecting a controller or leaving the active window pauses play. Mouse clicks work on menus and action prompts. Move the mouse to position a building, left-click to place it or right-click to cancel. Use a gamepad or keyboard to walk. **Settings** offers ABXY or shape icons, full screen, volume, guidance and lightning flashes.
 
 **Settings → Frame rate** defaults to **Auto**, which uses VSync with the current display. Choose a fixed limit from 30 to 240 FPS or **Uncapped** to turn VSync off. **Show FPS** displays the measured render rate below your hero’s portrait. These settings do not change game speed.
 

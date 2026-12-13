@@ -139,6 +139,7 @@ static func tabs(c: Paint, labels: Array) -> void:
 
 
 static func guide(c: Paint) -> void:
+	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
 	var sections := [
 		[
 			["Found a settlement", "Move with %s. Press %s on open grass to light the hearth and start the clock. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
@@ -154,7 +155,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
-			["Settlement", "%s opens Build. %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), c.key_name("council"), c.key_name("map")]],
+			["Settlement", "%s opens Build.%s %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or adjust sound." % [c.key_name("speed"), c.key_name("pause")]]
 		]

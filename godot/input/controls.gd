@@ -157,8 +157,10 @@ func pointer(event: InputEventMouse) -> void:
 		if hit.has("index"):
 			ui.focus(hit.index)
 		if event is InputEventMouseButton:
-			ui.action(hit.get("action", "accept"))
+			ui.action(hit.get("action", "accept"), event.position)
 		return
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
-	if event is InputEventMouseButton and ui.panel == "place":
+	if ui.panel == "place":
 		ui.point(event.position)
+		if event is InputEventMouseButton:
+			ui.action("accept")

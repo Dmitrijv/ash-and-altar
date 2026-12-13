@@ -258,14 +258,15 @@ static func placement(errors: Array) -> void:
 	if ui.cursor.y != 12:
 		errors.append("Site left valley")
 	var input := Controls.new(ui)
+	var motion := InputEventMouseMotion.new()
+	ui.camera = Vector2(24, 48)
+	motion.position = Vector2(72, 72)
+	input.handle(motion)
+	if ui.cursor.x != 60 or ui.cursor.y != 84 or ui.panel != "place":
+		errors.append("Preview must follow mouse movement")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	ui.camera = Vector2(24, 48)
-	click.position = Vector2(72, 72)
-	input.handle(click)
-	if ui.cursor.x != 60 or ui.cursor.y != 84 or ui.panel != "place":
-		errors.append("Ground click must only move the cursor")
 	click.position = Vector2(-1, 0)
 	input.handle(click)
 	if ui.cursor.x != 60 or ui.cursor.y != 84:

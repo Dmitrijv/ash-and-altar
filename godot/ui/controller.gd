@@ -225,19 +225,30 @@ func fullscreen() -> void:
 	settings_changed()
 
 
+func _within_site_limits(site: Dictionary) -> bool:
+	if site.x < 0 or site.y < 0 or site.x >= game.map.cols * Rules.TILE or site.y >= game.map.rows * Rules.TILE:
+		return false
+	return Rules.distance(site, game.hearth) <= Rules.BUILD_RADIUS + Rules.TILE
+
+
 func move_site(x: float, y: float) -> void:
-	if x < 0 or y < 0 or x >= game.map.cols * Rules.TILE or y >= game.map.rows * Rules.TILE:
-		return
-	if Rules.distance({"x": x, "y": y}, game.hearth) > Rules.BUILD_RADIUS + Rules.TILE:
-		return
-	cursor.x = x
-	cursor.y = y
+	var site := {"x": x, "y": y}
+	if not _within_site_limits(site):
+		if _within_site_limits(cursor):
+			return
+		# The mouse can preview tiles beyond the directional cursor's reach.
+		site = Rules.suggested_site(game)
+	site.kind = cursor.kind
+	cursor = site
 	error_time = 0
 
 
 func point(position: Vector2) -> void:
 	var world := camera + position / 2
-	move_site(Rules.center(world.x), Rules.center(world.y))
+	cursor.x = Rules.center(world.x)
+	cursor.y = Rules.center(world.y)
+	cursor.mouse_camera = camera
+	error_time = 0
 
 
 func back() -> void:
@@ -328,7 +339,7 @@ func place(name: String, direction: Vector2i) -> void:
 			open("farm" if cursor.kind == "farm" else "")
 
 
-func action(name: String) -> void:
+func action(name: String, pointer := Vector2.INF) -> void:
 	if name == "full":
 		fullscreen()
 		return
@@ -366,10 +377,10 @@ func action(name: String) -> void:
 	elif delta and rows:
 		focus(posmod(index + delta, rows.size()))
 	elif name == "accept" and rows:
-		choose(rows[index])
+		choose(rows[index], pointer)
 
 
-func choose(row: Dictionary) -> void:
+func choose(row: Dictionary, pointer: Vector2) -> void:
 	if row.issue:
 		error(row.issue)
 		return
@@ -400,7 +411,10 @@ func choose(row: Dictionary) -> void:
 		"adjust": adjust(1)
 		"fullscreen": fullscreen()
 		"place":
-			cursor = Rules.suggested_site(game)
+			if pointer == Vector2.INF:
+				cursor = Rules.suggested_site(game)
+			else:
+				point(pointer)
 			cursor.kind = row.kind
 			open("place")
 		"assign": resolve(Rules.assign(game, row.target, candidate_id))
