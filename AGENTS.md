@@ -34,6 +34,8 @@ Use [sprite](docs/sprites.md) and [terrain](docs/terrain.md) sheets for artist c
 
 ## Verification
 
+If you have to run the game to test something, do it minimised if at all possible to minimise getting in the way of using the computer for other purposes.
+
 Follow the [Godot setup and test commands](docs/godot.md). Run the nearest relevant suite first, then `res://tests/run.gd` for shared rules. Use `res://tests/journey.gd` for the full loop and `res://tests/ui/pointer.gd` for mouse input. After input or presentation changes, inspect the relevant [playtest captures](docs/playtesting.md) in ignored `output/godot-captures/`.
 
 Report what changed, how to reproduce it and which checks passed. Distinguish scripted gamepad input from a physical controller and TV test. Leave generated test output and dependencies untracked.
