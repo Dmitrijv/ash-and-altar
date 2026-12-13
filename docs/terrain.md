@@ -1,8 +1,6 @@
 # Terrain art
 
-Start the game server and open [Sprite workshop](../artist.html) at `/artist.html`. Choose **Terrain** and turn on **Pivot**. The workshop loads `assets/terrain.png` when installed. Use **Save cell** for one source PNG or **Save sheet** for all 32 cells.
-
-Paint at native resolution on transparency. Select the matching cell and drop your PNG onto the page. Check its colors against Meadow and Night. Save the **full sheet** to `assets/terrain.png` and refresh the game to check actual lighting. The workshop keeps edits only in the open tab.
+Edit [terrain.png](../godot/art/terrain.png) at native resolution on transparency. Export the full sheet without trimming, [reimport in Godot](godot.md) and check the colors and shadows by day and at night.
 
 ## Layout
 
@@ -23,7 +21,7 @@ Light comes from the upper left. Draw the object and its own shading. The game c
 
 ## Rain Bell in Godot
 
-Edit [bell.png](../godot/art/bell.png) directly as a single transparent 64 × 80 cell with pivot (32, 70). Include its ground shadow. Keep the bronze crack visible against dark trees. The renderer adds pale blue motes, dims the spent bell and fades trees in front of it. [Reimport in Godot](godot.md) and check after the first rain settles. Keep the workshop sheet at 32 cells.
+Edit [bell.png](../godot/art/bell.png) directly as a single transparent 64 × 80 cell with pivot (32, 70). Include its ground shadow. Keep the bronze crack visible against dark trees. The renderer adds pale blue motes, dims the spent bell and fades trees in front of it. Check after the first rain settles. Keep the main sheet at 32 cells.
 
 ## Mason's Cart in Godot
 
@@ -31,6 +29,6 @@ Edit [cart.png](../godot/art/cart.png) as two transparent 64 × 80 cells side by
 
 ## Where to change things
 
-[nodes.js](../src/art/terrain/nodes.js) paints the built-in sheet. [terrain.js](../src/art/terrain.js) selects variants, offsets them by a few pixels and projects shadows. [ground.js](../src/art/terrain/ground.js) paints the meadow, ponds and path separately and animates the grass, windblown leaves and ripples. Its first four palettes set the grass, soil, water and bank colors.
+[terrain.gd](../godot/world/terrain.gd) selects variants, offsets them by a few pixels, projects shadows and animates the landscape. [ground.gd](../godot/world/ground.gd) paints the meadow, ponds and path separately.
 
-[map.js](../src/art/terrain/map.js) controls land, water and resource placement. The broken road is decorative. Changes to the PNG cannot change what blocks movement, what can be harvested or where players can build. Run `node --test tests/terrain.test.js` after changing generation.
+[map.gd](../godot/sim/map.gd) controls land, water and resource placement. The broken road is decorative. Changes to the PNG cannot change what blocks movement, what can be harvested or where players can build. Run the [Godot suite](godot.md#verification-and-release) after changing the sheets or map generation.

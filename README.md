@@ -6,11 +6,11 @@ Lead four settlers into a valley of dead oaks and ruined shrines. Choose where t
 
 ## Windows game
 
-Launch `Ash-and-Altar.exe` beside `Ash-and-Altar.pck`. The [Godot project](godot/project.godot) runs offline. See [building and testing on Windows](docs/godot.md) to create the package from source.
+Keep the package together and launch `Ash-and-Altar.exe`. To play from source, open [project.godot](godot/project.godot) in Godot 4.8 Standard and press F5. See [building and testing on Windows](docs/godot.md) for setup and export instructions.
 
-To transfer a browser save, open the game in the original browser profile at its original address. Choose **Settings → Export journey**, then **Import journey** on the Windows title screen. Confirm the valley before replacing your native journey and settings. The browser copy stays in place.
+To load a save exported by the old browser demo, choose **Import journey** on the title screen and select the JSON file. Confirm the valley before replacing your journey and settings. See [save transfer](docs/godot.md#saves) if you still need to export it.
 
-### New in the Windows game
+### Settlement and defense
 
 **Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
 
@@ -27,18 +27,6 @@ The second traveler is a veteran. Welcome a worker or spend three food to enlist
 When the first rain settles, look for the **Rain Bell** on the map. Visit it to offer a delivered relic. The bell saves one worker or soldier from a fatal blow. Hunger and sacrifice are final. Keep the relic for research or haul a second one.
 
 Watch for a daytime warning on Day 2. At dusk, numbered markers show where the next two groups will arrive. On Night 3, intercept the crowned Hollow King with your hero or a guard before he reaches the fire.
-
-## Play in a browser
-
-The browser version remains the original two-hero demo. On Windows with Node.js 22 installed, double-click **[Play.cmd](Play.cmd)**. On any platform run `npm start` from this folder and open [the game](http://127.0.0.1:4173/). Keep the server running during play. Ctrl+C stops it. All game assets are bundled. Playing requires no package installation or internet connection.
-
-Use a standard gamepad with Chrome or Edge. Press a button to switch the prompts. **Settings** offers ABXY or shape icons, full screen, volume, guidance and lightning flashes. If the browser blocks audio or full screen, press F on the title screen. An alternative is to click the full screen prompt.
-
-The game autosaves one journey in this browser on this address. It saves every six seconds during play, when pausing, and on page exit. Starting a new journey asks before replacing an active one. A defeat ends that save. Changing browser, profile, host or port changes where the save lives.
-
-## Offline build
-
-Run `npm ci --ignore-scripts` once, then `npm run build`. Open `output/Ash-and-Altar.html` in Chrome or Edge. The file includes the game, artwork, score and font licenses. It needs no server. Treat its saves as separate from the local server's saves. See [release preparation](docs/release.md) for packaged testing and the remaining platform work.
 
 ## First night
 
@@ -59,7 +47,7 @@ At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Fin
 | Back | B | Esc |
 | Dodge | B in the world | Shift |
 | Build, reroll on hero selection | X | B |
-| Cycle idle settlers in Windows menus | X | B |
+| Cycle idle settlers in menus | X | B |
 | Hero power | Y | Q |
 | Council, previous tab | LB | C in the world, left in menus |
 | Valley map, next tab | RB | M in the world, right in menus |
@@ -67,10 +55,10 @@ At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Fin
 | Normal or double speed | View | Tab |
 | Pause | Menu | Esc or P |
 
-Menus and placement stop time. Disconnecting a controller or leaving the active window pauses play. Mouse clicks work on menus and action prompts. Use a gamepad or keyboard to walk.
+Menus and placement stop time. Disconnecting a controller or leaving the active window pauses play. Mouse clicks work on menus and action prompts. Use a gamepad or keyboard to walk. **Settings** offers ABXY or shape icons, full screen, volume, guidance and lightning flashes.
 
 ## Work on the game
 
-The [sprite workshop](http://127.0.0.1:4173/artist.html) previews, imports and exports PNGs without editing code. Start with the [sprite guide](docs/sprites.md), [terrain guide](docs/terrain.md), [sound guide](docs/audio.md) or [art sources](docs/art-sources.md).
+Edit the [sprites](docs/sprites.md), [terrain](docs/terrain.md) and [sound](docs/audio.md) directly in the Godot project. See [art sources](docs/art-sources.md) for credits and licenses.
 
-[AGENTS.md](AGENTS.md) maps the code and checks. Run `npm test` for the simulation and art tests. Run `npm ci --ignore-scripts` once for Playwright Core, then `npm run playtest` for a scripted browser journey using installed Chrome. See [playtesting](docs/playtesting.md) for reproduction and hardware checks.
+[AGENTS.md](AGENTS.md) maps the code. See [playtesting](docs/playtesting.md) for scripted journeys and hardware checks, and [release preparation](docs/release.md) for distribution.

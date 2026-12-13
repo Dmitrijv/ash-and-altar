@@ -4,7 +4,7 @@
 
 **Who can you spare before the raid?** A wreck holds enough material for one Watchtower and plans for a second firing perch. Choose a carrier, lead an escort and leave a guard at home. Or stay close, send specialists to familiar sites and spend the day preparing for the split attack.
 
-At `0449abe`, the [colony](../godot/sim/colony.gd) always assigns the first idle worker. The [troops](../godot/sim/combat.gd) all follow the same rally order. Rain Bell, veteran, Cantor and split raids are already playable in Godot. This pass connects those choices without extending the campaign, adding upkeep or changing the browser demo.
+At `0449abe`, the [colony](../godot/sim/colony.gd) always assigns the first idle worker. The [troops](../godot/sim/combat.gd) all follow the same rally order. Rain Bell, veteran, Cantor and split raids are already playable in Godot. This pass connects those choices without extending the campaign or adding upkeep.
 
 ### Parallel work · first 12 minutes
 
@@ -44,15 +44,15 @@ To repeat the comparison, use seeds 471064, 42, 2026, 43 and 100004–100015. Us
 
 **Build toward a two-front attack on Night 2.** Give the player a reason to take in a veteran, send a worker after a relic and decide which approach to defend in person. Keep Night 1 familiar. On Night 3, let the player intercept the Hollow King before he reaches the fire.
 
-Target [Godot](godot.md) first, keeping the browser game playable and its saves importable. Preserve three nights, endless play, one plane and the existing buttons.
+Preserve save imports, three nights, endless play, one plane and the existing buttons.
 
 ## Why start here
 
 At `4aac22a`, [travelers](../godot/ui/menus.gd) all offer the same bargain. The [Old Altar](../godot/sim/state.gd) is fixed, and each hero has just one use for a delivered relic. [Raids](../godot/sim/combat.gd) already happen by day. Both nightly waves use the same formation logic, and the King chooses targets like a wolf.
 
-In 200 Node simulations of the browser rules, active defense won **50/50 valleys per hero** without accepting travelers, researching or visiting the altar. Standing still without powers won **7/50 as Warden** and **34/50 as Ember**. All losses came on day three. This single opening tells us little about human difficulty. Keep raid sizes and health unchanged for the first playtest.
+In 200 simulations of the original demo, active defense won **50/50 valleys per hero** without accepting travelers, researching or visiting the altar. Standing still without powers won **7/50 as Warden** and **34/50 as Ember**. All losses came on day three. This single opening tells us little about human difficulty. Keep raid sizes and health unchanged for the first playtest.
 
-To repeat, use seeds 0–49 and the [survival test](../tests/survival.test.js) opening through training the guard. Apply the [hero offset](../godot/ui/controller.gd) of (−18, +16) when lighting the hearth. Refuse each waiting traveler immediately. Compare `defend()` against stationary auto-attacks.
+To repeat the historical comparison, use the survival test at `4aac22a` with seeds 0–49 through training the guard. Apply the [hero offset](../godot/ui/controller.gd) of (−18, +16) when lighting the hearth. Refuse each waiting traveler immediately. Compare `defend()` against stationary auto-attacks.
 
 ## First handoff · Lead
 

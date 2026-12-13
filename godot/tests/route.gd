@@ -284,12 +284,20 @@ func _survive() -> void:
 	await _shot("saved", "title")
 	_expect(ui.rows[0].name == "Continue", "title after victory")
 
-	var transfer := ProjectSettings.globalize_path("res://../output/browser-journey.json")
-	if phase == "all" and FileAccess.file_exists(transfer):
+	if phase == "all":
+		var transfer := folder.path_join("transfer.json")
+		var pickup: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://tests/sim/fixtures/pickup.json"))
+		var settings := {"volume": 6, "hints": true, "flashes": true, "shapes": false}
+		var packet := JSON.stringify({"version": 1, "run": pickup, "settings": settings})
+		var file := FileAccess.open(transfer, FileAccess.WRITE)
+		if not file or not file.store_string(packet):
+			_expect(false, "write import fixture")
+			return
+		file.close()
 		app.import_file(transfer)
 		_expect(ui.panel == "import" and ui.rows[ui.index].name == "Cancel", "browser transfer defaults to cancel")
 		_pad([DOWN, A])
-		_expect(ui.panel == "title" and ui.save.get("seed") == 471064 and ui.options.shapes, "browser import")
+		_expect(ui.panel == "title" and ui.save.get("seed") == 42 and not ui.options.shapes, "browser import")
 		print("Browser transfer verified.")
 	_pad([UP])
 	_expect(ui.rows[ui.index].name == "Quit", "controller quit")

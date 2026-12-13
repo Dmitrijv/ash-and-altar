@@ -82,7 +82,7 @@ static func site_error(s: Dictionary, pos: Dictionary) -> String:
 static func suggested_site(s: Dictionary) -> Dictionary:
 	var fire: Dictionary = s.hearth
 	var reach := floori(BUILD_RADIUS / float(TILE))
-	# Keep JS search order within equal distances. Array.sort_custom is unstable.
+	# Preserve search order for equally distant sites. Array.sort_custom is unstable.
 	var by_distance := {}
 	for x in range(reach, -reach - 1, -1):
 		for y in range(-reach, reach + 1):
@@ -340,7 +340,6 @@ static func find_work(s: Dictionary, kind: String) -> Variant:
 
 static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionary) -> void:
 	var angle: float = p.id * 2.4
-	# In the browser, 8 * floor(id / 4) % 4 always contributes zero.
 	var pos := {"x": origin.x + 30 * cos(angle), "y": origin.y + 30 * sin(angle)}
 	walk(s.map, p, pos if land(s.map, pos.x, pos.y) else origin, 55 * dt, 7)
 

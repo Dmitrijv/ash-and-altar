@@ -22,8 +22,8 @@ static func _cell(frame: int) -> Vector2:
 	return Vector2(frame % 8, frame >> 3)
 
 
-# Project each replacement silhouette through the workshop's affine transform
-# once. Sample destination pixel centers so thin branches remain continuous.
+# Project each silhouette once. Sample destination pixel centers so thin
+# branches remain continuous.
 static func _shadows_sheet() -> ImageTexture:
 	var source := SHEET.get_image()
 	var result := Image.create_empty(768, 160, false, Image.FORMAT_RGBA8)

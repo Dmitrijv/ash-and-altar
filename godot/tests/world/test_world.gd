@@ -56,7 +56,7 @@ static func run() -> Array[String]:
 	if Sprites.actor_frame(settler, 0.1) != 7:
 		errors.append("Strike boundary should include 0.15")
 
-	# Sample the workshop projection and the original makeGround stream.
+	# Check sprite offsets and decoration against the seeded valley.
 	var variants := {
 		"n0": Vector3i(14, 14, 10), "n4": Vector3i(109, 13, 22),
 		"n2": Vector3i(63, 14, 28), "n788": Vector3i(1645, 229, 31),

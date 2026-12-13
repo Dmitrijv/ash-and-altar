@@ -20,7 +20,7 @@ func _initialize() -> void:
 		file.store_line("\n" + key + "\n" + licenses[key])
 	file.close()
 	for font in ["cinzel.txt", "jersey10.txt"]:
-		var source := ProjectSettings.globalize_path("res://../assets/fonts/" + font)
+		var source := ProjectSettings.globalize_path("res://art/fonts/" + font)
 		if DirAccess.copy_absolute(source, folder.path_join(font)) != OK:
 			printerr("Missing font notice for ", font)
 			return
