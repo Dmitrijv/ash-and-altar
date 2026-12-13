@@ -142,7 +142,7 @@ func pointer(event: InputEventMouse) -> void:
 		if not event.pressed:
 			return
 		ui.pad = false
-		if event.button_index == MOUSE_BUTTON_RIGHT:
+		if event.button_index == MOUSE_BUTTON_RIGHT and ui.panel:
 			ui.action("back")
 			return
 		if ui.rows.size() > 7 and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:

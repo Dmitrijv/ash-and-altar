@@ -96,6 +96,8 @@ func _route() -> void:
 	await _capture("hero")
 	_click(Vector2(640, 200) * ratio + offset)
 	_expect(ui.game and ui.game.hero.kind == "ember", "choose Ember")
+	_click(Vector2(640, 360) * ratio + offset, MOUSE_BUTTON_RIGHT)
+	_expect(ui.panel.is_empty(), "right-click during play must not open a menu")
 	if failed:
 		return
 
