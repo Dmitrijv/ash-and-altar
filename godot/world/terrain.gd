@@ -16,6 +16,9 @@ var _ground: ImageTexture
 var _motes: PackedVector4Array
 var _variants: Dictionary
 var _map: Dictionary
+var _bounds := Rect2()
+var _near_motes := PackedVector4Array()
+var nodes: Array[Dictionary] = []
 
 
 static func _cell(frame: int) -> Vector2:
@@ -61,9 +64,26 @@ static func variant_for(seed_value: int, node: Dictionary) -> Vector3i:
 	return Vector3i(x, y, frame)
 
 
-func prepare(map: Dictionary) -> void:
-	if is_same(map, _map):
+func prepare(map: Dictionary, view: Rect2) -> void:
+	if not is_same(map, _map):
+		_load_map(map)
+	elif _bounds.encloses(view):
 		return
+
+	# Keep room to pan and include sprites and shadows crossing the view edges.
+	_bounds = view.grow(64)
+	var area := _bounds.grow(72)
+	nodes.clear()
+	for node in map.nodes:
+		if area.has_point(Vector2(node.x, node.y)):
+			nodes.append(node)
+	_near_motes.clear()
+	for mote in _motes:
+		if area.has_point(Vector2(mote.x, mote.y)):
+			_near_motes.append(mote)
+
+
+func _load_map(map: Dictionary) -> void:
 	if _ground == null or _map.seed != map.seed or _map.tiles != map.tiles:
 		var painter := Ground.new()
 		painter.paint(map)
@@ -95,7 +115,7 @@ static func _forest(canvas: CanvasItem, origin: Vector2, size: Vector2) -> void:
 
 
 func _animate(canvas: CanvasItem, origin: Vector2, time: float) -> void:
-	for mote in _motes:
+	for mote in _near_motes:
 		var x := mote.x
 		var y := mote.y
 		if x < origin.x - 32 or x > origin.x + 672 or y < origin.y - 32 or y > origin.y + 392:
@@ -125,7 +145,7 @@ func draw_ground(canvas: CanvasItem, origin: Vector2, time: float) -> void:
 		_forest(canvas, origin, size)
 	canvas.draw_texture(_ground, Vector2.ZERO)
 	_animate(canvas, origin, time)
-	for node in _map.nodes:
+	for node in nodes:
 		if node.amount <= 0 or node.x < origin.x - 68 or node.x > origin.x + 676:
 			continue
 		if node.y < origin.y - 30 or node.y > origin.y + 374:

@@ -112,7 +112,24 @@ func _route() -> void:
 		_expect(ui.panel == "place", "letterbox must ignore right-click")
 	_click(Vector2(700, 120) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	_expect(ui.panel == "build", "right-click cancels placement")
-	ui.action("back")
+	for action in ["back", "pause", "down", "down", "accept", "up", "up", "up"]:
+		ui.action(action)
+	await _capture("frame-rate")
+	_key(KEY_LEFT)
+	_expect(ui.options.fps == 0 and Engine.max_fps == 0, "keyboard selects Uncapped")
+	_expect(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "uncapped disables VSync")
+	_key(KEY_LEFT)
+	_expect(Engine.max_fps == 240 and app.platform.load_settings().fps == 240, "apply and save 240 FPS")
+	_click(Vector2(640, 518) * ratio + offset)
+	_expect(ui.options.showFps and app.platform.load_settings().showFps, "click Show FPS")
+	for action in ["up", "right", "right"]:
+		ui.action(action)
+	_expect(Engine.max_fps == 0 and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED, "Auto restores VSync")
+	for action in ["back", "back"]:
+		ui.action(action)
+	await _capture("fps")
+	for action in ["pause", "down", "down", "accept", "up", "up", "accept", "back", "back"]:
+		ui.action(action)
 	ui.action("council")
 	ui.action("map")
 	ui.action("map")

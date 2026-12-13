@@ -156,6 +156,11 @@ func _settle() -> void:
 	await _shot("title", "title")
 	_pad([DOWN, DOWN, A, DOWN, DOWN, DOWN, A])
 	_expect(ui.options.shapes, "Shapes")
+	if ui.options.has("fps"):
+		_pad([DOWN, DOWN, RIGHT])
+		_expect(Engine.max_fps == 30, "gamepad frame cap")
+		_pad([JOY_BUTTON_DPAD_LEFT])
+		_expect(Engine.max_fps == 0 and ui.options.fps == -1, "return to Auto")
 	await _shot("settings", "settings")
 	_pad([B, DOWN, A, RB, RB])
 	_expect(ui.tab == 2, "combat guide")

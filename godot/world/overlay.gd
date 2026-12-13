@@ -233,7 +233,9 @@ func _draw() -> void:
 
 	var hero: Dictionary = _run.hero
 	if not _run.hearth:
-		var pos := {"x": Rules.center(hero.x), "y": Rules.center(hero.y)}
+		# The prompt and interaction use the current tick's site, even mid-stride.
+		var target: Dictionary = _ui.get("hero", hero)
+		var pos := {"x": Rules.center(target.x), "y": Rules.center(target.y)}
 		_brackets(pos, Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor

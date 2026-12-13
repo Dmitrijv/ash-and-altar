@@ -43,7 +43,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	_ui = ui
 	_origin = camera(run, ui)
 	_time = ui.time
-	_terrain.prepare(run.map)
+	_terrain.prepare(run.map, Rect2(_origin, Vector2(640, 360)))
 	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
 	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
@@ -104,16 +104,16 @@ func _draw() -> void:
 			visible_through_trees.append(landmark)
 	if _run.visitor:
 		objects.append(_run.visitor)
-	for node in _run.map.nodes:
+	for node in _terrain.nodes:
 		if node.amount and _in_view(node):
 			objects.append(node)
-	# Godot's sort isn't stable. Equal foot heights retain the original layer order.
-	var order := range(objects.size())
-	order.sort_custom(func(a: int, b: int) -> bool:
-		return a < b if objects[a].y == objects[b].y else objects[a].y < objects[b].y
-	)
-	for index in order:
-		var object: Dictionary = objects[index]
+	# Sort native pairs once per frame. The index breaks ties in layer order.
+	var order: Array[Array] = []
+	for i in objects.size():
+		order.append([objects[i].y, i])
+	order.sort()
+	for entry in order:
+		var object: Dictionary = objects[entry[1]]
 		if not _in_view(object):
 			continue
 		var opacity := 1.0

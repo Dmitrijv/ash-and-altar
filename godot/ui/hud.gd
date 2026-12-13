@@ -147,18 +147,21 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", r
 		c.text(str(raiders), p.x, p.y + 2, 26, Paint.CREAM, CENTER)
 
 
-static func draw(c: Paint) -> void:
+static func draw(c: Paint, scene: Dictionary) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
 	inventory(c, s)
 	vitals(c, s)
+	if ui.options.showFps:
+		c.frame(38, 129, 112, 38)
+		c.text("%d FPS" % Engine.get_frames_per_second(), 94, 150, 26, Paint.MINT, CENTER)
 	clock(c, s)
 	controls(c, s)
 	if ui.panel == "place":
 		return
 	if s.hearth:
 		indicator(c, s.hearth, Paint.GOLD, "Hearth")
-		for enemy: Dictionary in s.enemies:
+		for enemy: Dictionary in scene.enemies:
 			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "")
 	var warning := Rules.raid_warning(s)
 	var notice_y := 129

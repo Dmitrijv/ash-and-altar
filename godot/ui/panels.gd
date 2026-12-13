@@ -91,7 +91,8 @@ static func modal(c: Paint) -> void:
 			else:
 				body = "The hearth went cold."
 			totals = "Day %d   /   %d foes defeated   /   %d settlers lost" % [s.day, s.kills, s.losses]
-	var h: int = 162 + ui.rows.size() * 62 + (102 if body else 0) + (76 if kind else 0)
+	var spacing := 50 if ui.panel == "settings" else 62
+	var h: int = 162 + ui.rows.size() * spacing + (102 if body else 0) + (76 if kind else 0)
 	var y := 350 - roundi(h * 0.5)
 	c.frame(342, y, 596, h, true)
 	c.text(TITLES[ui.panel], 640, y + 57, 35, Paint.CREAM, CENTER, true)
@@ -103,14 +104,14 @@ static func modal(c: Paint) -> void:
 		c.text(totals, 640, y + 271, 26, Paint.MUTED, CENTER)
 	elif body:
 		c.paragraph(body, 640, y + (232 if kind else 145), 490, 28, true)
-	var top: int = y + h - ui.rows.size() * 62 - 34
+	var top: int = y + h - ui.rows.size() * spacing - 34
 	for i in ui.rows.size():
-		c.ribbon(i, 388, top + i * 62, 504, 54)
+		c.ribbon(i, 388, top + i * spacing, 504, spacing - 8)
 	var issue: String = ui.rows[ui.index].issue
 	if issue:
 		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
 	if ui.panel == "settings":
-		c.hint("move" if ui.pad else "A/D", "Adjust", 526, y + h + 45)
+		c.hint("move" if ui.pad else "A/D", "Adjust", 582, y + h + 32)
 	if ui.panel in ["farm", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
 		c.hint("build", "Next settler", 553, y + h + 43, true)
 	if ui.panel == "pause":
@@ -155,7 +156,7 @@ static func guide(c: Paint) -> void:
 			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
 			["Settlement", "%s opens Build. %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), c.key_name("council"), c.key_name("map")]],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
-			["Time and sound", "%s switches between normal and double speed. %s pauses and saves your journey. Adjust the volume in Settings." % [c.key_name("speed"), c.key_name("pause")]]
+			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or adjust sound." % [c.key_name("speed"), c.key_name("pause")]]
 		]
 	]
 	c.frame(136, 92, 1008, 552, true)

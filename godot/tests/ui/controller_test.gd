@@ -5,6 +5,8 @@ const Controls = preload("res://input/controls.gd")
 const Menus = preload("res://ui/menus.gd")
 const Rules = preload("res://sim/rules.gd")
 const Saves = preload("res://platform/saves.gd")
+const Clock = preload("res://app/clock.gd")
+const World = preload("res://world/world.gd")
 
 
 class Memory:
@@ -38,6 +40,7 @@ class Memory:
 static func run() -> Array:
 	var errors := []
 	input_test(errors)
+	motion(errors)
 	cantor(errors)
 	replacement(errors)
 	placement(errors)
@@ -125,6 +128,40 @@ static func input_test(errors: Array) -> void:
 	input.handle(key)
 	if ui.panel != "pause":
 		errors.append("Escape must pause")
+
+
+static func motion(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("ember", 471064)
+	var clock := Clock.new()
+	var s := ui.game
+	ui.move = {"x": 1.0, "y": 0.0}
+	var start: float = s.hero.x
+	clock.advance(ui, Rules.STEP)
+	var after := Saves.encode_run(s)
+	var positions := {}
+	for i in 8:
+		var frame := clock.render_state(s)
+		positions[World.camera(frame).x] = true
+		if not is_equal_approx(frame.hero.x, lerpf(start, s.hero.x, i / 8.0)):
+			errors.append("Hero did not interpolate at 240 Hz")
+			break
+		if i < 7:
+			clock.advance(ui, 1.0 / 240)
+	if positions.size() < 3 or Saves.encode_run(s) != after:
+		errors.append("The camera should move between ticks without changing the saved run")
+	ui.action("accept")
+	if not s.hearth or clock.render_state(s).hero.x != s.hero.x:
+		errors.append("Lighting the hearth must snap to the new hero position")
+	ui.speed = 2
+	clock.advance(ui, 0.05)
+	var view := clock.render_state(s)
+	if not is_equal_approx(s.hero.x - view.hero.x, 88 * Rules.STEP / 8):
+		errors.append("Catch-up should interpolate only the last tick")
+	ui.pause()
+	clock.advance(ui, 0.1)
+	if clock.render_state(s).hero.x != s.hero.x:
+		errors.append("Pausing should clear motion history")
 
 
 static func cantor(errors: Array) -> void:

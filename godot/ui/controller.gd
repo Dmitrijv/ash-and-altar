@@ -2,6 +2,7 @@ extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
+const Saves = preload("res://platform/saves.gd")
 const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
 var platform: Object
@@ -40,13 +41,14 @@ func _init(storage: Object, fixed_seed: Variant = null) -> void:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	else:
 		options.fullscreen = false
+	_apply_frame_rate()
 	save = platform.load_game()
 	open("title")
 
 
 func world_state(elapsed: float) -> Dictionary:
 	context = Menus.nearby(game) if game and panel.is_empty() else {}
-	return {"panel": panel, "cursor": cursor, "context": context, "time": elapsed}
+	return {"panel": panel, "cursor": cursor, "context": context, "time": elapsed, "hero": game.hero}
 
 
 func open(destination: String) -> void:
@@ -128,6 +130,7 @@ func commit_import() -> void:
 		return
 	options = platform.load_settings()
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if options.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+	_apply_frame_rate()
 	save = platform.load_game()
 	open("title")
 
@@ -189,8 +192,26 @@ func adjust(delta: int) -> void:
 		1: options.hints = not options.hints
 		2: options.flashes = not options.flashes
 		3: options.shapes = not options.shapes
+		5:
+			var next := Saves.FRAME_RATES.find(options.fps) + delta
+			options.fps = Saves.FRAME_RATES[posmod(next, Saves.FRAME_RATES.size())]
+			_apply_frame_rate()
+		6: options.showFps = not options.showFps
 		_: return
 	settings_changed()
+
+
+func _apply_frame_rate() -> void:
+	var auto: bool = options.fps == Saves.AUTO_FPS
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if auto else DisplayServer.VSYNC_DISABLED)
+	Engine.max_fps = 0 if auto else options.fps
+
+
+func frame_rate_label() -> String:
+	if options.fps == Saves.AUTO_FPS:
+		var hz := roundi(DisplayServer.screen_get_refresh_rate())
+		return "Auto · %d Hz" % hz if hz > 0 else "Auto · VSync"
+	return "%d FPS" % options.fps if options.fps else "Uncapped"
 
 
 func fullscreen() -> void:
@@ -200,6 +221,7 @@ func fullscreen() -> void:
 		error("Could not switch display mode.")
 		return
 	options.fullscreen = mode == DisplayServer.WINDOW_MODE_FULLSCREEN
+	_apply_frame_rate()
 	settings_changed()
 
 

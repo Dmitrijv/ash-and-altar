@@ -84,7 +84,7 @@ func _notification(what: int) -> void:
 func suspend() -> void:
 	suspended = true
 	controls.clear()
-	clock.remainder = 0
+	clock.reset()
 	ui.pause()
 
 
@@ -92,7 +92,7 @@ func controller_changed(device: int, connected: bool) -> void:
 	if not connected:
 		controls.disconnected(device)
 		if ui.panel:
-			clock.remainder = 0
+			clock.reset()
 
 
 func _input(event: InputEvent) -> void:
@@ -100,7 +100,7 @@ func _input(event: InputEvent) -> void:
 		return
 	controls.handle(event)
 	if ui.panel:
-		clock.remainder = 0
+		clock.reset()
 
 
 func _process(delta: float) -> void:
@@ -117,9 +117,10 @@ func frame(delta: float) -> void:
 		controls.poll(dt)
 		clock.advance(ui, delta)
 	$Valley.visible = not ui.game.is_empty()
+	var scene := clock.render_state(ui.game)
 	if ui.game:
 		var view := ui.world_state(elapsed)
-		ui.camera = World.camera(ui.game, view)
-		world.update_view(ui.game, view, ui.options)
-	overlay.update_view(ui, elapsed)
+		ui.camera = World.camera(scene, view)
+		world.update_view(scene, view, ui.options)
+	overlay.update_view(ui, elapsed, scene)
 	sound.update_mix(ui, dt, suspended)

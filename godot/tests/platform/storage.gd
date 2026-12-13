@@ -9,8 +9,24 @@ const Clock = preload("res://app/clock.gd")
 static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var saves := Saves.new("user://storage-test-%d" % Time.get_ticks_usec())
-	if saves.load_game() or saves.load_settings() != Saves.DEFAULTS:
+	var defaults := {
+		"volume": 6, "hints": true, "flashes": true, "shapes": false,
+		"fullscreen": false, "fps": Saves.AUTO_FPS, "showFps": false
+	}
+	if saves.load_game() or saves.load_settings() != defaults:
 		errors.append("Fresh profile should have default settings and no journey")
+	var saved := {"volume": 6, "hints": false, "flashes": true, "shapes": false, "fullscreen": false}
+	if not saves.save_settings(saved) or saves.load_settings() != saved.merged(defaults):
+		errors.append("Older profiles should gain automatic frame pacing without losing preferences")
+	saved.showFps = true
+	saved.fps = 240
+	if not saves.save_settings(saved) or saves.load_settings() != saved:
+		errors.append("Windowed mode, FPS counter and cap should survive reload")
+	saved.fps = 9999
+	_store(saves.directory.path_join(Saves.SETTINGS), JSON.stringify(saved))
+	saved.fps = Saves.AUTO_FPS
+	if saves.load_settings() != saved:
+		errors.append("An invalid frame cap should only reset the frame rate")
 	var pickup := Saves.decode_run(Saves.read_file("res://tests/sim/fixtures/pickup.json"))
 	if not pickup or not saves.save_game(pickup):
 		return ["Could not save pickup fixture in test profile"]

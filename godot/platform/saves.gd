@@ -3,7 +3,12 @@ extends RefCounted
 const Rules = preload("res://sim/rules.gd")
 const RUN = "ash-altar.run.v1.json"
 const SETTINGS = "ash-altar.settings.v1.json"
-const DEFAULTS = {"volume": 6, "hints": true, "flashes": true, "shapes": false, "fullscreen": false}
+const AUTO_FPS := -1
+const FRAME_RATES := [AUTO_FPS, 30, 60, 90, 120, 144, 165, 240, 0]
+const DEFAULTS = {
+	"volume": 6, "hints": true, "flashes": true, "shapes": false,
+	"fullscreen": false, "fps": AUTO_FPS, "showFps": false
+}
 const WEATHER = ["clear", "rain", "snow", "storm"]
 const MAX_BYTES = 4 * 1024 * 1024
 
@@ -250,8 +255,10 @@ static func _settings(options: Variant) -> Dictionary:
 		return {}
 	var result := DEFAULTS.duplicate()
 	result.volume = options.volume
-	for key in ["hints", "flashes", "shapes", "fullscreen"]:
-		if key == "fullscreen" and not options.has(key):
+	if options.has("fps") and _fields(options, ["fps"]) and options.fps in FRAME_RATES:
+		result.fps = options.fps
+	for key in ["hints", "flashes", "shapes", "fullscreen", "showFps"]:
+		if key in ["fullscreen", "showFps"] and not options.has(key):
 			continue
 		if not options.get(key) is bool:
 			return {}
