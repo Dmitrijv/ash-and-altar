@@ -174,6 +174,54 @@ static func add_perch(s: Dictionary, tower: Dictionary) -> String:
 	return ""
 
 
+static func chapel(s: Dictionary) -> Dictionary:
+	for b in s.buildings:
+		if b.kind == "chapel":
+			return b
+	return {}
+
+
+static func prepare_priest(p: Dictionary, level: int) -> void:
+	p.mana = UNITS.priest.mana
+	p.autocast = {}
+	for i in level:
+		p.autocast[CHAPEL_LEVELS[i].spell.id] = true
+
+
+static func chapel_upgrade_error(s: Dictionary) -> String:
+	var church := chapel(s)
+	if not church:
+		return "Build a Chapel first"
+	if church.level >= CHAPEL_LEVELS.size():
+		return "Chapel fully upgraded"
+	return missing(s, CHAPEL_LEVELS[church.level].cost)
+
+
+static func upgrade_chapel(s: Dictionary) -> String:
+	var issue := chapel_upgrade_error(s)
+	if issue:
+		return issue
+	var church := chapel(s)
+	var upgrade: Dictionary = CHAPEL_LEVELS[church.level]
+	_pay(s, upgrade.cost)
+	church.level += 1
+	for p in s.people:
+		if p.kind == "priest":
+			p.autocast[upgrade.spell.id] = true
+	effect(s, "ring", church, church, upgrade.spell.color, 0.6)
+	announce(s, "Chapel level %d  ·  %s learned" % [church.level, upgrade.spell.id.capitalize()], "build")
+	return ""
+
+
+static func toggle_autocast(s: Dictionary, priest: Dictionary, spell: String) -> String:
+	if priest.get("kind") != "priest" or not s.people.any(func(p): return is_same(p, priest)):
+		return "Priest unavailable"
+	if not priest.autocast.has(spell):
+		return "Spell unavailable"
+	priest.autocast[spell] = not priest.autocast[spell]
+	return ""
+
+
 static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
@@ -200,6 +248,10 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 static func release(s: Dictionary, p: Dictionary) -> String:
 	if p.carrying:
 		return "Wait for delivery"
+	if p.kind == "priest":
+		p.erase("mana")
+		p.erase("autocast")
+		p.erase("prayerSlot")
 	if p.kind != "settler":
 		p.kind = "settler"
 		p.erase("post")
@@ -232,6 +284,8 @@ static func train(s: Dictionary, kind: String, person_id: int = 0) -> String:
 	var def: Dictionary = UNITS[kind]
 	_pay(s, def.cost)
 	_equip(p, kind)
+	if kind == "priest":
+		prepare_priest(p, chapel(s).level)
 	announce(s, p.name + " trained as " + def.name, "train")
 	return ""
 

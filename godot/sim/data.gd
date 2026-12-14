@@ -66,7 +66,7 @@ const BUILDINGS = {
 	},
 	"chapel": {
 		"name": "Chapel", "cost": {"wood": 6, "stone": 3},
-		"text": "Train idle settlers as priests to heal nearby allies.",
+		"text": "Train priests to heal allies. Upgrade for more spells and prayer slots.",
 	},
 	"house": {
 		"name": "Cottage", "cost": {"wood": 5, "stone": 2},
@@ -109,8 +109,8 @@ const UNITS = {
 	},
 	"priest": {
 		"name": "Priest", "building": "chapel", "cost": {"food": 4, "stone": 1},
-		"text": "Restores 12 health to one nearby ally every 2s. Cannot heal self.",
-		"health": 60, "range": 105, "heal": 12, "delay": 2.0,
+		"text": "Heals nearby allies every 2s. Returns to the Chapel to recover mana.",
+		"health": 60, "range": 105, "mana": 60, "delay": 2.0,
 	},
 	"wolf": {"health": 43, "range": 17, "damage": 7, "delay": 1.2, "speed": 35},
 	"husk": {"health": 65, "range": 19, "damage": 6, "delay": 1.6, "speed": 26},
@@ -118,6 +118,17 @@ const UNITS = {
 	"wraith": {"health": 54, "range": 58, "damage": 9, "delay": 1.6, "speed": 28},
 	"brute": {"health": 230, "range": 27, "damage": 19, "delay": 1.4, "speed": 21},
 }
+
+const HEAL = {"id": "heal", "mana": 10, "health": 12, "color": "#8dffd1"}
+const HYMN = {"id": "hymn", "mana": 20, "health": 10, "color": "#8edfff"}
+const MERCY = {"id": "mercy", "mana": 20, "health": 30, "color": "#ffda84"}
+const PRAYER_RATE := 10.0
+const PRAYER_WAIT_RADIUS := 28
+const CHAPEL_LEVELS = [
+	{"spell": HEAL, "spot": Vector2i(0, 20)},
+	{"spell": HYMN, "spot": Vector2i(-18, 12), "cost": {"wood": 5, "stone": 2}},
+	{"spell": MERCY, "spot": Vector2i(18, 12), "cost": {"wood": 7, "stone": 4}},
+]
 
 const RESOURCES = {
 	"wood": {"name": "Timber", "verb": "Chop", "load": 5},

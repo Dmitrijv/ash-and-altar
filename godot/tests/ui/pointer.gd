@@ -173,9 +173,57 @@ func _route() -> void:
 	_expect(ui.rows[ui.index].name == "Continue", "save and return")
 	await _capture("continue")
 	if root.size == Vector2i(1280, 720):
+		await _chapel()
 		await _cantor()
 		if not failed:
 			await _expedition()
+
+
+func _chapel() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 471064)
+	var s: Dictionary = ui.game
+	for key in [KEY_E, KEY_B, KEY_UP, KEY_ENTER, KEY_ENTER]:
+		_key(key)
+	var chapel := Rules.chapel(s)
+	_expect(not chapel.is_empty(), "build the Chapel")
+	if failed:
+		return
+	s.hero.x = chapel.x
+	s.hero.y = chapel.y + 16
+	_key(KEY_E)
+	_key(KEY_ENTER)
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	await _capture("chapel-upgrade")
+	_click(Vector2(345, 422))
+	_expect(chapel.level == 2 and not ui.panel, "click to upgrade the Chapel")
+	if failed:
+		return
+	_key(KEY_C)
+	_key(KEY_RIGHT)
+	await _capture("priest-roster")
+	_click(Vector2(345, 235))
+	await _capture("priest-spells")
+	_click(Vector2(247, 301))
+	var p: Dictionary = s.people[0]
+	_expect(ui.panel == "priest" and p.autocast.heal and not p.autocast.hymn, "toggle only Hymn by its icon")
+	if failed:
+		return
+	app.frame(0.1)
+	await _capture("priest-hymn-off")
+	_click(Vector2(640, 360), MOUSE_BUTTON_RIGHT)
+	_key(KEY_ESCAPE)
+	p.mana = Rules.HEAL.mana
+	s.people[1].hp -= 12
+	for tick in 30:
+		app.frame(0.1)
+	_expect(Rules.prayer_slots(s) == [0] and p.mana > 0, "walk to the Chapel and start praying")
+	await _capture("prayer-close")
+	ui.open("guide")
+	ui.action("right")
+	await _capture("priest-guide")
+	ui.to_title()
 
 
 func _expedition() -> void:

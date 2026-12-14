@@ -154,9 +154,12 @@ static func roster(s: Dictionary) -> Array:
 		var detail := "%s  ·  %s  ·  %d/%d health." % [Rules.trade_name(person), hunger, ceili(person.hp), person.maxHp]
 		if job and not person.carrying:
 			detail += " Select to recall this worker."
-		if soldier:
+		if person.kind == "priest":
+			detail += " Manage spells or return to work."
+		elif soldier:
 			detail += " Return to work. No refund."
-		result.append(row(person.name + "   ·   " + role, "release", {
+		var action := "spells" if person.kind == "priest" else "release"
+		result.append(row(person.name + "   ·   " + role, action, {
 			"kind": person.kind, "target": person, "detail": detail, "issue": issue
 		}))
 	return result
@@ -180,7 +183,60 @@ static func training(s: Dictionary) -> Array:
 		result.append(row(unit.name, "recruit", {
 			"kind": kind, "cost": unit.cost, "detail": unit.text, "issue": Rules.training_error(s, kind)
 		}))
+	var chapel := Rules.chapel(s)
+	if not chapel:
+		return result
+	if chapel.level < Rules.CHAPEL_LEVELS.size():
+		var upgrade: Dictionary = Rules.CHAPEL_LEVELS[chapel.level]
+		result.append(row("Upgrade Chapel", "upgrade_chapel", {
+			"kind": "chapel", "value": "Level %d" % (chapel.level + 1),
+			"detail": "Adds one prayer slot. %s %s" % [upgrade.spell.id.capitalize(), spell_description(upgrade.spell)],
+			"cost": upgrade.cost, "issue": Rules.chapel_upgrade_error(s)
+		}))
+	for p in s.people:
+		if p.kind == "priest":
+			result.append(row(p.name + "   ·   Spells", "spells", {
+				"kind": "priest", "target": p, "value": "%d mana" % floori(p.mana),
+				"detail": "Choose which spells this priest casts automatically or return them to work."
+			}))
 	return result
+
+
+static func spell_description(spell: Dictionary) -> String:
+	match spell.id:
+		"mercy": return "restores %d health to an ally at or below one third health." % spell.health
+		"hymn": return "heals each nearby ally for %d when at least two are hurt." % spell.health
+	return "restores %d health to the ally with the lowest share of health." % spell.health
+
+
+static func priest_status(s: Dictionary, p: Dictionary) -> String:
+	if p.has("prayerSlot"):
+		return "Praying"
+	if Rules.needs_prayer(p):
+		var chapel := Rules.chapel(s)
+		if Rules.prayer_slots(s).size() == chapel.level and Rules.distance(p, chapel) <= Rules.PRAYER_WAIT_RADIUS:
+			return "Waiting to pray"
+		return "Returning to Chapel"
+	if p.has("post"):
+		return "On watch" if Rules.manning_deck(s, p) else "Going to post"
+	return "Rallied" if s.rally else "Guarding hearth"
+
+
+static func priest_choices(p: Dictionary) -> Array:
+	var choices := []
+	for i in Rules.CHAPEL_LEVELS.size():
+		var spell: Dictionary = Rules.CHAPEL_LEVELS[i].spell
+		var learned: bool = p.autocast.has(spell.id)
+		var enabled: bool = p.autocast.get(spell.id, false)
+		choices.append(row(spell.id.capitalize(), "toggle_spell", {
+			"kind": "priest", "spell": spell.id, "enabled": enabled, "mana": spell.mana,
+			"value": ("On" if enabled else "Off") if learned else "Level %d" % (i + 1),
+			"detail": spell.id.capitalize() + " " + spell_description(spell), "issue": "" if learned else "Upgrade the Chapel to unlock"
+		}))
+	choices.append(row("Return to work", "release", {
+		"kind": "settler", "target": p, "detail": "End %s's training and free them for work. No refund." % p.name
+	}))
+	return choices
 
 
 static func tower_choices(s: Dictionary, tower: Dictionary) -> Array:
@@ -258,6 +314,8 @@ static func menu(ui: RefCounted) -> Array:
 				2: return research(s)
 		"train":
 			return training(s)
+		"priest":
+			return priest_choices(ui.priest)
 		"farm":
 			return [
 				row("Assign a farmer", "assign", {

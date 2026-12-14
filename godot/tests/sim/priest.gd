@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_training, _healing, _rally]:
+	for check in [_training, _healing, _rally, _spells, _prayer, _queue, _saves]:
 		var error: String = check.call()
 		if error:
 			errors.append("Priest: " + error)
@@ -109,6 +109,137 @@ static func _rally() -> String:
 	restored.buildings.pop_back()
 	if Saves.decode_run(Saves.encode_run(restored)):
 		return "accepted a priest without a Chapel"
-	if Rules.release(s, priest) or priest.kind != "settler" or s.rally:
+	if Rules.release(s, priest) or priest.kind != "settler" or s.rally or priest.has("mana") or priest.has("autocast"):
 		return "returning the last priest to work should end rally"
+	return ""
+
+
+static func _spells() -> String:
+	var s := _camp()
+	var p: Dictionary = s.people[0]
+	if p.mana != 60 or p.autocast != {"heal": true} or not Rules.toggle_autocast(s, p, "hymn"):
+		return "the basic Chapel should grant only Heal"
+	var stock: Dictionary = s.stock.duplicate()
+	s.stock.stone = 0
+	if not Rules.upgrade_chapel(s) or s.stock.wood != stock.wood or Rules.chapel(s).level != 1:
+		return "an unaffordable upgrade spent timber or added a slot"
+	Rules.toggle_autocast(s, p, "heal")
+	s.people[1].hp = 25
+	Rules.fight(s, Rules.STEP)
+	if p.mana != 60 or p.cooldown or s.people[1].hp != 25:
+		return "disabled Heal should spend no mana or cooldown"
+	s.stock.stone = 7
+	if Rules.upgrade_chapel(s) or s.stock.stone != 5 or s.stock.wood != 13 or p.autocast != {"heal": false, "hymn": true}:
+		return "level two should add Hymn without changing Heal"
+	Rules.fight(s, Rules.STEP)
+	if p.mana != 60:
+		return "Hymn needs at least two wounded allies"
+	s.people[2].hp = 53
+	Rules.fight(s, Rules.STEP)
+	if p.mana != 40 or p.cooldown != 2 or s.people[1].hp != 35 or s.people[2].hp != 55:
+		return "Hymn must spend mana once and cap each heal"
+	if Rules.upgrade_chapel(s) or s.stock.stone != 1 or s.stock.wood != 6 or not p.autocast.mercy:
+		return "level three should grant Mercy"
+	stock = s.stock.duplicate()
+	if not Rules.upgrade_chapel(s) or s.stock != stock:
+		return "charged for an upgrade past the final level"
+	p.attack = 0
+	p.cooldown = 0
+	s.people[1].hp = 10
+	s.people[2].hp = 25
+	Rules.fight(s, Rules.STEP)
+	if p.mana != 20 or s.people[1].hp != 40 or s.people[2].hp != 25:
+		return "Mercy must take priority over Hymn for a critical ally"
+	p.mana = 10
+	if not Rules.needs_prayer(p):
+		return "a priest with only expensive spells enabled can get stranded"
+	if Rules.train(s, "priest") or not s.people[1].autocast.heal or not s.people[1].autocast.mercy or p.autocast.heal:
+		return "new priests need all unlocked spells and independent toggles"
+	return ""
+
+
+static func _prayer() -> String:
+	var s := _camp()
+	var p: Dictionary = s.people[0]
+	Rules.build(s, "tower", Rules.suggested_site(s, "tower"))
+	var tower: Dictionary = s.buildings.back()
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	Rules.post_troop(s, tower, p)
+	p.x = tower.x
+	p.y = tower.y
+	p.mana = 10
+	s.people[1].hp -= 12
+	Rules.step(s)
+	if p.mana or s.people[1].hp != 55 or Rules.prayer_slots(s):
+		return "the last Heal should deplete mana without reserving a distant slot"
+	for tick in 150:
+		Rules.step(s)
+		if p.has("prayerSlot"):
+			break
+		if p.mana:
+			return "mana regenerated on the road"
+	if Rules.prayer_slots(s) != [0] or Rules.manning_deck(s, p) or p.post != tower.id:
+		return "prayer should vacate the deck and keep the order"
+	for tick in 60:
+		Rules.step(s)
+	var restored := Saves.decode_run(Saves.encode_run(s))
+	if not restored or Rules.prayer_slots(restored) != [0] or restored.people[0].mana != p.mana or not (20 <= p.mana and p.mana < 21):
+		return "prayer progress lost across save and reload"
+	p = restored.people[0]
+	for tick in 300:
+		Rules.step(restored)
+		if Rules.manning_deck(restored, p):
+			break
+	if p.mana != 60 or Rules.prayer_slots(restored) or not Rules.manning_deck(restored, p):
+		return "the priest did not refill and resume the post"
+	return ""
+
+
+static func _queue() -> String:
+	var s := _camp()
+	Rules.train(s, "priest")
+	var spot := Rules.prayer_spot(Rules.chapel(s), 0)
+	for p in s.people.slice(0, 2):
+		p.x = spot.x
+		p.y = spot.y
+		p.mana = 0
+	for tick in 30:
+		Rules.step(s)
+	if Rules.prayer_slots(s) != [0] or s.people[1].mana or not is_equal_approx(s.people[0].mana, 10):
+		return "only one priest can pray in a basic Chapel"
+	if Rules.upgrade_chapel(s):
+		return "could not expand an occupied Chapel"
+	for tick in 30:
+		Rules.step(s)
+	if Rules.prayer_slots(s) != [0, 1] or not s.people[1].mana:
+		return "a waiting priest should use the new slot"
+	Rules.release(s, s.people[0])
+	s.people[1].hp = 0
+	Rules.step(s)
+	if Rules.prayer_slots(s) or s.people[0].has("prayerSlot") or not Saves.decode_run(Saves.encode_run(s)):
+		return "release and death must free prayer slots"
+	return ""
+
+
+static func _saves() -> String:
+	var s := _camp()
+	var p: Dictionary = s.people[0]
+	p.erase("mana")
+	p.erase("autocast")
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.people[0].mana != 60 or s.people[0].autocast != {"heal": true}:
+		return "legacy priests should resume with a full pool and Heal on"
+	p = s.people[0]
+	Rules.upgrade_chapel(s)
+	Rules.toggle_autocast(s, p, "hymn")
+	var restored := Saves.decode_run(Saves.encode_run(s))
+	if not restored or Rules.chapel(restored).level != 2 or restored.people[0].autocast.hymn:
+		return "lost the Chapel level or individual spell choice"
+	for invalid: Dictionary in [{"mana": -1}, {"mana": 61}, {"prayerSlot": 3}, {"prayerSlot": 0},
+			{"autocast": {"heal": true, "mercy": true}}, {"autocast": {"heal": 1, "hymn": true}}]:
+		var broken := s.duplicate(true)
+		broken.people[0].merge(invalid, true)
+		if Saves.decode_run(Saves.encode_run(broken)):
+			return "accepted invalid priest state %s" % invalid
 	return ""

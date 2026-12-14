@@ -99,6 +99,8 @@ static func _sanctuary() -> String:
 		["archer", 120, [0, 1, 2], 5.25], ["priest", 48, [0, 2], 5.25], ["settler", 48, [0, 1, 2], 7],
 	]:
 		p.kind = sample[0]
+		if p.kind == "priest":
+			Rules.prepare_priest(p, 1)
 		p.x = hall.x + sample[1]
 		s.tech = sample[2]
 		s.enemies = [Rules.actor("wolf", p, 43)]

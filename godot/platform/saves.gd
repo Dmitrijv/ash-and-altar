@@ -147,21 +147,48 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitor and not s.elapsed)
 
 
+static func _priest(p: Dictionary, chapel: Dictionary, occupied: Array[int]) -> bool:
+	if not chapel:
+		return false
+	if not p.has("mana") and not p.has("autocast") and not p.has("prayerSlot"):
+		Rules.prepare_priest(p, chapel.level)
+	if not _fields(p, [], ["mana"]) or p.mana < 0 or p.mana > Rules.UNITS.priest.mana:
+		return false
+	if not p.get("autocast") is Dictionary or p.autocast.size() != chapel.level:
+		return false
+	for i in chapel.level:
+		if not p.autocast.get(Rules.CHAPEL_LEVELS[i].spell.id) is bool:
+			return false
+	if p.has("prayerSlot"):
+		if not _fields(p, ["prayerSlot"]) or p.prayerSlot < 0 or p.prayerSlot >= chapel.level:
+			return false
+		if p.prayerSlot in occupied or Rules.distance(p, Rules.prayer_spot(chapel, p.prayerSlot)) > 0:
+			return false
+		occupied.append(p.prayerSlot)
+	elif p.mana != int(p.mana):
+		return false
+	return true
+
+
 static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	var ids := {}
 	var towers := {}
-	var has_chapel := false
+	var chapel := {}
+	var occupied: Array[int] = []
 	for b in s.buildings:
 		if b.kind == "tower":
 			towers[b.id] = {"guard": true, "deck": true}
 		elif b.kind == "chapel":
-			if has_chapel:
+			if chapel or b.level > Rules.CHAPEL_LEVELS.size():
 				return false
-			has_chapel = true
+			chapel = b
 	for p: Variant in s.people:
 		if not _actor(p, Rules.PEOPLE) or not _fields(p, ["id", "load"], ["work", "hunger"]):
 			return false
-		if p.kind == "priest" and not has_chapel:
+		if p.kind == "priest":
+			if not _priest(p, chapel, occupied):
+				return false
+		elif p.has("mana") or p.has("autocast") or p.has("prayerSlot"):
 			return false
 		if not p.get("name") is String or not p.has("job") or ids.has(p.id) or p.id < 1 or p.id >= s.nextId:
 			return false

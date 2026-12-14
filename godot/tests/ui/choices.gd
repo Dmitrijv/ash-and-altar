@@ -73,16 +73,33 @@ static func _chapel() -> String:
 	s.hero.x = chapel.x
 	s.hero.y = chapel.y
 	var input := Controls.new(ui)
-	for button: int in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A]:
+	for button: int in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER,
+			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A, JOY_BUTTON_A]:
 		var event := InputEventJoypadButton.new()
 		event.device = 0
 		event.button_index = button
 		for pressed in [true, false]:
 			event.pressed = pressed
 			input.handle(event)
-	ui.action("rally")
-	if not ui.pad or ui.panel or s.people[1].kind != "priest" or not s.rally or "Priest" not in Menus.roster(s)[1].name:
+	if not ui.pad or s.people[1].kind != "priest" or "Priest" not in Menus.roster(s)[1].name:
 		return "the Chapel must train the selected settler as a mobile priest"
+	if ui.panel != "priest" or s.people[1].autocast.heal or ui.rows[0].enabled:
+		return "the pad should toggle Heal for the selected priest"
+	Test.actions(ui, ["down", "accept"])
+	if not ui.error_time or s.people[1].autocast.has("hymn"):
+		return "selecting a locked spell should explain the upgrade"
+	ui.action("back")
+	if ui.panel != "council" or ui.tab != 1 or ui.index != 1:
+		return "Back should restore the selected priest in People"
+	Test.actions(ui, ["back", "rally", "accept", "down", "accept", "accept", "down", "down", "accept"])
+	if chapel.level != 2 or not s.rally or ui.panel != "priest" or not ui.rows[1].enabled or ui.rows[0].enabled:
+		return "the Chapel should offer the same spell controls after upgrading"
+	ui.action("back")
+	if ui.panel != "train" or ui.rows[ui.index].target != s.people[1]:
+		return "Back should restore the training menu"
+	Test.actions(ui, ["accept", "up", "accept"])
+	if ui.panel or s.rally or s.people[1].kind != "settler":
+		return "the priest's spell menu must still allow returning to work"
 	return ""
 
 

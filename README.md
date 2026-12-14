@@ -16,7 +16,11 @@ To load a save exported by the old browser demo, choose **Import journey** on th
 
 **Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
 
-**Train a Priest.** Build a Chapel and visit it to train an idle settler. Priests rally with your troops and heal the nearby ally with the lowest share of health, including your hero. They cannot heal themselves.
+**Train a Priest.** Build a Chapel and train an idle settler there. Select the priest in **Council → People** or **Train troops** to toggle each spell. A moving gold border marks autocast. Priests can heal your hero and other settlers, including other priests. They cannot heal themselves.
+
+**Upgrade the Chapel.** Each level adds one prayer slot and a spell. **Heal** restores 12 health to the ally with the lowest share of health for 10 mana. Level 2 costs 5 timber and 2 stone. It unlocks **Hymn**, which spends 20 mana to heal all nearby allies for 10 when at least two are hurt. Level 3 costs 7 timber and 4 stone. It unlocks **Mercy**, which spends 20 mana to restore 30 health to an ally at or below one third health.
+
+Priests try Mercy, Hymn and Heal in that order. When they run out of mana for their enabled spells, they leave the fight to pray. The counter above the Chapel shows occupied slots out of the total. Prayer restores 10 mana per second. At 60 mana, priests return to their post or follow the current rally order.
 
 **Hold a Watchtower.** Four timber buys a narrow lookout that reveals raiders up to nine tiles away at night, even when empty. Only a posted archer can shoot. A priest can take the deck instead to heal allies. The deck increases either unit's range from 105 to 165.
 

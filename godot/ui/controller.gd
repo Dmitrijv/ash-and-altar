@@ -21,6 +21,8 @@ var index := 0
 var tab := 0
 var cursor: Dictionary = {}
 var tower: Dictionary = {}
+var priest: Dictionary = {}
+var priest_origin: Dictionary = {}
 var candidate_id := 0
 var targets: Array = []
 var context: Dictionary = {}
@@ -60,6 +62,8 @@ func open(destination: String) -> void:
 	candidate_id = 0
 	if panel != "tower":
 		tower = {}
+	if panel != "priest":
+		priest = {}
 	error_time = 0
 	if panel == "title":
 		pending_import = {}
@@ -262,6 +266,12 @@ func back() -> void:
 	cues.append("back")
 	match panel:
 		"place": open("build")
+		"priest":
+			open(priest_origin.panel)
+			tab = priest_origin.tab
+			index = priest_origin.index
+			candidate_id = priest_origin.candidate
+			rows = Menus.menu(self)
 		"settings", "guide": open("pause" if game else "title")
 		"lost", "won", "title": return
 		_: open("" if game else "title")
@@ -436,6 +446,17 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"research": resolve(Rules.research(game, row.tech))
 		"train": open_training(row.kind)
 		"recruit": resolve(Rules.train(game, row.kind, candidate_id))
+		"upgrade_chapel": resolve(Rules.upgrade_chapel(game))
+		"spells":
+			priest = row.target
+			priest_origin = {"panel": panel, "tab": tab, "index": index, "candidate": candidate_id}
+			open("priest")
+		"toggle_spell":
+			var issue := Rules.toggle_autocast(game, priest, row.spell)
+			if issue:
+				error(issue)
+			else:
+				rows = Menus.menu(self)
 		"post": resolve(Rules.post_troop(game, tower, row.target))
 		"recall": resolve(Rules.recall_troop(game, tower, row.slot))
 		"perch": resolve(Rules.add_perch(game, tower))

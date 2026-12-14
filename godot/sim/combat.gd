@@ -332,20 +332,97 @@ static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
 	return not crew.is_empty() and manning_deck(s, crew)
 
 
-static func _patient(priest: Dictionary, allies: Array, reach: int) -> Dictionary:
+static func needs_prayer(p: Dictionary) -> bool:
+	if p.has("prayerSlot") or p.mana <= 0:
+		return true
+	# A Priest with Heal off may have mana left but no affordable spell.
+	var enabled := false
+	for level in CHAPEL_LEVELS:
+		if not p.autocast.get(level.spell.id, false):
+			continue
+		enabled = true
+		if p.mana >= level.spell.mana:
+			return false
+	return enabled
+
+
+static func prayer_slots(s: Dictionary) -> Array[int]:
+	var occupied: Array[int] = []
+	for p in s.people:
+		if p.kind == "priest" and p.hp > 0 and p.has("prayerSlot"):
+			occupied.append(p.prayerSlot)
+	return occupied
+
+
+static func prayer_spot(church: Dictionary, slot: int) -> Dictionary:
+	var offset: Vector2i = CHAPEL_LEVELS[slot].spot
+	return {"x": church.x + offset.x, "y": church.y + offset.y}
+
+
+static func _pray(s: Dictionary, p: Dictionary, dt: float) -> void:
+	if not p.has("prayerSlot"):
+		var church := chapel(s)
+		var occupied := prayer_slots(s)
+		if occupied.size() == church.level:
+			walk(s.map, p, church, 55 * dt, PRAYER_WAIT_RADIUS)
+			return
+		var slot := 0
+		while slot in occupied:
+			slot += 1
+		# Travelling and waiting priests never reserve a slot.
+		if not walk(s.map, p, prayer_spot(church, slot), 55 * dt, 0):
+			return
+		p.prayerSlot = slot
+	p.mana = minf(UNITS.priest.mana, p.mana + PRAYER_RATE * dt)
+	if p.mana >= UNITS.priest.mana:
+		p.erase("prayerSlot")
+
+
+static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reach: int) -> bool:
 	var target := {}
 	var lowest := 1.0
+	var wounded := []
 	for ally: Dictionary in allies:
-		if is_same(ally, priest) or ally.hp <= 0:
+		if is_same(ally, priest) or ally.hp <= 0 or ally.hp >= ally.maxHp or distance(priest, ally) > reach:
 			continue
+		wounded.append(ally)
 		var health: float = float(ally.hp) / ally.maxHp
-		if health < lowest and distance(priest, ally) <= reach:
+		if health < lowest:
 			lowest = health
 			target = ally
-	return target
+	if not target:
+		return false
+
+	var spell: Dictionary
+	if lowest <= 1.0 / 3 and priest.autocast.get("mercy", false) and priest.mana >= MERCY.mana:
+		spell = MERCY
+	elif wounded.size() >= 2 and priest.autocast.get("hymn", false) and priest.mana >= HYMN.mana:
+		spell = HYMN
+	elif priest.autocast.heal and priest.mana >= HEAL.mana:
+		spell = HEAL
+	else:
+		return false
+
+	priest.moving = false
+	_wind_up(priest, target, UNITS.priest)
+	priest.mana -= spell.mana
+	var patients := wounded if spell == HYMN else [target]
+	for patient in patients:
+		heal(patient, spell.health)
+		effect(s, "heal", priest, patient, spell.color, 0.65)
+		var fx: Dictionary = s.effects.back()
+		fx.targetId = patient.get("id", 0)
+		fx.facing = priest.facing
+	return true
 
 
 static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
+	if p.kind == "priest":
+		if p.attack > 0:
+			return
+		if needs_prayer(p):
+			_pray(s, p, dt)
+			return
 	var stats: Dictionary = UNITS[p.kind]
 	var tower := assigned_tower(s, p)
 	var on_deck: bool = not tower.is_empty() and p.kind != "guard"
@@ -355,18 +432,10 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	var anchor: Dictionary = tower if tower else (s.hero if s.rally else s.hearth)
 	var reach: int = post_radius(s, p.kind) if on_deck else stats.range
 	if p.kind == "priest":
-		if p.attack > 0:
+		if p.cooldown <= 0 and _cast_healing(s, p, allies, reach):
 			return
-		var patient := _patient(p, allies, reach) if p.cooldown <= 0 else {}
-		if not patient:
-			if not on_deck:
-				fall_back(s, p, dt, anchor)
-			return
-		p.moving = false
-		_wind_up(p, patient, stats)
-		heal(patient, stats.heal)
-		effect(s, "heal", p, patient, "#8dffd1", 0.65)
-		s.effects.back().targetId = patient.get("id", 0)
+		if not on_deck:
+			fall_back(s, p, dt, anchor)
 		return
 
 	# Measure from the tower so a retreating raider cannot draw the guard away.

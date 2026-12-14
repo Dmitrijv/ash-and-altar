@@ -160,9 +160,22 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", r
 		c.text(str(raiders), p.x, p.y + 2, 26, Paint.CREAM, CENTER)
 
 
+static func prayer_label(c: Paint, s: Dictionary) -> void:
+	var chapel := Rules.chapel(s)
+	if not chapel:
+		return
+	var roof := (Vector2(chapel.x, chapel.y - 54) - c.ui.camera) * 2
+	var y := roof.y - 15
+	var count := Rules.prayer_slots(s).size()
+	var color := Color("acdfff") if count else Paint.CREAM
+	c.cut(roof.x - 26, y - 12, 52, 24, Color("101825ec"), 3)
+	c.text("%d / %d" % [count, chapel.level], roof.x, y + 1, 23, color, CENTER)
+
+
 static func draw(c: Paint, scene: Dictionary) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
+	prayer_label(c, s)
 	inventory(c, s)
 	vitals(c, s)
 	if ui.options.showFps:

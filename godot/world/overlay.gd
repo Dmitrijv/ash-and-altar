@@ -109,7 +109,7 @@ func _healing(fx: Dictionary, f: float) -> void:
 
 	var feet := Vector2(target.x, target.y - Rules.deck_height(_run, target))
 	var mint := Color(fx.color)
-	var staff := Vector2(fx.x + (13 if fx.endX >= fx.x else -13), fx.y - 25)
+	var staff := Vector2(fx.x + 13 * fx.facing, fx.y - 25)
 	# The light leaves the raised staff, then blooms around the moving patient.
 	if f < 0.68:
 		for i in 9:
@@ -172,11 +172,20 @@ func _effects() -> void:
 			draw_rect(Rect2(floorf(x), floorf(y), 1, 2), Color("ff8b38") if i % 2 else Color("ffda89"))
 
 
-func _bar(unit: Dictionary, height: int, color: Color) -> void:
+func _bar(unit: Dictionary, height: int, color: Color, fraction: float) -> void:
 	var x := roundi(unit.x) - 10
 	var y := roundi(unit.y) - height
 	draw_rect(Rect2(x - 1, y - 1, 22, 4), Color("211c28"))
-	draw_rect(Rect2(x, y, ceili(20.0 * unit.hp / unit.maxHp), 2), color)
+	draw_rect(Rect2(x, y, ceili(20.0 * fraction), 2), color)
+
+
+func _prayer(unit: Dictionary) -> void:
+	var feet := Vector2(unit.x, unit.y)
+	ellipse(self, feet, 9, Color("85caff"), 0.4)
+	for i in 5:
+		var phase := fposmod(_time * 0.8 + i * 0.2, 1)
+		var p := feet + Vector2(9 * cos(i * 2.4 + phase), -24 * phase)
+		draw_rect(Rect2(p.round(), Vector2(2, 2)), Color("b4efff", sin(PI * phase)))
 
 
 func _post_ring(center: Vector2, radius: int, color: Color) -> void:
@@ -228,12 +237,18 @@ func _markers() -> void:
 			height = 55
 		elif enemy.kind == "wolf" and Rules.herald_near(_run, enemy):
 			_haste(enemy)
-		_bar(enemy, height, Color("ff795e"))
+		_bar(enemy, height, Color("ff795e"), enemy.hp / float(enemy.maxHp))
 	for unit in [_run.hero] + _run.people:
 		if unit.carrying == "cart":
 			_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color(Rules.Cart.COLOR))
+		var height := 32 if is_same(unit, _run.hero) else 26 + Rules.deck_height(_run, unit)
+		if unit.kind == "priest":
+			_bar(unit, height, Color("6ebdff"), unit.mana / float(Rules.UNITS.priest.mana))
+			height += 4
+			if unit.has("prayerSlot"):
+				_prayer(unit)
 		if unit.hp < unit.maxHp:
-			_bar(unit, 32 if is_same(unit, _run.hero) else 26 + Rules.deck_height(_run, unit), Color("94efaf"))
+			_bar(unit, height, Color("94efaf"), unit.hp / float(unit.maxHp))
 	for building in _run.buildings:
 		if building.kind == "tower":
 			_watchtower(building)

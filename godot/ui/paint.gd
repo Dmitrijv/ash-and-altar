@@ -40,6 +40,9 @@ const ROWS = {
 	"forge": 24, "shrine": 25, "altar": 26
 }
 const ICONS = {
+	"heal": ["....a....",".a.bcb.a.","...bdb...",".bbcdcbb.","acdddddca",".bbcdcbb.","...bdb...",".a.bcb.a.","....a...."],
+	"hymn": ["....c....",".b.cdc.b.","bc..d..cb",".bc.d.cb.","..bcdcb..","d..bcb..d",".dc.b.cd.","..dc.cd..","...cdc..."],
+	"mercy": ["....d....",".cc.d.cc.","cddcdcdcc","cddddddbc","bcdddcccb",".bcddccb.","..bcccb..","...bcb...","....a...."],
 	"wood": ["...bbba..","..bccaab.",".bccbaaa.","baaabaab.","bcbbbaa..","badab..b.","badab.bca",".bbb.baba","......bb."],
 	"stone": [".........","...ccd...","..ccdda..",".ccddaab.",".cddaabb.","ddaaabbbd","aaabbbdda",".bbbaaaa.","........."],
 	"food": [".....bb..","..a.bba..","...a.a...",".bcdddaa.","bcdddddaa","bcdddddaa",".bddddaa.",".bdddaaa.","..aa.aa.."],
@@ -50,6 +53,9 @@ const ICONS = {
 	"fire": ["....d....","....dd...","...add...",".a.addd..",".addddda.","adddcddd.","addccdda.",".ddccda..","..acca..."]
 }
 const PALETTE = {
+	"heal": ["467d64","389671","8dffd1","fffad7"],
+	"hymn": ["314572","4d85c1","8edfff","f5faff"],
+	"mercy": ["a44a39","cb7136","ffbc59","fff2ad"],
 	"wood": ["925638","b47949","e4b477","ffdda3"],
 	"stone": ["8c8d8a","555a5c","d7d6c6","aeb6b8"],
 	"food": ["8b2f29","a9ae67","ffcc92","da5440"],
@@ -286,6 +292,27 @@ func hint(action: String, label: String, x: float, y: float, click := false) -> 
 	return end
 
 
+func spell_icon(row: Dictionary, x: int, y: int) -> void:
+	var center := Vector2(x, y)
+	cut(x - 21, y - 21, 42, 42, GOLD if row.enabled else Color("695e55"), 4)
+	cut(x - 19, y - 19, 38, 38, INK, 3)
+	icon(row.spell, x, y)
+	if row.issue:
+		box(x - 18, y - 18, 36, 36, Color("13131ab0"))
+	if not row.enabled:
+		return
+	# Two fading sparks trace the four edges, even while the world is paused.
+	var corner := [Vector2(-20, -20), Vector2(20, -20), Vector2(20, 20), Vector2(-20, 20)]
+	for i in range(10, -1, -1):
+		var phase := fposmod(time * 2.5 - i * 0.065, 4)
+		var edge := floori(phase)
+		var offset: Vector2 = corner[edge].lerp(corner[(edge + 1) % 4], phase - edge).round()
+		var strength := 1.0 - i / 11.0
+		for p: Vector2 in [center + offset, center - offset]:
+			diamond(p.x, p.y, 6, Color("ffac36", strength * 0.28))
+			diamond(p.x, p.y, 2 + strength * 2, Color("fff7b2", strength))
+
+
 func ribbon(i: int, x: int, y: int, w: int, h: int, px := 32) -> void:
 	var row: Dictionary = ui.rows[i]
 	var active: bool = ui.index == i
@@ -298,13 +325,21 @@ func ribbon(i: int, x: int, y: int, w: int, h: int, px := 32) -> void:
 		box(x + 6, y + 2, w - 12, h - 3, Color("292727"))
 	var middle := y + h * 0.5 + 2
 	var available := w - 65
+	var left := x + 39
+	if row.has("spell"):
+		spell_icon(row, x + 60, roundi(middle) - 2)
+		left += 56
+		available -= 56
 	if row.has("value"):
-		text(row.value, x + w - 28, middle, px, GOLD if active else MINT, HORIZONTAL_ALIGNMENT_RIGHT)
+		var tint := GOLD if active else MINT
+		if row.has("spell") and not row.enabled:
+			tint = MUTED
+		text(row.value, x + w - 28, middle, px, tint, HORIZONTAL_ALIGNMENT_RIGHT)
 		available -= ceili(width(row.value, px)) + 24
 	if done:
 		text("Done", x + w - 22, middle, 24, MINT, HORIZONTAL_ALIGNMENT_RIGHT)
 		available -= 65
-	text(row.name, x + 39, middle, px, color, HORIZONTAL_ALIGNMENT_LEFT, false, available)
+	text(row.name, left, middle, px, color, HORIZONTAL_ALIGNMENT_LEFT, false, available)
 	ui.targets.append({"index": i, "rect": Rect2(x, y, w, h)})
 
 

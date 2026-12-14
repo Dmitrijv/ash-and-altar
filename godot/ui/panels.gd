@@ -19,7 +19,7 @@ const TITLES = {
 static func draw(c: Paint) -> void:
 	c.box(0, 0, 1280, 720, Color("090707ae"))
 	match c.ui.panel:
-		"build", "train", "council": detail(c)
+		"build", "train", "council", "priest": detail(c)
 		"guide": guide(c)
 		"map": valley(c)
 		_: modal(c)
@@ -176,7 +176,8 @@ static func guide(c: Paint) -> void:
 			["Welcome travelers", "Find waiting travelers under Work. A Barracks lets you enlist the second traveler for 3 food. Cottages add three beds."]
 		],
 		[
-			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Chapel priests heal nearby allies."],
+			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
+			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "A red marker shows raid size and direction. Slay the Herald to slow wolves. Block the crowned King with your hero or a guard."],
 			["Explore the valley", "Offer a life at the Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]
@@ -190,12 +191,14 @@ static func guide(c: Paint) -> void:
 	]
 	c.frame(136, 92, 1008, 552, true)
 	tabs(c, ["Settling", "Survival", "Controls"])
-	for i in 4:
-		var item: Array = sections[c.ui.tab][i]
-		var y := 236 + i * 100
+	var page: Array = sections[c.ui.tab]
+	var compact := page.size() > 4
+	for i in page.size():
+		var item: Array = page[i]
+		var y := 216 + i * 84 if compact else 236 + i * 100
 		c.diamond(192, y, 6, Paint.GOLD)
-		c.text(item[0], 214, y, 32, Paint.GOLD)
-		c.paragraph(item[1], 214, y + 35, 864, 27)
+		c.text(item[0], 214, y, 29 if compact else 32, Paint.GOLD)
+		c.paragraph(item[1], 214, y + (28 if compact else 35), 864, 24 if compact else 27)
 	c.hint("back", "Back", 573, 677, true)
 
 
@@ -222,7 +225,10 @@ static func detail(c: Paint) -> void:
 	if ui.panel == "council":
 		tabs(c, Menus.TABS)
 	else:
-		c.text("Construction" if ui.panel == "build" else "Train troops", 640, 154, 36, Paint.GOLD, CENTER, true)
+		var title := "Construction" if ui.panel == "build" else "Train troops"
+		if ui.panel == "priest":
+			title = ui.priest.name + "  ·  Autocast"
+		c.text(title, 640, 154, 36, Paint.GOLD, CENTER, true, 760)
 		c.rule(259, 185, 762)
 	var first := maxi(0, ui.index - 6)
 	var spacing := 54 if ui.rows.size() > 6 else 62
@@ -233,6 +239,22 @@ static func detail(c: Paint) -> void:
 		c.box(614, 211 + 342.0 * ui.index / (ui.rows.size() - 1), 4, 30, Paint.GOLD)
 	c.box(638, 216, 2, 353, Color("554a3a"))
 	var summary := "%d idle   /   %d settlers" % [Rules.idle(s).size(), s.people.size()]
+	if ui.panel == "priest":
+		var p := ui.priest
+		summary = Menus.priest_status(s, p)
+		c.text("%d / %d mana" % [floori(p.mana), Rules.UNITS.priest.mana], 396, 501, 30, Color("a6dbff"), CENTER)
+		c.box(238, 524, 316, 12, Color("090606"))
+		c.box(240, 526, 312.0 * p.mana / Rules.UNITS.priest.mana, 8, Color("549be2"))
+		var priority := []
+		for row in ui.rows:
+			if row.get("enabled", false):
+				priority.push_front(row.name)
+		var order := ", then ".join(priority) if priority else "Autocast off"
+		c.text(order, 396, 567, 26, Paint.MUTED, CENTER)
+	elif ui.panel == "train" and selected.kind in ["priest", "chapel"]:
+		var chapel := Rules.chapel(s)
+		if chapel:
+			summary = "Chapel %d   ·   Prayer   %d / %d" % [chapel.level, Rules.prayer_slots(s).size(), chapel.level]
 	c.text(summary, 865, 226, 27, Paint.MUTED, CENTER)
 	if selected.has("tech"):
 		tech_tree(c, s)
@@ -244,6 +266,12 @@ static func detail(c: Paint) -> void:
 		heading = "%s  ·  %s" % [person.name, Rules.trade_name(person)]
 	c.text(heading, 865, 383, 35, Paint.GOLD, CENTER, false, 408)
 	c.paragraph(selected.detail, 865, 424, 388, 27, true)
+	if selected.action == "toggle_spell":
+		c.text("%d mana   ·   %ds base cooldown" % [selected.mana, Rules.UNITS.priest.delay], 865, 521, 27, Color("a6dbff"), CENTER)
+	elif selected.action == "spells":
+		var p: Dictionary = selected.target
+		var status := "%d / %d mana   ·   %s" % [floori(p.mana), Rules.UNITS.priest.mana, Menus.priest_status(s, p)]
+		c.text(status, 865, 541, 27, Color("a6dbff"), CENTER, false, 402)
 	if person and selected.action == "assign" and selected.kind != "farm" and selected.target:
 		var match_trade: bool = Rules.trade(person) == selected.kind
 		var capacity := Rules.load_limit(person, selected.kind)
@@ -272,7 +300,12 @@ static func detail(c: Paint) -> void:
 		c.hint("choose", "Select", 818, 668, true)
 	else:
 		c.hint("back", "Back", 437, 668, true)
-		c.hint("choose", "Choose site" if ui.panel == "build" else "Select", 684, 668, true)
+		var action := "Choose site" if ui.panel == "build" else "Select"
+		if selected.action == "toggle_spell" and not selected.issue:
+			action = "Toggle autocast"
+		elif selected.action == "spells":
+			action = "Manage spells"
+		c.hint("choose", action, 684, 668, true)
 
 
 static func marker(c: Paint, actor: Dictionary, radius: int, color: Color) -> void:
