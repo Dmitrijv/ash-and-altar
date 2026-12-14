@@ -1,5 +1,13 @@
 # Ash & Altar · Content plan
 
+## Design direction · Fighting unit mechanics
+
+Let players toggle autocast for each ability with a controller or keyboard. While autocast is on, loop a glow around the ability icon’s border. Use Warcraft III’s autocast animation as the visual reference.
+
+**Priest example for a future pass.** The basic Chapel trains Priests with one spell, **Heal**. With autocast on, a Priest heals the nearby ally with the lowest share of health. Each cast costs mana. When mana runs out, the Priest automatically returns to a Chapel to pray and recover mana before rejoining the fight.
+
+Each Chapel has a fixed number of prayer slots per level. Show `n / max` on the building, where `n` counts Priests currently praying and `max` is the total number of slots. Spending resources to upgrade the Chapel adds prayer slots and unlocks new spells.
+
 ## Days 2 and 3 · The Mason's Cart and the Hollow Herald
 
 **Who can you spare before the raid?** A wreck holds enough material for one Watchtower and plans for a second firing perch. Choose a carrier, lead an escort and leave a guard at home. Or stay close, send specialists to familiar sites and spend the day preparing for the split attack.
