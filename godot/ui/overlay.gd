@@ -31,8 +31,10 @@ func _draw() -> void:
 	match ui.panel:
 		"title": Title.title(self)
 		"select": Title.select(self)
-		"", "place": Hud.draw(self, _scene)
+		"", "place":
+			Hud.draw(self, _scene)
+			scale_around(Vector2.ZERO, 1.0)
+			return
 		_: Panels.draw(self)
 	if ui.error_time and (not ui.rows or ui.rows[ui.index].issue != ui.error_text):
-		var y := 576 if not ui.panel or ui.panel == "place" else 49
-		notice(ui.error_text, y, CORAL)
+		notice(ui.error_text, 49, CORAL)

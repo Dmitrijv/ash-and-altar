@@ -72,8 +72,10 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 			return "Site occupied"
 	for x in [-half_width + 6, 0, half_width - 6]:
 		for y in [-17, 0, 17]:
-			if not land(s.map, pos.x + x, pos.y + y):
-				return "Find dry land"
+			var cell := _index(s.map, pos.x + x, pos.y + y)
+			var tile: String = s.map.tiles[cell] if cell >= 0 else ""
+			if not walkable(tile):
+				return "Find level ground" if tile == "mountain" else "Find dry land"
 	for n in s.map.nodes:
 		if absf(pos.x - n.x) >= half_width + 6 or absf(pos.y - n.y) >= 30:
 			continue
@@ -347,51 +349,42 @@ static func repair(s: Dictionary) -> String:
 	return ""
 
 
-static func _resolve_visit(s: Dictionary) -> void:
+static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
+	s.visitors.erase(visitor)
 	s.visitorsResolved += 1
-	s.visitor = null
-	s.nextVisitor = s.elapsed + 43
 
 
-static func veteran(s: Dictionary) -> String:
-	if s.visitorsResolved != 1 or not s.visitor or not s.visitor.get("waiting", false):
-		return ""
-	return "guard" if s.seed % 2 == 0 else "archer"
-
-
-static func enlist_error(s: Dictionary) -> String:
-	if not veteran(s):
+static func enlist_error(s: Dictionary, visitor: Dictionary) -> String:
+	if visitor not in s.visitors or not visitor.waiting or not visitor.role:
 		return "No veteran waiting"
 	if s.people.size() >= capacity(s):
 		return "Build a cottage first"
-	if not s.buildings.any(func(b): return b.kind == "barracks"):
-		return "Build a Barracks first"
 	return missing(s, ENLIST_COST)
 
 
-static func enlist(s: Dictionary) -> String:
-	var issue := enlist_error(s)
+static func enlist(s: Dictionary, visitor: Dictionary) -> String:
+	var issue := enlist_error(s, visitor)
 	if issue:
 		return issue
 	_pay(s, ENLIST_COST)
-	var p := add_settler(s, s.visitor)
-	_equip(p, veteran(s))
+	var p := add_settler(s, visitor, visitor.id)
+	_equip(p, visitor.role)
 	announce(s, p.name + " enlisted  ·  " + UNITS[p.kind].name, "train")
-	_resolve_visit(s)
+	_resolve_visit(s, visitor)
 	return ""
 
 
-static func welcome(s: Dictionary, accept: bool) -> String:
-	if not s.visitor or not s.visitor.get("waiting", false):
+static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
+	if visitor not in s.visitors or not visitor.waiting:
 		return "No traveler waiting"
 	if accept:
 		if s.people.size() >= capacity(s):
 			return "Build a cottage first"
-		var p := add_settler(s, s.visitor)
+		var p := add_settler(s, visitor, visitor.id)
 		announce(s, p.name + " joins the settlement", "arrival")
 	else:
 		announce(s, "The traveler heads into the wilds", "back")
-	_resolve_visit(s)
+	_resolve_visit(s, visitor)
 	return ""
 
 
@@ -415,14 +408,33 @@ static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionar
 	walk(s.map, p, pos, 55 * dt, 7)
 
 
+static func _growth_rate(s: Dictionary, plot: Dictionary) -> float:
+	return (2.0 if plot.boost > 0 else 1.0) * (1.5 if s.weather == "rain" else 1.0)
+
+
+static func _harvest(s: Dictionary) -> float:
+	return 4.5 if s.hero.kind == "warden" and 1 in s.tech else 3.0
+
+
+static func food_balance(s: Dictionary) -> float:
+	if not s.hearth:
+		return 0.0
+	# Current production per meal. Foraging and gifts only add to stock.
+	var balance: float = -s.people.size()
+	for plot: Dictionary in s.buildings:
+		if plot.kind == "farm" and worker(s, plot):
+			balance += MEAL * _growth_rate(s, plot) / HARVEST_TIME * _harvest(s)
+	return balance
+
+
 static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> void:
 	if not walk(s.map, p, {"x": plot.x + 12, "y": plot.y + 10}, 48 * dt):
 		return
-	p.work += dt * (2 if plot.boost > 0 else 1) * (1.5 if s.weather == "rain" else 1)
-	if p.work < 12:
+	p.work += dt * _growth_rate(s, plot)
+	if p.work < HARVEST_TIME:
 		return
-	p.work -= 12
-	s.stock.food += 4.5 if s.hero.kind == "warden" and 1 in s.tech else 3
+	p.work -= HARVEST_TIME
+	s.stock.food += _harvest(s)
 	effect(s, "ring", plot, plot, "#c6f684")
 	s.sounds.append("gather")
 

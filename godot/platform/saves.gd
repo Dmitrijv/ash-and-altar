@@ -6,8 +6,8 @@ const SETTINGS = "ash-altar.settings.v1.json"
 const AUTO_FPS := -1
 const FRAME_RATES := [AUTO_FPS, 30, 60, 90, 120, 144, 165, 240, 0]
 const DEFAULTS = {
-	"volume": 6, "hints": true, "flashes": true, "shapes": false,
-	"fullscreen": false, "fps": AUTO_FPS, "showFps": false
+	"volume": 0, "hints": true, "flashes": false, "shapes": true,
+	"fullscreen": true, "wide": true, "fps": AUTO_FPS, "showFps": false
 }
 const WEATHER = ["clear", "cloudy", "rain", "snow", "storm"]
 const MAX_BYTES = 4 * 1024 * 1024
@@ -46,12 +46,13 @@ static func _fields(data: Variant, integers: Array, numbers: Array = []) -> bool
 	return true
 
 
-static func _position(item: Variant) -> bool:
-	return _fields(item, [], ["x", "y"]) and item.x >= 0 and item.x < 1920 and item.y >= 0 and item.y < 1440
+static func _position(item: Variant, map: Dictionary) -> bool:
+	return _fields(item, [], ["x", "y"]) and item.x >= 0 and item.x < map.cols * Rules.TILE \
+		and item.y >= 0 and item.y < map.rows * Rules.TILE
 
 
-static func _actor(a: Variant, kinds: Array) -> bool:
-	if not _position(a) or a.get("kind") not in kinds or not a.get("moving") is bool:
+static func _actor(a: Variant, kinds: Array, map: Dictionary) -> bool:
+	if not _position(a, map) or a.get("kind") not in kinds or not a.get("moving") is bool:
 		return false
 	if not _fields(a, ["variant", "facing"], ["attack", "hit", "cooldown", "boost", "hp", "maxHp"]):
 		return false
@@ -64,36 +65,35 @@ static func _actor(a: Variant, kinds: Array) -> bool:
 	if not a.get("path", []) is Array or not a.get("stuck", false) is bool:
 		return false
 	for point: Variant in a.get("path", []):
-		if not _position(point):
+		if not _position(point, map):
 			return false
 	return true
 
 
 static func _landmark(s: Dictionary, site: Variant, jobs: Dictionary) -> bool:
-	if not s.hearth or not _position(site):
+	if not s.hearth or not _position(site, s.map):
 		return false
 	if Rules.center(site.x) != site.x or Rules.center(site.y) != site.y:
 		return false
 	var cell: int = floori(site.x / Rules.TILE) + s.map.cols * floori(site.y / Rules.TILE)
-	return s.map.tiles[cell] == "grass" and not jobs.has("n" + str(cell))
+	return Rules.walkable(s.map.tiles[cell]) and not jobs.has("n" + str(cell))
 
 
 static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
-	var valley: Variant = s.get("map")
-	if not _fields(valley, ["seed", "cols", "rows"]) or valley.seed != s.seed or valley.cols != 80 or valley.rows != 60:
+	var valley: Dictionary = s.map
+	if not valley.get("tiles") is Array or valley.tiles.size() != valley.cols * valley.rows or not valley.get("nodes") is Array:
 		return false
-	if not valley.get("tiles") is Array or valley.tiles.size() != 4800 or not valley.get("nodes") is Array:
-		return false
+	var allowed := ["grass", "water"] if valley.cols == Rules.LEGACY_SIZE.x else ["grass", "meadow", "water", "mountain"]
 	for tile: Variant in valley.tiles:
-		if tile not in ["grass", "water"]:
+		if tile not in allowed:
 			return false
 	for node: Variant in valley.nodes:
-		if not _position(node) or not _fields(node, ["amount"]) or node.amount < 0:
+		if not _position(node, valley) or not _fields(node, ["amount"]) or node.amount < 0:
 			return false
 		if node.get("kind") not in ["wood", "stone", "berries", "relic"]:
 			return false
-		var cell := floori(node.x / 24) + 80 * floori(node.y / 24)
-		if node.get("id") != "n" + str(cell) or jobs.has(node.id) or valley.tiles[cell] != "grass":
+		var cell: int = floori(node.x / Rules.TILE) + valley.cols * floori(node.y / Rules.TILE)
+		if node.get("id") != "n" + str(cell) or jobs.has(node.id) or not Rules.walkable(valley.tiles[cell]):
 			return false
 		jobs[node.id] = node.kind
 
@@ -102,7 +102,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var has_perch := false
 	for i in s.buildings.size():
 		var b: Variant = s.buildings[i]
-		if not _position(b) or b.get("id") != "b" + str(i) or b.get("kind") not in Rules.BUILDINGS or b.kind == "altar":
+		if not _position(b, valley) or b.get("id") != "b" + str(i) or b.get("kind") not in Rules.BUILDINGS or b.kind == "altar":
 			return false
 		if not _fields(b, ["level"], ["boost", "cooldown"]) or b.level < 1 or b.level > 3:
 			return false
@@ -144,7 +144,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			jobs[cart.id] = "cart"
 	if has_perch and (not valley.has("cart") or valley.cart.amount != 0):
 		return false
-	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitor and not s.elapsed)
+	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitors and not s.elapsed)
 
 
 static func _priest(p: Dictionary, chapel: Dictionary, occupied: Array[int]) -> bool:
@@ -183,7 +183,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 			chapel = b
 	for p: Variant in s.people:
-		if not _actor(p, Rules.PEOPLE) or not _fields(p, ["id", "load"], ["work", "hunger"]):
+		if not _actor(p, Rules.PEOPLE, s.map) or not _fields(p, ["id", "load"], ["work", "hunger"]):
 			return false
 		if p.kind == "priest":
 			if not _priest(p, chapel, occupied):
@@ -213,11 +213,43 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		elif p.carrying != null:
 			return false
 	for e: Variant in s.enemies:
-		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute"]):
+		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute"], s.map):
 			return false
-	if s.visitor != null:
-		if not _actor(s.visitor, ["visitor"]) or not s.visitor.get("waiting", false) is bool or not s.visitor.get("met", false) is bool:
+	var spots := {}
+	for v: Variant in s.visitors:
+		if not _actor(v, ["visitor"], s.map) or not _fields(v, ["id"]) or not v.get("waiting") is bool:
 			return false
+		if ids.has(v.id) or v.id < 1 or v.id >= s.nextId or v.get("role") not in ["", "guard", "archer"]:
+			return false
+		if v.variant >= Rules.VISITOR_SPOTS.size() or spots.has(v.variant):
+			return false
+		ids[v.id] = true
+		spots[v.variant] = true
+	return true
+
+
+static func _restore_visitors(s: Dictionary) -> bool:
+	if s.has("visitors"):
+		return s.visitors is Array and not s.has("visitor") and s.visitors.size() <= Rules.VISITOR_SPOTS.size()
+	if not s.has("visitor"):
+		return false
+	var v: Variant = s.visitor
+	s.erase("visitor")
+	s.visitors = []
+	if v == null:
+		return true
+	if not v is Dictionary or not v.get("met", false) is bool:
+		return false
+	# Honor an existing second-traveler offer, including one still on the road.
+	v.erase("met")
+	v.waiting = v.get("waiting", false)
+	v.id = s.nextId
+	s.nextId += 1
+	v.role = ""
+	if s.visitorsResolved == 1:
+		v.role = "guard" if s.seed % 2 == 0 else "archer"
+	s.visitors.append(v)
+	s.nextVisitor = s.elapsed + Rules.VISIT_INTERVAL
 	return true
 
 
@@ -231,7 +263,7 @@ static func _restore(s: Variant) -> bool:
 		s.visitorsResolved = 0
 	if not _fields(s, ["visitorsResolved"]) or s.visitorsResolved < 0:
 		return false
-	if not s.has("visitor") or not s.get("message") is String or not _fields(s.get("stock"), ["wood", "stone", "relic"], ["food"]):
+	if not _restore_visitors(s) or not s.get("message") is String or not _fields(s.get("stock"), ["wood", "stone", "relic"], ["food"]):
 		return false
 	for key in ["sacrificed", "rally", "endless"]:
 		if not s.get(key) is bool:
@@ -247,11 +279,15 @@ static func _restore(s: Variant) -> bool:
 		if not _number(tech) or tech != int(tech) or tech < 0 or tech > 3:
 			return false
 		s.tech[i] = int(s.tech[i])
-	if not _actor(s.get("hero"), Rules.HEROES.keys()) or not _fields(s.hero, [], ["dash", "dodge", "power"]):
+	if not _fields(s.get("map"), ["seed", "cols", "rows"]) or s.map.seed != s.seed:
+		return false
+	if Vector2(s.map.cols, s.map.rows) not in [Vector2(Rules.VALLEY_SIZE), Vector2(Rules.LEGACY_SIZE)]:
+		return false
+	if not _actor(s.get("hero"), Rules.HEROES.keys(), s.map) or not _fields(s.hero, [], ["dash", "dodge", "power"]):
 		return false
 	if s.hero.dash > 0 and not _fields(s.hero, [], ["dx", "dy"]):
 		return false
-	if not _position(s.get("altar")) or s.altar.get("kind") != "altar" or not _fields(s.altar, ["level"], ["boost"]):
+	if not _position(s.get("altar"), s.map) or s.altar.get("kind") != "altar" or not _fields(s.altar, ["level"], ["boost"]):
 		return false
 	if s.get("weather") not in WEATHER:
 		return false
@@ -292,8 +328,8 @@ static func _settings(options: Variant) -> Dictionary:
 	result.volume = options.volume
 	if options.has("fps") and _fields(options, ["fps"]) and options.fps in FRAME_RATES:
 		result.fps = options.fps
-	for key in ["hints", "flashes", "shapes", "fullscreen", "showFps"]:
-		if key in ["fullscreen", "showFps"] and not options.has(key):
+	for key in ["hints", "flashes", "shapes", "fullscreen", "wide", "showFps"]:
+		if key in ["fullscreen", "wide", "showFps"] and not options.has(key):
 			continue
 		if not options.get(key) is bool:
 			return {}

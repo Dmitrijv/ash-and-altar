@@ -24,7 +24,7 @@ static func run() -> Array[String]:
 
 
 static func _site() -> String:
-	var s := Rules.create_game(4)
+	var s := Rules.create_game(4, "warden", Rules.LEGACY_SIZE)
 	if Rules.build(s, "fire", {"x": 1620, "y": 228}):
 		return "could not settle at the shore"
 	Cart.reveal(s)

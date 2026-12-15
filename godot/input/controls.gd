@@ -3,7 +3,7 @@ extends RefCounted
 const Controller = preload("res://ui/controller.gd")
 const ACTIONS = [
 	"up", "down", "left", "right", "accept", "back", "dodge", "build",
-	"power", "council", "map", "pause", "speed", "full", "rally"
+	"power", "council", "map", "pause", "speed", "full", "rally", "visitor"
 ]
 const DIRECTIONS = ["up", "down", "left", "right"]
 const CANVAS = Rect2(0, 0, 1280, 720)

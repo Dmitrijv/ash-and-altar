@@ -12,6 +12,7 @@ var hero: String
 var game: Dictionary = {}
 var save: Dictionary
 var options: Dictionary
+var first_windowed := true
 var pending_import: Dictionary = {}
 var exiting := false
 
@@ -23,6 +24,7 @@ var cursor: Dictionary = {}
 var tower: Dictionary = {}
 var priest: Dictionary = {}
 var priest_origin: Dictionary = {}
+var guests: Array = []
 var candidate_id := 0
 var targets: Array = []
 var context: Dictionary = {}
@@ -38,11 +40,12 @@ var cues: Array[String] = []
 func _init(storage: Object, fixed_seed: Variant = null) -> void:
 	platform = storage
 	initial_seed = fixed_seed
+	_load_profile()
+
+
+func _load_profile() -> void:
 	options = platform.load_settings()
-	if options.get("fullscreen", false):
-		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
-	else:
-		options.fullscreen = false
+	_set_fullscreen(options.fullscreen)
 	_apply_frame_rate()
 	save = platform.load_game()
 	open("title")
@@ -53,12 +56,22 @@ func world_state(elapsed: float) -> Dictionary:
 	return {"panel": panel, "cursor": cursor, "context": context, "time": elapsed, "hero": game.hero}
 
 
-func open(destination: String) -> void:
+func world_scale() -> float:
+	return 1.0 if options.wide else 2.0
+
+
+func open(destination: String, visitor: Dictionary = {}) -> void:
+	if destination == "visitor":
+		guests = Rules.waiting(game)
+		if not guests:
+			return
+	else:
+		guests.clear()
 	panel = destination
 	targets.clear()
 	context = {}
 	index = 0
-	tab = 0
+	tab = guests.find(visitor) if visitor else 0
 	candidate_id = 0
 	if panel != "tower":
 		tower = {}
@@ -132,11 +145,7 @@ func commit_import() -> void:
 	if not platform.import_save(pending_import.run, pending_import.settings):
 		error("Import failed. Check your save folder.")
 		return
-	options = platform.load_settings()
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if options.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
-	_apply_frame_rate()
-	save = platform.load_game()
-	open("title")
+	_load_profile()
 
 
 func focus(next: int) -> void:
@@ -203,11 +212,12 @@ func adjust(delta: int) -> void:
 		1: options.hints = not options.hints
 		2: options.flashes = not options.flashes
 		3: options.shapes = not options.shapes
-		5:
+		5: options.wide = not options.wide
+		6:
 			var next := Saves.FRAME_RATES.find(options.fps) + delta
 			options.fps = Saves.FRAME_RATES[posmod(next, Saves.FRAME_RATES.size())]
 			_apply_frame_rate()
-		6: options.showFps = not options.showFps
+		7: options.showFps = not options.showFps
 		_: return
 	settings_changed()
 
@@ -225,13 +235,23 @@ func frame_rate_label() -> String:
 	return "%d FPS" % options.fps if options.fps else "Uncapped"
 
 
-func fullscreen() -> void:
-	var mode := DisplayServer.WINDOW_MODE_WINDOWED if options.fullscreen else DisplayServer.WINDOW_MODE_FULLSCREEN
+func _set_fullscreen(enabled: bool) -> bool:
+	var mode := DisplayServer.WINDOW_MODE_FULLSCREEN if enabled else DisplayServer.WINDOW_MODE_WINDOWED
 	DisplayServer.window_set_mode(mode)
 	if DisplayServer.window_get_mode() != mode:
+		return false
+	# After a fullscreen boot Windows counts the frame in the initial 1280 × 720.
+	if not enabled and first_windowed:
+		DisplayServer.window_set_size(Vector2i(1280, 720))
+		first_windowed = false
+	return true
+
+
+func fullscreen() -> void:
+	if not _set_fullscreen(not options.fullscreen):
 		error("Could not switch display mode.")
 		return
-	options.fullscreen = mode == DisplayServer.WINDOW_MODE_FULLSCREEN
+	options.fullscreen = not options.fullscreen
 	_apply_frame_rate()
 	settings_changed()
 
@@ -255,7 +275,7 @@ func move_site(x: float, y: float) -> void:
 
 
 func point(position: Vector2) -> void:
-	var world := camera + position / 2
+	var world := camera + position / world_scale()
 	cursor.x = Rules.center(world.x)
 	cursor.y = Rules.center(world.y)
 	cursor.mouse_camera = camera
@@ -301,7 +321,7 @@ func interact() -> void:
 		return
 	var target: Dictionary = nearby.target
 	match target.kind:
-		"visitor": open("visitor")
+		"visitor": open("visitor", target)
 		"cart": open("cart")
 		"tower":
 			tower = target
@@ -336,14 +356,14 @@ func play(name: String) -> void:
 		var troops := Rules.mobile_troops(game)
 		if not troops:
 			var posted: bool = game.people.any(func(p): return p.has("post"))
-			error("All troops are posted at towers" if posted else "Train troops at the Barracks or Chapel")
+			error("All troops are posted at towers" if posted else "Train or enlist soldiers first")
 			return
 		game.rally = not game.rally
 		var count := "1 soldier" if troops == 1 else "%d soldiers" % troops
 		Rules.announce(game, count + (" rallied to you" if game.rally else " guarding the hearth"))
 	elif name == "speed":
 		speed = 2 if speed == 1 else 1
-	elif name in ["build", "council"]:
+	elif name in ["build", "council", "visitor"]:
 		open(name)
 	elif name == "power":
 		var issue := Rules.cast(game)
@@ -383,6 +403,13 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	elif panel == "select" and name == "build":
 		seed = randi_range(100000, 999999)
 		cues.append("move")
+	elif panel == "visitor" and guests.size() > 1 and (name == "build" or direction.x):
+		tab = posmod(tab + (-1 if name == "left" else 1), guests.size())
+		index = 0
+		error_time = 0
+		targets.clear()
+		rows = Menus.menu(self)
+		cues.append("move")
 	elif name == "build":
 		cycle_candidate()
 	elif panel in ["council", "guide"] and (direction.x or name in ["council", "map"]):
@@ -417,7 +444,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			else:
 				start_fresh(hero, seed)
 		"start": start_fresh(hero, seed)
-		"retry": start_fresh(game.hero.kind, game.seed)
+		"retry": start(Rules.create_game(game.seed, game.hero.kind, Vector2i(game.map.cols, game.map.rows)))
 		"endless":
 			game.endless = true
 			game.status = "playing"
@@ -460,8 +487,8 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"post": resolve(Rules.post_troop(game, tower, row.target))
 		"recall": resolve(Rules.recall_troop(game, tower, row.slot))
 		"perch": resolve(Rules.add_perch(game, tower))
-		"welcome", "refuse": resolve(Rules.welcome(game, row.action == "welcome"))
-		"enlist": resolve(Rules.enlist(game))
+		"welcome", "refuse": resolve(Rules.welcome(game, guests[tab], row.action == "welcome"))
+		"enlist": resolve(Rules.enlist(game, guests[tab]))
 		"offer": resolve(Rules.Bell.offer(game))
 		"sacrifice": resolve(Rules.sacrifice(game))
 		_: open(row.action)

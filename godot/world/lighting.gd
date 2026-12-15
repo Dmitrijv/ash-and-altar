@@ -7,7 +7,6 @@ var _shader := ShaderMaterial.new()
 
 
 func _init() -> void:
-	size = Vector2(640, 360)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shader.shader = LIGHTING
 	var noise := FastNoiseLite.new()
@@ -32,8 +31,9 @@ static func _cloud_cover(s: Dictionary) -> float:
 	return cover
 
 
-func illuminate(s: Dictionary, origin: Vector2, time: float, dark: float) -> void:
-	var view := Rect2(origin, size)
+func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
+	size = view.size
+	var origin := view.position
 	var lights := PackedVector4Array()
 	var halos := PackedVector4Array()
 	if dark:
@@ -71,7 +71,7 @@ func illuminate(s: Dictionary, origin: Vector2, time: float, dark: float) -> voi
 			var reach := 45 if herald else 24
 			var x: float = enemy.x - origin.x
 			var y: float = enemy.y - origin.y - (29 if herald else 9)
-			if x >= -reach and x <= 640 + reach and y >= -reach and y <= 360 + reach:
+			if x >= -reach and x <= size.x + reach and y >= -reach and y <= size.y + reach:
 				lights.append(Vector4(x, y, reach, 0.96 if herald else 140.0 / 255.0))
 
 	var cover := _cloud_cover(s)

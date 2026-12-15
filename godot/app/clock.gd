@@ -16,9 +16,8 @@ func reset() -> void:
 func _remember(s: Dictionary) -> void:
 	_previous.clear()
 	_settled = s.hearth != null
-	for actor in [s.hero, s.visitor] + s.people + s.enemies:
-		if actor:
-			_previous.append({"actor": actor, "x": actor.x, "y": actor.y})
+	for actor in [s.hero] + s.visitors + s.people + s.enemies:
+		_previous.append({"actor": actor, "x": actor.x, "y": actor.y})
 
 
 func _interpolate(actor: Dictionary) -> Dictionary:
@@ -43,8 +42,7 @@ func render_state(s: Dictionary) -> Dictionary:
 	frame.hero = _interpolate(s.hero)
 	frame.people = s.people.map(_interpolate)
 	frame.enemies = s.enemies.map(_interpolate)
-	if s.visitor:
-		frame.visitor = _interpolate(s.visitor)
+	frame.visitors = s.visitors.map(_interpolate)
 	return frame
 
 
@@ -64,10 +62,6 @@ func advance(ui: RefCounted, seconds: float) -> void:
 		Rules.step(s, ui.move)
 		if s.status != "playing":
 			ui.open(s.status)
-		elif s.visitor and s.visitor.get("waiting", false) and not s.visitor.get("met", false):
-			s.visitor.met = true
-			ui.open("visitor")
-		if ui.panel:
 			reset()
 			break
 

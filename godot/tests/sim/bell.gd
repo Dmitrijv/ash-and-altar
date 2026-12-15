@@ -24,7 +24,7 @@ static func run() -> Array[String]:
 
 
 static func _site() -> String:
-	var s := Rules.create_game(4)
+	var s := Rules.create_game(4, "warden", Rules.LEGACY_SIZE)
 	Bell.reveal(s)
 	if s.map.has("bell"):
 		return "revealed while scouting"
@@ -60,7 +60,7 @@ static func _visit() -> Dictionary:
 
 static func _offering() -> String:
 	var s := _visit()
-	if s.rng != s.seed or s.map.bell.x != 1284 or s.map.bell.y != 732:
+	if s.rng != s.seed or s.map.bell.x != Rules.START.x - 312 or s.map.bell.y != Rules.START.y:
 		return "placement used gameplay RNG or changed search order"
 	if not Bell.offer(s) or s.map.bell.status != "available" or s.stock.relic:
 		return "accepted empty stock"

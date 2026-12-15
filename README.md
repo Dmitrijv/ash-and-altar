@@ -32,7 +32,7 @@ Post a guard at the same tower to patrol the ground below. While an archer or pr
 
 **The Cantor** can hold two approaches at once. Research **Call to arms** and build a Muster Hall on one side of the hearth. Stand on the other and press Y or Q. **Toll** stops enemies moving near you and the Hall for four seconds. They can still attack within reach.
 
-The second traveler is a veteran. Welcome a worker or spend three food to enlist a guard or archer at your Barracks. Both need a free bed.
+**Meet travelers.** Travelers arrive alone or in groups of two or three. Up to six wait by the hearth while you play. Click the notice under your portrait or press LT or V to meet them. Choose each guest separately. A rare guard or archer can enlist for three food without research or a Barracks. Welcoming a worker or enlisting a veteran takes one free bed.
 
 When the first rain settles, look for the **Rain Bell** on the map. Visit it to offer a delivered relic. The bell saves one worker or soldier from a fatal blow. Hunger and sacrifice are final. Keep the relic for research or haul a second one.
 
@@ -57,7 +57,8 @@ At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Fin
 | Back | B | Esc |
 | Dodge | B in the world | Shift |
 | Build, reroll on hero selection | X | B |
-| Cycle idle settlers in menus | X | B |
+| Meet waiting travelers | LT | V |
+| Cycle idle settlers or travelers in menus | X | B |
 | Hero power | Y | Q |
 | Council, previous tab | LB | C in the world, left in menus |
 | Valley map, next tab | RB | M in the world, right in menus |
@@ -65,7 +66,9 @@ At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Fin
 | Normal or double speed | View | Tab |
 | Pause | Menu | Esc or P |
 
-Menus and placement stop time. Disconnecting a controller or leaving the active window pauses play. Mouse clicks work on menus and action prompts. Move the mouse to position a building, left-click to place it or right-click to cancel. Use a gamepad or keyboard to walk. **Settings** offers ABXY or shape icons, full screen, volume, guidance and lightning flashes.
+Menus and placement stop time. Disconnecting a controller or leaving the active window pauses play. Mouse clicks work on menus and action prompts. Move the mouse to position a building, left-click to place it or right-click to cancel. Use a gamepad or keyboard to walk.
+
+**Settings → Game view** defaults to **Wide** for a broader view of the valley. Choose **Close** for larger characters and a larger HUD. Settings also offers ABXY or shape icons, full screen, volume, guidance and lightning flashes.
 
 **Settings → Frame rate** defaults to **Auto**, which uses VSync with the current display. Choose a fixed limit from 30 to 240 FPS or **Uncapped** to turn VSync off. **Show FPS** displays the measured render rate below your hero’s portrait. These settings do not change game speed.
 

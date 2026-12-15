@@ -9,7 +9,7 @@ const BELL_COLOR = Color(Rules.Bell.COLOR)
 const CART_COLOR = Color(Rules.Cart.COLOR)
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
-	"import": "Import journey", "discard": "Save failed", "visitor": "A traveler arrives",
+	"import": "Import journey", "discard": "Save failed", "visitor": "At the hearth",
 	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
 	"cart": "Mason's Cart", "tower": "Watchtower",
 	"lost": "Ashes remain", "won": "A new dawn"
@@ -80,15 +80,14 @@ static func modal(c: Paint) -> void:
 				body = "Only a posted archer can shoot."
 				totals = "Night sight  %d  ·  One guard and one on deck" % Rules.sight_radius(s, ui.tower)
 		"visitor":
-			kind = Rules.veteran(s)
-			var name: String = Rules.NAMES[(s.nextId - 1) % Rules.NAMES.size()]
-			var trade := Rules.trade_name({"id": s.nextId}).to_lower()
-			if kind:
-				body = "Welcome %s as a %s or enlist this veteran %s." % [name, trade, kind]
+			var visitor: Dictionary = ui.guests[ui.tab]
+			var name := Rules.settler_name(visitor.id)
+			kind = visitor.role if visitor.role else "visitor"
+			if visitor.role:
+				body = "%s is a veteran %s, ready to serve." % [name, visitor.role]
 			else:
-				kind = "visitor"
-				body = "%s the %s asks for a place by the fire." % [name, trade]
-			body += "  %d / %d beds used." % [s.people.size(), Rules.capacity(s)]
+				body = "%s the %s seeks shelter." % [name, Rules.trade_name(visitor).to_lower()]
+			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
 		"bell":
 			kind = "bell"
 			match s.map.bell.status:
@@ -117,6 +116,10 @@ static func modal(c: Paint) -> void:
 		spacing = 54
 	var h: int = 162 + ui.rows.size() * spacing + (102 if body else 0) + (76 if kind else 0)
 	var y := 350 - roundi(h * 0.5)
+	var group := ui.panel == "visitor" and ui.guests.size() > 1
+	if group and ui.rows.size() == 3:
+		# Keep the Next button still when cycling past a veteran's extra row.
+		y -= spacing >> 1
 	c.frame(342, y, 596, h, true)
 	c.text(TITLES[ui.panel], 640, y + 57, 35, Paint.CREAM, CENTER, true)
 	c.rule(403, y + (90 if ui.panel == "tower" else 98), 474)
@@ -142,6 +145,8 @@ static func modal(c: Paint) -> void:
 		c.hint("move" if ui.pad else "A/D", "Adjust", 582, y + h + 32)
 	if ui.panel in ["farm", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
 		c.hint("build", "Next settler", 553, y + h + 43, true)
+	if group:
+		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
 	if ui.panel == "pause":
 		c.text("Valley  %d    /    Day %d" % [s.seed, s.day], 640, y + h + 40, 27, Paint.CREAM, CENTER)
 
@@ -170,10 +175,10 @@ static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
 	var sections := [
 		[
-			["Found a settlement", "Move with %s. Press %s on open grass to light the hearth and start the clock. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
-			["Feed the camp", "Open Build with %s. Place a plantation, then appoint a farmer. Each settler eats one food every 24 seconds. Another missed meal is fatal." % c.key_name("build")],
+			["Found a settlement", "Move with %s. Skirt lakes and mountains. Press %s on open grass or meadow to light the hearth. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
+			["Feed the camp", "Build a plantation with %s and assign a farmer. The trend shows farm output minus one food per person every %ds. Two missed meals are fatal." % [c.key_name("build"), Rules.MEAL]],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Find waiting travelers under Work. A Barracks lets you enlist the second traveler for 3 food. Cottages add three beds."]
+			["Welcome travelers", "Press %s to meet travelers at the hearth. %s cycles guests. Veterans can enlist for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]]
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
@@ -186,7 +191,7 @@ static func guide(c: Paint) -> void:
 			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
 			["Settlement", "%s opens Build.%s %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
-			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or adjust sound." % [c.key_name("speed"), c.key_name("pause")]]
+			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
 	]
 	c.frame(136, 92, 1008, 552, true)
@@ -309,22 +314,33 @@ static func detail(c: Paint) -> void:
 
 
 static func marker(c: Paint, actor: Dictionary, radius: int, color: Color) -> void:
-	c.diamond(178 + actor.x * 8.0 / Rules.TILE, 107 + actor.y * 8.0 / Rules.TILE, radius, color)
+	var scale: float = 480.0 / (c.ui.game.map.rows * Rules.TILE)
+	c.diamond(actor.x * scale, actor.y * scale, radius, color)
 
 
 static func valley(c: Paint) -> void:
 	var s: Dictionary = c.ui.game
 	var map: Dictionary = s.map
-	c.frame(131, 57, 1018, 583, true)
-	c.box(175, 104, 646, 486, Color("a58051"))
-	c.box(178, 107, 640, 480, Color("716b54"))
+	var cell := floori(480.0 / map.rows)
+	var width: int = map.cols * cell
+	var terrain := {"water": Color("284857"), "mountain": Color("504c52"), "meadow": Color("87965d")}
+	c.frame(91, 57, 1098, 583, true)
+	c.draw_set_transform(Vector2(138, 107))
+	c.box(-3, -3, width + 6, 486, Color("a58051"))
+	c.box(0, 0, width, 480, Color("716b54"))
 	for i in map.tiles.size():
-		if map.tiles[i] == "water":
-			c.box(178 + (i % map.cols) * 8, 107 + floori(i / float(map.cols)) * 8, 8, 8, Color("2b414a"))
+		var tile: String = map.tiles[i]
+		if tile == "grass":
+			continue
+		var x: int = (i % map.cols) * cell
+		var y := floori(i / float(map.cols)) * cell
+		c.box(x, y, cell, cell, terrain[tile])
+		if tile == "mountain" and (i < map.cols or map.tiles[i - map.cols] != tile):
+			c.box(x, y, cell, 3, Color("a19d92"))
 	var colors := {"wood": Color("272e24"), "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
 	for node: Dictionary in map.nodes:
 		if node.amount:
-			marker(c, node, 8 if node.kind == "relic" else 4, colors[node.kind])
+			marker(c, node, 7 if node.kind == "relic" else cell >> 1, colors[node.kind])
 	for building: Dictionary in s.buildings:
 		marker(c, building, 5, Color("d08b52"))
 	if s.hearth:
@@ -344,9 +360,11 @@ static func valley(c: Paint) -> void:
 			marker(c, enemy, 7, Color("ec3239"))
 	marker(c, s.hero, 9, Paint.INK)
 	marker(c, s.hero, 6, Paint.CREAM)
-	c.text("The Valley", 977, 143, 30, Paint.GOLD, CENTER, true)
-	c.text("Seed   %d" % s.seed, 977, 185, 26, Paint.MUTED, CENTER)
-	c.rule(874, 217, 208)
+	c.draw_set_transform(Vector2.ZERO)
+	var legend := 640 + (width >> 1)
+	c.text("The Valley", legend, 120, 30, Paint.GOLD, CENTER, true)
+	c.text("Seed   %d" % s.seed, legend, 160, 26, Paint.MUTED, CENTER)
+	c.rule(legend - 104, 187, 208)
 	var labels := [
 		["Hero", Paint.CREAM], ["Hearth", Color("ff943e")], ["Old Altar", Color("dd98ff")],
 		["Relic", Paint.GOLD], ["Stone", colors.stone], ["Berries", colors.berries], ["Raiders", Color("ec3239")]
@@ -355,8 +373,15 @@ static func valley(c: Paint) -> void:
 		labels.append(["Rain Bell · " + map.bell.status.capitalize(), BELL_COLOR])
 	if salvage:
 		labels.append(["Mason's Cart" if map.cart.amount else "Returning cargo", CART_COLOR])
-	var spacing := 41 if labels.size() > 8 else 47
+	var markers := labels.size()
+	if map.cols == Rules.VALLEY_SIZE.x:
+		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
+	var spacing := mini(47, floori(374.0 / (labels.size() - 1)))
 	for i in labels.size():
-		c.diamond(901, 259 + i * spacing, 8, labels[i][1])
-		c.text(labels[i][0], 930, 261 + i * spacing, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 194)
+		var y := 219 + i * spacing
+		if i < markers:
+			c.diamond(legend - 86, y, 8, labels[i][1])
+		else:
+			c.box(legend - 94, y - 8, 16, 16, labels[i][1])
+		c.text(labels[i][0], legend - 57, y + 2, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 214)
 	c.hint("back", "Close map", 550, 675, true)

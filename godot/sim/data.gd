@@ -145,12 +145,28 @@ const NAMES = [
 ]
 
 const CAPACITY = 6
+# Inside the hearth's dry footprint, clear of a building immediately south.
+const VISITOR_SPOTS = [
+	Vector2i(24, 30), Vector2i(-24, 30), Vector2i(24, 3),
+	Vector2i(-24, 3), Vector2i(24, -24), Vector2i(-24, -24),
+]
+const VISIT_INTERVAL = 43
+const VETERAN_CHANCE = 0.125
 const REPAIR = {"wood": 3}
 const MEAL = 24
+const HARVEST_TIME = 12.0
 const FIRE_HEALTH = 240
 const SETTLER_HEALTH = 55
-const START = {"x": 972, "y": 732}
-const ALTAR = {"x": 1164, "y": 636}
+const VALLEY_SIZE := Vector2i(120, 80)
+const LEGACY_SIZE := Vector2i(80, 60)
+const START = {"x": 1452, "y": 972}
+const ALTAR = {"x": 1644, "y": 876}
+const LEGACY_START = {"x": 972, "y": 732}
+const LEGACY_ALTAR = {"x": 1164, "y": 636}
+
+
+static func walkable(tile: String) -> bool:
+	return tile == "grass" or tile == "meadow"
 
 
 static func random(s: Dictionary) -> float:

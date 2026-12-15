@@ -36,8 +36,8 @@ static func _warning() -> String:
 
 static func _approach() -> String:
 	for seed in [42, 9]:
-		var s := Rules.create_game(seed)
 		var shore: bool = seed == 9
+		var s := Rules.create_game(seed, "warden", Rules.LEGACY_SIZE if shore else Rules.VALLEY_SIZE)
 		Rules.build(s, "fire", {"x": 1860, "y": 1356} if shore else Rules.START)
 		s.day = 2
 		s.clock = Rules.SECOND_WAVE - 10

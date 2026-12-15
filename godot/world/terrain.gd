@@ -103,22 +103,23 @@ static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0) 
 	canvas.draw_texture_rect_region(SHEET, Rect2(p - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 
 
-static func _forest(canvas: CanvasItem, origin: Vector2, size: Vector2) -> void:
-	canvas.draw_rect(Rect2(origin, Vector2(640, 360)), Color("242825"))
-	for y in range(floori(origin.y / 16) * 16, int(origin.y) + 422, 16):
-		for x in range(floori(origin.x / 22) * 22, int(origin.x) + 674, 22):
+static func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
+	canvas.draw_rect(view, Color("242825"))
+	for y in range(floori(view.position.y / 16) * 16, int(view.end.y) + 62, 16):
+		for x in range(floori(view.position.x / 22) * 22, int(view.end.x) + 34, 22):
 			if x >= 0 and x < size.x and y >= 0 and y < size.y:
 				continue
 			var n := absi(x * 13 + y * 31)
 			_object(canvas, Vector2(x + n % 13, y + n % 7), n % 11)
-	canvas.draw_rect(Rect2(origin, Vector2(640, 360)), Color("0c1116ae"))
+	canvas.draw_rect(view, Color("0c1116ae"))
 
 
-func _animate(canvas: CanvasItem, origin: Vector2, time: float) -> void:
+func _animate(canvas: CanvasItem, view: Rect2, time: float) -> void:
+	var bounds := view.grow(32)
 	for mote in _near_motes:
 		var x := mote.x
 		var y := mote.y
-		if x < origin.x - 32 or x > origin.x + 672 or y < origin.y - 32 or y > origin.y + 392:
+		if not bounds.has_point(Vector2(x, y)):
 			continue
 		match int(mote.z):
 			Ground.WAVE:
@@ -139,16 +140,16 @@ func _animate(canvas: CanvasItem, origin: Vector2, time: float) -> void:
 				canvas.draw_rect(Rect2(bx, by + 1, 2, 1), Color("7d4827"))
 
 
-func draw_ground(canvas: CanvasItem, origin: Vector2, time: float) -> void:
+func draw_ground(canvas: CanvasItem, view: Rect2, time: float) -> void:
 	var size := _ground.get_size()
-	if origin.x < 0 or origin.y < 0 or origin.x + 640 > size.x or origin.y + 360 > size.y:
-		_forest(canvas, origin, size)
+	if not Rect2(Vector2.ZERO, size).encloses(view):
+		_forest(canvas, view, size)
 	canvas.draw_texture(_ground, Vector2.ZERO)
-	_animate(canvas, origin, time)
+	_animate(canvas, view, time)
 	for node in nodes:
-		if node.amount <= 0 or node.x < origin.x - 68 or node.x > origin.x + 676:
+		if node.amount <= 0 or node.x < view.position.x - 68 or node.x > view.end.x + 36:
 			continue
-		if node.y < origin.y - 30 or node.y > origin.y + 374:
+		if node.y < view.position.y - 30 or node.y > view.end.y + 14:
 			continue
 		var v: Vector3i = _variants[node.id]
 		var src := Rect2(_cell(v.z) * SHADOW, SHADOW)

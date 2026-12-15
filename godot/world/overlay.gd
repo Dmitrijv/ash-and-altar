@@ -2,9 +2,11 @@ extends Node2D
 
 const Rules = preload("res://sim/rules.gd")
 const Sprites = preload("sprites.gd")
-const SCREEN := Rect2(0, 0, 640, 360)
+const BASE_SIZE := Vector2(640, 360)
+
 var _run: Dictionary
 var _ui: Dictionary
+var _screen: Rect2
 var _origin: Vector2
 var _dark: float
 var _flashes: bool
@@ -27,11 +29,12 @@ static func _radial(size: int, center: Color, edge: Color, start := 0.0) -> Grad
 	return texture
 
 
-func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, origin: Vector2,
+func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Rect2,
 		dark: float, nodes: Array[Dictionary]) -> void:
 	_run = run
 	_ui = ui
-	_origin = origin
+	_screen = Rect2(Vector2.ZERO, view.size)
+	_origin = view.position
 	_dark = dark
 	_flashes = settings.flashes
 	_time = ui.time
@@ -77,15 +80,17 @@ static func ellipse(canvas: CanvasItem, pos: Vector2, radius: float, color: Colo
 func _weather(kind: String, strength: float) -> void:
 	if strength <= 0:
 		return
+	var size := _screen.size
+	var area := _screen.get_area() / (BASE_SIZE.x * BASE_SIZE.y)
 	if kind == "rain" or kind == "storm":
 		var tint := Color("0c1a2950") if kind == "storm" else Color("2638422a")
-		draw_rect(SCREEN, Color(tint, tint.a * strength))
+		draw_rect(_screen, Color(tint, tint.a * strength))
 	elif kind == "snow":
-		draw_rect(SCREEN, Color(Color("bfced6"), strength * 36 / 255))
+		draw_rect(_screen, Color(Color("bfced6"), strength * 36 / 255))
 	elif _dark:
-		for i in 36:
-			var x := fmod(i * 233 + _time * (8 + i % 7), 640)
-			var y := fmod(i * 79 + _time * 7 + 4 * sin(i + _time), 360)
+		for i in ceili(36 * area):
+			var x := fmod(i * 233 + _time * (8 + i % 7), size.x)
+			var y := fmod(i * 79 + _time * 7 + 4 * sin(i + _time), size.y)
 			var a := (0.4 + 0.3 * sin(_time * 1.6 + i)) * _dark * strength
 			var c := Color("aaa9a1") if i % 5 else Color("ff9954")
 			draw_rect(Rect2(floorf(x), floorf(y), 1, 1), Color(c, a))
@@ -293,12 +298,12 @@ func _brackets(pos: Dictionary, color: Color, half_width: int = 24) -> void:
 			draw_rect(Rect2(corner, Vector2(-2 * i, -7 * j)).abs(), color)
 
 
-func _tip(unit: Dictionary, offset: int, color: Color) -> void:
+func _tip(unit: Dictionary, offset: int, color: Color, size := 5) -> void:
 	var x := roundi(unit.x)
 	var y := roundi(unit.y) - offset + roundi(1.5 * sin(_time * 4))
-	for i in 5:
+	for i in size:
 		draw_rect(Rect2(x - i - 1, y - i - 1, i * 2 + 3, 3), Color("151d2b"))
-	for i in 5:
+	for i in size:
 		draw_rect(Rect2(x - i, y - i, i * 2 + 1, 1), color)
 
 
@@ -309,7 +314,8 @@ func _draw() -> void:
 	_weather(_run.previousWeather, 1 - blend)
 	_weather(_run.weather, blend)
 	if _flashes and _run.lightning:
-		draw_rect(SCREEN, Color(Color("e6efff"), _run.lightning))
+		draw_rect(_screen, Color(Color("e6efff"), _run.lightning))
+	draw_set_transform(Vector2.ZERO, 0, _screen.size / BASE_SIZE)
 	draw_texture(_vignette, Vector2(-60, -205))
 	draw_set_transform(-_origin)
 	draw_assignment_rings(self)
@@ -333,5 +339,7 @@ func _draw() -> void:
 		_brackets(cursor, color, half_width)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))
-		if _run.visitor and _run.visitor.get("waiting"):
-			_tip(_run.visitor, 25, Color("9dffdc"))
+		if not _run.enemies:
+			for visitor in _run.visitors:
+				if visitor.waiting:
+					_tip(visitor, 25, Color("9dffdc"), 3)

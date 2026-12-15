@@ -6,13 +6,15 @@ Follow the [Godot setup and test commands](godot.md#verification-and-release). R
 
 The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the main scene and advances a manual clock. It plays the Ember on valley 471064 with an isolated save, disconnects, resumes, survives three nights and enters endless play. It then imports a [legacy save](../godot/tests/sim/fixtures/pickup.json) from valley 42.
 
-The [pointer route](../godot/tests/ui/pointer.gd) also sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
+The [pointer route](../godot/tests/ui/pointer.gd) also visits the Rain Bell east of camp, sends Aster to mine, posts Finn, walks north to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
 
 ## Reproducible valleys
 
 Run `& $godot --path godot -- --seed=471064` and choose **New Journey**. X on hero selection rerolls the map. Continue always uses the saved valley.
 
-On valley 100001, settle at (108, 60) near the northwest lake. The suggested building site should be (180, 252). On valley 100000, send a worker for a relic and check that its site stays reserved until delivery. Both cases are covered by the [colony tests](../godot/tests/sim/colony.gd).
+On valley 100071, light the hearth at spawn and wait about 25 seconds. A worker and a guard arrive together. Check that the clock keeps running. Open the notice with LT, V or a click. Cycle with X on the pad or B on the keyboard. Enlist the guard with no Barracks or research and check that the worker stays. On 471064 the second group includes an archer.
+
+On valley 471064, look for a meadow west of camp and the snowy ridge to the southeast. Check the valley map with M or RB. On valley 100000, send a worker for a relic and check that its site stays reserved until delivery. The [colony tests](../godot/tests/sim/colony.gd) also cover the northwest lake building site on the original 80 × 60 valley 100001.
 
 ## Physical controller check
 

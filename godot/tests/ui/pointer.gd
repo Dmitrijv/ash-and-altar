@@ -73,11 +73,17 @@ func _run() -> void:
 	app.manual_clock = true
 	app.initial_seed = 471064
 	root.add_child(app)
+	_expect(root.mode == Window.MODE_FULLSCREEN, "first launch should be borderless fullscreen")
+	_key(KEY_F)
+	_expect(root.mode == Window.MODE_WINDOWED and not app.platform.load_settings().fullscreen, "F saves windowed mode")
+	_expect(root.size == Vector2i(1280, 720), "first windowed size should exclude the frame")
 	for dimensions: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 960)]:
 		root.size = dimensions
 		await process_frame
+		_key(KEY_F)
+		_key(KEY_F)
 		await process_frame
-		_expect(root.size == dimensions, "could not set requested dimensions " + str(dimensions))
+		_expect(root.size == dimensions, "fullscreen toggle should preserve " + str(dimensions))
 		await _route()
 		if failed:
 			quit(1)
@@ -105,35 +111,62 @@ func _route() -> void:
 	if failed:
 		return
 
-	ui.action("accept")
-	ui.action("build")
+	await _capture("wide")
+	_click(Vector2(640, 626) * ratio + offset)
+	_expect(ui.game.hearth != null, "wide interaction lights the hearth")
+	await _capture("settled")
+	_click(Vector2(1190, 45) * ratio + offset)
+	_expect(ui.speed == 2, "wide clock toggles speed")
+	_click(Vector2(1190, 45) * ratio + offset)
+	_click(Vector2(305, 687) * ratio + offset)
+	_expect(ui.panel == "build", "wide construction shortcut")
 	await _capture("construction")
 	var camera: Vector2 = ui.camera
-	_click(Vector2(201, 239) * ratio + offset)
+	_click(Vector2(327, 239) * ratio + offset)
 	await _capture("placement")
-	_expect(ui.panel == "place" and ui.camera == camera, "selecting a building keeps the view still")
-	_expect(ui.cursor.x == Rules.START.x - 240 and ui.cursor.y == Rules.START.y - 48, "preview starts under the click even beyond build range")
+	_expect(ui.panel == "place" and ui.camera == camera, "selecting a building keeps the wide view still")
+	_expect(ui.cursor.x == Rules.START.x - 336 and ui.cursor.y == Rules.START.y - 120, "preview starts under the click even beyond build range")
 	if failed:
 		return
 	var stock: Dictionary = ui.game.stock.duplicate()
-	_click(Vector2(201, 239) * ratio + offset)
+	_click(Vector2(327, 239) * ratio + offset)
 	_expect(ui.panel == "place" and ui.error_time and ui.game.stock == stock, "invalid click keeps placement open without charging")
-	_hover(Vector2(814, 529) * ratio + offset)
+	_hover(Vector2(699, 360) * ratio + offset)
 	await _capture("placement-hover")
-	_expect(ui.camera == camera and ui.cursor.x == Rules.START.x + 72 and ui.cursor.y == Rules.START.y + 96, "preview follows the mouse after a rejected click")
-	_click(Vector2(820, 396) * ratio + offset)
+	_expect(ui.camera == camera and ui.cursor.x == Rules.START.x + 48 and ui.cursor.y == Rules.START.y, "preview follows the mouse after a rejected click")
+	_click(Vector2(730, 378) * ratio + offset)
 	var farm: Dictionary = ui.game.buildings.back()
 	_expect(ui.panel == "farm" and farm.x == Rules.START.x + 72 and farm.y == Rules.START.y + 24, "one left-click builds on the clicked tile")
 	_expect(ui.game.buildings.size() == 2 and ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "charge for one plantation")
 	if failed:
 		return
-	ui.action("back")
+	for action in ["back", "pause", "down", "down", "accept", "up", "up", "up"]:
+		ui.action(action)
+	await _capture("frame-rate")
+	_key(KEY_LEFT)
+	_expect(ui.options.fps == 0 and Engine.max_fps == 0, "keyboard selects Uncapped")
+	_expect(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "uncapped disables VSync")
+	_key(KEY_LEFT)
+	_expect(Engine.max_fps == 240 and app.platform.load_settings().fps == 240, "apply and save 240 FPS")
+	_click(Vector2(640, 543) * ratio + offset)
+	_expect(ui.options.showFps and app.platform.load_settings().showFps, "click Show FPS")
+	for action in ["up", "right", "right", "up", "accept"]:
+		ui.action(action)
+	_expect(Engine.max_fps == 0 and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED, "Auto restores VSync")
+	_expect(not ui.options.wide and not app.platform.load_settings().wide, "select and save Close")
+	for action in ["back", "back"]:
+		ui.action(action)
+	await _capture("fps")
 	ui.action("build")
-	await _capture("construction-second")
+	await _capture("construction-close")
+	camera = ui.camera
 	stock = ui.game.stock.duplicate()
 	_click(Vector2(740, 668) * ratio + offset)
+	_hover(Vector2(814, 529) * ratio + offset)
+	await _capture("placement-close")
+	_expect(ui.camera == camera and ui.cursor.x == Rules.START.x + 72 and ui.cursor.y == Rules.START.y + 96, "Choose site follows the mouse without panning in Close")
 	_click(Vector2(820, 396) * ratio + offset)
-	_expect(ui.panel == "place" and ui.error_text == "Site occupied" and ui.cursor.x == farm.x and ui.cursor.y == farm.y, "click checks the occupied tile")
+	_expect(ui.panel == "place" and ui.error_text == "Site occupied" and ui.cursor.x == farm.x and ui.cursor.y == farm.y, "Close click checks the occupied tile")
 	if offset.y > 0:
 		_click(Vector2(400, offset.y / 2), MOUSE_BUTTON_RIGHT)
 		_expect(ui.panel == "place", "letterbox must ignore right-click")
@@ -144,24 +177,20 @@ func _route() -> void:
 	_expect(ui.cursor.y == Rules.START.y + 96, "mouse resumes tracking after keyboard placement input")
 	_click(Vector2(700, 120) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	_expect(ui.panel == "build" and ui.game.stock == stock and ui.game.buildings.size() == 2, "right-click cancels without building or charging")
-	for action in ["back", "pause", "down", "down", "accept", "up", "up", "up"]:
+	ui.action("back")
+	for tick in 260:
+		app.frame(0.1)
+	await _capture("arrival-close")
+	_expect(not ui.panel and ui.game.elapsed > 25, "arrival does not stop the clock")
+	_click(Vector2(98, 212) * ratio + offset)
+	_expect(ui.panel == "visitor", "click Close notice below FPS")
+	for action in ["back", "pause", "down", "down", "accept", "up", "up", "accept", "up", "up", "right", "back", "back"]:
 		ui.action(action)
-	await _capture("frame-rate")
-	_key(KEY_LEFT)
-	_expect(ui.options.fps == 0 and Engine.max_fps == 0, "keyboard selects Uncapped")
-	_expect(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "uncapped disables VSync")
-	_key(KEY_LEFT)
-	_expect(Engine.max_fps == 240 and app.platform.load_settings().fps == 240, "apply and save 240 FPS")
-	_click(Vector2(640, 518) * ratio + offset)
-	_expect(ui.options.showFps and app.platform.load_settings().showFps, "click Show FPS")
-	for action in ["up", "right", "right"]:
-		ui.action(action)
-	_expect(Engine.max_fps == 0 and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED, "Auto restores VSync")
-	for action in ["back", "back"]:
-		ui.action(action)
-	await _capture("fps")
-	for action in ["pause", "down", "down", "accept", "up", "up", "accept", "back", "back"]:
-		ui.action(action)
+	_expect(ui.options.wide, "return to Wide with right")
+	await _capture("arrival-wide")
+	_click(Vector2(60, 104) * ratio + offset)
+	_expect(ui.panel == "visitor", "click Wide notice after deferring")
+	_click(Vector2(640, 360) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	ui.action("council")
 	ui.action("map")
 	ui.action("map")
@@ -173,6 +202,7 @@ func _route() -> void:
 	_expect(ui.rows[ui.index].name == "Continue", "save and return")
 	await _capture("continue")
 	if root.size == Vector2i(1280, 720):
+		await _travelers()
 		await _chapel()
 		await _cantor()
 		if not failed:
@@ -219,10 +249,34 @@ func _chapel() -> void:
 	for tick in 30:
 		app.frame(0.1)
 	_expect(Rules.prayer_slots(s) == [0] and p.mana > 0, "walk to the Chapel and start praying")
+	await _capture("prayer-wide")
+	ui.options.wide = false
 	await _capture("prayer-close")
+	ui.options.wide = true
 	ui.open("guide")
 	ui.action("right")
 	await _capture("priest-guide")
+	ui.to_title()
+
+
+func _travelers() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 100071)
+	_key(KEY_E)
+	for tick in 260:
+		app.frame(0.1)
+	await _capture("travelers")
+	_click(Vector2(60, 104))
+	_expect(ui.panel == "visitor" and ui.rows.back().action == "enlist", "notice highlights the veteran")
+	await _capture("guard")
+	_click(Vector2(770, 211))
+	_expect(ui.rows.size() == 3 and ui.tab == 1, "cycle to the worker")
+	await _capture("companion")
+	_click(Vector2(770, 211))
+	await _capture("enlist")
+	_click(Vector2(640, 575))
+	_expect(not ui.panel and ui.game.people.back().kind == "guard" and ui.game.visitors.size() == 1, "enlist only the guard")
+	await _capture("enlisted")
 	ui.to_title()
 
 
@@ -265,8 +319,9 @@ func _expedition() -> void:
 		return
 	for tick in 1200:
 		app.frame(0.1)
-		if ui.panel == "visitor":
-			ui.action("accept" if s.visitorsResolved == 0 else "back")
+		if not s.visitorsResolved and Rules.waiting(s):
+			_key(KEY_V)
+			_key(KEY_ENTER)
 		if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
 			ui.action("power")
 		if s.day == 2:
@@ -278,7 +333,8 @@ func _expedition() -> void:
 	await _capture("cart-map")
 	_key(KEY_M)
 	_key(KEY_R)
-	_key(KEY_D, 34)
+	_key(KEY_A, 5)
+	_key(KEY_W, 43)
 	await _capture("wreck")
 	_key(KEY_E)
 	_key(KEY_DOWN)
@@ -298,7 +354,8 @@ func _expedition() -> void:
 	_key(KEY_M)
 	await _capture("cargo-map")
 	_key(KEY_M)
-	_key(KEY_A, 34)
+	_key(KEY_S, 43)
+	_key(KEY_D, 5)
 	for tick in 100:
 		app.frame(0.1)
 		if Rules.perch_available(s):
@@ -351,8 +408,6 @@ func _cantor() -> void:
 	var s: Dictionary = ui.game
 	for tick in 380:
 		app.frame(0.1)
-		if ui.panel == "visitor":
-			ui.action("accept")
 		if s.map.get("bell"):
 			break
 	_expect(s.map.has("bell") and s.stock.relic == 1, "first rain and relic delivery")
@@ -370,9 +425,8 @@ func _cantor() -> void:
 	_expect(Rules.toll_active(s) and Rules.muster_hall(s), "Toll at the Cantor and Muster Hall")
 	await _capture("toll")
 
-	# Approach the bell from the west, past the stone deposits to its north.
-	_key(KEY_D, 10)
-	_key(KEY_S, 36)
+	# Return through camp and take the eastern path to the bell.
+	_key(KEY_D, 47)
 	app.frame(0.1)
 	_expect(not ui.panel and ui.context.get("target") == s.map.bell, "walk to the Rain Bell")
 	if failed:

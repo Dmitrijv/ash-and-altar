@@ -10,18 +10,19 @@ static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var saves := Saves.new("user://storage-test-%d" % Time.get_ticks_usec())
 	var defaults := {
-		"volume": 6, "hints": true, "flashes": true, "shapes": false,
-		"fullscreen": false, "fps": Saves.AUTO_FPS, "showFps": false
+		"volume": 0, "hints": true, "flashes": false, "shapes": true,
+		"fullscreen": true, "wide": true, "fps": Saves.AUTO_FPS, "showFps": false
 	}
 	if saves.load_game() or saves.load_settings() != defaults:
 		errors.append("Fresh profile should have default settings and no journey")
 	var saved := {"volume": 6, "hints": false, "flashes": true, "shapes": false, "fullscreen": false}
 	if not saves.save_settings(saved) or saves.load_settings() != saved.merged(defaults):
-		errors.append("Older profiles should gain automatic frame pacing without losing preferences")
+		errors.append("Older profiles should gain Wide and automatic frame pacing without losing preferences")
+	saved.wide = false
 	saved.showFps = true
 	saved.fps = 240
 	if not saves.save_settings(saved) or saves.load_settings() != saved:
-		errors.append("Windowed mode, FPS counter and cap should survive reload")
+		errors.append("Close view, windowed mode, FPS counter and cap should survive reload")
 	saved.fps = 9999
 	_store(saves.directory.path_join(Saves.SETTINGS), JSON.stringify(saved))
 	saved.fps = Saves.AUTO_FPS
@@ -31,6 +32,7 @@ static func run() -> Array[String]:
 	if not pickup or not saves.save_game(pickup):
 		return ["Could not save pickup fixture in test profile"]
 	_disk(saves, errors)
+	_valley_size(saves, errors)
 	_arrivals_and_bell(errors)
 	_rescue_in_transit(errors)
 	_expedition(saves, errors)
@@ -116,17 +118,51 @@ static func _disk(saves: Saves, errors: Array[String]) -> void:
 		errors.append("Loss should close the journey")
 
 
+static func _valley_size(saves: Saves, errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	s.hero.x = 2868.0
+	s.hero.y = 1908.0
+	if not saves.save_game(s):
+		errors.append("Could not save the southeast corner of the expanded valley")
+		return
+	var loaded := saves.load_game()
+	if not loaded or loaded.map != s.map or loaded.hero != s.hero:
+		errors.append("Terrain, resources or position changed during valley reload")
+		return
+	loaded.hero.x = 2880
+	if Saves.decode_run(Saves.encode_run(loaded)):
+		errors.append("Accepted a hero outside the expanded valley")
+	s.map.rows = Rules.LEGACY_SIZE.y
+	if Saves.decode_run(Saves.encode_run(s)):
+		errors.append("Accepted mixed valley dimensions")
+
+
 static func _arrivals_and_bell(errors: Array[String]) -> void:
 	var s := Rules.create_game(471064)
 	Rules.build(s, "fire", Rules.START)
 	for tick in 1110:
 		Rules.step(s)
+	s.visitor = s.visitors[0]
+	s.erase("visitors")
+	s.nextId -= 1
+	s.visitor.erase("id")
+	s.visitor.erase("role")
+	s.visitor.met = true
+	s.visitorsResolved = 1
+	var veteran := Saves.decode_run(Saves.encode_run(s))
+	if not veteran or veteran.visitors[0].role != "guard" or veteran.visitors[0].id != s.nextId:
+		errors.append("Legacy veteran offer or identity changed")
 	s.erase("visitorsResolved")
 	s.map.erase("bell")
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or not s.visitor.waiting or Rules.veteran(s) or s.visitorsResolved:
+	if not s or not s.visitors[0].waiting or s.visitors[0].role or s.visitorsResolved:
 		errors.append("Legacy visitor changed on reload")
 		return
+	for field in ["role", "id", "variant", "waiting"]:
+		var invalid := s.duplicate(true)
+		invalid.visitors[0][field] = {"role": "brute", "id": 1, "variant": 6, "waiting": 1}[field]
+		if Saves.decode_run(Saves.encode_run(invalid)):
+			errors.append("Accepted invalid traveler " + field)
 	Rules.step(s)
 	if not s.map.has("bell") or s.map.bell.status != "available":
 		errors.append("Legacy journey missed the first rain")
@@ -323,21 +359,29 @@ static func _clock(saves: Saves, errors: Array[String]) -> void:
 		if Saves.encode_run(s) != before or clock.remainder != 0:
 			errors.append("2x clock advanced during " + panel)
 	ui.open("")
-	s.visitor = Rules.actor("visitor", s.hearth, 1)
+	var spot: Vector2i = Rules.VISITOR_SPOTS[0]
+	var visitor := Rules.actor("visitor", {"x": s.hearth.x + spot.x, "y": s.hearth.y + spot.y}, 1)
+	visitor.merge({"id": s.nextId, "waiting": false, "role": ""})
+	s.nextId += 1
+	s.visitors.append(visitor)
 	var elapsed: float = s.elapsed
 	clock.advance(ui, 0.1)
-	if ui.panel != "visitor" or not s.visitor.met or clock.remainder or s.elapsed != elapsed + Rules.STEP:
-		errors.append("First visitor tick must cancel remaining steps")
+	if ui.panel or not visitor.waiting or not is_equal_approx(s.elapsed, elapsed + 0.2):
+		errors.append("Arrival interrupted play at double speed")
+	ui.action("visitor")
+	elapsed = s.elapsed
+	clock.advance(ui, 0.1)
+	if ui.panel != "visitor" or s.elapsed != elapsed:
+		errors.append("Opening traveler choices must pause play")
 	ui.action("back")
 	clock.save_in = 6.0
 	for i in 59:
 		clock.advance(ui, 0.1)
-	if saves.load_game().visitor != null:
+	if saves.load_game().visitors:
 		errors.append("2x speed shortened the autosave period")
 	clock.advance(ui, 0.1)
-	if ui.panel or not saves.load_game().visitor.met:
+	if ui.panel or saves.load_game().visitors != [visitor]:
 		errors.append("Deferred visitor or six-second real time autosave")
-	s.visitor.met = false
 	s.hero.hp = 0
 	clock.advance(ui, 0.1)
 	if ui.panel != "lost" or saves.load_game():

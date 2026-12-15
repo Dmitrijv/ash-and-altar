@@ -6,7 +6,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_scouting, _weather, _routing, _placement, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
+	for check in [_scouting, _weather, _routing, _placement, _food_balance, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -32,7 +32,7 @@ static func _scouting() -> String:
 		Rules.step(s)
 	if s.hero.x >= Rules.START.x or s.hero.dodge != 0:
 		return "scouting did not move the hero and cool down dodge"
-	if s.rng != s.seed or s.elapsed or s.clock or s.visitor or s.enemies or s.stock.food != 20:
+	if s.rng != s.seed or s.elapsed or s.clock or s.visitors or s.enemies or s.stock.food != 20:
 		return "time, economy or RNG advanced before settlement"
 	if s.people.any(func(p): return p.hunger > 0):
 		return "settlers became hungry before settlement"
@@ -76,6 +76,7 @@ static func _routing() -> String:
 	map.tiles.resize(9)
 	map.tiles.fill("grass")
 	map.tiles[4] = "water"
+	map.tiles[1] = "meadow"
 	if Rules.land(map, -1, 0) or Rules.land(map, 72, 0) or Rules.land(map, 12, -1):
 		return "outside coordinates resolved to grass"
 	var a := Rules.actor("settler", {"x": 12, "y": 36}, 55)
@@ -89,6 +90,14 @@ static func _routing() -> String:
 			return "walk crossed water"
 	if Rules.distance(a, goal) > 4:
 		return "walk failed to arrive"
+	map.tiles[4] = "mountain"
+	map.tiles[7] = "water"
+	if Rules.land(map, 36, 36) or not Rules.land(map, 36, 12):
+		return "mountain or meadow passability"
+	var returning := Rules.actor("settler", goal, 55)
+	Rules.walk(map, returning, {"x": 12, "y": 36}, 2)
+	if returning.path.size() != 4 or returning.path.back().y != 12:
+		return "missing meadow route around mountain"
 	var p := {"x": 12, "y": 12}
 	Rules.slide(map, p, 24, 24)
 	if p.x != 36 or p.y != 12:
@@ -100,28 +109,66 @@ static func _routing() -> String:
 
 
 static func _placement() -> String:
-	var shore := _settle(100001, "warden", {"x": 108, "y": 60})
+	var shore := Rules.create_game(100001, "warden", Rules.LEGACY_SIZE)
+	Rules.build(shore, "fire", {"x": 108, "y": 60})
 	var site := Rules.suggested_site(shore)
 	if site.x != 180 or site.y != 252 or Rules.build(shore, "house", site) or Rules.capacity(shore) != 9:
 		return "missed distant cottage site"
 	var s := _settle()
 	var before: Dictionary = s.stock.duplicate()
 	site = Rules.suggested_site(s)
-	if site.x != 1020 or site.y != 732:
+	if site.x != Rules.START.x + 48 or site.y != Rules.START.y:
 		return "lost original order on equal placement distances"
 	var index := floori(site.y / float(Rules.TILE)) * int(s.map.cols) + floori(site.x / float(Rules.TILE))
 	s.map.tiles[index + 1] = "water"
 	if Rules.build(s, "farm", site) != "Find dry land":
 		return "water between dry corners"
+	s.map.tiles[index + 1] = "mountain"
+	if Rules.build(s, "farm", site) != "Find level ground":
+		return "mountain on building site"
+	s.map.tiles[index + 1] = "meadow"
+	if Rules.site_error(s, site):
+		return "meadows should allow building"
 	if Rules.build(s, "farm", Rules.START) != "Site occupied":
 		return "overlap"
-	if Rules.build(s, "farm", {"x": 1200, "y": 732}) != "Too far from the hearth":
+	if Rules.build(s, "farm", {"x": Rules.START.x + 228, "y": Rules.START.y}) != "Too far from the hearth":
 		return "building radius"
 	if s.stock != before or s.buildings.size() != 1:
 		return "invalid placement charged or built"
 	s.stock.wood = 0
 	if Rules.build(s, "farm", site) != "Need 5 more timber" or s.stock.wood:
 		return "empty stock"
+	return ""
+
+
+static func _food_balance() -> String:
+	var s := Rules.create_game(42)
+	if Rules.food_balance(s) != 0:
+		return "no meals before settlement"
+	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "farm", Rules.suggested_site(s))
+	var plot: Dictionary = s.buildings.back()
+	s.stock.food = 0
+	if Rules.food_balance(s) != -4:
+		return "an empty farm cannot feed the camp"
+	Rules.assign(s, plot)
+	if Rules.food_balance(s) != 2:
+		return "one farmer should feed six per meal"
+	for i in 2:
+		Rules.add_settler(s, Rules.START)
+	s.people.back().kind = "guard"
+	if Rules.food_balance(s) != 0:
+		return "troops eat too"
+	s.weather = "rain"
+	s.tech = [0, 1]
+	if Rules.food_balance(s) != 7.5:
+		return "rain and Deep soil should stack"
+	plot.boost = 14.0
+	if Rules.food_balance(s) != 21:
+		return "Wildheart should double production"
+	Rules.release(s, Rules.worker(s, plot))
+	if Rules.food_balance(s) != -6:
+		return "recalling the farmer should stop production"
 	return ""
 
 
@@ -260,16 +307,16 @@ static func _visitors() -> String:
 	var s := _settle()
 	for i in 750:
 		Rules.step(s)
-	if not s.visitor or not s.visitor.waiting or Rules.welcome(s, true) or s.people.size() != 5:
+	if s.visitors.size() != 1 or not s.visitors[0].waiting or Rules.welcome(s, s.visitors[0], true) or s.people.size() != 5:
 		return "welcome"
 	Rules.add_settler(s, Rules.START)
 	s.nextVisitor = s.elapsed
 	for i in 180:
 		Rules.step(s)
-	var visitor: Dictionary = s.visitor
-	if not visitor.waiting or Rules.welcome(s, true) != "Build a cottage first" or not is_same(visitor, s.visitor):
+	var visitor: Dictionary = s.visitors[0]
+	if not visitor.waiting or Rules.welcome(s, visitor, true) != "Build a cottage first" or not is_same(visitor, s.visitors[0]):
 		return "full beds"
-	if Rules.welcome(s, false) or s.visitor or s.people.size() != 6:
+	if Rules.welcome(s, visitor, false) or s.visitors or s.people.size() != 6:
 		return "refusal"
 	return ""
 

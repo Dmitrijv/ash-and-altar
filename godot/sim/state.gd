@@ -3,25 +3,27 @@ extends "res://sim/movement.gd"
 const Valley = preload("res://sim/map.gd")
 
 
-static func generate_map(seed: int) -> Dictionary:
-	return Valley.new().generate(seed)
+static func generate_map(seed: int, size := VALLEY_SIZE) -> Dictionary:
+	return Valley.new().generate(seed, size)
 
 
-static func create_game(seed: int, hero: String = "warden") -> Dictionary:
+static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE) -> Dictionary:
+	var start := LEGACY_START if size == LEGACY_SIZE else START
+	var altar := LEGACY_ALTAR if size == LEGACY_SIZE else ALTAR
 	var s := {
-		"seed": seed, "rng": seed & 0xffffffff, "map": generate_map(seed), "nextId": 1,
-		"hero": actor(hero, START, 150), "hearth": null,
-		"altar": {"x": ALTAR.x, "y": ALTAR.y, "kind": "altar", "level": 1, "boost": 0.0},
+		"seed": seed, "rng": seed & 0xffffffff, "map": generate_map(seed, size), "nextId": 1,
+		"hero": actor(hero, start, 150), "hearth": null,
+		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0},
 		"buildings": [], "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
 		"stock": {"wood": 24, "stone": 7, "food": 20.0, "relic": 0}, "tech": [], "sacrificed": false,
 		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": 30.0, "lightning": 0.0,
 		"previousWeather": "clear", "weatherSince": 0.0,
-		"nextVisitor": 19.0, "visitor": null, "visitorsResolved": 0, "waves": [], "kills": 0, "losses": 0,
+		"nextVisitor": 19.0, "visitors": [], "visitorsResolved": 0, "waves": [], "kills": 0, "losses": 0,
 		"message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
 	for i in 4:
-		add_settler(s, START)
+		add_settler(s, start)
 	return s
 
 
@@ -33,12 +35,17 @@ static func actor(kind: String, pos: Dictionary, hp: float) -> Dictionary:
 	}
 
 
-static func add_settler(s: Dictionary, pos: Dictionary) -> Dictionary:
-	var id: int = s.nextId
-	s.nextId += 1
+static func settler_name(id: int) -> String:
+	return NAMES[(id - 1) % NAMES.size()]
+
+
+static func add_settler(s: Dictionary, pos: Dictionary, id := 0) -> Dictionary:
+	if not id:
+		id = s.nextId
+		s.nextId += 1
 	var person := actor("settler", pos, SETTLER_HEALTH)
 	person.merge({
-		"id": id, "variant": id - 1, "name": NAMES[(id - 1) % NAMES.size()],
+		"id": id, "variant": id - 1, "name": settler_name(id),
 		"job": null, "work": 0.0, "load": 0, "hunger": 0.0,
 	}, true)
 	if not s.hearth:
@@ -46,6 +53,18 @@ static func add_settler(s: Dictionary, pos: Dictionary) -> Dictionary:
 		person.y += -18 if id < 3 else 20
 	s.people.append(person)
 	return person
+
+
+static func waiting(s: Dictionary) -> Array:
+	var guests := []
+	for visitor in s.visitors:
+		if not visitor.waiting:
+			continue
+		if visitor.role:
+			guests.push_front(visitor)
+		else:
+			guests.append(visitor)
+	return guests
 
 
 static func night(s: Dictionary) -> bool:

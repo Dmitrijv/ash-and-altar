@@ -8,9 +8,7 @@ static func nearby(s: Dictionary) -> Dictionary:
 	if not s.hearth:
 		return {"label": "Light the hearth"}
 	var target: Variant
-	if s.visitor and s.visitor.get("waiting", false) and Rules.distance(s.hero, s.visitor) <= 35:
-		target = s.visitor
-	elif s.map.get("cart") and s.map.cart.amount and Rules.distance(s.hero, s.map.cart) <= Rules.Cart.REACH:
+	if s.map.get("cart") and s.map.cart.amount and Rules.distance(s.hero, s.map.cart) <= Rules.Cart.REACH:
 		target = s.map.cart
 	else:
 		var sites: Array = [s.altar] + s.buildings
@@ -26,6 +24,12 @@ static func nearby(s: Dictionary) -> Dictionary:
 			if distance <= reach:
 				reach = distance
 				target = node
+		# A parked guest shouldn't block a closer building or job.
+		if s.visitors:
+			var radius := minf(14, Rules.distance(s.hero, target)) if target else 35.0
+			var guest: Variant = Rules.nearest(s.hero, Rules.waiting(s), radius)
+			if guest:
+				target = guest
 	if not target:
 		return {}
 	var label: String
@@ -130,8 +134,10 @@ static func work(s: Dictionary) -> Array:
 		"kind": "fire", "detail": "Restore 70 health to the hearth.", "cost": Rules.REPAIR,
 		"issue": "Already at full health" if s.hearth.hp >= s.hearth.maxHp else Rules.missing(s, Rules.REPAIR)
 	}))
-	if s.visitor and s.visitor.get("waiting", false):
-		result.append(row("Meet traveler", "visitor", {"kind": "visitor", "detail": "Someone seeks shelter."}))
+	var guests := Rules.waiting(s)
+	if guests:
+		var title := "Meet traveler" if guests.size() == 1 else "Meet %d travelers" % guests.size()
+		result.append(row(title, "visitor", {"kind": "visitor", "detail": "Review the travelers waiting at the hearth."}))
 	return result
 
 
@@ -301,6 +307,7 @@ static func menu(ui: RefCounted) -> Array:
 				row("Lightning flashes", "adjust", {"value": "On" if o.flashes else "Off"}),
 				row("Button prompts", "adjust", {"value": "Shapes" if o.shapes else "ABXY"}),
 				row("Full screen", "fullscreen", {"value": "On" if o.fullscreen else "Off"}),
+				row("Game view", "adjust", {"value": "Wide" if o.wide else "Close"}),
 				row("Frame rate", "adjust", {"value": ui.frame_rate_label()}),
 				row("Show FPS", "adjust", {"value": "On" if o.showFps else "Off"}),
 				row("Back", "back")
@@ -324,15 +331,16 @@ static func menu(ui: RefCounted) -> Array:
 				row("Leave vacant", "")
 			]
 		"visitor":
+			var visitor: Dictionary = ui.guests[ui.tab]
 			var choices := [
-				row("Welcome in", "welcome", {
+				row("Welcome as a " + Rules.trade_name(visitor).to_lower(), "welcome", {
 					"issue": "No beds. Build a cottage." if s.people.size() >= Rules.capacity(s) else ""
 				}),
 				row("Turn away", "refuse"), row("Decide later", "")
 			]
-			if Rules.veteran(s):
-				choices.append(row("Enlist for %d food" % Rules.ENLIST_COST.food, "enlist", {
-					"issue": Rules.enlist_error(s)
+			if visitor.role:
+				choices.append(row("Enlist " + visitor.role, "enlist", {
+					"value": "%d food" % Rules.ENLIST_COST.food, "issue": Rules.enlist_error(s, visitor)
 				}))
 			return choices
 		"bell":

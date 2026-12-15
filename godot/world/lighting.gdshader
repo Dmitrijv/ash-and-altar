@@ -18,7 +18,7 @@ float falloff(vec2 point, vec4 light) {
 }
 
 void fragment() {
-	vec2 point = UV * vec2(640.0, 360.0);
+	vec2 point = UV / SCREEN_PIXEL_SIZE;
 	vec3 rgb = texture(capture, SCREEN_UV).rgb;
 	if (cover > 0.0) {
 		vec2 uv = (point + cloud_origin) / vec2(2560.0, 1664.0);

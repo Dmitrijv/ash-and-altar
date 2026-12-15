@@ -61,6 +61,8 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 
 func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, height: int = 0) -> void:
 	var kind: String = actor.kind
+	if kind == "visitor" and actor.role:
+		kind = actor.role
 	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
 	var frame := actor_frame(actor, time)
 	var pos := Vector2(roundi(actor.x), roundi(actor.y) - height)

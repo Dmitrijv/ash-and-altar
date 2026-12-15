@@ -17,7 +17,7 @@ func _initialize() -> void:
 func _profile() -> void:
 	var start := Time.get_ticks_usec()
 	var viewport := SubViewport.new()
-	viewport.size = Vector2i(640, 360)
+	viewport.size = Vector2i(1280, 720)
 	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(viewport)
 	var world := World.new()

@@ -10,23 +10,28 @@ const Sprites = preload("res://world/sprites.gd")
 static func run() -> Array[String]:
 	var errors: Array[String] = []
 	var s := Rules.create_game(471064, "ember")
-	var ui := {"panel": "place", "cursor": {"x": 1020, "y": 732}}
-	if World.camera(s) != Vector2(652, 542):
+	var ui := {"panel": "place", "cursor": {"x": 1500, "y": 972}}
+	if World.camera(s) != Vector2(1132, 782):
 		errors.append("Scouting camera lost the hero offset")
 	Rules.build(s, "fire", Rules.START)
-	if World.camera(s, ui) != Vector2(652, 542):
+	if World.camera(s, ui) != Vector2(1132, 782):
 		errors.append("Placement moved the camera for a nearby site")
-	ui.cursor = {"x": 1176, "y": 804}
-	if World.camera(s, ui) != Vector2(676, 546):
+	ui.cursor = {"x": 1656, "y": 1044}
+	if World.camera(s, ui) != Vector2(1156, 786):
 		errors.append("Placement failed to pan to a distant site")
+	var wide := Vector2(1280, 720)
+	if World.camera(s, ui, wide) != Vector2(812, 602):
+		errors.append("Wide placement should keep the hearth centered for a visible site")
 	s.hero.x = 275.5
 	s.hero.y = 10
 	if World.camera(s) != Vector2(-44, -135):
 		errors.append("Northwest camera bounds or negative-half rounding")
-	s.hero.x = 1910
-	s.hero.y = 1430
-	if World.camera(s) != Vector2(1328, 1180):
+	s.hero.x = 2870
+	s.hero.y = 1910
+	if World.camera(s) != Vector2(2288, 1660):
 		errors.append("Southeast camera bounds")
+	if World.camera(s, {}, wide) != Vector2(1648, 1300):
+		errors.append("Wide southeast camera bounds")
 
 	if Sprites.SHEET.get_size() != Vector2(512, 1944) or Sprites.PIVOT != Vector2(32, 54):
 		errors.append("Actor sheet or pivot changed")
@@ -58,8 +63,8 @@ static func run() -> Array[String]:
 
 	# Check sprite offsets and decoration against the seeded valley.
 	var variants := {
-		"n0": Vector3i(14, 14, 10), "n4": Vector3i(109, 13, 22),
-		"n2": Vector3i(63, 14, 28), "n788": Vector3i(1645, 229, 31),
+		"n1": Vector3i(33, 10, 15), "n575": Vector3i(2293, 106, 24),
+		"n72": Vector3i(1744, 13, 30), "n873": Vector3i(801, 178, 31),
 	}
 	for node in s.map.nodes:
 		if node.id in variants and Terrain.variant_for(s.seed, node) == variants[node.id]:
@@ -68,8 +73,10 @@ static func run() -> Array[String]:
 		errors.append("Incorrect terrain sprite offsets: " + str(variants))
 	var ground := Ground.new()
 	ground.paint(s.map)
-	if ground.motes.size() != 2056 or ground.motes[0] != Vector4(257, 1098, Ground.WAVE, 20) \
-			or ground.motes[-1] != Vector4(1509, 71, Ground.TUFT, 4):
+	if ground.image.get_size() != Vector2i(2880, 1920):
+		errors.append("Ground missed the expanded valley")
+	if ground.motes.size() != 2589 or ground.motes[0] != Vector4(2751, 36, Ground.TUFT, 5) \
+			or ground.motes[-1] != Vector4(2818, 1727, Ground.TUFT, 4):
 		errors.append("Ground decoration diverged from seed 471064")
 	if s.rng != s.seed:
 		errors.append("Rendering advanced gameplay randomness")

@@ -80,7 +80,7 @@ static func _trace(name: String) -> String:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + name + ".json"))
 	if not data:
 		return name + " replay fixture missing"
-	var s := Rules.create_game(int(data.seed), data.hero)
+	var s := Rules.create_game(int(data.seed), data.hero, Rules.LEGACY_SIZE)
 	var initial := {}
 	for n in s.map.nodes:
 		initial[n.id] = n.amount
@@ -136,6 +136,24 @@ static func _trace(name: String) -> String:
 		elif name == "warden" and tick >= 10981:
 			expected.losses = 1
 		expected.visitorsResolved = 0
+		expected.visitors = []
+		if expected.visitor:
+			# The recordings leave one guest waiting forever. Check the first new
+			# interval, then defer later groups to keep the recorded random draws.
+			var guest: Dictionary = expected.visitor
+			guest.id = expected.nextId
+			expected.nextId += 1
+			guest.role = "archer" if name == "ember" else ""
+			guest.x = Rules.LEGACY_START.x + 24
+			guest.y = Rules.LEGACY_START.y + 30
+			guest.dest += Rules.LEGACY_SIZE.x + 1
+			expected.visitors.append(guest)
+			expected.nextVisitor = data.ticks * Rules.STEP + 1
+			if tick == 900:
+				if absf(s.nextVisitor - 62) > 0.000001:
+					return "%s traveler interval" % name
+				s.nextVisitor = expected.nextVisitor
+		expected.erase("visitor")
 		# Replay the original front times so weather rolls still interleave with
 		# raids and visitors on the same ticks. Verify each longer interval first.
 		if expected.front and expected.weatherSince == expected.elapsed:
@@ -185,7 +203,7 @@ static func _trace(name: String) -> String:
 
 
 static func _reachable(map: Dictionary) -> int:
-	var start := floori(Rules.START.y / float(Rules.TILE)) * int(map.cols) + floori(Rules.START.x / float(Rules.TILE))
+	var start: int = (map.rows >> 1) * map.cols + (map.cols >> 1)
 	var seen := PackedByteArray()
 	seen.resize(map.tiles.size())
 	seen[start] = 1
@@ -195,7 +213,7 @@ static func _reachable(map: Dictionary) -> int:
 		var here: int = queue[i]
 		i += 1
 		for next in [here - 1, here + 1, here - map.cols, here + map.cols]:
-			if next < 0 or next >= seen.size() or seen[next] or map.tiles[next] != "grass":
+			if next < 0 or next >= seen.size() or seen[next] or not Rules.walkable(map.tiles[next]):
 				continue
 			if absi(here % map.cols - next % map.cols) <= 1:
 				seen[next] = 1
@@ -207,20 +225,39 @@ static func _maps() -> String:
 	var maps: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + "maps.json"))
 	if not maps or maps.size() < 50:
 		return "missing map fixtures"
+	var previous: Array = []
 	for sample in maps:
 		var seed := int(sample[0])
-		var map := Rules.generate_map(seed)
-		var nearby := {}
+		var legacy := Rules.generate_map(seed, Rules.LEGACY_SIZE)
 		var lines := PackedStringArray()
-		for n in map.nodes:
+		for n in legacy.nodes:
 			lines.append("%s,%d,%d,%s,%d" % [n.id, n.x, n.y, n.kind, n.amount])
+		if ("".join(legacy.tiles) + "\n".join(lines)).sha256_text() != sample[1]:
+			return "seed %d: map differs from JS tiles or resource order" % seed
+		if _reachable(legacy) != legacy.tiles.count("grass"):
+			return "seed %d: unreachable legacy land" % seed
+
+		var run := Rules.create_game(seed)
+		var map: Dictionary = run.map
+		if map.cols != 120 or map.rows != 80 or map.tiles.size() != 9600:
+			return "seed %d: unexpected valley size" % seed
+		if run.rng != seed or Rules.site_error(run, run.hero):
+			return "seed %d: advanced gameplay RNG or blocked start" % seed
+		if map.tiles == previous or map != Rules.generate_map(seed):
+			return "seed %d: terrain repeated or seed failed to reproduce" % seed
+		previous = map.tiles
+		for kind in ["mountain", "meadow", "water"]:
+			if map.tiles.count(kind) < 100:
+				return "seed %d: missing %s region" % [seed, kind]
+		if not Rules.land(map, Rules.ALTAR.x, Rules.ALTAR.y):
+			return "seed %d: blocked altar" % seed
+		var nearby := {}
+		for n in map.nodes:
 			if not Rules.land(map, n.x, n.y) or Rules.distance(n, Rules.START) <= 100 or Rules.distance(n, Rules.ALTAR) <= 54:
 				return "seed %d: invalid resource %s" % [seed, n.id]
 			if Rules.distance(n, Rules.START) <= 200:
 				nearby[n.kind] = true
-		if ("".join(map.tiles) + "\n".join(lines)).sha256_text() != sample[1]:
-			return "seed %d: map differs from JS tiles or resource order" % seed
-		if nearby.size() != 4 or _reachable(map) != map.tiles.count("grass"):
+		if nearby.size() != 4 or _reachable(map) != map.tiles.count("grass") + map.tiles.count("meadow"):
 			return "seed %d: unreachable land or missing supplies" % seed
-	print("Matched %d JS maps with connected land and accessible resources" % maps.size())
+	print("Verified %d seeded valleys, connected land, supplies and legacy map hashes" % maps.size())
 	return ""

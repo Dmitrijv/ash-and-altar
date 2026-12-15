@@ -13,7 +13,7 @@ To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471
 
 ## Verification and release
 
-Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. Replays check each longer weather interval, then use the recorded times to preserve the order of random draws. The scripted journey uses the current forecast throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.
+Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. Replays check the new weather and traveler intervals, then use the recorded weather times and defer additional travelers to preserve the order of random draws. The scripted journey plays with the current forecast and arrivals throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.
 
 The [scripted journey](playtesting.md) also tests save import. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 
@@ -38,7 +38,11 @@ The game keeps one journey and its settings in `%APPDATA%\Godot\app_userdata\Ash
 
 For an older browser save, open the [archived demo](https://github.com/Dmitrijv/ash-and-altar/blob/3baab007d5a4d07c23ecc3a73933dda8e32b32ea/README.md#play-in-a-browser) in the original browser profile at its original address. Choose **Settings → Export journey**. On the Windows title screen select **Import journey**, choose the JSON file and check the hero and valley. Cancel is selected first. Import replaces both local files and leaves browser storage untouched.
 
-Older journeys keep a waiting traveler ordinary. Their first resolved visit counts toward the new veteran offer. Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
+New journeys generate a 120 × 80 valley. Continue, import and same-valley retries preserve the original 80 × 60 layout for older journeys.
+
+Older journeys keep the role of a traveler already approaching or waiting at the hearth, including the former second-traveler veteran offer. New arrivals reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads.
+
+Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
 
 Trades follow settler IDs, including in browser imports. A missing Mason's Cart appears on the next step from Day 2 onward. The cart holds one load. While a worker carries it, the plans remain unavailable. After delivery, one level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 

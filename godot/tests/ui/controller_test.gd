@@ -202,6 +202,7 @@ static func cantor(errors: Array) -> void:
 
 static func replacement(errors: Array) -> void:
 	var memory := Memory.new()
+	memory.settings.shapes = false
 	memory.save_game(Rules.create_game(1337))
 	var ui := Controller.new(memory, 42)
 	actions(ui, ["down", "accept", "right", "accept"])
@@ -241,7 +242,7 @@ static func replacement(errors: Array) -> void:
 
 static func placement(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
-	ui.start_fresh("warden", 100001)
+	ui.start(Rules.create_game(100001, "warden", Rules.LEGACY_SIZE))
 	var s := ui.game
 	s.hero.x = 108
 	s.hero.y = 60
@@ -260,10 +261,15 @@ static func placement(errors: Array) -> void:
 	var input := Controls.new(ui)
 	var motion := InputEventMouseMotion.new()
 	ui.camera = Vector2(24, 48)
+	motion.position = Vector2(60, 36)
+	input.handle(motion)
+	if ui.cursor.x != 84 or ui.cursor.y != 84 or ui.panel != "place":
+		errors.append("Wide preview must follow mouse movement")
+	ui.options.wide = false
 	motion.position = Vector2(72, 72)
 	input.handle(motion)
 	if ui.cursor.x != 60 or ui.cursor.y != 84 or ui.panel != "place":
-		errors.append("Preview must follow mouse movement")
+		errors.append("Close preview must follow mouse movement")
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
@@ -319,18 +325,23 @@ static func traveler(errors: Array) -> void:
 	ui.start_fresh("ember", 471064)
 	ui.action("accept")
 	var s := ui.game
+	ui.action("visitor")
+	if ui.panel:
+		errors.append("Empty hearth opened a traveler menu")
 	for i in 900:
 		Rules.step(s)
-		if s.visitor and s.visitor.waiting:
+		if Rules.waiting(s):
 			break
-	s.visitor.met = true
-	ui.open("visitor")
-	if ui.rows.size() != 3:
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_V
+	key.pressed = true
+	Controls.new(ui).handle(key)
+	if ui.panel != "visitor" or ui.rows.size() != 3:
 		errors.append("Ordinary traveler choices")
 	actions(ui, ["down", "down", "accept", "speed", "pause"])
 	ui = Controller.new(memory)
 	ui.action("accept")
-	if ui.speed != 1 or not ui.game.visitor.met:
+	if ui.speed != 1 or not Rules.waiting(ui.game):
 		errors.append("Deferred visitor or speed after reload")
 	Rules.add_settler(ui.game, ui.game.hearth)
 	Rules.add_settler(ui.game, ui.game.hearth)
@@ -345,30 +356,42 @@ static func traveler(errors: Array) -> void:
 	if ui.panel != "visitor" or not ui.error_text.begins_with("No beds"):
 		errors.append("Full beds or Work access to deferred traveler")
 	actions(ui, ["down", "accept"])
-	if ui.panel or ui.game.visitor:
+	if ui.panel or ui.game.visitors:
 		errors.append("Refusing visitor")
 
 
 static func veteran(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
-	ui.start_fresh("ember", 471064)
+	ui.start_fresh("ember", 100071)
 	ui.action("accept")
 	var s := ui.game
-	s.visitorsResolved = 1
-	s.visitor = Rules.actor("visitor", s.hearth, 1)
-	s.visitor.waiting = true
-	s.visitor.met = true
-	actions(ui, ["accept", "up", "accept"])
-	if ui.panel != "visitor" or ui.index != 3 or ui.error_text != "Build a Barracks first":
+	for tick in 780:
+		Rules.step(s)
+	var worker: Dictionary = s.visitors[0]
+	s.hero.x = worker.x
+	s.hero.y = worker.y
+	ui.action("accept")
+	if ui.panel != "visitor" or ui.guests[ui.tab] != worker:
+		errors.append("Walk up to the individual traveler")
+		return
+	actions(ui, ["build", "up"])
+	if ui.rows[ui.index].action != "enlist" or ui.rows[ui.index].issue:
+		errors.append("Cycle to an eligible veteran without a Barracks")
+		return
+	ui.action("back")
+	s.stock.food = 2
+	ui.action("visitor")
+	actions(ui, ["up", "accept"])
+	if ui.panel != "visitor" or ui.index != 3 or ui.error_text != "Need 1 more food":
 		errors.append("Enlistment must be last and show its requirements")
 		return
 	actions(ui, ["up", "accept"])
-	if ui.panel or not s.visitor:
+	if ui.panel or s.visitors.size() != 2:
 		errors.append("Deferring the veteran")
 		return
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	s.stock.food = 20
 	actions(ui, ["council", "up", "accept", "up", "accept"])
-	if ui.panel or s.visitor or s.people.back().kind != "guard" or s.stock.food != 17:
+	if ui.panel or s.visitors != [worker] or s.people.back().kind != "guard" or s.stock.food != 17:
 		errors.append("Enlist a waiting veteran from Work")
 
 
@@ -400,6 +423,16 @@ static func bell(errors: Array) -> void:
 
 static func lose_and_retry(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
+	var legacy := Rules.create_game(42, "warden", Rules.LEGACY_SIZE)
+	ui.start(legacy)
+	ui.action("accept")
+	legacy.hero.hp = 0
+	Rules.step(legacy)
+	ui.open("lost")
+	ui.action("accept")
+	if ui.game.map != legacy.map or ui.game.hero.x != Rules.LEGACY_START.x or ui.game.hearth:
+		errors.append("Retry replaced an older valley")
+
 	ui.start_fresh("ember", 471064)
 	for reason: String in ["hero", "hearth", "people"]:
 		ui.action("accept")

@@ -14,6 +14,7 @@ const RIGHT = JOY_BUTTON_DPAD_RIGHT
 const LB = JOY_BUTTON_LEFT_SHOULDER
 const RB = JOY_BUTTON_RIGHT_SHOULDER
 const RT = -1
+const LT = -2
 const VIEW = JOY_BUTTON_BACK
 const MENU = JOY_BUTTON_START
 
@@ -87,8 +88,8 @@ func _axis(axis: JoyAxis, value: float) -> void:
 func _pad(buttons: Array) -> void:
 	for button: int in buttons:
 		for pressed in [true, false]:
-			if button == RT:
-				_axis(JOY_AXIS_TRIGGER_RIGHT, 1 if pressed else 0)
+			if button in [RT, LT]:
+				_axis(JOY_AXIS_TRIGGER_RIGHT if button == RT else JOY_AXIS_TRIGGER_LEFT, 1 if pressed else 0)
 			else:
 				var event := InputEventJoypadButton.new()
 				event.device = 0
@@ -154,10 +155,14 @@ func _run() -> void:
 
 func _settle() -> void:
 	await _shot("title", "title")
-	_pad([DOWN, DOWN, A, DOWN, DOWN, DOWN, A])
+	_pad([DOWN, DOWN, A, DOWN, DOWN, DOWN])
+	if ui.options.shapes:
+		_pad([A])
+		_expect(not ui.options.shapes, "ABXY")
+	_pad([A])
 	_expect(ui.options.shapes, "Shapes")
 	if ui.options.has("fps"):
-		_pad([DOWN, DOWN, RIGHT])
+		_pad([DOWN, DOWN, DOWN, RIGHT])
 		_expect(Engine.max_fps == 30, "gamepad frame cap")
 		_pad([JOY_BUTTON_DPAD_LEFT])
 		_expect(Engine.max_fps == 0 and ui.options.fps == -1, "return to Auto")
@@ -214,8 +219,9 @@ func _survive() -> void:
 	await _shot("resumed")
 	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
 	_tick(245)
-	await _shot("arrival", "visitor")
-	_pad([A])
+	await _shot("arrival")
+	_expect(ui.game.visitors.size() == 1 and ui.game.visitors[0].waiting, "traveler waiting without pausing")
+	_pad([LT, A])
 	_tick(130)
 	await _shot("rain")
 	_pad([MENU])
@@ -227,15 +233,14 @@ func _survive() -> void:
 	_pad([RT, LB, DOWN, A, LB, DOWN, DOWN, A, VIEW])
 	_expect(ui.speed == 2 and not s.rally, "double speed and send home")
 	_tick(170)
-	for i in 80:
-		if ui.panel == "visitor":
-			break
-		_tick(2)
+	await _shot("travelers")
+	_expect(s.visitors.size() == 2 and s.visitors[1].role == "archer", "pair with an archer")
+	_pad([LT])
 	await _shot("visitor", "visitor")
-	_expect(ui.rows.size() == 4 and ui.rows[3].action == "enlist" and not ui.rows[3].issue, "second traveler can enlist")
+	_expect(ui.rows.size() == 4 and ui.rows[3].action == "enlist" and not ui.rows[3].issue, "veteran can enlist")
 	_pad([DOWN, A, X, DOWN, A, A])
 	_tick(95)
-	_expect(Rules.night(s) and not s.visitor and s.kills + s.enemies.size() >= 2, "refusal and night raid")
+	_expect(Rules.night(s) and s.visitors.size() == 1 and not s.visitors[0].role and s.kills + s.enemies.size() >= 2, "refuse one guest and defend")
 	await _shot("night")
 	_pad([MENU, MENU, LB, DOWN, A, LB, DOWN, DOWN, A])
 
@@ -246,8 +251,6 @@ func _survive() -> void:
 		_tick(10)
 		if s.status != "playing":
 			break
-		if ui.panel == "visitor":
-			_pad([DOWN, A])
 		# This driver also loads against the previous package during upgrade tests.
 		if s.day == 2 and s.waves:
 			var wave: Dictionary = s.waves[0]

@@ -68,20 +68,51 @@ static func _schedule(s: Dictionary) -> void:
 			announce(s, "Wild honey found  ·  5 food", "gather", 4)
 
 
+static func _arrive(s: Dictionary) -> void:
+	# Only the approach direction draws from the shared raid and weather stream.
+	var draw := random_stream(s.rng ^ s.seed)
+	var roll: float = draw.call()
+	var count := 1 + int(roll >= 0.7) + int(roll >= 0.9)
+	var origin: Dictionary = s.hearth
+	var angle := 0.0
+	for i in 12:
+		angle = random(s) * TAU
+		var x: float = s.hearth.x + cos(angle) * 125
+		var y: float = s.hearth.y + sin(angle) * 125
+		if land(s.map, x, y):
+			origin = {"x": x, "y": y}
+			break
+
+	var slots := range(VISITOR_SPOTS.size())
+	for v in s.visitors:
+		slots.erase(v.variant)
+	for i in mini(count, slots.size()):
+		var offset: int = [0, 20, -20][i]
+		var x: float = origin.x - sin(angle) * offset
+		var y: float = origin.y + cos(angle) * offset
+		var visitor := actor("visitor", {"x": x, "y": y} if land(s.map, x, y) else origin, 1)
+		# Reserve the name and trade now so guests can be chosen in any order.
+		visitor.id = s.nextId
+		s.nextId += 1
+		visitor.variant = slots[i]
+		visitor.waiting = false
+		visitor.role = ""
+		if draw.call() < VETERAN_CHANCE:
+			visitor.role = "guard" if draw.call() < 0.5 else "archer"
+		s.visitors.append(visitor)
+	s.nextVisitor = s.elapsed + VISIT_INTERVAL
+	s.sounds.append("arrival")
+
+
 static func _travelers(s: Dictionary) -> void:
-	if not s.visitor and not night(s) and s.clock >= 5 and s.elapsed >= s.nextVisitor:
-		var pos: Dictionary = s.hearth
-		for i in 12:
-			var angle := random(s) * TAU
-			var x: float = s.hearth.x + cos(angle) * 125
-			var y: float = s.hearth.y + sin(angle) * 125
-			if land(s.map, x, y):
-				pos = {"x": x, "y": y}
-				break
-		s.visitor = actor("visitor", pos, 1)
-		announce(s, "A traveler seeks shelter", "arrival")
-	if s.visitor and not s.visitor.get("waiting", false):
-		s.visitor.waiting = walk(s.map, s.visitor, s.hearth, 34 * STEP, 28)
+	if s.visitors.size() < VISITOR_SPOTS.size() and not night(s) and s.clock >= 5 and s.elapsed >= s.nextVisitor:
+		_arrive(s)
+	for visitor in s.visitors:
+		if visitor.waiting:
+			continue
+		var spot: Vector2i = VISITOR_SPOTS[visitor.variant]
+		var goal := {"x": s.hearth.x + spot.x, "y": s.hearth.y + spot.y}
+		visitor.waiting = walk(s.map, visitor, goal, 34 * STEP, 0)
 
 
 static func _check_outcome(s: Dictionary) -> void:

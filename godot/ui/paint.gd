@@ -22,15 +22,15 @@ const CORAL = Color("ff947b")
 const KEYS = {
 	"accept": "E", "back": "Esc", "build": "B", "power": "Q", "council": "C", "map": "M",
 	"pause": "Esc", "move": "WASD", "choose": "Enter", "dodge": "Shift", "speed": "Tab",
-	"full": "F", "rally": "R"
+	"full": "F", "rally": "R", "visitor": "V"
 }
 const PAD = {
 	"accept": "A", "back": "B", "build": "X", "power": "Y", "council": "LB", "map": "RB",
-	"pause": "Menu", "move": "LS", "choose": "A", "dodge": "B", "speed": "View", "rally": "RT"
+	"pause": "Menu", "move": "LS", "choose": "A", "dodge": "B", "speed": "View", "rally": "RT", "visitor": "LT"
 }
 const SHAPES = {
 	"A": "Cross", "B": "Circle", "X": "Square", "Y": "Triangle", "LB": "L1", "RB": "R1",
-	"RT": "R2", "Menu": "Options", "View": "Share"
+	"RT": "R2", "LT": "L2", "Menu": "Options", "View": "Share"
 }
 const BUTTON_COLORS = {"A": "96e8a4", "B": "ff9382", "X": "98caff", "Y": "ffdc7f"}
 const SHAPE_COLORS = {"Cross": "96caff", "Circle": "ff897c", "Square": "f992bc", "Triangle": "7cf3d2"}
@@ -47,7 +47,9 @@ const ICONS = {
 	"stone": [".........","...ccd...","..ccdda..",".ccddaab.",".cddaabb.","ddaaabbbd","aaabbbdda",".bbbaaaa.","........."],
 	"food": [".....bb..","..a.bba..","...a.a...",".bcdddaa.","bcdddddaa","bcdddddaa",".bddddaa.",".bdddaaa.","..aa.aa.."],
 	"relic": ["....c....","...cdc...","..cddda..",".cdddaaa.","cdddbaaab",".dddbbaa.","..ddaba..","...dba...","....a...."],
-	"people": ["....cc...","...dccb..","..dcbbb..","..c..ab..","..c..ab..",".bcbbabb.","bcdccbbba","ccbbabbba","bbaa.abba"],
+	"idle": [".abbbbba.","..c...c..","..cdddc..","...cdc...","....d....","...c.c...","..c.d.c..","..cdddc..",".abbbbba."],
+	"working": ["..dddd...","....cddd.",".....abd.","....ba.cd","...ba..cd","..ba....d",".ba.....d","ba.......","a........"],
+	"beds": [".........","b........","b.cc.....","bcccd...b","bccdddddb","bdddddddb","baaaaaaab","a.......a","........."],
 	"sun": ["....d....",".d.....d.","...ddd...","..dcccd..","d.dcccd.d","..dcccd..","...ddd...",".d.....d.","....d...."],
 	"moon": ["...ddd...","..dca....",".dca...c.","dcaa.....","dcaa.....","dccaa...a",".dccaaaa.","..dccca..","...ddd..."],
 	"fire": ["....d....","....dd...","...add...",".a.addd..",".addddda.","adddcddd.","addccdda.",".ddccda..","..acca..."]
@@ -60,7 +62,9 @@ const PALETTE = {
 	"stone": ["8c8d8a","555a5c","d7d6c6","aeb6b8"],
 	"food": ["8b2f29","a9ae67","ffcc92","da5440"],
 	"relic": ["9167a4","754965","edd9ec","c998d7"],
-	"people": ["3d5148","728778","afc6af","ebdec6"],
+	"idle": ["9d6239","df9e52","a8c9ca","ffe298"],
+	"working": ["914e32","e9ae67","65988d","b8e6d3"],
+	"beds": ["895638","de9e61","f3ebd8","6c9dbc"],
 	"moon": ["708391","","e3e7df","b9ced1"],
 	"sun": ["a24223","d7853d","fff3b7","e8a34c"],
 	"fire": ["e75833","ff9136","fff4a8","ffb035"]
@@ -71,6 +75,7 @@ var time := 0.0
 var serif := FontVariation.new()
 var icons: Dictionary = {}
 var grain: ImageTexture
+var layout := Transform2D.IDENTITY
 
 
 func _init() -> void:
@@ -93,6 +98,15 @@ func _init() -> void:
 		tile.set_pixel(random.randi() % 96, random.randi() % 96, Color("30190a4d") if i % 2 else Color("fff1cf45"))
 	grain = ImageTexture.create_from_image(tile)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+
+func scale_around(pivot: Vector2, factor: float) -> void:
+	layout = Transform2D(0.0, Vector2.ONE * factor, 0.0, pivot * (1.0 - factor))
+	draw_set_transform_matrix(layout)
+
+
+func action_target(rect: Rect2, action: String) -> void:
+	ui.targets.append({"rect": layout * rect, "action": action})
 
 
 func box(x: float, y: float, w: float, h: float, color: Color) -> void:
@@ -288,7 +302,7 @@ func hint(action: String, label: String, x: float, y: float, click := false) -> 
 	text(label, x + w + 9, y + 2, 26)
 	var end := roundf(x + w + 9 + width(label, 26))
 	if click:
-		ui.targets.append({"rect": Rect2(x - 4, y - 19, end - x + 8, 38), "action": "accept" if action == "choose" else action})
+		action_target(Rect2(x - 4, y - 19, end - x + 8, 38), "accept" if action == "choose" else action)
 	return end
 
 

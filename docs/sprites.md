@@ -17,7 +17,7 @@ The sheet has 27 rows of eight frames. In each cell, (32, 54) is the ground poin
 | 20–23 | Plantation, cottage, barracks, watchtower |
 | 24–27 | Healing Grove, Sun Forge, Night Spire, Old Altar |
 
-Actor and cargo frames 1–2 idle, 3–6 walk, 7 winds up and 8 strikes. Buildings loop all eight frames at five per second. Hearths and the forge run at ten. Repeat unchanged frames. Lighting comes from the upper left. At the native 640 × 360 view, settlers stand about 20 pixels tall and heroes about 27. Buildings occupy roughly 44 × 36 ground pixels, with roofs extending upward.
+Actor and cargo frames 1–2 idle, 3–6 walk, 7 winds up and 8 strikes. Buildings loop all eight frames at five per second. Hearths and the forge run at ten. Repeat unchanged frames. Lighting comes from the upper left. In world pixels, settlers stand about 20 pixels tall and heroes about 27. Buildings occupy roughly 44 × 36 ground pixels, with roofs extending upward. Both Wide (1280 × 720) and Close (640 × 360) use the same sprites and pivots.
 
 Use worn cloth, dark iron and rough timber. Keep bright edges on faces, shoulders and metal so figures separate from the ground at night. The Warden wears verdigris green and the Ember wears oxblood. Reserve the strongest warm highlights for fire and lit windows.
 

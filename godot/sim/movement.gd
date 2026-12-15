@@ -35,7 +35,7 @@ static func _index(map: Dictionary, x: float, y: float) -> int:
 
 static func land(map: Dictionary, x: float, y: float) -> bool:
 	var i := _index(map, x, y)
-	return i >= 0 and map.tiles[i] == "grass"
+	return i >= 0 and walkable(map.tiles[i])
 
 
 static func center(value: float) -> float:
@@ -86,7 +86,7 @@ static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable
 			return {"x": x, "y": y}
 		for offset: int in offsets:
 			var next := here + offset
-			if next < 0 or next >= seen.size() or seen[next] or map.tiles[next] != "grass":
+			if next < 0 or next >= seen.size() or seen[next] or not walkable(map.tiles[next]):
 				continue
 			if absi(here % cols - next % cols) <= 1:
 				seen[next] = 1
@@ -111,7 +111,7 @@ static func _route(map: Dictionary, start: int, end: int) -> Array:
 		for next in [here - 1, here + 1, here - map.cols, here + map.cols]:
 			if next < 0 or next >= parent.size():
 				continue
-			if parent[next] != -1 or map.tiles[next] != "grass":
+			if parent[next] != -1 or not walkable(map.tiles[next]):
 				continue
 			if absi(here % map.cols - next % map.cols) > 1:
 				continue

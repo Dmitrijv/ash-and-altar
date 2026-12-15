@@ -2,6 +2,7 @@ extends RefCounted
 
 const STRIP_HEIGHT := 120
 const Data = preload("res://sim/data.gd")
+const Mountains = preload("mountains.gd")
 
 # Cosmetic fields and details share their own stream, independent of simulation.
 const GRASS := [
@@ -12,6 +13,12 @@ const EARTH := [
 	Color("393838"), Color("47413c"), Color("524939"), Color("5c503f"), Color("685946"),
 	Color("75644f"), Color("806e56"), Color("8b795e"), Color("978768"),
 ]
+const MEADOW := [
+	Color("354539"), Color("424f38"), Color("505e3c"), Color("5e713f"), Color("728248"),
+	Color("84914f"), Color("999f5d"), Color("acaa6c"), Color("bdb77c"),
+]
+const BLOOMS := [Color("f1dfab"), Color("e5b35d"), Color("bba5d6")]
+const MEADOW_OFFSET := 18
 const POND := [
 	Color("182c36"), Color("203740"), Color("29424a"), Color("354e54"),
 	Color("435d61"), Color("577072"), Color("83918a"),
@@ -42,7 +49,7 @@ func _roll(n: int) -> int:
 
 # Expand horizontal interpolation at lattice rows. The hot pixel loop then
 # only needs to interpolate between two rows per field.
-func _field(scale: int, tiles: Array = []) -> PackedFloat64Array:
+func _field(scale: int, tiles: Array = [], kind := "water") -> PackedFloat64Array:
 	var stride := 2 + ceili(float(_width) / scale)
 	var rows := 2 + ceili(float(_height) / scale)
 	var grid := PackedFloat32Array()
@@ -55,7 +62,7 @@ func _field(scale: int, tiles: Array = []) -> PackedFloat64Array:
 				grid[x] = _random()
 			else:
 				var i := (y - 1) * (stride - 2) + x - 1
-				grid[x] = 1.0 if i >= 0 and i < tiles.size() and tiles[i] == "water" else 0.0
+				grid[x] = 1.0 if x > 0 and x < stride - 1 and i >= 0 and i < tiles.size() and tiles[i] == kind else 0.0
 		for x in _width:
 			var u := float(x) / scale + (0.0 if tiles.is_empty() else 0.5)
 			var ix := floori(u)
@@ -68,6 +75,7 @@ func _base(tiles: Array) -> void:
 	var medium := _field(39)
 	var fine := _field(8)
 	var shore := _field(Data.TILE, tiles)
+	var meadow := _field(Data.TILE, tiles, "meadow")
 	# Resolve random draws in order, then shade independent row strips.
 	var noise := PackedFloat64Array()
 	noise.resize(ceili(_width / 3.0) * _height)
@@ -75,7 +83,7 @@ func _base(tiles: Array) -> void:
 		noise[i] = _random() - 0.5
 	var strips: Array[Dictionary] = []
 	strips.resize(ceili(_height / float(STRIP_HEIGHT)))
-	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, noise)
+	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, meadow, noise)
 	var task := WorkerThreadPool.add_group_task(paint_strip, strips.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	for part in strips:
@@ -86,8 +94,8 @@ func _base(tiles: Array) -> void:
 
 func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Array,
 		medium: PackedFloat64Array, fine: PackedFloat64Array, shore: PackedFloat64Array,
-		noise: PackedFloat64Array) -> void:
-	var land := GRASS + EARTH
+		meadow: PackedFloat64Array, noise: PackedFloat64Array) -> void:
+	var land := GRASS + EARTH + MEADOW
 	var width := _width
 	var top := index * STRIP_HEIGHT
 	var end := mini(top + STRIP_HEIGHT, _height)
@@ -130,7 +138,11 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 			if d < -2:
 				var shade := floori(light * 5 + patch * 2.5 + edge * 2 + jitter)
 				var dirt := patch * 0.6 + edge * 0.4 + jitter * 0.16 < 0.42
-				indices[i] = clampi(shade, 0, 8) + (9 if dirt else 0)
+				var flowers := lerpf(meadow[ishore + x], meadow[ishore + x + width], s)
+				var palette := GRASS.size() if dirt else 0
+				if flowers + patch * 0.35 + edge * 0.3 + jitter * 0.13 > 0.85:
+					palette = MEADOW_OFFSET
+				indices[i] = clampi(shade, 0, 8) + palette
 				color = land[indices[i]]
 			elif d <= 0:
 				color = BANK[d + 2]
@@ -219,6 +231,19 @@ func _tuft(x: int, y: int, shade: int, lean: int) -> void:
 	_rect(high, x - 1, y - 3)
 
 
+func _flowers(x: int, y: int) -> void:
+	var color: Color = BLOOMS[_roll(BLOOMS.size())]
+	for i in 3 + _roll(5):
+		var px := x + _roll(21) - 10
+		var py := y + _roll(11) - 5
+		var h := 2 + _roll(4)
+		_rect(Color("374637"), px, py - h, 1, h)
+		_rect(Color("a0a65e"), px - 1, py - 2)
+		_rect(Color("675140"), px - 1, py - h, 3)
+		_rect(color, px - 1, py - h - 1, 2 + _roll(2))
+		_rect(Color("f9ebc6"), px, py - h - 2)
+
+
 func _shingle(x: int, y: int) -> void:
 	for i in 6:
 		var px := x + _roll(14) - 7
@@ -257,6 +282,11 @@ func _details() -> void:
 		var y := _roll(_height)
 		var index := y * _width + x
 		var d := _depth[index]
+		if _indices[index] == Mountains.ROCK:
+			if _indices[index + _width * 6] != Mountains.ROCK or _indices[index + 5] != Mountains.ROCK \
+					or _indices[index - 5] != Mountains.ROCK:
+				_shingle(x, y + 2)
+			continue
 		if d > 4:
 			if not _roll(4):
 				_rect(Color("b7c5bb3b"), x, y, 2 + _roll(11))
@@ -271,6 +301,12 @@ func _details() -> void:
 		else:
 			var shade := _indices[index]
 			_rect(Color("e2cc932a") if _roll(2) else Color("211d1938"), x, y, 1 + _roll(4))
+			if shade >= MEADOW_OFFSET:
+				if not _roll(5):
+					_tuft(x, y, shade - MEADOW_OFFSET, 1 if _roll(2) else -1)
+				if not _roll(32):
+					_flowers(x, y)
+				continue
 			if shade < GRASS.size():
 				if not _roll(8):
 					_tuft(x, y, shade, 1 if _roll(2) else -1)
@@ -297,7 +333,10 @@ func paint(map: Dictionary) -> void:
 	motes.clear()
 	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
 	_base(map.tiles)
-	if _width > Data.ALTAR.x and _height > Data.START.y:
+	if map.cols == Data.LEGACY_SIZE.x:
+		_road(Data.LEGACY_START, Data.LEGACY_ALTAR)
+	elif map.cols == Data.VALLEY_SIZE.x:
+		Mountains.paint(image, _indices, map)
 		_road(Data.START, Data.ALTAR)
 	_details()
 	_depth.clear()

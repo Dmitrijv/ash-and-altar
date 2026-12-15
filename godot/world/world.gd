@@ -15,7 +15,7 @@ var _precipitation := Precipitation.new()
 var _overlay := Overlay.new()
 var _run: Dictionary
 var _ui: Dictionary
-var _origin: Vector2
+var view: Rect2
 var _time: float
 
 
@@ -32,16 +32,18 @@ func _init() -> void:
 
 # Shared by the viewport, HUD and pointer. Keep scalar precision until the
 # final round, including JS rounding toward +infinity at negative halves.
-static func camera(run: Dictionary, ui: Dictionary = {}) -> Vector2:
+static func camera(run: Dictionary, ui: Dictionary = {}, size := Vector2(640, 360)) -> Vector2:
+	var half := size * 0.5
 	var cx: float = run.hero.x
 	var cy: float = run.hero.y
 	if ui.get("panel") == "place":
 		if ui.cursor.has("mouse_camera"):
 			return ui.cursor.mouse_camera
-		cx = clampf(run.hearth.x, ui.cursor.x - 180, ui.cursor.x + 180)
-		cy = clampf(run.hearth.y, ui.cursor.y - 68, ui.cursor.y + 68)
-	var x := clampf(cx - 320, -48, run.map.cols * Rules.TILE - 592)
-	var y := clampf(cy - 190, -135, run.map.rows * Rules.TILE - 260)
+		var reach := half - Vector2(140, 112)
+		cx = clampf(run.hearth.x, ui.cursor.x - reach.x, ui.cursor.x + reach.x)
+		cy = clampf(run.hearth.y, ui.cursor.y - reach.y, ui.cursor.y + reach.y)
+	var x := clampf(cx - half.x, -48, run.map.cols * Rules.TILE - size.x + 48)
+	var y := clampf(cy - half.y - 10, -135, run.map.rows * Rules.TILE - size.y + 100)
 	return Vector2(floorf(x + 0.5), floorf(y + 0.5))
 
 
@@ -60,15 +62,16 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 		return
 	_run = run
 	_ui = ui
-	_origin = camera(run, ui)
+	var size := get_viewport_rect().size
+	view = Rect2(camera(run, ui, size), size)
 	_time = ui.time
-	_terrain.prepare(run.map, Rect2(_origin, Vector2(640, 360)))
+	_terrain.prepare(run.map, view)
 	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
 	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
-	_lights.illuminate(run, _origin, _time, dark)
-	_precipitation.update_view(run, Rect2(_origin, get_viewport_rect().size), _time)
-	_overlay.update_view(run, ui, settings, _origin, dark, _terrain.nodes)
+	_lights.illuminate(run, view, _time, dark)
+	_precipitation.update_view(run, view, _time)
+	_overlay.update_view(run, ui, settings, view, dark, _terrain.nodes)
 	_ground.queue_redraw()
 	queue_redraw()
 
@@ -98,20 +101,20 @@ static func _obscures(object: Dictionary, targets: Array) -> bool:
 
 
 func _in_view(a: Dictionary) -> bool:
-	return a.x > _origin.x - 36 and a.x < _origin.x + 676 \
-		and a.y > _origin.y - 22 and a.y < _origin.y + 431
+	return a.x > view.position.x - 36 and a.x < view.end.x + 36 \
+		and a.y > view.position.y - 22 and a.y < view.end.y + 71
 
 
 func _draw_ground() -> void:
 	if _run:
-		_ground.draw_set_transform(-_origin)
-		_terrain.draw_ground(_ground, _origin, _time)
+		_ground.draw_set_transform(-view.position)
+		_terrain.draw_ground(_ground, view, _time)
 
 
 func _draw() -> void:
 	if not _run:
 		return
-	draw_set_transform(-_origin)
+	draw_set_transform(-view.position)
 	if _ui.panel == "place":
 		_range()
 	elif _ui.context.get("target"):
@@ -131,8 +134,7 @@ func _draw() -> void:
 		if landmark:
 			objects.append(landmark)
 			visible_through_trees.append(landmark)
-	if _run.visitor:
-		objects.append(_run.visitor)
+	objects.append_array(_run.visitors)
 	for node in _terrain.nodes:
 		if node.amount and _in_view(node):
 			objects.append(node)
@@ -158,4 +160,4 @@ func _draw() -> void:
 		elif object.has("level"):
 			Sprites.draw_building(self, object, _time, opacity)
 		else:
-			_sprites.draw_actor(self, object, _origin, _time, Rules.deck_height(_run, object))
+			_sprites.draw_actor(self, object, view.position, _time, Rules.deck_height(_run, object))

@@ -31,4 +31,6 @@ Edit [cart.png](../godot/art/cart.png) as two transparent 64 × 80 cells side by
 
 [terrain.gd](../godot/world/terrain.gd) selects variants, offsets them by a few pixels, projects shadows and animates the landscape. [ground.gd](../godot/world/ground.gd) paints the meadow, ponds and path separately.
 
-[map.gd](../godot/sim/map.gd) controls land, water and resource placement. The broken road is decorative. Changes to the PNG cannot change what blocks movement, what can be harvested or where players can build. Run the [Godot suite](godot.md#verification-and-release) after changing the sheets or map generation.
+[map.gd](../godot/sim/map.gd) samples two seeded Perlin fields across 120 × 80 tiles. Elevation shapes lakes and mountain ranges. Moisture separates woods from wildflower meadows. Stone clusters along the foothills and berries favor meadows. The generator fills disconnected pockets before placing resources. Grass and meadow allow walking and building. Water and mountains block both.
+
+[mountains.gd](../godot/world/mountains.gd) shades rock and snow from the mountain footprint. The peaks and broken road are decorative. Keep changes to passability in the simulation. Run the [Godot suite](godot.md#verification-and-release) after changing the sheets or map generation.

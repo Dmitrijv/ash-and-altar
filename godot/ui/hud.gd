@@ -4,20 +4,38 @@ const Paint = preload("res://ui/paint.gd")
 const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
+const WIDE_SCALE := 0.625
+const MID := Vector2(640, 360)
+const STOCK_X := {"wood": 366, "stone": 452, "food": 538, "relic": 676}
 
 
 static func inventory(c: Paint, s: Dictionary, y := 28) -> void:
-	c.frame(360, y, 560, 60)
-	var resources := ["wood", "stone", "food", "relic", "people"]
-	for i in resources.size():
-		var kind: String = resources[i]
-		var value := "%d/%d" % [s.people.size(), Rules.capacity(s)] if kind == "people" else str(floori(s.stock[kind]))
-		var empty: bool = kind == "food" and s.stock.food < s.people.size()
-		var x := 393 + i * 106
-		c.icon(kind, x, y + 30)
-		c.text(value, x + 24, y + 32, 33, Paint.CORAL if empty else Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 70 if kind == "people" else 45)
-		if i:
-			c.box(x - 33, y + 15, 1, 30, Color("685746"))
+	c.frame(340, y, 600, 66)
+	for kind: String in STOCK_X:
+		var x: int = STOCK_X[kind]
+		var value := str(floori(s.stock[kind]))
+		var low: bool = kind == "food" and s.stock.food < s.people.size()
+		if kind != "wood":
+			c.box(x - 24, y + 16, 2, 34, Color("685746"))
+		c.icon(kind, x, y + 33)
+		c.text(value, x + 21, y + 35, 33, Paint.CORAL if low else Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 36)
+		if kind == "food":
+			var balance := Rules.food_balance(s)
+			var trend := "(%s%s)" % ["+" if balance > 0 else "", String.num(balance).trim_suffix(".0")]
+			var color := Paint.MINT if balance > 0 else Paint.CORAL if balance < 0 else Paint.MUTED
+			var left := x + 27 + minf(c.width(value, 33), 36)
+			c.text(trend, left, y + 35, 30, color, HORIZONTAL_ALIGNMENT_LEFT, false, STOCK_X.relic - 30 - left)
+
+	c.box(722, y + 16, 2, 34, Color("685746"))
+	var working: int = s.people.filter(func(p): return p.kind == "settler" and p.job).size()
+	var beds := "%d/%d" % [s.people.size(), Rules.capacity(s)]
+	var counters := {"idle": Rules.idle(s).size(), "working": working, "beds": beds}
+	var counter_x := 746
+	for kind: String in counters:
+		var limit := 46 if kind == "beds" else 21
+		c.icon(kind, counter_x, y + 33)
+		c.text(str(counters[kind]), counter_x + 20, y + 35, 33, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, limit)
+		counter_x += 58
 
 
 static func vitals(c: Paint, s: Dictionary) -> void:
@@ -37,6 +55,22 @@ static func vitals(c: Paint, s: Dictionary) -> void:
 		c.text("Unsettled", 137, 101, 22, Paint.MUTED)
 
 
+static func travelers(c: Paint, s: Dictionary) -> void:
+	var guests := Rules.waiting(s)
+	if not guests:
+		return
+	var role: String = guests[0].role
+	var title := "1 traveler" if guests.size() == 1 else "%d travelers" % guests.size()
+	var y := 178 if c.ui.options.showFps else 130
+	c.frame(38, y, 234, 68, not role.is_empty())
+	var row: int = Paint.ROWS[role if role else "visitor"]
+	c.draw_texture_rect_region(Paint.ACTORS, Rect2(46, y + 9, 52, 52), Rect2(19, row * 72 + 31, 26, 26))
+	c.hint("visitor", title, 103, y + 22)
+	var detail: String = Rules.UNITS[role].name + " available" if role else "At the hearth"
+	c.text(detail, 103, y + 50, 24, Paint.GOLD if role else Paint.MINT)
+	c.action_target(Rect2(38, y, 234, 68), "visitor")
+
+
 static func clock(c: Paint, s: Dictionary) -> void:
 	var dark := Rules.night(s)
 	var left := ceili((Rules.CYCLE if dark else Rules.DUSK) - s.clock)
@@ -54,12 +88,15 @@ static func clock(c: Paint, s: Dictionary) -> void:
 		c.frame(1167, 129, 75, 38)
 		c.text("2x", 1205, 150, 26, Paint.GOLD, CENTER)
 	if not c.ui.panel:
-		c.ui.targets.append({"rect": Rect2(958, 28, 284, 92), "action": "speed"})
+		c.action_target(Rect2(958, 28, 284, 92), "speed")
 
 
-static func controls(c: Paint, s: Dictionary) -> void:
-	c.gradient(Rect2(0, 599, 1280, 51), Color("0d0b0b00"), Color("0d0b0bc5"))
-	c.gradient(Rect2(0, 650, 1280, 70), Color("0d0b0bc5"), Color("090808fa"))
+static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
+	var width := 1280 / scale_by
+	c.gradient(Rect2(640 - width / 2, 599, width, 51), Color("0d0b0b00"), Color("0d0b0bc5"))
+	c.gradient(Rect2(640 - width / 2, 650, width, 70), Color("0d0b0bc5"), Color("090808fa"))
+	if c.ui.error_time:
+		c.notice(c.ui.error_text, 576, Paint.CORAL)
 	if c.ui.panel == "place":
 		var issue := Rules.site_error(s, c.ui.cursor)
 		if not c.ui.error_time:
@@ -97,10 +134,10 @@ static func controls(c: Paint, s: Dictionary) -> void:
 		c.hint(action, shortcuts[i][1], positions[i], 667, action != "move")
 
 
-static func _arrow(c: Paint, screen: Vector2, color: Color, vertical: int, arrows: Array[Vector2] = []) -> Vector2:
-	var delta := screen - Vector2(640, 360)
-	var ratio := minf(570 / maxf(absf(delta.x), 0.001), vertical / maxf(absf(delta.y), 0.001))
-	var p := Vector2(640, 360) + delta * ratio
+static func _arrow(c: Paint, screen: Vector2, color: Color, limit: Vector2, arrows: Array[Vector2] = []) -> Vector2:
+	var delta := screen - MID
+	var ratio := minf(limit.x / maxf(absf(delta.x), 0.001), limit.y / maxf(absf(delta.y), 0.001))
+	var p := MID + delta * ratio
 	# Raiders in the same file can share an arrow until their paths diverge.
 	for marked in arrows:
 		if marked.distance_to(p) < 28:
@@ -127,29 +164,35 @@ static func _crown(c: Paint, p: Vector2) -> void:
 
 
 static func indicator(c: Paint, target: Dictionary, color: Color, label := "", raiders := 0, arrows: Array[Vector2] = []) -> void:
-	var screen: Vector2 = (Vector2(target.x, target.y) - c.ui.camera) * 2
+	# Keep markers aligned with world positions while reserving space in HUD pixels.
+	var zoom := c.ui.world_scale()
+	var point := (Vector2(target.x, target.y) - c.ui.camera) * zoom
+	var to_hud := c.layout.affine_inverse()
+	var screen := to_hud * point
+	var bounds := to_hud * Rect2(Vector2.ZERO, MID * 2)
+	var half := bounds.size * 0.5
 	var king: bool = target.get("kind") == "brute"
 	# Reserve space above the interaction prompt for the Herald's label.
-	var vertical := 130 if screen.y < 360 else 140
+	var limit := half - Vector2(70, 230 if screen.y < MID.y else 220)
 	if not king and not raiders:
-		if Rect2(40, 115, 1200, 517).has_point(screen):
+		if bounds.grow_individual(-40, -115, -40, -88).has_point(screen):
 			return
-		var arrow := _arrow(c, screen, color, vertical, arrows)
+		var arrow := _arrow(c, screen, color, limit, arrows)
 		if label:
 			c.box(arrow.x - 37, arrow.y + 14, 74, 25, Color("141415df"))
 			c.text(label, arrow.x, arrow.y + 29, 21, Paint.CREAM, CENTER)
 		return
 
 	# Keep the entire badge between the notices and the interaction prompt.
-	var p := screen - Vector2(0, 94) if king else screen
-	var safe := Rect2(40, 170, 1200, 355) if king else Rect2(40, 235, 1200, 275)
+	var p := to_hud * (point - Vector2(0, 47 * zoom)) if king else screen
+	var safe := bounds.grow_individual(-40, -170 if king else -235, -40, -195 if king else -210)
 	if not safe.has_point(p):
-		var arrow := _arrow(c, screen, color, vertical, arrows)
-		var inward := Vector2(640, 360) - arrow
+		var arrow := _arrow(c, screen, color, limit, arrows)
+		var inward := MID - arrow
 		p = arrow + Vector2(33 if king else 42, 0).rotated(inward.angle())
 		# Keep the edge crown beside its arrow, clear of the escort below it.
-		if king and absf(inward.y) >= vertical - 1:
-			p = arrow + Vector2(38 if arrow.x < 640 else -38, 0)
+		if king and absf(inward.y) >= limit.y - 1:
+			p = arrow + Vector2(38 if arrow.x < MID.x else -38, 0)
 	if king:
 		arrows.append(p)
 		_crown(c, p)
@@ -164,7 +207,8 @@ static func prayer_label(c: Paint, s: Dictionary) -> void:
 	var chapel := Rules.chapel(s)
 	if not chapel:
 		return
-	var roof := (Vector2(chapel.x, chapel.y - 54) - c.ui.camera) * 2
+	var zoom := c.ui.world_scale()
+	var roof := (Vector2(chapel.x, chapel.y - 54) - c.ui.camera) * zoom
 	var y := roof.y - 15
 	var count := Rules.prayer_slots(s).size()
 	var color := Color("acdfff") if count else Paint.CREAM
@@ -176,28 +220,39 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
 	prayer_label(c, s)
+	var scale_by := WIDE_SCALE if ui.options.wide else 1.0
+	c.scale_around(Vector2(640, 0), scale_by)
 	inventory(c, s)
+	c.scale_around(Vector2.ZERO, scale_by)
 	vitals(c, s)
 	if ui.options.showFps:
 		c.frame(38, 129, 112, 38)
 		c.text("%d FPS" % Engine.get_frames_per_second(), 94, 150, 26, Paint.MINT, CENTER)
+	if not ui.panel and s.visitors:
+		travelers(c, s)
+	c.scale_around(Vector2(1280, 0), scale_by)
 	clock(c, s)
-	controls(c, s)
+	c.scale_around(Vector2(640, 720), scale_by)
+	controls(c, s, scale_by)
 	if ui.panel == "place":
 		return
+
+	c.scale_around(MID, scale_by)
 	if s.hearth:
 		indicator(c, s.hearth, Paint.GOLD, "Hearth")
 		var arrows: Array[Vector2] = []
 		for enemy: Dictionary in scene.enemies:
 			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "", 0, arrows)
 	var warning := Rules.raid_warning(s)
+	if warning and warning.positions:
+		indicator(c, warning.positions[0], Paint.CORAL, "", warning.count)
+
+	c.scale_around(Vector2(640, 0), scale_by)
 	var notice_y := 129
 	if warning:
 		var title := "Next raid in %ds" if Rules.night(s) else "Raid in %ds  ·  Watch your workers"
 		if s.waves[0].time == Rules.DUSK:
 			title = "Dusk in %ds  ·  Guard the hearth"
-		if warning.positions:
-			indicator(c, warning.positions[0], Paint.CORAL, "", warning.count)
 		c.notice(title % warning.seconds, notice_y, Paint.CORAL)
 		notice_y += 52
 	var alert: bool = Menus.hungry(s) or not s.enemies.is_empty()
@@ -207,6 +262,7 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 		c.notice(Menus.objective(s), notice_y, Paint.CORAL if alert else Paint.CREAM)
 	if ui.error_time:
 		return
+	c.scale_around(Vector2(640, 720), scale_by)
 	if not s.hearth:
 		var issue := Rules.site_error(s, {"x": Rules.center(s.hero.x), "y": Rules.center(s.hero.y)})
 		if issue:
