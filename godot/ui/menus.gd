@@ -166,6 +166,13 @@ static func construction(s: Dictionary) -> Array:
 	return result
 
 
+static func _auto_welcome(s: Dictionary) -> Dictionary:
+	return row("Auto-accept workers", "toggle_welcome", {
+		"kind": "visitor", "value": "On" if s.autoWelcome else "Off",
+		"detail": "Workers join at the hearth when a bed is free. Veterans wait for your decision."
+	})
+
+
 static func work(s: Dictionary) -> Array:
 	var result := []
 	var idle := Rules.idle(s)
@@ -228,6 +235,7 @@ static func work(s: Dictionary) -> Array:
 		"kind": "fire", "detail": "Restore %d health to the hearth." % Rules.repair_amount(s), "cost": Rules.REPAIR,
 		"issue": "Already at full health" if s.hearth.hp >= s.hearth.maxHp else Rules.missing(s, Rules.REPAIR)
 	}))
+	result.append(_auto_welcome(s))
 	var guests := Rules.waiting(s)
 	if guests:
 		var title := "Meet traveler" if guests.size() == 1 else "Meet %d travelers" % guests.size()
@@ -485,16 +493,19 @@ static func menu(ui: RefCounted) -> Array:
 			]
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
+			var automatic: bool = s.autoWelcome and not visitor.role
 			var choices := [
 				row("Welcome as a " + Rules.trade_name(visitor).to_lower(), "welcome", {
 					"issue": "No beds. Build a cottage." if s.people.size() >= Rules.capacity(s) else ""
 				}),
-				row("Turn away", "refuse"), row("Decide later", "")
+				row("Turn away", "refuse"), row("Resume" if automatic else "Decide later", "")
 			]
 			if visitor.role:
 				choices.append(row("Enlist " + visitor.role, "enlist", {
 					"value": "%d food" % Rules.ENLIST_COST.food, "issue": Rules.enlist_error(s, visitor)
 				}))
+			else:
+				choices.append(_auto_welcome(s))
 			return choices
 		"bell":
 			var choices := [row("Leave in peace", "")]

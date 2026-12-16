@@ -10,21 +10,45 @@ static func run() -> Array[String]:
 		var issue := _visit(seed, "guard" if seed == 100071 else "archer")
 		if issue:
 			errors.append("Veteran on seed %d: %s" % [seed, issue])
-	var waves := _waves()
-	if waves:
-		errors.append(waves)
+	for check in [_approach, _waves, _auto_welcome]:
+		var issue: String = check.call()
+		if issue:
+			errors.append(issue)
 	return errors
+
+
+static func _approach() -> String:
+	var s := Rules.create_game(9)
+	Rules.build(s, "fire", s.hero)
+	Rules.step(s)
+	var preview := s.duplicate(true)
+	Rules._arrive(preview)
+	# Walk into the original entry point. The whole trio must start out of sight.
+	s.hero.x = preview.visitors[0].x
+	s.hero.y = preview.visitors[0].y
+	var view := Rules._spawn_view(s)
+	Rules._arrive(s)
+	if s.visitors.size() != 3 or s.rng != preview.rng:
+		return "moving the hero changed the group or the random stream"
+	for v in s.visitors:
+		if view.has_point(Vector2(v.x, v.y)) or not Rules.land(s.map, v.x, v.y) or Rules.distance(v, s.hearth) < 400:
+			return "travelers must start offscreen on distant land"
+	for tick in 600:
+		Rules._travelers(s)
+	if Rules.waiting(s).size() != 3:
+		return "travelers could not walk home from the alternate entry"
+	return ""
 
 
 static func _waves() -> String:
 	var s := Rules.create_game(9, "ember")
 	Rules.build(s, "fire", s.hero)
-	for tick in 750:
+	for tick in 900:
 		Rules.step(s)
 	if Rules.waiting(s).size() != 3 or s.people.size() != 4 or s.sounds.count("arrival") != 1:
 		return "a trio should wait without taking beds and sound one arrival cue"
 	var first: Array = s.visitors.duplicate(true)
-	for tick in 1400:
+	for tick in 1350:
 		Rules.step(s)
 	if Rules.waiting(s).size() <= 3 or s.visitors.slice(0, 3) != first:
 		return "later arrivals displaced or waited for earlier travelers"
@@ -33,7 +57,7 @@ static func _waves() -> String:
 		Rules.step(s)
 	if s.visitors.size() != Rules.VISITOR_SPOTS.size():
 		return "guest capacity"
-	for tick in 240:
+	for tick in 600:
 		Rules.step(s)
 	for guest in s.visitors:
 		if not guest.waiting or guest.moving or Rules.distance(guest, s.hearth) > 40:
@@ -41,6 +65,29 @@ static func _waves() -> String:
 		for other in s.visitors:
 			if guest.id != other.id and Rules.distance(guest, other) < 16:
 				return "overlapping guests"
+	return ""
+
+
+static func _auto_welcome() -> String:
+	var s := Rules.create_game(9)
+	Rules.build(s, "fire", s.hero)
+	for tick in 900:
+		Rules.step(s)
+	s.autoWelcome = true
+	s.stock.food = 0
+	Rules.step(s)
+	if s.people.size() != Rules.capacity(s) or s.visitorsResolved != 2 or Rules.waiting(s).size() != 1:
+		return "auto-accept must fill only the free beds, including workers already waiting"
+	var id: int = s.visitors[0].id
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not s.autoWelcome:
+		return "auto-accept lost on reload"
+	Rules.step(s)
+	if s.visitorsResolved != 2 or Rules.build(s, "house", Rules.suggested_site(s, "house")):
+		return "worker did not wait for a cottage"
+	Rules.step(s)
+	if s.visitors or s.visitorsResolved != 3 or s.people.back().id != id or s.stock.food != 0:
+		return "a new bed should admit the waiting worker without spending food"
 	return ""
 
 
@@ -56,8 +103,16 @@ static func _visit(seed: int, role: String) -> String:
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or Rules.waiting(s):
 		return "arrivals in transit changed on reload"
-	for tick in 200:
+	var auto := s.duplicate(true)
+	auto.autoWelcome = true
+	Rules.step(auto)
+	if auto.visitorsResolved:
+		return "auto-accepted a worker on the road"
+	for tick in 400:
 		Rules.step(s)
+		Rules.step(auto)
+	if auto.visitors != [s.visitors[1]] or auto.visitorsResolved != 1 or auto.people.back().id != s.visitors[0].id:
+		return "auto-accept must leave veterans for manual review"
 	var party: Array = s.visitors
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or s.visitors != party or Rules.waiting(s).size() != 2:

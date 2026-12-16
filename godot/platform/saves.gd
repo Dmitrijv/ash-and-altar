@@ -449,7 +449,9 @@ static func _restore(s: Variant) -> bool:
 		return false
 	if not _restore_visitors(s) or not s.get("message") is String or not _fields(s.get("stock"), ["wood", "stone", "relic"], ["food"]):
 		return false
-	for key in ["sacrificed", "rally", "endless"]:
+	if not s.has("autoWelcome"):
+		s.autoWelcome = false
+	for key in ["sacrificed", "rally", "endless", "autoWelcome"]:
 		if not s.get(key) is bool:
 			return false
 	for key in ["buildings", "people", "enemies", "waves", "tech"]:

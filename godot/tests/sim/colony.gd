@@ -315,13 +315,13 @@ static func _altar() -> String:
 
 static func _visitors() -> String:
 	var s := _settle()
-	for i in 750:
+	for i in 900:
 		Rules.step(s)
 	if s.visitors.size() != 1 or not s.visitors[0].waiting or Rules.welcome(s, s.visitors[0], true) or s.people.size() != 5:
 		return "welcome"
 	Rules.add_settler(s, s.hearth)
 	s.nextVisitor = s.elapsed
-	for i in 180:
+	for i in 450:
 		Rules.step(s)
 	var visitor: Dictionary = s.visitors[0]
 	if not visitor.waiting or Rules.welcome(s, visitor, true) != "Build a cottage first" or not is_same(visitor, s.visitors[0]):

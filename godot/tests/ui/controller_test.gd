@@ -340,7 +340,7 @@ static func traveler(errors: Array) -> void:
 	key.physical_keycode = KEY_V
 	key.pressed = true
 	Controls.new(ui).handle(key)
-	if ui.panel != "visitor" or ui.rows.size() != 3:
+	if ui.panel != "visitor" or ui.rows.back().action != "toggle_welcome" or ui.rows.back().value != "Off":
 		errors.append("Ordinary traveler choices")
 	actions(ui, ["down", "down", "accept", "speed", "pause"])
 	ui = Controller.new(memory)
@@ -354,14 +354,20 @@ static func traveler(errors: Array) -> void:
 	wheel.pressed = true
 	wheel.button_index = MOUSE_BUTTON_WHEEL_UP
 	Controls.new(ui).handle(wheel)
-	if ui.index != 7:
-		errors.append("Scroll to deferred traveler after seven rows")
+	if ui.rows[ui.index].action != "visitor":
+		errors.append("Scroll to deferred traveler")
 	actions(ui, ["accept", "accept"])
 	if ui.panel != "visitor" or not ui.error_text.begins_with("No beds"):
 		errors.append("Full beds or Work access to deferred traveler")
 	actions(ui, ["down", "accept"])
 	if ui.panel or ui.game.visitors:
 		errors.append("Refusing visitor")
+	actions(ui, ["council", "up", "accept"])
+	if not ui.game.autoWelcome or ui.rows[ui.index].value != "On":
+		errors.append("Enable auto-accept in Work with no travelers waiting")
+	ui.action("accept")
+	if ui.game.autoWelcome or ui.rows[ui.index].value != "Off":
+		errors.append("Disable auto-accept in Work")
 
 
 static func veteran(errors: Array) -> void:
@@ -369,7 +375,7 @@ static func veteran(errors: Array) -> void:
 	ui.start_fresh("ember", 100071)
 	ui.action("accept")
 	var s := ui.game
-	for tick in 780:
+	for tick in 960:
 		Rules.step(s)
 	var worker: Dictionary = s.visitors[0]
 	s.hero.x = worker.x

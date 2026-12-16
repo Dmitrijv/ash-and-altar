@@ -87,7 +87,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 		if not Rules.land(s.map, p.x, p.y) or Rules.distance(site, p) <= Rules.BUILD_RADIUS:
 			return "blocked or misplaced " + p.kind
 
-	var view := Rules._raid_view(s)
+	var view := Rules._spawn_view(s)
 	for day in range(1, Rules.NIGHTS + 1):
 		s.day = day
 		s.clock = 0.0

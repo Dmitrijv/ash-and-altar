@@ -52,7 +52,7 @@ The hearth takes payment when you start a project. Its two pillars burn until th
 
 Your hero's first upgrade unlocks their altar. The Warden's **Briar Altar** echoes Wildheart, the Ember's **Cinder Altar** echoes Overfire and the Cantor's **Bell Altar** echoes Toll. Place it on one approach and defend the other yourself. Each target feels your power once, even where the circles overlap. Toll stops movement for four seconds. Enemies in reach can still attack.
 
-**Meet travelers.** Travelers arrive alone or in groups of two or three. Up to six wait by the hearth while you play. Click the notice under your portrait or press LT or V to meet them. Choose each guest separately. A rare guard or archer can enlist for three food without research or a Barracks. Welcoming a worker or enlisting a veteran takes one free bed.
+**Meet travelers.** Groups of one to three walk in from beyond the screen. Up to six wait by the hearth while you play. Click the notice under your portrait or press LT or V to meet them. Turn on **Auto-accept workers** in Council → Work or when meeting a worker. Workers then join as beds open up. Guards and archers always wait for your decision. They can enlist for three food and a free bed without research or a Barracks.
 
 When the first rain settles, look for the **Rain Bell** on the map. Visit it to offer a delivered relic. The bell saves one worker or soldier from a fatal blow. Hunger and sacrifice are final. Keep the relic for research or haul a second one.
 

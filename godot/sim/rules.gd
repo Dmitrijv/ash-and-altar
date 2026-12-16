@@ -74,30 +74,33 @@ static func _schedule(s: Dictionary) -> void:
 
 
 static func _arrive(s: Dictionary) -> void:
-	# Only the approach direction draws from the shared raid and weather stream.
-	var draw := random_stream(s.rng ^ s.seed)
-	var roll: float = draw.call()
-	var count := 1 + int(roll >= 0.7) + int(roll >= 0.9)
-	var origin: Dictionary = s.hearth
-	var angle := random(s) * TAU
-	for i in 12:
-		# A blocked bearing must not reroll later weather or travelers.
-		if i:
-			angle = angle + TAU / 12 if s.map.has("generator") else random(s) * TAU
-		var x: float = s.hearth.x + cos(angle) * 125
-		var y: float = s.hearth.y + sin(angle) * 125
-		if land(s.map, x, y):
-			origin = {"x": x, "y": y}
-			break
-
 	var slots := range(VISITOR_SPOTS.size())
 	for v in s.visitors:
 		slots.erase(v.variant)
-	for i in mini(count, slots.size()):
-		var offset: int = [0, 20, -20][i]
-		var x: float = origin.x - sin(angle) * offset
-		var y: float = origin.y + cos(angle) * offset
-		var visitor := actor("visitor", {"x": x, "y": y} if land(s.map, x, y) else origin, 1)
+
+	# Only the approach direction draws from the shared raid and weather stream.
+	var draw := random_stream(s.rng ^ s.seed)
+	var roll: float = draw.call()
+	var count := mini(slots.size(), 1 + int(roll >= 0.7) + int(roll >= 0.9))
+	var toward := Vector2.from_angle(random(s) * TAU)
+	var view := _spawn_view(s)
+	# Search outward from the hearth so the entire group has a route home.
+	var offsets := [0, -TILE, TILE]
+	var accepts := func(x: float, y: float) -> bool:
+		if _length(x - s.hearth.x, y - s.hearth.y) < 18 * TILE:
+			return false
+		for i in count:
+			var px: float = x + offsets[i]
+			if view.has_point(Vector2(px, y)) or not land(s.map, px, y):
+				return false
+		return true
+	var origin := landmark_site(s.map, s.hearth, accepts, 0, toward)
+	s.nextVisitor = s.elapsed + VISIT_INTERVAL
+	if not origin:
+		return
+
+	for i in count:
+		var visitor := actor("visitor", {"x": origin.x + offsets[i], "y": origin.y}, 1)
 		# Reserve the name and trade now so guests can be chosen in any order.
 		visitor.id = s.nextId
 		s.nextId += 1
@@ -107,7 +110,6 @@ static func _arrive(s: Dictionary) -> void:
 		if draw.call() < VETERAN_CHANCE:
 			visitor.role = "guard" if draw.call() < 0.5 else "archer"
 		s.visitors.append(visitor)
-	s.nextVisitor = s.elapsed + VISIT_INTERVAL
 	s.sounds.append("arrival")
 
 
@@ -119,7 +121,12 @@ static func _travelers(s: Dictionary) -> void:
 			continue
 		var spot: Vector2i = VISITOR_SPOTS[visitor.variant]
 		var goal := {"x": s.hearth.x + spot.x, "y": s.hearth.y + spot.y}
-		visitor.waiting = walk(s.map, visitor, goal, 34 * STEP, 0)
+		visitor.waiting = walk(s.map, visitor, goal, 60 * STEP, 0)
+
+	if s.autoWelcome and s.visitors and s.people.size() < capacity(s):
+		for visitor in waiting(s):
+			if not visitor.role:
+				welcome(s, visitor, true)
 
 
 static func _check_outcome(s: Dictionary) -> void:

@@ -161,11 +161,16 @@ static func _arrivals_and_bell(errors: Array[String]) -> void:
 	if not veteran or veteran.visitors[0].role != "guard" or veteran.visitors[0].id != s.nextId:
 		errors.append("Legacy veteran offer or identity changed")
 	s.erase("visitorsResolved")
+	s.erase("autoWelcome")
 	s.map.erase("bell")
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or not s.visitors[0].waiting or s.visitors[0].role or s.visitorsResolved:
+	if not s or s.autoWelcome or not s.visitors[0].waiting or s.visitors[0].role or s.visitorsResolved:
 		errors.append("Legacy visitor changed on reload")
 		return
+	var invalid_policy := s.duplicate(true)
+	invalid_policy.autoWelcome = "false"
+	if Saves.decode_run(Saves.encode_run(invalid_policy)):
+		errors.append("Accepted a non-boolean auto-accept setting")
 	for field in ["role", "id", "variant", "waiting"]:
 		var invalid := s.duplicate(true)
 		invalid.visitors[0][field] = {"role": "brute", "id": 1, "variant": 6, "waiting": 1}[field]

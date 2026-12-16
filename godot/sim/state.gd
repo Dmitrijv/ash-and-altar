@@ -51,7 +51,8 @@ static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE,
 		"stock": {"wood": 24, "stone": 7, "food": 20.0, "relic": 0}, "tech": [], "sacrificed": false,
 		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": 30.0, "lightning": 0.0,
 		"previousWeather": "clear", "weatherSince": 0.0,
-		"nextVisitor": 19.0, "visitors": [], "visitorsResolved": 0, "waves": [], "kills": 0, "losses": 0,
+		"nextVisitor": 19.0, "visitors": [], "visitorsResolved": 0, "autoWelcome": false,
+		"waves": [], "kills": 0, "losses": 0,
 		"message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})

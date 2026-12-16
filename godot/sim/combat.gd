@@ -33,7 +33,7 @@ static func _formation(day: int, time: float, boss: bool, count: int) -> Array:
 	return group
 
 
-static func _raid_view(s: Dictionary) -> Rect2:
+static func _spawn_view(s: Dictionary) -> Rect2:
 	# Leave room for the widest view, including the camera clamps and tall banners.
 	const VIEW := Vector2(1280, 720)
 	var x := clampf(s.hero.x - VIEW.x / 2, -48, s.map.cols * TILE - VIEW.x + 48)
@@ -61,7 +61,7 @@ static func _approach_score(s: Dictionary, front: Dictionary, paths: PackedInt32
 
 
 static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
-	var visible := _raid_view(s)
+	var visible := _spawn_view(s)
 	var hearth := Vector2(s.hearth.x, s.hearth.y)
 	# Forecasts use a private bearing so weather and travelers cannot shift them.
 	var phase := int(time >= DUSK) + int(time >= SECOND_WAVE)
@@ -119,7 +119,7 @@ static func raid_warning(s: Dictionary) -> Dictionary:
 	if left > 10 or not wave.count:
 		return {}
 	var positions: Array = wave.get("positions", [])
-	var view := _raid_view(s)
+	var view := _spawn_view(s)
 	if not positions or positions.any(func(p: Dictionary) -> bool: return view.has_point(Vector2(p.x, p.y))):
 		var formation := _formation(s.day, wave.time, wave.get("boss", false), wave.count)
 		positions = _approach(s, formation, wave.time)

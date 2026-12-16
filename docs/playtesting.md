@@ -12,7 +12,9 @@ The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing o
 
 Run `& $godot --path godot -- --seed=471064` and choose **New Journey**. X on hero selection rerolls the map. Continue always uses the saved valley.
 
-On valley 100071, light the hearth at spawn and wait about 25 seconds. A worker and a guard arrive together. Check that the clock keeps running. Open the notice with LT, V or a click. Cycle with X on the pad or B on the keyboard. Enlist the guard with no Barracks or research and check that the worker stays. On 471064 the second group includes an archer.
+On valley 100071, light the hearth at spawn. Watch a worker and a guard walk in from the south and reach the hearth around 30 seconds. Open the notice with LT, V or a click. Cycle with X on the pad or B on the keyboard. Turn on **Auto-accept workers** and resume. Only the guard should still be waiting. Enlist the guard without a Barracks or research. On 471064 the second group includes an archer.
+
+On valley 9, enable **Auto-accept workers** in Council → Work before the first group arrives. Two workers should take the last beds. Save, continue and build a cottage. The third worker should join when play resumes.
 
 On **471064** (Two Passes), check both gaps in the western ridge. The second clearing lies northeast. On **42** (Lakeside Meadow), walk southeast to the second clearing. Check the rings and map markers with M or RB. Confirm the day clock stays still and both markers disappear when you settle.
 

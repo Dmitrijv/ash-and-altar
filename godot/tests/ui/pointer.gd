@@ -179,10 +179,10 @@ func _route() -> void:
 	_click(Vector2(700, 120) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	_expect(ui.panel == "build" and ui.game.stock == stock and ui.game.buildings.size() == 2, "right-click cancels without building or charging")
 	ui.action("back")
-	for tick in 260:
+	for tick in 310:
 		app.frame(0.1)
 	await _capture("arrival-close")
-	_expect(not ui.panel and ui.game.elapsed > 25, "arrival does not stop the clock")
+	_expect(not ui.panel and ui.game.elapsed > 30, "arrival does not stop the clock")
 	_click(Vector2(98, 212) * ratio + offset)
 	_expect(ui.panel == "visitor", "click Close notice below FPS")
 	for action in ["back", "pause", "down", "down", "accept", "up", "up", "accept", "up", "up", "right", "back", "back"]:
@@ -482,20 +482,34 @@ func _travelers() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("warden", 100071)
 	_key(KEY_E)
-	for tick in 260:
+	for tick in 320:
 		app.frame(0.1)
+		if tick == 230:
+			await _capture("travelers-approach")
 	await _capture("travelers")
 	_click(Vector2(60, 104))
 	_expect(ui.panel == "visitor" and ui.rows.back().action == "enlist", "notice highlights the veteran")
 	await _capture("guard")
 	_click(Vector2(770, 211))
-	_expect(ui.rows.size() == 3 and ui.tab == 1, "cycle to the worker")
+	_expect(ui.rows.back().action == "toggle_welcome" and ui.tab == 1, "cycle to the worker")
 	await _capture("companion")
 	_click(Vector2(770, 211))
 	await _capture("enlist")
 	_click(Vector2(640, 575))
 	_expect(not ui.panel and ui.game.people.back().kind == "guard" and ui.game.visitors.size() == 1, "enlist only the guard")
 	await _capture("enlisted")
+	_key(KEY_V)
+	await _capture("worker")
+	_click(Vector2(640, 575))
+	_expect(ui.game.autoWelcome and ui.game.visitors.size() == 1, "toggle worker auto-accept while paused")
+	_key(KEY_ESCAPE)
+	app.frame(0.1)
+	_expect(ui.game.visitors.is_empty() and ui.game.people.size() == 6, "welcome the waiting worker on resume")
+	_key(KEY_C)
+	_key(KEY_UP)
+	await _capture("auto-accept")
+	_click(Vector2(390, 568))
+	_expect(not ui.game.autoWelcome, "disable auto-accept from Work")
 	ui.to_title()
 
 
@@ -523,11 +537,11 @@ func _expedition() -> void:
 		app.frame(0.1)
 	var tower: Dictionary = s.buildings[1]
 	_expect(tower.kind == "tower" and s.stock.stone == 12, "one full stone load before training")
-	for action in ["council", "up", "up", "accept"]:
+	for action in ["council", "up", "up", "up", "accept"]:
 		ui.action(action)
 	await _capture("choose-guard")
 	_key(KEY_ENTER)
-	for action in ["council", "up", "up", "accept", "down", "build", "accept"]:
+	for action in ["council", "up", "up", "up", "accept", "down", "build", "accept"]:
 		ui.action(action)
 	_key(KEY_D, 7)
 	_key(KEY_E)

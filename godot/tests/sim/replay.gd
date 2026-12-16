@@ -141,6 +141,7 @@ static func _trace(name: String) -> String:
 				expected.stock.food += 1
 		elif name == "warden" and tick >= 10981:
 			expected.losses = 1
+		expected.autoWelcome = false
 		expected.visitorsResolved = 0
 		expected.visitors = []
 		if expected.visitor:

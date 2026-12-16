@@ -538,6 +538,9 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"post": resolve(Rules.post_troop(game, tower, row.target))
 		"recall": resolve(Rules.recall_troop(game, tower, row.slot))
 		"perch": resolve(Rules.add_perch(game, tower))
+		"toggle_welcome":
+			game.autoWelcome = not game.autoWelcome
+			rows = Menus.menu(self)
 		"welcome", "refuse": resolve(Rules.welcome(game, guests[tab], row.action == "welcome"))
 		"enlist": resolve(Rules.enlist(game, guests[tab]))
 		"offer": resolve(Rules.Bell.offer(game))

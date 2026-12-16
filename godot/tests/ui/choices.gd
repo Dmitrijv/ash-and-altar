@@ -183,7 +183,7 @@ static func _people() -> String:
 	if not s.people[3].job or ui.candidate() or "Courier" not in ui.rows[3].detail:
 		return "roster must show worker trade"
 	Rules.build(s, "barracks", Rules.suggested_site(s))
-	Test.actions(ui, ["back", "council", "up", "up", "accept", "build", "build", "build", "accept"])
+	Test.actions(ui, ["back", "council", "up", "up", "up", "accept", "build", "build", "build", "accept"])
 	if s.people[1].kind != "guard" or ui.panel:
 		return "training must wrap and recruit the selected person"
 	Test.actions(ui, ["council", "down", "build", "accept", "council", "down", "build", "accept"])
@@ -195,7 +195,7 @@ static func _people() -> String:
 static func _chapel() -> String:
 	var ui := _settle()
 	var s := ui.game
-	Test.actions(ui, ["build", "up", "up", "up", "up", "accept", "accept", "council", "up", "up", "accept"])
+	Test.actions(ui, ["build", "up", "up", "up", "up", "accept", "accept", "council", "up", "up", "up", "accept"])
 	if ui.panel != "train" or ui.rows[ui.index].kind != "priest" or ui.rows[0].issue != "Build a Barracks first":
 		return "Work must offer priest training with only a Chapel"
 	ui.action("back")

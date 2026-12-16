@@ -131,6 +131,8 @@ static func modal(c: Paint) -> void:
 			kind = visitor.role if visitor.role else "visitor"
 			if visitor.role:
 				body = "%s is a veteran %s, ready to serve." % [name, visitor.role]
+			elif s.autoWelcome:
+				body = "%s will join when a bed is free." % name
 			else:
 				body = "%s the %s seeks shelter." % [name, Rules.trade_name(visitor).to_lower()]
 			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
@@ -163,9 +165,6 @@ static func modal(c: Paint) -> void:
 	var h: int = 162 + ui.rows.size() * spacing + (102 if body else 0) + (76 if kind else 0)
 	var y := 350 - roundi(h * 0.5)
 	var group := ui.panel == "visitor" and ui.guests.size() > 1
-	if group and ui.rows.size() == 3:
-		# Keep the Next button still when cycling past a veteran's extra row.
-		y -= spacing >> 1
 	c.frame(342, y, 596, h, true)
 	c.text(title, 640, y + 57, 35, Paint.CREAM, CENTER, true)
 	c.rule(403, y + (90 if ui.panel in ["tower", "fishery"] else 98), 474)
@@ -225,7 +224,7 @@ static func guide(c: Paint) -> void:
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
 			["Forage", "Gather berries and nuts in Work. They grow back. After Farming, press %s beside a bush to uproot it for a chance at a sapling. Replant in Build." % c.key_name("accept")],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Press %s to meet travelers at the hearth. %s cycles guests. Veterans can enlist for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
+			["Welcome travelers", "Press %s to meet guests. %s cycles them. Toggle Auto-accept workers in Work. Enlist veterans for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[
@@ -271,10 +270,11 @@ static func detail(c: Paint) -> void:
 			title = ui.priest.name + "  ·  Autocast"
 		c.text(title, 640, 154, 36, Paint.GOLD, CENTER, true, 760)
 		c.rule(259, 185, 762)
-	var visible_rows := ui.rows.size() if ui.panel == "build" else 7
+	var fit := ui.panel == "build" or (ui.panel == "council" and ui.tab == 0)
+	var visible_rows := ui.rows.size() if fit else 7
 	var first := maxi(0, ui.index - visible_rows + 1)
 	var spacing := 54 if ui.rows.size() > 6 else 62
-	if ui.panel == "build":
+	if fit:
 		spacing = floori(384.0 / visible_rows)
 	for i in range(first, mini(first + visible_rows, ui.rows.size())):
 		var y := 211 + (i - first) * spacing
@@ -354,6 +354,8 @@ static func detail(c: Paint) -> void:
 		var action := "Choose site" if ui.panel == "build" else "Select"
 		if selected.action == "toggle_spell" and not selected.issue:
 			action = "Toggle autocast"
+		elif selected.action == "toggle_welcome":
+			action = "Toggle"
 		elif selected.action == "spells":
 			action = "Manage spells"
 		c.hint("choose", action, 684, 668, true)
