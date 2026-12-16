@@ -16,9 +16,9 @@ static func nearby(s: Dictionary) -> Dictionary:
 			sites.append(s.map.bell)
 		target = Rules.nearest(s.hero, sites, 37)
 		# Prefer a resource on ties, preserving map order without allocating a filtered map.
-		var reach := minf(32.0, Rules.distance(s.hero, target)) if target else 32.0
+		var reach := minf(Rules.GATHER_REACH, Rules.distance(s.hero, target)) if target else float(Rules.GATHER_REACH)
 		for node: Dictionary in s.map.nodes:
-			if not node.amount or absf(node.x - s.hero.x) > reach:
+			if absf(node.x - s.hero.x) > reach or not Rules.node_present(node):
 				continue
 			var distance := Rules.distance(s.hero, node)
 			if distance <= reach:
@@ -39,6 +39,12 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = Rules.RESOURCES.cart.name
 	elif target.kind == "bell":
 		label = "Rain Bell"
+	elif target.kind in Rules.PLANTS:
+		label = Rules.PLANTS[target.kind].name
+		if target.has("ripeAt"):
+			label += "  ·  " + growth_label(s, target)
+		else:
+			label += "  ·  %d food" % target.amount
 	elif target.kind == "farm" or target.has("amount"):
 		var person: Variant = Rules.worker(s, target)
 		if person:
@@ -50,6 +56,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 	else:
 		label = Rules.BUILDINGS[target.kind].name
 	return {"target": target, "label": label}
+
+
+static func growth_label(s: Dictionary, plant: Dictionary) -> String:
+	return "Ripe in %ds" % maxi(0, ceili(plant.ripeAt - s.elapsed))
 
 
 static func resource_action(kind: String) -> String:
@@ -71,7 +81,7 @@ static func objective(s: Dictionary) -> String:
 			return "Scout the marked clearings or settle anywhere on open ground"
 		return "Find open ground for your hearth"
 	if hungry(s):
-		return "Hungry settlers! Gather berries, farm or fish"
+		return "Hungry settlers! Forage, farm or fish"
 	if s.enemies:
 		return "Defend the hearth  ·  %d left" % s.enemies.size()
 	if s.clock >= Rules.DUSK:
@@ -131,13 +141,23 @@ static func construction(s: Dictionary) -> Array:
 		result.append(row(definition.name, "place", {
 			"kind": kind, "detail": detail, "cost": definition.cost, "issue": issue
 		}))
+		if kind == "farm":
+			for crop: String in Rules.PLANTS:
+				var count: int = s.hearth.get("saplings", {}).get(crop, 0)
+				if not count:
+					continue
+				var plant: Dictionary = Rules.PLANTS[crop]
+				result.append(row("Plant " + Rules.RESOURCES[crop].name.to_lower(), "place", {
+					"kind": crop, "value": "× %d" % count,
+					"detail": "Use one sapling on open ground. Pick %d food after %ds." % [plant.food, plant.seconds]
+				}))
 	return result
 
 
 static func work(s: Dictionary) -> Array:
 	var result := []
 	var idle := Rules.idle(s)
-	var kinds := ["farm", "wood", "stone", "berries", "relic"]
+	var kinds := ["farm", "wood", "stone", "forage", "relic"]
 	if Rules.Tech.FISHING in s.tech:
 		kinds.append("fishery")
 	for kind: String in kinds:
@@ -146,6 +166,13 @@ static func work(s: Dictionary) -> Array:
 		var detail: String
 		var unavailable := "No free sites"
 		match kind:
+			"forage":
+				kind = target.kind if target else "berries"
+				title = "Forage  ·  " + Rules.RESOURCES[kind].name if target else "Forage"
+				detail = "Gather berries or nuts from the nearest ripe bush."
+				if target:
+					detail = "Gather %d food from the nearest ripe bush. Ready again in %ds." % [target.amount, Rules.PLANTS[kind].seconds]
+				unavailable = "No ripe plants available"
 			"farm":
 				title = "Tend plantation"
 				detail = "Keep one settler on each plot. Rain and Wildheart speed up growth."
@@ -320,6 +347,25 @@ static func tower_choices(s: Dictionary, tower: Dictionary) -> Array:
 	return choices
 
 
+static func plant_choices(s: Dictionary, node: Dictionary) -> Array:
+	var choices := []
+	var person: Variant = Rules.worker(s, node)
+	if person:
+		choices.append(row("Recall " + person.name, "release", {
+			"target": person, "issue": "Wait for delivery" if person.carrying else ""
+		}))
+	elif node.amount:
+		choices.append(row(resource_action(node.kind), "assign", {
+			"target": node, "issue": "" if Rules.idle(s) else "No idle settlers"
+		}))
+	choices.append(row("Leave it growing", ""))
+	choices.append(row("Uproot", "uproot", {
+		"value": "%d%% sapling chance" % (Rules.SAPLING_CHANCE * 100),
+		"issue": Rules.uproot_error(s, node)
+	}))
+	return choices
+
+
 static func hut_choices(s: Dictionary, hut: Dictionary) -> Array:
 	var choices := []
 	var person: Variant = Rules.worker(s, hut)
@@ -397,6 +443,7 @@ static func menu(ui: RefCounted) -> Array:
 		"priest":
 			return priest_choices(s, ui.priest)
 		"fishery": return hut_choices(s, ui.hut)
+		"plant": return plant_choices(s, ui.plant)
 		"farm":
 			return [
 				row("Assign a farmer", "assign", {

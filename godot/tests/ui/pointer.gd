@@ -228,6 +228,7 @@ func _route() -> void:
 	await _capture("continue")
 	if root.size == Vector2i(1280, 720):
 		await _clearings()
+		await _plants()
 		await _fishing()
 		await _travelers()
 		await _chapel()
@@ -250,6 +251,67 @@ func _clearings() -> void:
 	_expect(s.elapsed == 0 and not s.hearth, "scouting should cost no time")
 	_key(KEY_E)
 	_expect(s.hearth and Rules.distance(s.hearth, s.map.sites[1]) == 0, "walk to the second clearing and settle")
+	ui.to_title()
+
+
+func _plants() -> void:
+	var ui: RefCounted = app.ui
+	ui.open("guide")
+	await _capture("foraging-guide")
+	ui.start_fresh("warden", 42)
+	var s: Dictionary = ui.game
+	_key(KEY_E)
+	var bush: Dictionary = Rules.find_work(s, "berries")
+	s.hero.x = bush.x
+	s.hero.y = bush.y
+	_key(KEY_E)
+	await _capture("berry-bush")
+	_click(Vector2(640, 550))
+	_expect(ui.panel == "plant" and ui.error_text == "Research Farming" and bush.amount > 0, "locked uproot")
+	_key(KEY_ESCAPE)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	_key(KEY_E)
+	_key(KEY_UP)
+	await _capture("uproot")
+	_click(Vector2(640, 550))
+	_expect(not ui.panel and s.hearth.get("saplings", {}).get("berries") == 1, "recover a berry sapling")
+	if failed:
+		return
+	s.hearth.saplings.bilberries = 1
+	s.hearth.saplings.hazel = 1
+	_key(KEY_B)
+	_key(KEY_DOWN)
+	await _capture("sapling")
+	_click(Vector2(320, 248))
+	var site := Rules.suggested_site(s, "berries")
+	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
+	_hover(point)
+	await _capture("plant-preview")
+	_click(point)
+	_expect(not ui.panel and s.hearth.saplings.berries == 0, "place berry sapling")
+	await _capture("planted")
+	s.hero.x = site.x
+	s.hero.y = site.y
+	_key(KEY_E)
+	await _capture("growing")
+	_expect(ui.panel == "plant" and not ui.rows[0].action, "bare plant defaults to leave")
+	_key(KEY_ENTER)
+	s.elapsed = s.map.nodes.back().ripeAt - Rules.STEP
+	app.frame(Rules.STEP)
+	_key(KEY_C)
+	for i in 3:
+		_key(KEY_DOWN)
+	await _capture("forage")
+	_expect(ui.rows[ui.index].target == s.map.nodes.back(), "Work selects ripe planted bush")
+	_key(KEY_ESCAPE)
+	for button: int in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A]:
+		for pressed in [true, false]:
+			var event := InputEventJoypadButton.new()
+			event.device = 0
+			event.button_index = button
+			event.pressed = pressed
+			_send(event)
+	_expect(s.people[1].job == s.map.nodes.back().id, "pick the regrown berries with a gamepad")
 	ui.to_title()
 
 

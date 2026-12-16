@@ -16,7 +16,11 @@ To load a save exported by the old browser demo, choose **Import journey** on th
 
 **Scout before settling.** Time stands still until you light the hearth. The two gold rings mark suggested clearings. Check the map with RB or M to compare shelter, stone and relics. You can also settle on other open ground.
 
-**Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer or fisherman, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
+**Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer or fisherman, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and nuts and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
+
+**Forage.** Look for bilberries and hazel along the edge of the woods. Choose **Council → Work → Forage** for the nearest ripe bush, or press A or E beside a specific one. The worker returns to idle after the last delivery. Red berries grow back in about 90 seconds, bilberries in 75 and hazelnuts in 60.
+
+**Move a bush.** Research **Sustainable living → Farming**. Harvest first to keep the food, then visit the bush and choose **Uproot**. You have a 50% chance of keeping a sapling. Open **Build** to plant it on one clear tile near the hearth.
 
 **Train a Priest.** Build a Chapel and train an idle settler there. Select the priest in **Council → People** or **Train troops** to toggle each spell. A moving gold border marks autocast. Priests can heal your hero and other settlers, including other priests. They cannot heal themselves.
 

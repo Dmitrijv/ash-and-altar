@@ -80,7 +80,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 func _range() -> void:
 	var pos := Vector2(_ui.cursor.x, _ui.cursor.y)
 	var kind: String = _ui.cursor.kind
-	var radius := Rules.defense_range(_run, kind)
+	var radius := 0 if kind in Rules.PLANTS else Rules.defense_range(_run, kind)
 	if kind in Rules.HERO_ALTARS:
 		radius = Rules.toll_radius(_run) if _run.hero.kind == "cantor" else Rules.POWER_RADIUS
 	elif kind in Rules.COMMON_ALTARS:
@@ -143,7 +143,7 @@ func _draw() -> void:
 			visible_through_trees.append(landmark)
 	objects.append_array(_run.visitors)
 	for node in _terrain.nodes:
-		if node.amount and _in_view(node):
+		if Rules.node_present(node) and _in_view(node):
 			objects.append(node)
 	# Sort native pairs once per frame. The index breaks ties in layer order.
 	var order: Array[Array] = []

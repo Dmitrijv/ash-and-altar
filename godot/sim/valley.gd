@@ -1,5 +1,7 @@
 extends "res://sim/map.gd"
 
+const WOODLAND_PLANTS = ["bilberries", "hazel"]
+
 # A local coordinate system along a shoreline or a ridge, facing the settlement.
 var _origin: Vector2i
 var _along: Vector2i
@@ -155,6 +157,8 @@ func _choose_altar(start: Vector2i) -> bool:
 
 func _place(x: int, y: int, kind: String) -> void:
 	var p := Vector2i(x, y)
+	if kind in WOODLAND_PLANTS and _plant_site_score(p) < 0:
+		return
 	for site: Vector2i in [_shelter, _open]:
 		var d := p.distance_squared_to(site)
 		if d < 20:
@@ -164,6 +168,24 @@ func _place(x: int, y: int, kind: String) -> void:
 		if d <= nearby and not _clear_line(site, p):
 			return
 	super._place(x, y, kind)
+
+
+func _plant_site_score(p: Vector2i) -> int:
+	# Favor the visible edge of a wood, keeping chest sites clear after delivery.
+	var score := 0
+	for y in range(-1, 2):
+		for x in range(-1, 2):
+			var neighbor := p + Vector2i(x, y)
+			if not _dry(neighbor):
+				continue
+			var resource: Variant = _resources[_cell(neighbor)]
+			if not resource:
+				continue
+			if resource.kind == "relic" or (y == 1 and resource.kind == "wood"):
+				return -1
+			if resource.kind == "wood":
+				score = 1
+	return score
 
 
 func _supply(site: Vector2i, kind: String) -> bool:
@@ -180,7 +202,10 @@ func _supply(site: Vector2i, kind: String) -> bool:
 				continue
 			if p.distance_squared_to(Vector2i(_altar_x, _altar_y)) < 9 or not _clear_line(site, p):
 				continue
-			var score := random(_stream)
+			var edge := _plant_site_score(p) if kind in WOODLAND_PLANTS else 0
+			if edge < 0:
+				continue
+			var score := random(_stream) + edge
 			if kind in ["stone", "relic"]:
 				if not _clear_line(other, p):
 					continue
@@ -195,6 +220,20 @@ func _supply(site: Vector2i, kind: String) -> bool:
 	else:
 		_patch(target.x, target.y, 2 if kind == "wood" else 1, 1, kind)
 	return _resources[_cell(target)] != null
+
+
+func _wild_plants() -> void:
+	# Add plants after existing supplies so the two clearings keep their original jobs.
+	for kind: String in WOODLAND_PLANTS:
+		for site: Vector2i in [_shelter, _open]:
+			_supply(site, kind)
+		for i in 24:
+			var x := _pick(_cols)
+			var y := _pick(_rows)
+			if _plant_site_score(Vector2i(x, y)) > 0:
+				_patch(x, y, 1, 1, kind)
+			else:
+				_place(x, y, kind)
 
 
 func generate(seed: int, size := VALLEY_SIZE) -> Dictionary:
@@ -224,6 +263,7 @@ func generate(seed: int, size := VALLEY_SIZE) -> Dictionary:
 		if not _supply(_shelter, "wood") or not _supply(_open, "wood"):
 			continue
 		_wilds()
+		_wild_plants()
 		var map := _finish(seed)
 		map.generator = VALLEY_VERSION
 		map.layout = "Two Passes" if _ridge else "Lakeside Meadow"

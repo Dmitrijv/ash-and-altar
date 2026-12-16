@@ -37,6 +37,8 @@ static func run() -> Array[String]:
 		errors.append("Actor sheet or pivot changed")
 	if Terrain.SHEET.get_size() != Vector2(512, 320) or Terrain.PIVOT != Vector2(32, 70):
 		errors.append("Terrain sheet or pivot changed")
+	if Terrain.PLANTS.get_size() != Vector2(320, 80):
+		errors.append("Plants need two fruiting crops and three bare plants")
 	if Terrain.BELL.get_size() != Terrain.CELL:
 		errors.append("Rain Bell must use one terrain cell")
 	if Terrain.CART.get_size() != Vector2(128, 80):

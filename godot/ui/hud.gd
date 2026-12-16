@@ -110,7 +110,8 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 	if c.ui.panel == "place":
 		var issue := Rules.site_error(s, c.ui.cursor)
 		if not c.ui.error_time:
-			var label: String = Rules.BUILDINGS[c.ui.cursor.kind].name
+			var kind: String = c.ui.cursor.kind
+			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
 			if c.ui.cursor.kind == "tower":
 				label += "  ·  Night sight  %d" % Rules.sight_radius(s, c.ui.cursor)
 			c.notice(issue if issue else label, 590, Paint.CORAL if issue else Paint.CREAM)

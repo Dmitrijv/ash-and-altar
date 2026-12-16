@@ -24,6 +24,7 @@ var tab := 0
 var cursor: Dictionary = {}
 var tower: Dictionary = {}
 var hut: Dictionary = {}
+var plant: Dictionary = {}
 var priest: Dictionary = {}
 var priest_origin: Dictionary = {}
 var guests: Array = []
@@ -79,6 +80,8 @@ func open(destination: String, visitor: Dictionary = {}) -> void:
 		tower = {}
 	if panel != "fishery":
 		hut = {}
+	if panel != "plant":
+		plant = {}
 	if panel != "priest":
 		priest = {}
 	error_time = 0
@@ -324,6 +327,10 @@ func interact() -> void:
 		game.hero.dash = 0
 		return
 	var target: Dictionary = nearby.target
+	if target.kind in Rules.PLANTS:
+		plant = target
+		open("plant")
+		return
 	match target.kind:
 		"visitor": open("visitor", target)
 		"cart": open("cart")
@@ -490,6 +497,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			cursor.kind = row.kind
 			open("place")
 		"assign": resolve(Rules.assign(game, row.target, candidate_id))
+		"uproot": resolve(Rules.uproot(game, plant))
 		"release": resolve(Rules.release(game, row.target))
 		"repair": resolve(Rules.repair(game))
 		"research": resolve(Rules.research(game, row.tech))

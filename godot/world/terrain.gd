@@ -5,7 +5,12 @@ const Data = preload("res://sim/data.gd")
 const SHEET := preload("res://art/terrain.png")
 const BELL := preload("res://art/bell.png")
 const CART := preload("res://art/cart.png")
-const FRAMES := {"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31]}
+const PLANTS := preload("res://art/plants.png")
+const FRAMES := {
+	"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31],
+	"bilberries": [32, 32], "hazel": [33, 33],
+}
+const BARE := {"berries": 34, "bilberries": 35, "hazel": 36}
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
 const SHADOW := Vector2(96, 40)
@@ -16,6 +21,7 @@ var _ground: ImageTexture
 var _motes: PackedVector4Array
 var _variants: Dictionary
 var _map: Dictionary
+var _resources: Array
 var _bounds := Rect2()
 var _near_motes := PackedVector4Array()
 var nodes: Array[Dictionary] = []
@@ -29,9 +35,11 @@ static func _cell(frame: int) -> Vector2:
 # branches remain continuous.
 static func _shadows_sheet() -> ImageTexture:
 	var source := SHEET.get_image()
-	var result := Image.create_empty(768, 160, false, Image.FORMAT_RGBA8)
-	for frame in 32:
-		var src := Vector2i(_cell(frame) * CELL)
+	var result := Image.create_empty(768, 200, false, Image.FORMAT_RGBA8)
+	for frame in 37:
+		if frame == 32:
+			source = PLANTS.get_image()
+		var src := Vector2i(_cell(frame % 32) * CELL)
 		var dest := Vector2i(_cell(frame) * SHADOW)
 		for y in range(9, 34):
 			var dy := -(y + 0.5 - 12) / 0.32
@@ -65,7 +73,7 @@ static func variant_for(seed_value: int, node: Dictionary) -> Vector3i:
 
 
 func prepare(map: Dictionary, view: Rect2) -> void:
-	if not is_same(map, _map):
+	if not is_same(map, _map) or not is_same(map.nodes, _resources):
 		_load_map(map)
 	elif _bounds.encloses(view):
 		return
@@ -93,14 +101,21 @@ func _load_map(map: Dictionary) -> void:
 			_grass = ImageTexture.create_from_image(painter.grass_sheet())
 			_shadows = _shadows_sheet()
 	_map = map
+	_resources = map.nodes
 	_variants = {}
 	for node in map.nodes:
 		_variants[node.id] = variant_for(map.seed, node)
 
 
-static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0) -> void:
-	var src := Rect2(_cell(frame) * CELL, CELL)
-	canvas.draw_texture_rect_region(SHEET, Rect2(p - PIVOT, CELL), src, Color(Color.WHITE, opacity))
+static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1) -> void:
+	var src := Rect2(_cell(frame % 32) * CELL, CELL)
+	var texture := SHEET if frame < 32 else PLANTS
+	canvas.draw_texture_rect_region(texture, Rect2(p - PIVOT * scale_by, CELL * scale_by), src, Color(Color.WHITE, opacity))
+
+
+static func preview_plant(canvas: CanvasItem, kind: String, foot: Vector2, ripe: bool, scale_by: int) -> void:
+	var frame: int = FRAMES[kind][0] if ripe else BARE[kind]
+	_object(canvas, foot, frame, 1.0, scale_by)
 
 
 static func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
@@ -147,19 +162,20 @@ func draw_ground(canvas: CanvasItem, view: Rect2, time: float) -> void:
 	canvas.draw_texture(_ground, Vector2.ZERO)
 	_animate(canvas, view, time)
 	for node in nodes:
-		if node.amount <= 0 or node.x < view.position.x - 68 or node.x > view.end.x + 36:
+		if not Data.node_present(node) or node.x < view.position.x - 68 or node.x > view.end.x + 36:
 			continue
 		if node.y < view.position.y - 30 or node.y > view.end.y + 14:
 			continue
 		var v: Vector3i = _variants[node.id]
-		var src := Rect2(_cell(v.z) * SHADOW, SHADOW)
+		var frame: int = v.z if node.amount else BARE[node.kind]
+		var src := Rect2(_cell(frame) * SHADOW, SHADOW)
 		var dest := Rect2(Vector2(v.x - 32, v.y - 12), SHADOW)
 		canvas.draw_texture_rect_region(_shadows, dest, src)
 
 
 func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float) -> void:
 	var v: Vector3i = _variants[node.id]
-	_object(canvas, Vector2(v.x, v.y), v.z, opacity)
+	_object(canvas, Vector2(v.x, v.y), v.z if node.amount else BARE[node.kind], opacity)
 	if node.kind == "relic":
 		for i in 3:
 			var t := fmod(time * 9 + i * 7, 21)

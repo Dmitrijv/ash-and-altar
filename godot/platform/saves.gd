@@ -10,6 +10,7 @@ const DEFAULTS = {
 	"fullscreen": true, "wide": true, "fps": AUTO_FPS, "showFps": false
 }
 const WEATHER = ["clear", "cloudy", "rain", "snow", "storm"]
+const OLD_PLANTS = {"tomatoes": "bilberries", "peppers": "hazel"}
 const MAX_BYTES = 4 * 1024 * 1024
 
 var directory: String
@@ -110,8 +111,17 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	for node: Variant in valley.nodes:
 		if not _position(node, valley) or not _fields(node, ["amount"]) or node.amount < 0:
 			return false
-		if node.get("kind") not in ["wood", "stone", "berries", "relic"]:
+		if node.get("kind") in OLD_PLANTS:
+			node.kind = OLD_PLANTS[node.kind]
+		if node.get("kind") not in Rules.PLANTS and node.get("kind") not in ["wood", "stone", "relic"]:
 			return false
+		if node.kind in Rules.PLANTS and node.amount > Rules.PLANTS[node.kind].food:
+			return false
+		if node.has("ripeAt"):
+			if node.kind not in Rules.PLANTS or node.amount or not _fields(node, ["ripeAt"]):
+				return false
+			if node.ripeAt < 0 or node.ripeAt > ceili(s.elapsed) + Rules.PLANTS[node.kind].seconds:
+				return false
 		var cell: int = floori(node.x / Rules.TILE) + valley.cols * floori(node.y / Rules.TILE)
 		if node.get("id") != "n" + str(cell) or jobs.has(node.id) or not Rules.walkable(valley.tiles[cell]):
 			return false
@@ -132,6 +142,16 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		if b.kind == "fire":
 			if i != 0 or not _fields(b, [], ["hp", "maxHp"]) or b.maxHp <= 0:
 				return false
+			if b.has("saplings"):
+				if not b.saplings is Dictionary or Rules.Tech.FARMING not in s.tech:
+					return false
+				for old: String in OLD_PLANTS:
+					if b.saplings.has(old):
+						b.saplings[OLD_PLANTS[old]] = b.saplings[old]
+						b.saplings.erase(old)
+				for kind: String in b.saplings:
+					if kind not in Rules.PLANTS or not _fields(b.saplings, [kind]) or b.saplings[kind] < 0:
+						return false
 			if b.has("research") and not _project(s, b.research):
 				return false
 			s.hearth = b
@@ -303,10 +323,17 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if not _fisherman(s, p):
 					return false
 			elif p.carrying != null:
-				if kind == "farm" or p.carrying != ("food" if kind == "berries" else kind):
+				if kind == "farm" or p.carrying != ("food" if kind in Rules.PLANTS else kind):
 					return false
 				if p.load < 1 or p.load > Rules.load_limit(p, kind):
 					return false
+			if kind in Rules.PLANTS:
+				var plant: Dictionary = Rules.employed_at(s, p)
+				if (not plant.amount and not p.carrying) or plant.amount + p.load > Rules.PLANTS[kind].food:
+					return false
+				# A final load already on its way in an older save still leaves a living bush.
+				if not plant.amount and not plant.has("ripeAt"):
+					Rules.start_growth(s, plant)
 			jobs.erase(p.job)
 		elif p.carrying != null:
 			return false

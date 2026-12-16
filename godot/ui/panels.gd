@@ -33,7 +33,25 @@ static func modal(c: Paint) -> void:
 	var crew := ""
 	var show_guard := false
 	var totals := ""
+	var title: String = TITLES.get(ui.panel, "")
 	match ui.panel:
+		"plant":
+			kind = ui.plant.kind
+			var plant: Dictionary = Rules.PLANTS[kind]
+			title = plant.name
+			var person := ui.candidate()
+			if ui.rows[ui.index].action == "uproot":
+				body = "Remove the bush and lose any food left on it."
+				totals = "Replant recovered saplings in Build"
+			elif ui.plant.has("ripeAt"):
+				body = Menus.growth_label(s, ui.plant)
+				totals = "Grows without a worker"
+			else:
+				body = "%d food ready" % ui.plant.amount
+				if person:
+					var cargo := mini(ui.plant.amount, Rules.load_limit(person, kind))
+					body += "  ·  %s carries %d this trip" % [person.name, cargo]
+				totals = "Ready again in %ds after harvest" % plant.seconds
 		"replace":
 			body = "Starting a new journey replaces your saved settlement."
 		"import":
@@ -138,7 +156,7 @@ static func modal(c: Paint) -> void:
 		# Keep the Next button still when cycling past a veteran's extra row.
 		y -= spacing >> 1
 	c.frame(342, y, 596, h, true)
-	c.text(TITLES[ui.panel], 640, y + 57, 35, Paint.CREAM, CENTER, true)
+	c.text(title, 640, y + 57, 35, Paint.CREAM, CENTER, true)
 	c.rule(403, y + (90 if ui.panel in ["tower", "fishery"] else 98), 474)
 	if kind:
 		c.preview(kind, 640, y + 155, crew, show_guard)
@@ -160,7 +178,7 @@ static func modal(c: Paint) -> void:
 		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
 	if ui.panel == "settings":
 		c.hint("move" if ui.pad else "A/D", "Adjust", 582, y + h + 32)
-	if ui.panel in ["farm", "fishery", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
+	if ui.panel in ["farm", "fishery", "plant", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
 		c.hint("build", "Next settler", 553, y + h + 43, true)
 	if group:
 		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
@@ -194,6 +212,7 @@ static func guide(c: Paint) -> void:
 		[
 			["Found a settlement", "Scout with %s. Compare marked clearings or press %s on any open ground to light the hearth. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
+			["Forage", "Gather berries and nuts in Work. They grow back. After Farming, press %s beside a bush to uproot it for a chance at a sapling. Replant in Build." % c.key_name("accept")],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
 			["Welcome travelers", "Press %s to meet travelers at the hearth. %s cycles guests. Veterans can enlist for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
@@ -216,13 +235,13 @@ static func guide(c: Paint) -> void:
 	c.frame(136, 92, 1008, 552, true)
 	tabs(c, ["Settling", "Survival", "Controls"])
 	var page: Array = sections[c.ui.tab]
-	var compact := page.size() > 4
+	var compact := page.size() == 6
 	for i in page.size():
 		var item: Array = page[i]
-		var y := 216 + i * 84 if compact else 236 + i * 100
+		var y := 209 + i * 72 if compact else 216 + i * 84
 		c.diamond(192, y, 6, Paint.GOLD)
-		c.text(item[0], 214, y, 29 if compact else 32, Paint.GOLD)
-		c.paragraph(item[1], 214, y + (28 if compact else 35), 864, 24 if compact else 27)
+		c.text(item[0], 214, y, 26 if compact else 29, Paint.GOLD)
+		c.paragraph(item[1], 214, y + (23 if compact else 28), 864, 22 if compact else 24)
 	c.hint("back", "Back", 573, 677, true)
 
 
@@ -251,12 +270,14 @@ static func detail(c: Paint) -> void:
 			if ui.rows[i].kind in Rules.HERO_ALTARS:
 				c.box(193, y + 1, 405, 1, Color("95744e"))
 			y += 8
-		c.ribbon(i, 187, y, 417, spacing - 6, 30)
+		c.ribbon(i, 187, y, 417, spacing - 6, mini(30, spacing - 1))
 	if ui.rows.size() > visible_rows:
 		c.box(614, 211, 4, 372, Color("504641"))
 		c.box(614, 211 + 342.0 * ui.index / (ui.rows.size() - 1), 4, 30, Paint.GOLD)
 	c.box(638, 216, 2, 353, Color("554a3a"))
 	var summary := "%d idle   /   %d settlers" % [Rules.idle(s).size(), s.people.size()]
+	if ui.panel == "build" and selected.kind in Rules.PLANTS:
+		summary = "Saplings in store   ·   %d" % s.hearth.saplings[selected.kind]
 	if ui.panel == "build" and selected.kind in Rules.ALTARS:
 		var owner: String = Rules.hero_data(s).name if selected.kind in Rules.HERO_ALTARS else "All heroes"
 		summary = owner + "   ·   One per valley"
@@ -291,8 +312,8 @@ static func detail(c: Paint) -> void:
 		var status := "%d / %d mana   ·   %s" % [floori(p.mana), Rules.UNITS.priest.mana, Menus.priest_status(s, p)]
 		c.text(status, 865, 541, 27, Color("a6dbff"), CENTER, false, 402)
 	if person and selected.action == "assign" and selected.kind not in Rules.BUILDINGS and selected.target:
-		var match_trade: bool = Rules.trade(person) == selected.kind
 		var capacity := Rules.load_limit(person, selected.kind)
+		var match_trade := Rules.matches_trade(person, selected.kind)
 		var benefit := "%d per trip" % capacity
 		if selected.kind == "relic":
 			benefit = "Faster return" if match_trade else "Normal return"
@@ -352,7 +373,8 @@ static func valley(c: Paint) -> void:
 	var colors := {"wood": Color("272e24"), "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
 	for node: Dictionary in map.nodes:
 		if node.amount:
-			marker(c, node, 7 if node.kind == "relic" else cell >> 1, colors[node.kind])
+			var color: Color = colors.berries if node.kind in Rules.PLANTS else colors[node.kind]
+			marker(c, node, 7 if node.kind == "relic" else cell >> 1, color)
 	for building: Dictionary in s.buildings:
 		marker(c, building, 5, Color("d08b52"))
 	if s.hearth:
@@ -384,7 +406,7 @@ static func valley(c: Paint) -> void:
 	c.rule(legend - 104, 187, 208)
 	var labels := [
 		["Hero", Paint.CREAM], ["Clearing" if not s.hearth and map.has("sites") else "Hearth", Color("ff943e")], ["Old Altar", Color("dd98ff")],
-		["Relic", Paint.GOLD], ["Stone", colors.stone], ["Berries", colors.berries], ["Raiders", Color("ec3239")]
+		["Relic", Paint.GOLD], ["Stone", colors.stone], ["Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
 	]
 	if map.get("bell"):
 		labels.append(["Rain Bell · " + map.bell.status.capitalize(), BELL_COLOR])

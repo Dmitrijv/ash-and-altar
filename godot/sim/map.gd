@@ -1,6 +1,6 @@
 extends "res://sim/data.gd"
 
-const AMOUNTS = {"wood": 10, "berries": 8, "stone": 8, "relic": 1}
+const AMOUNTS = {"wood": 10, "stone": 8, "relic": 1}
 
 var _cols: int
 var _rows: int
@@ -133,7 +133,7 @@ func _place(x: int, y: int, kind: String) -> void:
 				return
 	_resources[i] = {
 		"id": "n" + str(i), "x": TILE * x + TILE * 0.5, "y": TILE * y + TILE * 0.5,
-		"kind": kind, "amount": AMOUNTS[kind],
+		"kind": kind, "amount": PLANTS[kind].food if kind in PLANTS else AMOUNTS[kind],
 	}
 
 

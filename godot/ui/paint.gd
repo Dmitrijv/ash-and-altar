@@ -8,6 +8,7 @@ const ACTORS = preload("res://art/actors.png")
 const HEROES = preload("res://art/heroes.png")
 const CANTOR = preload("res://art/cantor.png")
 const Sprites = preload("res://world/sprites.gd")
+const Terrain = preload("res://world/terrain.gd")
 const BELL = preload("res://art/bell.png")
 const CART = preload("res://art/cart.png")
 const PERCH = preload("res://art/perch.png")
@@ -221,6 +222,11 @@ func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
 
 
 func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:
+	if kind in Rules.PLANTS:
+		var ripe: bool = ui.panel != "plant" or ui.plant.amount > 0
+		var offset := 52 if kind == "hazel" else 36
+		Terrain.preview_plant(self, kind, Vector2(x, y + offset), ripe, 4)
+		return
 	if kind == "fishery" and ui.panel == "fishery":
 		if ui.rows[ui.index].action == "boat":
 			var source := Rect2((floori(time * 8) % 8) * 64, 0, 64, 72)

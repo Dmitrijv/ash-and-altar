@@ -31,7 +31,7 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, lake: PackedIn
 	for b in s.buildings:
 		occupied[_index(s.map, b.x, b.y)] = true
 	for node in s.map.nodes:
-		if node.amount and absf(node.x - hut.x) <= BANK_RADIUS * TILE:
+		if node_present(node) and absf(node.x - hut.x) <= BANK_RADIUS * TILE:
 			occupied[_index(s.map, node.x, node.y)] = true
 	for y in range(-BANK_RADIUS, BANK_RADIUS + 1):
 		for x in range(-BANK_RADIUS, BANK_RADIUS + 1):

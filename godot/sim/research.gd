@@ -26,7 +26,7 @@ const NODES = {
 	},
 	FARMING: {
 		"name": "Farming", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},
-		"text": "Unlock Plantations. Assign one farmer to each plot.",
+		"text": "Build Plantations. Uproot wild plants for a chance to replant them.",
 	},
 	FISHING: {
 		"name": "Fishing", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},

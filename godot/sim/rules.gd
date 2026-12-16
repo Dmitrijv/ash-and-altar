@@ -159,6 +159,7 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	if not s.hearth:
 		return
 	_schedule(s)
+	ripen_plants(s)
 	Fishing.update_schools(s)
 	_update_weather(s)
 	# Also place the cart for journeys saved after the second dawn.

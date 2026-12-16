@@ -15,9 +15,13 @@ static func trade_name(p: Dictionary) -> String:
 	return TRADE_NAMES[trade(p)]
 
 
+static func matches_trade(p: Dictionary, kind: String) -> bool:
+	return trade(p) == ("berries" if kind in PLANTS else kind)
+
+
 static func load_limit(p: Dictionary, kind: String) -> int:
 	var amount: int = RESOURCES[kind].load
-	return amount * 2 if kind != "relic" and kind == trade(p) else amount
+	return amount * 2 if kind != "relic" and matches_trade(p, kind) else amount
 
 
 static func idle_person(s: Dictionary, person_id: int = 0) -> Dictionary:
@@ -73,7 +77,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 
 
 static func site_half_size(kind: String) -> int:
-	return TILE >> 1 if kind in ["tower", "fishery"] or kind in ALTARS else TILE
+	return TILE >> 1 if kind in ["tower", "fishery"] or kind in ALTARS or kind in PLANTS else TILE
 
 
 static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
@@ -101,7 +105,7 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 	for n in s.map.nodes:
 		if absf(pos.x - n.x) >= half_size + 6 or absf(pos.y - n.y) >= half_size + 6:
 			continue
-		if n.amount:
+		if node_present(n):
 			return "Clear resources first"
 		if worker(s, n):
 			return "Wait for delivery"
@@ -134,7 +138,80 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 	return blocked if blocked else {"x": fire.x, "y": fire.y}
 
 
+static func uproot_error(s: Dictionary, node: Dictionary) -> String:
+	if not s.hearth:
+		return "Light your hearth first"
+	if Tech.FARMING not in s.tech:
+		return "Research Farming"
+	if node.get("kind") not in PLANTS or not node_present(node):
+		return "Plant unavailable"
+	if not s.map.nodes.any(func(n): return is_same(n, node)):
+		return "Plant unavailable"
+	if distance(s.hero, node) > GATHER_REACH:
+		return "Approach the plant"
+	var person: Variant = worker(s, node)
+	if person:
+		return "Wait for delivery" if person.carrying else "Recall the worker first"
+	return ""
+
+
+static func uproot(s: Dictionary, node: Dictionary) -> String:
+	var issue := uproot_error(s, node)
+	if issue:
+		return issue
+	node.amount = 0
+	node.erase("ripeAt")
+	if random(s) < SAPLING_CHANCE:
+		var saplings: Dictionary = s.hearth.get("saplings", {})
+		saplings[node.kind] = saplings.get(node.kind, 0) + 1
+		s.hearth.saplings = saplings
+		announce(s, "Sapling recovered  ·  Plant " + RESOURCES[node.kind].name.to_lower() + " in Build", "gather")
+	else:
+		announce(s, "Roots broke  ·  No sapling", "back")
+	return ""
+
+
+static func start_growth(s: Dictionary, node: Dictionary) -> void:
+	node.ripeAt = ceili(s.elapsed) + PLANTS[node.kind].seconds
+
+
+static func plant(s: Dictionary, kind: String, pos: Dictionary) -> String:
+	if not s.hearth:
+		return "Light your hearth first"
+	if Tech.FARMING not in s.tech:
+		return "Research Farming"
+	if kind not in PLANTS or not s.hearth.get("saplings", {}).get(kind, 0):
+		return "No saplings left"
+	if center(pos.x) != pos.x or center(pos.y) != pos.y:
+		return "Choose a tile"
+	var issue := site_error(s, pos, kind)
+	if issue:
+		return issue
+	s.hearth.saplings[kind] -= 1
+	var id := "n" + str(_index(s.map, pos.x, pos.y))
+	# Replace any depleted resource on this tile, retaining one job ID per cell.
+	s.map.nodes = s.map.nodes.filter(func(n): return n.id != id)
+	var node := {"id": id, "kind": kind, "x": pos.x, "y": pos.y, "amount": 0}
+	start_growth(s, node)
+	s.map.nodes.append(node)
+	effect(s, "ring", pos, pos, "#c6f684")
+	announce(s, PLANTS[kind].name + " planted", "build")
+	return ""
+
+
+static func ripen_plants(s: Dictionary) -> void:
+	# Deadlines are whole seconds. Avoid a full valley scan every tick.
+	if floori(s.elapsed) == floori(s.elapsed - STEP):
+		return
+	for node: Dictionary in s.map.nodes:
+		if node.has("ripeAt") and s.elapsed >= node.ripeAt and not worker(s, node):
+			node.amount = PLANTS[node.kind].food
+			node.erase("ripeAt")
+
+
 static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
+	if kind in PLANTS:
+		return plant(s, kind, pos)
 	if s.hearth and kind == "fire":
 		return "Hearth already lit"
 	if not s.hearth and kind != "fire":
@@ -277,6 +354,8 @@ static func toggle_autocast(s: Dictionary, priest: Dictionary, spell: String) ->
 static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
+	if target.kind in PLANTS and not s.map.nodes.any(func(n): return is_same(n, target)):
+		return "Plant unavailable"
 	if target.kind == "fishery" and not s.buildings.any(func(b): return is_same(b, target)):
 		return "Choose a Fisherman's Hut"
 	if target.kind == "cart":
@@ -287,6 +366,8 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 			return issue
 	if worker(s, target):
 		return "Already staffed"
+	if target.has("ripeAt"):
+		return "Still growing"
 	if target.get("amount", 1) == 0:
 		return "Depleted"
 	var p := idle_person(s, person_id)
@@ -482,7 +563,8 @@ static func find_work(s: Dictionary, kind: String) -> Variant:
 	var sites: Array = s.buildings if kind in BUILDINGS else s.map.nodes
 	var open: Array = []
 	for n in sites:
-		if n.kind == kind and n.get("amount", 1) and not worker(s, n):
+		var matches: bool = n.kind in PLANTS if kind == "forage" else n.kind == kind
+		if matches and n.get("amount", 1) and not worker(s, n):
 			open.append(n)
 	return nearest(s.hearth, open)
 
@@ -565,9 +647,11 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 	if p.work < duration:
 		return
 	p.work = 0.0
-	p.carrying = "food" if node.kind == "berries" else node.kind
+	p.carrying = "food" if node.kind in PLANTS else node.kind
 	p.load = mini(node.amount, load_limit(p, node.kind))
 	node.amount -= p.load
+	if not node.amount and node.kind in PLANTS:
+		start_growth(s, node)
 
 
 static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
@@ -596,5 +680,8 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
 
 
 static func return_cargo(s: Dictionary, p: Dictionary) -> void:
-	if p.carrying and employed_at(s, p).has("amount"):
-		employed_at(s, p).amount += p.load
+	if p.carrying:
+		var node: Dictionary = employed_at(s, p)
+		if node.has("amount"):
+			node.amount += p.load
+			node.erase("ripeAt")

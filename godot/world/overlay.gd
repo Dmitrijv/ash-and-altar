@@ -2,6 +2,7 @@ extends Node2D
 
 const Rules = preload("res://sim/rules.gd")
 const Sprites = preload("sprites.gd")
+const Terrain = preload("terrain.gd")
 const BASE_SIZE := Vector2(640, 360)
 
 var _run: Dictionary
@@ -46,7 +47,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 			jobs[person.job] = true
 	if jobs:
 		for node in nodes:
-			if jobs.has(node.id) and node.amount:
+			if jobs.has(node.id) and Rules.node_present(node):
 				_assigned_nodes.append(node)
 
 	queue_redraw()
@@ -350,7 +351,10 @@ func _draw() -> void:
 		var half_size := Rules.site_half_size(cursor.kind)
 		var extent := Vector2.ONE * (half_size - 2)
 		draw_rect(Rect2(Vector2(cursor.x, cursor.y) - extent, extent * 2), Color(color, 66.0 / 255))
-		Sprites.draw_building(self, cursor, _time, 0.8)
+		if cursor.kind in Rules.PLANTS:
+			Terrain.preview_plant(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
+		else:
+			Sprites.draw_building(self, cursor, _time, 0.8)
 		_brackets(cursor, color, half_size)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))

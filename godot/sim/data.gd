@@ -162,10 +162,20 @@ const CHAPEL_LEVELS = [
 	{"spell": MERCY, "spot": Vector2i(18, 12), "cost": {"wood": 7, "stone": 4}},
 ]
 
+const GATHER_REACH = 32
+const SAPLING_CHANCE = 0.5
+const PLANTS = {
+	"berries": {"name": "Berry bush", "food": 8, "seconds": 90},
+	"bilberries": {"name": "Bilberry bush", "food": 6, "seconds": 75},
+	"hazel": {"name": "Hazel bush", "food": 4, "seconds": 60},
+}
+
 const RESOURCES = {
 	"wood": {"name": "Timber", "verb": "Chop", "load": 5},
 	"stone": {"name": "Stone", "verb": "Mine", "load": 4},
 	"berries": {"name": "Berries", "verb": "Pick", "load": 4},
+	"bilberries": {"name": "Bilberries", "verb": "Pick", "load": 4},
+	"hazel": {"name": "Hazelnuts", "verb": "Gather", "load": 4},
 	"relic": {"name": "Relic", "verb": "Haul", "load": 1},
 	"cart": {"name": "Mason's Cart", "verb": "Salvage", "load": 1},
 	"food": {"name": "Food"},
@@ -208,6 +218,10 @@ const LEGACY_ALTAR = {"x": 1164, "y": 636}
 
 static func walkable(tile: String) -> bool:
 	return tile == "grass" or tile == "meadow"
+
+
+static func node_present(node: Dictionary) -> bool:
+	return node.amount > 0 or node.has("ripeAt")
 
 
 static func random(s: Dictionary) -> float:

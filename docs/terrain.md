@@ -19,6 +19,10 @@ The sheet is 512 × 320 pixels. Cells are 64 × 80, eight across, with no gaps. 
 
 Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 27 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
 
+## Wild plants
+
+[plants.png](../godot/art/plants.png) adds five 64 × 80 cells in one row using the same pivot. Frames 32–33 show ripe bilberries and hazel. Frames 34–36 show the harvested red berry, bilberry and hazel bushes. The red berry bush keeps its original ripe variants on the main sheet.
+
 ## Rain Bell in Godot
 
 Edit [bell.png](../godot/art/bell.png) directly as a single transparent 64 × 80 cell with pivot (32, 70). Include its ground shadow. Keep the bronze crack visible against dark trees. The renderer adds pale blue motes, dims the spent bell and fades trees in front of it. Check after the first rain settles. Keep the main sheet at 32 cells.
