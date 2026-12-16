@@ -50,14 +50,29 @@ static func _placement() -> String:
 	var stock: Dictionary = s.stock.duplicate()
 	if Rules.build(s, "tower", site) != "Find dry land":
 		return "allowed a tower in water"
+	s.map.tiles[cell] = "mountain"
+	if Rules.build(s, "tower", site) != "Find level ground":
+		return "allowed a tower on a mountain"
 	s.map.tiles[cell] = "grass"
+	s.map.tiles[cell - s.map.cols] = "mountain"
+	s.map.tiles[cell + s.map.cols] = "water"
 	if Rules.build(s, "tower", tower) != "Site occupied" or Rules.build(s, "farm", site) != "Site occupied":
 		return "tower overlapped a building"
 	if s.stock != stock:
 		return "invalid tower site charged resources"
 	s.stock.wood = 4
 	if Rules.build(s, "tower", site) or s.stock.wood or s.stock.stone:
-		return "one dry column should fit a second tower without paying for invalid sites"
+		return "one dry tile should fit a second tower without paying for invalid sites"
+
+	var behind := {"kind": "tower", "x": tower.x, "y": tower.y - Rules.TILE}
+	var node := {"id": "wood", "x": behind.x, "y": behind.y, "amount": 1}
+	s.map.nodes.append(node)
+	if Rules.site_error(s, behind) != "Clear resources first":
+		return "a resource on the tower base should block placement"
+	node.y -= Rules.TILE
+	s.stock.wood = 4
+	if Rules.site_error(s, behind) or Rules.build(s, "tower", behind):
+		return "a tower should fit between a resource and another tower one tile away"
 	return ""
 
 

@@ -26,6 +26,8 @@ Paths are relative to [the Godot project](godot/project.godot).
 
 Use typed GDScript. Keep gameplay independent of the scene tree, render rate, fonts and sound. Advance it through `Rules.step` at 30 Hz. Use the seeded random stream for decisions. Timers use seconds. Positions use world pixels, positive right and down. Tile centers start at (12, 12) with 24-pixel spacing. The world viewport is 640 × 360. The interface is 1280 × 720.
 
+Reserve only the ground tiles a building's base needs. Match the placement preview to that footprint. Roofs and raised decks can overlap the scenery behind them.
+
 Keep run state JSON-serializable. Save jobs as ids. On load the hearth must reference the actual building. If changing persisted fields, account for existing saves and add a round-trip test. Validate commands before charging resources. A job delivers stock only at the hearth. The altar defaults to leaving.
 
 Route new controls through named actions and keep the field guide and prompts current. Preserve pause on focus loss and disconnect. Check long labels, full beds, empty stock and insufficient workers. Keep player choices visible without a pointer. No world simulation should run behind a menu.

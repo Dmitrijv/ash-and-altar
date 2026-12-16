@@ -68,26 +68,20 @@ static func locked(s: Dictionary, kind: String) -> String:
 
 
 static func site_half_size(kind: String) -> int:
-	return TILE >> 1 if kind in ALTARS else TILE
-
-
-static func site_half_width(kind: String) -> int:
-	return TILE >> 1 if kind == "tower" else site_half_size(kind)
+	return TILE >> 1 if kind == "tower" or kind in ALTARS else TILE
 
 
 static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
 	if s.hearth and distance(s.hearth, pos) > BUILD_RADIUS:
 		return "Too far from the hearth"
-	var site_kind: String = kind if kind else pos.get("kind", "")
-	var half_width := site_half_width(site_kind)
-	var half_height := site_half_size(site_kind)
+	var half_size := site_half_size(kind if kind else pos.get("kind", ""))
 	for b in [s.altar] + s.buildings:
-		if absf(pos.x - b.x) < half_width + site_half_width(b.kind) \
-				and absf(pos.y - b.y) < half_height + site_half_size(b.kind):
+		var clearance := half_size + site_half_size(b.kind)
+		if absf(pos.x - b.x) < clearance and absf(pos.y - b.y) < clearance:
 			return "Site occupied"
 
-	var x_offsets := [0] if site_kind in ALTARS else [-half_width + 6, 0, half_width - 6]
-	var y_offsets := [0] if site_kind in ALTARS else [-17, 0, 17]
+	var x_offsets := [0] if half_size < TILE else [-18, 0, 18]
+	var y_offsets := [0] if half_size < TILE else [-17, 0, 17]
 	for x in x_offsets:
 		for y in y_offsets:
 			var cell := _index(s.map, pos.x + x, pos.y + y)
@@ -96,7 +90,7 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 				return "Find level ground" if tile == "mountain" else "Find dry land"
 
 	for n in s.map.nodes:
-		if absf(pos.x - n.x) >= half_width + 6 or absf(pos.y - n.y) >= half_height + 6:
+		if absf(pos.x - n.x) >= half_size + 6 or absf(pos.y - n.y) >= half_size + 6:
 			continue
 		if n.amount:
 			return "Clear resources first"
