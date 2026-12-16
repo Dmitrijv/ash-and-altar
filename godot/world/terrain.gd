@@ -24,6 +24,7 @@ var _map: Dictionary
 var _resources: Array
 var _bounds := Rect2()
 var _near_motes := PackedVector4Array()
+var water_mask: ImageTexture
 var nodes: Array[Dictionary] = []
 
 
@@ -96,6 +97,7 @@ func _load_map(map: Dictionary) -> void:
 		var painter := Ground.new()
 		painter.paint(map)
 		_ground = ImageTexture.create_from_image(painter.image)
+		water_mask = ImageTexture.create_from_image(painter.water_mask)
 		_motes = painter.motes
 		if _grass == null:
 			_grass = ImageTexture.create_from_image(painter.grass_sheet())

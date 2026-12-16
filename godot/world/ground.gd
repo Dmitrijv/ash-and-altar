@@ -30,6 +30,7 @@ const BANK := [
 enum { WAVE, TUFT, LEAF }
 
 var image: Image
+var water_mask: Image
 var motes := PackedVector4Array()
 var _rng: int
 var _width: int
@@ -86,8 +87,11 @@ func _base(tiles: Array) -> void:
 	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, meadow, noise)
 	var task := WorkerThreadPool.add_group_task(paint_strip, strips.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
+	water_mask = Image.create_empty(_width, _height, false, Image.FORMAT_R8)
 	for part in strips:
-		image.blit_rect(part.image, Rect2i(Vector2i.ZERO, part.image.get_size()), Vector2i(0, part.top))
+		var rect := Rect2i(Vector2i.ZERO, part.image.get_size())
+		image.blit_rect(part.image, rect, Vector2i(0, part.top))
+		water_mask.blit_rect(part.water, rect, Vector2i(0, part.top))
 		_depth.append_array(part.depth)
 		_indices.append_array(part.indices)
 
@@ -102,6 +106,7 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 	# Bank shading looks up to seven rows north. Recompute just that overlap.
 	var first := maxi(0, top - 7)
 	var strip := Image.create_empty(width, end - top, false, Image.FORMAT_RGBA8)
+	var mask := Image.create_empty(width, end - top, false, Image.FORMAT_R8)
 	var depth := PackedInt32Array()
 	var indices := PackedByteArray()
 	depth.resize(width * (end - first))
@@ -151,11 +156,15 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 			elif y >= 7 and depth[i - width * 7] <= 0:
 				color = BANK[5]
 			else:
+				mask.set_pixel(x, y - top, Color.WHITE)
 				var shade := floori(2.2 * light + 1.4 * patch + edge + jitter * 0.3 + 0.5)
 				color = POND[7 - d if d < 4 else shade]
 			strip.set_pixel(x, y - top, color)
 	var skip := (top - first) * width
-	strips[index] = {"image": strip, "top": top, "depth": depth.slice(skip), "indices": indices.slice(skip)}
+	strips[index] = {
+		"image": strip, "water": mask, "top": top,
+		"depth": depth.slice(skip), "indices": indices.slice(skip),
+	}
 
 
 func _rect(c: Color, x: int, y: int, w := 1, h := 1) -> void:

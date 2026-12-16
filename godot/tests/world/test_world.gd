@@ -102,6 +102,13 @@ static func run() -> Array[String]:
 		errors.append("Ground decoration diverged from seed 471064")
 	if s.rng != s.seed:
 		errors.append("Rendering advanced gameplay randomness")
+
+	# The bank face extends into the water tile that starts at y = 24.
+	var shore := Ground.new()
+	shore.paint({"seed": 42, "cols": 3, "rows": 2, "tiles": ["grass", "grass", "grass", "water", "water", "water"]})
+	if shore.water_mask.get_pixel(36, 27).r or not shore.water_mask.get_pixel(36, 36).r:
+		errors.append("Fish must be hidden behind the bank and visible in open water")
+
 	_rowing(errors)
 	_night_sight(errors)
 	return errors

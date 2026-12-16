@@ -22,12 +22,21 @@ static func _fish(c: CanvasItem, at: Vector2, facing: int, color: Color) -> void
 
 
 static func schools(c: CanvasItem, map: Dictionary, view: Rect2, time: float) -> void:
-	var bounds := view.grow(18)
+	var bounds := view.grow(Rules.TILE)
 	for cell: int in map.schools:
 		var point := Rules.cell_center(map, cell)
 		var center := Vector2(point.x, point.y)
 		if not bounds.has_point(center):
 			continue
+
+		# Bias the animation toward open water without moving the fishing spot.
+		var offset := Vector2.ZERO
+		for next in Rules.neighbors(map, cell):
+			if map.tiles[next] == "water":
+				var water := Rules.cell_center(map, next)
+				offset += Vector2(water.x, water.y) - center
+		center += offset * 0.25
+
 		var t := time * 1.65 + cell
 		c.draw_set_transform(center - view.position, 0, Vector2(1, 0.53))
 		for i in 3:

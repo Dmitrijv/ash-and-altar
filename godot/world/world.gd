@@ -10,6 +10,8 @@ const Overlay = preload("overlay.gd")
 
 var _terrain := Terrain.new()
 var _ground := Node2D.new()
+var _schools := Node2D.new()
+var _school_shader := ShaderMaterial.new()
 var _sprites := Sprites.new()
 var _lights := Lighting.new()
 var _precipitation := Precipitation.new()
@@ -26,6 +28,10 @@ func _init() -> void:
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
 	_ground.add_child(_precipitation.impacts)
+	_school_shader.shader = preload("schools.gdshader")
+	_schools.material = _school_shader
+	_schools.draw.connect(_draw_schools)
+	_ground.add_child(_schools)
 	add_child(_lights)
 	add_child(_precipitation)
 	add_child(_overlay)
@@ -74,6 +80,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	_precipitation.update_view(run, view, _time)
 	_overlay.update_view(run, ui, settings, view, dark, _terrain.nodes)
 	_ground.queue_redraw()
+	_schools.queue_redraw()
 	queue_redraw()
 
 
@@ -126,11 +133,17 @@ func _draw_ground() -> void:
 		_terrain.draw_ground(_ground, view, _time)
 
 
+func _draw_schools() -> void:
+	if _run:
+		_school_shader.set_shader_parameter("water_mask", _terrain.water_mask)
+		_school_shader.set_shader_parameter("origin", view.position)
+		Fishing.schools(_schools, _run.map, view, _time)
+
+
 func _draw() -> void:
 	if not _run:
 		return
 	draw_set_transform(-view.position)
-	Fishing.schools(self, _run.map, view, _time)
 	if _ui.panel == "place":
 		_range()
 	elif _ui.context.get("target"):
