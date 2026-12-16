@@ -12,6 +12,9 @@ static func nearby(s: Dictionary) -> Dictionary:
 		target = s.map.cart
 	else:
 		var sites: Array = [s.altar] + s.buildings
+		for b in s.buildings:
+			if b.kind == "mill":
+				sites.append({"x": b.x + Rules.TILE, "y": b.y, "building": b})
 		if s.map.get("bell"):
 			sites.append(s.map.bell)
 		target = Rules.nearest(s.hero, sites, 37)
@@ -32,6 +35,7 @@ static func nearby(s: Dictionary) -> Dictionary:
 				target = guest
 	if not target:
 		return {}
+	target = target.get("building", target)
 	var label: String
 	if target.kind == "visitor":
 		label = "Speak to traveler"
@@ -39,6 +43,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = Rules.RESOURCES.cart.name
 	elif target.kind == "bell":
 		label = "Rain Bell"
+	elif target.kind == "mill":
+		label = "Lumber Mill  ·  Chop nearby timber"
+	elif target.kind == "quarry":
+		label = "Quarry  ·  %d stone left" % target.amount if target.amount else "Quarry exhausted"
 	elif target.kind in Rules.PLANTS:
 		label = Rules.PLANTS[target.kind].name
 		if target.has("ripeAt"):
@@ -122,18 +130,22 @@ static func construction(s: Dictionary) -> Array:
 	var kinds := ["farm", "tower", "barracks", "house", "fishery"]
 	if hero.has("building"):
 		kinds.append(hero.building)
-	kinds.append_array(["shrine", "chapel", hero.altar])
+	kinds.append_array(["mill", "quarry", "shrine", "chapel", hero.altar])
 	kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
 		var definition: Dictionary = Rules.BUILDINGS[kind]
 		var issue := Rules.locked(s, kind)
 		if kind in ["farm", "fishery"] and Rules.Tech.SUSTAINABLE_LIVING not in s.tech:
 			issue = "Research Sustainable living first"
+		if kind in ["mill", "quarry"] and Rules.Tech.TOOLCRAFT not in s.tech:
+			issue = "Research Toolcraft first"
 		if issue.is_empty():
 			issue = Rules.missing(s, definition.cost)
 		var detail: String = definition.text
 		match kind:
 			"house": detail = detail % Rules.cottage_beds(s)
+			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
+			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
 			"mercy_altar", "wrath_altar": detail = detail % Rules.altar_strength(s, kind)
 			"farm":
 				var seconds := roundi(Rules.HARVEST_TIME / Rules.multiplier(s, Rules.Tech.IRRIGATION))
@@ -160,6 +172,8 @@ static func work(s: Dictionary) -> Array:
 	var kinds := ["farm", "wood", "stone", "forage", "relic"]
 	if Rules.Tech.FISHING in s.tech:
 		kinds.append("fishery")
+	if Rules.Tech.QUARRYING in s.tech:
+		kinds.append("quarry")
 	for kind: String in kinds:
 		var target: Variant = Rules.find_work(s, kind)
 		var title: String
@@ -181,6 +195,17 @@ static func work(s: Dictionary) -> Array:
 				title = "Go fishing"
 				detail = "Work the nearest free hut. Fish from shore or use its boat to reach schools."
 				unavailable = "No free fishing huts"
+			"quarry":
+				title = "Work a quarry"
+				detail = "Haul stone from the nearest free quarry to the hearth."
+				if target:
+					detail = "%d stone left. Haul it to the hearth until the quarry runs out." % target.amount
+				unavailable = "No free quarries with stone"
+			"wood":
+				title = resource_action(kind)
+				detail = "Chop the nearest free tree and carry the timber to the hearth."
+				if has_building(s, "mill"):
+					detail = "Workers bring in %d%% more timber when a Lumber Mill is closer." % Rules.bonus(s, Rules.Tech.MILLING)
 			_:
 				title = resource_action(kind)
 				detail = "Work the nearest free site. Goods count once they reach the hearth."
@@ -222,6 +247,8 @@ static func roster(s: Dictionary) -> Array:
 			match job.kind:
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman"
+				"quarry": role = "Quarry  ·  %d stone left" % job.amount
+				"wood": role = "Timber to mill" if person.has("mill") else "Timber"
 				_: role = Rules.RESOURCES[job.kind].name
 		var issue := ""
 		if person.carrying:
@@ -347,7 +374,7 @@ static func tower_choices(s: Dictionary, tower: Dictionary) -> Array:
 	return choices
 
 
-static func plant_choices(s: Dictionary, node: Dictionary) -> Array:
+static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 	var choices := []
 	var person: Variant = Rules.worker(s, node)
 	if person:
@@ -355,9 +382,13 @@ static func plant_choices(s: Dictionary, node: Dictionary) -> Array:
 			"target": person, "issue": "Wait for delivery" if person.carrying else ""
 		}))
 	elif node.amount:
-		choices.append(row(resource_action(node.kind), "assign", {
+		var action := "Assign a miner" if node.kind == "quarry" else resource_action(node.kind)
+		choices.append(row(action, "assign", {
 			"target": node, "issue": "" if Rules.idle(s) else "No idle settlers"
 		}))
+	if node.kind == "quarry":
+		choices.append(row("Leave the quarry", ""))
+		return choices
 	choices.append(row("Leave it growing", ""))
 	choices.append(row("Uproot", "uproot", {
 		"value": "%d%% sapling chance" % (Rules.SAPLING_CHANCE * 100),
@@ -443,7 +474,8 @@ static func menu(ui: RefCounted) -> Array:
 		"priest":
 			return priest_choices(s, ui.priest)
 		"fishery": return hut_choices(s, ui.hut)
-		"plant": return plant_choices(s, ui.plant)
+		"plant": return gather_choices(s, ui.plant)
+		"quarry": return gather_choices(s, ui.quarry)
 		"farm":
 			return [
 				row("Assign a farmer", "assign", {

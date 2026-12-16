@@ -6,7 +6,7 @@ const PITCH = 256
 const COLORS = {
 	"Harvest": Color("91df93"), "Labor": Color("55d6ca"), "Settlement": Color("f5bd68"),
 	"Watch": Color("75baff"), "Warfare": Color("ff796d"), "Faith": Color("cda0ff"),
-	"Survival": Color("9cdce7"),
+	"Survival": Color("9cdce7"), "Industry": Color("ffac72"),
 }
 
 # A column and a center line locate each item. A long link can pass through a gap at via_y.
@@ -39,11 +39,11 @@ const NODES = {
 	Tech.SHIELDS: {"column": 3, "y": 396, "branch": "Watch", "icon": 13},
 	Tech.SENTINELS: {"column": 4, "y": 371, "branch": "Watch", "icon": 14},
 
-	Tech.DRILL: {"column": 1, "y": 462, "branch": "Warfare", "icon": 15},
-	Tech.STEEL: {"column": 2, "y": 462, "branch": "Warfare", "icon": 16},
-	Tech.WAR_HORN: {"column": 4, "y": 462, "branch": "Warfare", "icon": 17},
+	Tech.DRILL: {"column": 1, "y": 453, "branch": "Warfare", "icon": 15},
+	Tech.STEEL: {"column": 2, "y": 453, "branch": "Warfare", "icon": 16},
+	Tech.WAR_HORN: {"column": 4, "y": 453, "branch": "Warfare", "icon": 17},
 
-	Tech.DEVOTION: {"column": 1, "y": 521, "branch": "Faith", "icon": 18},
+	Tech.DEVOTION: {"column": 2, "y": 521, "via_y": 479, "branch": "Faith", "icon": 18},
 	Tech.KINDNESS: {"column": 3, "y": 496, "branch": "Faith", "icon": 19},
 	Tech.OFFERINGS: {"column": 3, "y": 546, "branch": "Faith", "icon": 20},
 	Tech.VESPERS: {"column": 4, "y": 521, "branch": "Faith", "icon": 21},
@@ -51,6 +51,10 @@ const NODES = {
 	Tech.STRIDE: {"column": 1, "y": 346, "branch": "Survival", "icon": 22},
 	Tech.REST: {"column": 1, "y": 396, "branch": "Survival", "icon": 23},
 	Tech.FEATHER: {"column": 2, "y": 346, "branch": "Survival", "icon": 24},
+
+	Tech.TOOLCRAFT: {"column": 0, "y": 530, "branch": "Industry", "icon": 0, "industry": true},
+	Tech.MILLING: {"column": 1, "y": 505, "branch": "Industry", "icon": 1, "industry": true},
+	Tech.QUARRYING: {"column": 1, "y": 555, "branch": "Industry", "icon": 2, "industry": true},
 }
 
 # The painted sheet has slightly uneven cell sizes. Inset each crop to avoid bleeding at 32px.
@@ -61,7 +65,7 @@ const HERO_ICONS = {"ember": 25, "warden": 29, "cantor": 33}
 
 static func icon(hero: String, id: int) -> Rect2:
 	var cell: int = NODES[id].get("icon", HERO_ICONS[hero] + id)
-	if NODES[id].has("fishing"):
+	if NODES[id].has("fishing") or NODES[id].has("industry"):
 		return Rect2(cell * 128, 0, 128, 128)
 	var x := cell % 7
 	var y := floori(cell / 7.0)

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Fishing = preload("res://world/fishing.gd")
+const Rules = preload("res://sim/rules.gd")
 const SHEET := preload("res://art/actors.png")
 const CANTOR := preload("res://art/cantor-actor.png")
 const HERALD := preload("res://art/herald.png")
@@ -8,6 +9,8 @@ const PRIEST := preload("res://art/priest.png")
 const HUSK := preload("res://art/husk.png")
 const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "husk": HUSK}
 const BUILDING_STRIPS := {
+	"mill": preload("res://art/lumber-mill.png"),
+	"quarry": preload("res://art/quarry.png"),
 	"fishery": preload("res://art/fishing-hut.png"),
 	"boathouse": preload("res://art/boathouse.png"),
 	"chapel": preload("res://art/chapel.png"),
@@ -18,6 +21,7 @@ const BUILDING_STRIPS := {
 	"wrath_altar": preload("res://art/wrath-altar.png"),
 }
 const PERCH := preload("res://art/perch.png")
+const QUARRY_FACE := preload("res://art/quarry-face.png")
 const CELL := Vector2(64, 72)
 const PIVOT := Vector2(32, 54)
 const ROWS := [
@@ -83,15 +87,31 @@ static func draw_hearth(canvas: CanvasItem, hearth: Dictionary, dst: Rect2, time
 		canvas.draw_texture_rect_region(SHEET, dst, src, tint)
 
 
-static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float) -> void:
+static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float, map: Dictionary) -> void:
 	var kind: String = building.kind
 	if kind == "fishery" and building.get("level", 1) == 2:
 		kind = "boathouse"
 	var pos := Vector2(roundi(building.x), roundi(building.y))
+	if kind == "mill":
+		pos = Rules.site_rect(building).get_center()
 	if kind == "fire":
 		draw_hearth(canvas, building, Rect2(pos - PIVOT, CELL), time, opacity)
 		return
 	var frame := floori(time * (10 if kind == "forge" else 5)) % 8
+	if kind == "quarry":
+		var spent: bool = building.get("amount", 1) == 0
+		if spent:
+			frame = 0
+		var face := Rules.quarry_face(map, building)
+		if face >= 0:
+			var rock := Rules.cell_center(map, face)
+			var anchor := Vector2(rock.x, rock.y)
+			var side := (anchor - pos) / Rules.TILE
+			var index := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN].find(side)
+			if spent:
+				index += 4
+			var src := Rect2(index * CELL.x, 0, CELL.x, CELL.y)
+			canvas.draw_texture_rect_region(QUARRY_FACE, Rect2(anchor - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
 	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(kind, frame), Color(Color.WHITE, opacity))
 	if kind == "tower" and building.get("level", 1) == 2:

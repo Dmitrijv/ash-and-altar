@@ -237,7 +237,7 @@ static func _overfire(s: Dictionary, altar: Dictionary) -> void:
 			heal(p, 50)
 		p.boost = 10.0
 	for b in s.buildings:
-		if b.kind not in ["farm", "fishery"] and b.kind not in ALTARS and _in_power(s, altar, b):
+		if b.kind not in ["farm", "fishery", "mill", "quarry"] and b.kind not in ALTARS and _in_power(s, altar, b):
 			b.boost = 14.0
 	for e in s.enemies:
 		if _in_power(s, altar, e):

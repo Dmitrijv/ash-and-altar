@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="128" viewBox="0 0 384 128">
+<defs>
+ <radialGradient id="forge" cy="65%"><stop stop-color="#b74416"/><stop offset="1" stop-color="#200e19"/></radialGradient>
+ <radialGradient id="pines"><stop stop-color="#476050"/><stop offset="1" stop-color="#071f25"/></radialGradient>
+ <radialGradient id="slate"><stop stop-color="#41678b"/><stop offset="1" stop-color="#08152b"/></radialGradient>
+ <linearGradient id="iron" x2="25%" y2="100%"><stop stop-color="#fcfaf1"/><stop offset=".38" stop-color="#97b1c8"/><stop offset=".55" stop-color="#67779a"/><stop offset="1" stop-color="#2a3a59"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="100%"><stop stop-color="#ffc15b"/><stop offset=".4" stop-color="#b66826"/><stop offset="1" stop-color="#6f2a13"/></linearGradient>
+</defs>
+<path fill="url(#forge)" d="M0 0h128v128H0z"/>
+<path fill="url(#pines)" d="M128 0h128v128H128z"/>
+<path fill="url(#slate)" d="M256 0h128v128H256z"/>
+<g stroke="#120e18" stroke-linejoin="round" stroke-width="5">
+ <g transform="rotate(-43 64 64)">
+  <rect x="7" y="58" width="115" height="16" rx="4" fill="url(#wood)"/>
+  <path fill="url(#iron)" d="M75 26L114 21L111 101L81 99L87 77L85 55Z"/>
+  <path stroke="none" fill="#ecf7ff" d="M77 28L111 24L111 31L80 35Z"/>
+  <path fill="#f3b052" d="M84 55H114V77H84Z"/>
+ </g>
+ <path stroke="#ffba36" stroke-width="4" d="M19 48L8 42M27 33L17 17M41 25L40 9M96 105L107 115M104 90L123 94"/>
+ <g transform="translate(128) rotate(-23 64 64)">
+  <rect x="28" y="72" width="92" height="43" rx="14" fill="url(#wood)"/>
+  <path stroke="#6b3018" d="M46 89H107M65 100H115"/>
+  <circle cx="29" cy="93" r="22" fill="#ffca71"/>
+  <circle cx="29" cy="93" r="12" fill="none" stroke="#ae5924"/>
+  <path fill="url(#iron)" d="M37 18L125 36L124 55L116 65L111 56L100 67L96 56L84 68L80 55L69 66L65 54L54 66L49 54L38 64Z"/>
+  <path fill="url(#wood)" fill-rule="evenodd" d="M9 10L47 15L42 68L6 64Z M17 25L32 27L30 49L16 47Z"/>
+  <path stroke="#fff4d8" stroke-width="4" d="M52 24L122 38"/>
+ </g>
+ <g transform="translate(256)">
+  <path fill="url(#iron)" d="M9 116L13 75L45 62L69 83L68 116ZM70 116L75 81L104 78L121 97L118 116Z"/>
+  <path fill="#c3d6e5" d="M13 75L45 62L69 83L32 88ZM75 81L104 78L121 97L91 100Z"/>
+  <path d="M32 88L34 116M91 100L89 116"/>
+  <g transform="rotate(-49 68 51)">
+   <rect x="13" y="43" width="108" height="14" rx="3" fill="url(#wood)"/>
+   <path fill="url(#iron)" d="M68 0Q91 7 110 39L111 59Q96 88 71 105L90 57L90 41Z"/>
+   <path stroke="#fffbe1" stroke-width="3" d="M78 9L107 41"/>
+   <path fill="#37475f" d="M86 40H112V59H86Z"/>
+  </g>
+ </g>
+</g>
+</svg>

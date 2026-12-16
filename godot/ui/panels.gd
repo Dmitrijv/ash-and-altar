@@ -11,7 +11,7 @@ const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
 	"import": "Import journey", "discard": "Save failed", "visitor": "At the hearth",
 	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
-	"cart": "Mason's Cart", "tower": "Watchtower", "fishery": "Fisherman's Hut",
+	"cart": "Mason's Cart", "tower": "Watchtower", "fishery": "Fisherman's Hut", "quarry": "Quarry",
 	"lost": "Ashes remain", "won": "A new dawn"
 }
 
@@ -67,6 +67,17 @@ static func modal(c: Paint) -> void:
 			body = "One worker grows food here."
 			if person:
 				body = "%s the %s will tend this plantation. Recall the farmer in People." % [person.name, Rules.trade_name(person).to_lower()]
+		"quarry":
+			kind = "quarry"
+			var left: int = ui.quarry.amount
+			var person := ui.candidate()
+			body = "%d stone left" % left if left else "Quarry exhausted"
+			if person:
+				totals = "%s carries %d stone per trip" % [person.name, mini(left, Rules.load_limit(person, "stone"))]
+			elif left:
+				totals = "One worker hauls stone to the hearth"
+			elif Rules.worker(s, ui.quarry):
+				totals = "Last load on the way to the hearth"
 		"fishery":
 			kind = "fishery"
 			var hut: Dictionary = ui.hut
@@ -178,7 +189,7 @@ static func modal(c: Paint) -> void:
 		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
 	if ui.panel == "settings":
 		c.hint("move" if ui.pad else "A/D", "Adjust", 582, y + h + 32)
-	if ui.panel in ["farm", "fishery", "plant", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
+	if ui.panel in ["farm", "fishery", "quarry", "plant", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
 		c.hint("build", "Next settler", 553, y + h + 43, true)
 	if group:
 		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
@@ -219,6 +230,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
+			["Toolcraft", "Research Milling for shorter timber trips and extra wood. Research Quarrying to mine a finite supply of stone at the foot of a mountain."],
 			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "A red marker shows raid size and direction. Slay the Herald to slow wolves. Block the crowned King with your hero or a guard."],
@@ -270,7 +282,7 @@ static func detail(c: Paint) -> void:
 			if ui.rows[i].kind in Rules.HERO_ALTARS:
 				c.box(193, y + 1, 405, 1, Color("95744e"))
 			y += 8
-		c.ribbon(i, 187, y, 417, spacing - 6, mini(30, spacing - 1))
+		c.ribbon(i, 187, y, 417, spacing - (4 if ui.panel == "build" else 6), mini(30, spacing - 1))
 	if ui.rows.size() > visible_rows:
 		c.box(614, 211, 4, 372, Color("504641"))
 		c.box(614, 211 + 342.0 * ui.index / (ui.rows.size() - 1), 4, 30, Paint.GOLD)
@@ -311,9 +323,10 @@ static func detail(c: Paint) -> void:
 		var p: Dictionary = selected.target
 		var status := "%d / %d mana   ·   %s" % [floori(p.mana), Rules.UNITS.priest.mana, Menus.priest_status(s, p)]
 		c.text(status, 865, 541, 27, Color("a6dbff"), CENTER, false, 402)
-	if person and selected.action == "assign" and selected.kind not in Rules.BUILDINGS and selected.target:
-		var capacity := Rules.load_limit(person, selected.kind)
-		var match_trade := Rules.matches_trade(person, selected.kind)
+	if person and selected.action == "assign" and selected.target and selected.target.has("amount"):
+		var resource: String = "stone" if selected.kind == "quarry" else selected.kind
+		var capacity := Rules.load_limit(person, resource)
+		var match_trade := Rules.matches_trade(person, resource)
 		var benefit := "%d per trip" % capacity
 		if selected.kind == "relic":
 			benefit = "Faster return" if match_trade else "Normal return"

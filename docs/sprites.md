@@ -39,6 +39,12 @@ The [thatched shelter](../godot/art/fishing-hut.png) and [level 2 boathouse](../
 
 The [rowboat](../godot/art/rowboat.png) uses two rows of eight frames. Draw the back of the hull in the top row and the near side and oar in the bottom row. The [renderer](../godot/world/fishing.gd) places the settler between them and uses the first frame at the dock.
 
+## Lumber Mill and Quarry
+
+The [mill](../godot/art/lumber-mill.png) and [hoist](../godot/art/quarry.png) use eight 64 × 72 frames each. The mill pivots between two tiles. Keep the loading bay on the left and the turning wheel on the right, with the base and shadow within the middle 48 pixels. The roof can overhang the base. Keep the hoist within the middle 24 pixels. Frame one parks it when the quarry runs dry.
+
+The [quarry face](../godot/art/quarry-face.png) is anchored on the adjacent mountain tile. The first four cells face west, east, north and south from the hoist. The last four show the same cuts boarded up after the final load leaves.
+
 ## Priest and Chapel
 
 The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.

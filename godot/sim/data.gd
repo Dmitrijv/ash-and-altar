@@ -70,6 +70,14 @@ const BUILDINGS = {
 		"name": "Fisherman's Hut", "cost": {"wood": 5},
 		"text": "Place on a dry bank next to water. One fisherman brings catches to the hearth.",
 	},
+	"mill": {
+		"name": "Lumber Mill", "cost": {"wood": 5, "stone": 1},
+		"text": "Build on two tiles near trees. Gain %d%% more timber when the mill is closer.",
+	},
+	"quarry": {
+		"name": "Quarry", "cost": {"wood": 6},
+		"text": "Place at the foot of any mountain. One worker can haul %d stone to the hearth.",
+	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
 		"text": "Reveals raiders at night. Post an archer to shoot or a priest to heal farther.",

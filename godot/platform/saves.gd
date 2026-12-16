@@ -129,6 +129,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 
 	s.hearth = null
 	var altars := []
+	var quarry_faces := {}
 	var has_perch := false
 	for i in s.buildings.size():
 		var b: Variant = s.buildings[i]
@@ -159,6 +160,19 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if Rules.research_lock(s, b.kind) or (b.kind == "fishery" and not _hut(s, b)):
 				return false
 			jobs[b.id] = b.kind
+		elif b.kind in ["mill", "quarry"]:
+			if b.level != 1 or Rules.research_lock(s, b.kind) or not Rules.land(valley, b.x, b.y):
+				return false
+			if Rules.center(b.x) != b.x or Rules.center(b.y) != b.y:
+				return false
+			if b.kind == "quarry":
+				var face := Rules.quarry_face(valley, b)
+				if face < 0 or quarry_faces.has(face):
+					return false
+				if not _fields(b, ["amount"]) or b.amount < 0 or b.amount > Rules.bonus(s, Rules.Tech.QUARRYING):
+					return false
+				quarry_faces[face] = true
+				jobs[b.id] = b.kind
 		elif b.kind == "tower" and b.level > 1:
 			if has_perch or b.level != 2:
 				return false
@@ -309,6 +323,11 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 		if p.carrying == null and p.load != 0:
 			return false
+		if p.has("mill"):
+			if p.carrying != "wood" or not _fields(p, ["mill"]) or p.mill < 0 or p.mill >= s.buildings.size():
+				return false
+			if s.buildings[p.mill].kind != "mill":
+				return false
 		if jobs.get(p.job) != "fishery":
 			for field in ["spot", "bank", "voyage", "leg", "recall", "driftwood"]:
 				if p.has(field):
@@ -319,6 +338,11 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			var kind: String = jobs[p.job]
 			if kind == "cart" and (s.map.cart.amount == 0) != (p.carrying == "cart"):
 				return false
+			if kind == "quarry":
+				var quarry: Dictionary = Rules.employed_at(s, p)
+				if (not quarry.amount and not p.carrying) or quarry.amount + p.load > Rules.bonus(s, Rules.Tech.QUARRYING):
+					return false
+				kind = "stone"
 			if kind == "fishery":
 				if not _fisherman(s, p):
 					return false

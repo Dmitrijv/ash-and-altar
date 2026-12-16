@@ -49,6 +49,9 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 		for node in nodes:
 			if jobs.has(node.id) and Rules.node_present(node):
 				_assigned_nodes.append(node)
+		for building in run.buildings:
+			if building.kind == "quarry" and jobs.has(building.id):
+				_assigned_nodes.append(building)
 
 	queue_redraw()
 
@@ -265,10 +268,12 @@ func _markers() -> void:
 	for building in _run.buildings:
 		if building.kind == "tower":
 			_watchtower(building)
-		if building.kind in ["farm", "fishery"] and not Rules.worker(_run, building):
+		if building.kind in ["farm", "fishery", "quarry"] and building.get("amount", 1) and not Rules.worker(_run, building):
 			var top: float = building.y - 28
 			if building.kind == "fishery":
 				top = building.y - (43 if building.level == 1 else 65)
+			elif building.kind == "quarry":
+				top = building.y - 58
 			draw_rect(Rect2(building.x - 4, top, 8, 12), Color("402132"))
 			draw_rect(Rect2(building.x - 1, top + 2, 2, 5), Color("ffdd6d"))
 			draw_rect(Rect2(building.x - 1, top + 8, 2, 2), Color("ffdd6d"))
@@ -301,10 +306,10 @@ func _toll() -> void:
 		draw_arc(center, radius * pulse, 0, TAU, 96, Color(color, (1.0 - pulse) * 0.65), 2, true)
 
 
-func _brackets(pos: Dictionary, color: Color, half_size: int = Rules.TILE) -> void:
+func _brackets(base: Rect2, color: Color) -> void:
 	for i: int in [-1, 1]:
 		for j: int in [-1, 1]:
-			var corner := Vector2(pos.x, pos.y) + Vector2(i, j) * (half_size - 1)
+			var corner := base.get_center() + Vector2(i, j) * (base.size * 0.5 - Vector2.ONE)
 			draw_rect(Rect2(corner, Vector2(-7 * i, -2 * j)).abs(), color)
 			draw_rect(Rect2(corner, Vector2(-2 * i, -7 * j)).abs(), color)
 
@@ -344,18 +349,17 @@ func _draw() -> void:
 		# The prompt and interaction use the current tick's site, even mid-stride.
 		var target: Dictionary = _ui.get("hero", hero)
 		var pos := {"x": Rules.center(target.x), "y": Rules.center(target.y)}
-		_brackets(pos, Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
+		_brackets(Rules.site_rect(pos), Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
 		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")
-		var half_size := Rules.site_half_size(cursor.kind)
-		var extent := Vector2.ONE * (half_size - 2)
-		draw_rect(Rect2(Vector2(cursor.x, cursor.y) - extent, extent * 2), Color(color, 66.0 / 255))
+		var base := Rules.site_rect(cursor)
+		draw_rect(base.grow(-2), Color(color, 66.0 / 255))
 		if cursor.kind in Rules.PLANTS:
 			Terrain.preview_plant(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
 		else:
-			Sprites.draw_building(self, cursor, _time, 0.8)
-		_brackets(cursor, color, half_size)
+			Sprites.draw_building(self, cursor, _time, 0.8, _run.map)
+		_brackets(base, color)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))
 		if not _run.enemies:

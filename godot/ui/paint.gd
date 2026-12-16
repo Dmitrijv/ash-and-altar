@@ -247,6 +247,13 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
 		if kind == "fishery":
 			dst = Rect2(x - 96, y - 126, 192, 216)
+		elif kind == "quarry":
+			var spent: bool = ui.panel == "quarry" and not ui.quarry.amount
+			if spent:
+				frame_x = 0
+			dst.position.x += 22
+			var face := Rect2(dst.position + Vector2.LEFT * Rules.TILE * 2, dst.size)
+			draw_texture_rect_region(Sprites.QUARRY_FACE, face, Rect2(256 if spent else 0, 0, 64, 72))
 		elif kind == "boathouse":
 			dst.position.x += 22
 			var berth := dst.position + (Sprites.PIVOT + Vector2.LEFT * Rules.TILE) * 2

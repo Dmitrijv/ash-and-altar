@@ -11,6 +11,7 @@ enum {
 	DEVOTION = 22, KINDNESS = 23, OFFERINGS = 24, VESPERS = 25,
 	STRIDE = 26, REST = 27, FEATHER = 28,
 	SUSTAINABLE_LIVING = 29, FARMING = 30, FISHING = 31, BOATBUILDING = 32,
+	TOOLCRAFT = 33, MILLING = 34, QUARRYING = 35,
 }
 
 # All listed parents are required. The hero supplies the first four names, costs and effects.
@@ -53,17 +54,30 @@ const NODES = {
 		"bonus": 8, "text": "Gain {bonus} food at every dawn.",
 	},
 
+	TOOLCRAFT: {
+		"name": "Toolcraft", "needs": [], "seconds": 6, "cost": {"wood": 2},
+		"bonus": 25, "text": "Workers chop timber and mine stone {bonus}% faster.",
+	},
+	MILLING: {
+		"name": "Milling", "needs": [TOOLCRAFT], "seconds": 10, "cost": {"wood": 3},
+		"bonus": 20, "text": "Build Lumber Mills. Timber delivered there yields {bonus}% more.",
+	},
+	QUARRYING: {
+		"name": "Quarrying", "needs": [TOOLCRAFT], "seconds": 10, "cost": {"wood": 3},
+		"bonus": 32, "text": "Build Quarries against mountains. Each holds {bonus} stone.",
+	},
+
 	BOOTS: {
 		"name": "Trail boots", "needs": [ORIGIN], "seconds": 10, "cost": {"food": 4},
 		"bonus": 25, "text": "Workers travel to gathering sites {bonus}% faster.",
 	},
 	TOOLS: {
 		"name": "Fine tools", "needs": [BOOTS], "seconds": 14, "cost": {"stone": 4},
-		"gather": 1.5, "text": "Workers gather a load in {gather} seconds instead of 2.3.",
+		"gather": 1.5, "text": "Gather a load in {gather} seconds instead of 2.3 before Toolcraft.",
 	},
 	PACKS: {
 		"name": "Pack frames", "needs": [TOOLS], "seconds": 18, "cost": {"wood": 6, "food": 4},
-		"bonus": 30, "text": "Workers carrying goods return to the hearth {bonus}% faster.",
+		"bonus": 30, "text": "Workers carrying goods travel {bonus}% faster.",
 	},
 
 	JOINERY: {

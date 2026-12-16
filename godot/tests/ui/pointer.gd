@@ -230,6 +230,7 @@ func _route() -> void:
 		await _clearings()
 		await _plants()
 		await _fishing()
+		await _industry()
 		await _travelers()
 		await _chapel()
 		await _altars()
@@ -332,7 +333,7 @@ func _fishing() -> void:
 		return
 	_key(KEY_B)
 	await _capture("fishing-build")
-	_click(Vector2(327, 361))
+	_click(Vector2(327, 340))
 	var site := Rules.suggested_site(s, "fishery")
 	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
 	_expect(ui.panel == "fishery", "place a hut on the bank")
@@ -361,6 +362,69 @@ func _fishing() -> void:
 	for tick in 140:
 		app.frame(0.1)
 	await _capture("fishing-offshore")
+	ui.to_title()
+
+
+func _industry() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("ember", 471064)
+	var s: Dictionary = ui.game
+	_key(KEY_E)
+	for project in [Vector2(128, 530), Vector2(384, 505), Vector2(384, 555)]:
+		_key(KEY_C)
+		_key(KEY_A)
+		_key(KEY_RIGHT if s.tech.size() == 1 else KEY_DOWN)
+		await _capture("industry-research-%d" % s.tech.size())
+		_click(project)
+		for tick in 100:
+			app.frame(0.1)
+	_expect(s.tech == [Rules.Tech.TOOLCRAFT, Rules.Tech.MILLING, Rules.Tech.QUARRYING], "research both Toolcraft branches")
+	if failed:
+		return
+	_key(KEY_B)
+	for row in 6:
+		_key(KEY_DOWN)
+	await _capture("mill")
+	_click(Vector2(327, 398))
+	var tree: Dictionary = Rules.find_work(s, "wood")
+	var site := Rules.suggested_site(s, "mill")
+	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
+	_hover(point)
+	await _capture("mill-preview")
+	_click(point)
+	_expect(not ui.panel and s.buildings.back().kind == "mill", "place a Lumber Mill near trees")
+	if failed:
+		return
+	_key(KEY_C)
+	_key(KEY_DOWN)
+	await _capture("mill-work")
+	_key(KEY_ENTER)
+	_key(KEY_B)
+	for row in 7:
+		_key(KEY_DOWN)
+	await _capture("quarry")
+	_click(Vector2(327, 426))
+	await _capture("quarry-preview")
+	_click((Vector2(ui.cursor.x, ui.cursor.y) - ui.camera) * ui.world_scale())
+	_expect(ui.panel == "quarry", "place the quarry against a mountain")
+	if failed:
+		return
+	var quarry: Dictionary = ui.quarry
+	_key(KEY_B)
+	await _capture("quarry-assign")
+	_click(Vector2(640, 450))
+	_expect(s.people[2].job == quarry.id and s.people[0].job == tree.id, "assign a miner and a woodcutter")
+	ui.options.wide = false
+	for tick in 50:
+		app.frame(0.1)
+	await _capture("industry-close")
+	for tick in 300:
+		app.frame(0.1)
+		if not s.people[2].job:
+			break
+	_expect(not quarry.amount and not s.people[2].job, "quarry ran dry and released its miner")
+	await _capture("quarry-exhausted")
+	ui.options.wide = true
 	ui.to_title()
 
 
@@ -547,7 +611,7 @@ func _altars() -> void:
 	_key(KEY_E)
 	_key(KEY_B)
 	await _capture("altar-list")
-	_hover(Vector2(327, 502))
+	_hover(Vector2(327, 520))
 	_expect(ui.rows[ui.index].kind == "cinder_altar" and ui.rows[ui.index].issue == "Research Fire craft", "locked Cinder Altar")
 	await _capture("cinder-altar")
 	for i in 2:
@@ -555,7 +619,7 @@ func _altars() -> void:
 			_key(KEY_B)
 			await _capture("mercy-built")
 		var kind: String = Rules.COMMON_ALTARS[i]
-		_click(Vector2(327, 540 + i * 34))
+		_click(Vector2(327, 550 + i * 29))
 		_expect(ui.panel == "place" and ui.cursor.kind == kind, "select " + kind)
 		if failed:
 			return

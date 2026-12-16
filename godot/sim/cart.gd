@@ -13,7 +13,7 @@ static func _site(s: Dictionary) -> Dictionary:
 	var accepts := func(x: float, y: float) -> bool:
 		var pos := {"x": x, "y": y}
 		return distance(pos, s.hearth) >= CLEARANCE and distance(pos, s.altar) >= SEPARATION \
-			and (not bell or distance(pos, bell) >= SEPARATION)
+			and (not bell or distance(pos, bell) >= SEPARATION) and not nearest(pos, s.buildings, 1)
 	var toward := Vector2.ZERO
 	if s.map.has("generator") and bell:
 		toward = Vector2(s.hearth.x - bell.x, s.hearth.y - bell.y).normalized()

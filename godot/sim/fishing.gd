@@ -30,6 +30,8 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, lake: PackedIn
 	var occupied := {}
 	for b in s.buildings:
 		occupied[_index(s.map, b.x, b.y)] = true
+		if b.kind == "mill":
+			occupied[_index(s.map, b.x + TILE, b.y)] = true
 	for node in s.map.nodes:
 		if node_present(node) and absf(node.x - hut.x) <= BANK_RADIUS * TILE:
 			occupied[_index(s.map, node.x, node.y)] = true

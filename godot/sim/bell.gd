@@ -9,7 +9,8 @@ const CLEARANCE = 294
 static func _site(s: Dictionary) -> Dictionary:
 	var accepts := func(x: float, y: float) -> bool:
 		var clear := absf(x - s.altar.x) >= 48 or absf(y - s.altar.y) >= 48
-		return clear and _length(s.hearth.x - x, s.hearth.y - y) > CLEARANCE
+		return clear and _length(s.hearth.x - x, s.hearth.y - y) > CLEARANCE \
+			and not nearest({"x": x, "y": y}, s.buildings, 1)
 	var toward := Vector2.ZERO
 	if s.map.has("generator"):
 		toward = Vector2.from_angle(random({"rng": s.seed ^ 62591}) * TAU)

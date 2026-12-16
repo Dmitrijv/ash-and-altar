@@ -24,6 +24,7 @@ var tab := 0
 var cursor: Dictionary = {}
 var tower: Dictionary = {}
 var hut: Dictionary = {}
+var quarry: Dictionary = {}
 var plant: Dictionary = {}
 var priest: Dictionary = {}
 var priest_origin: Dictionary = {}
@@ -80,6 +81,8 @@ func open(destination: String, visitor: Dictionary = {}) -> void:
 		tower = {}
 	if panel != "fishery":
 		hut = {}
+	if panel != "quarry":
+		quarry = {}
 	if panel != "plant":
 		plant = {}
 	if panel != "priest":
@@ -266,7 +269,7 @@ func fullscreen() -> void:
 func _within_site_limits(site: Dictionary) -> bool:
 	if site.x < 0 or site.y < 0 or site.x >= game.map.cols * Rules.TILE or site.y >= game.map.rows * Rules.TILE:
 		return false
-	return Rules.distance(site, game.hearth) <= Rules.BUILD_RADIUS + Rules.TILE
+	return cursor.kind == "quarry" or Rules.distance(site, game.hearth) <= Rules.BUILD_RADIUS + Rules.TILE
 
 
 func move_site(x: float, y: float) -> void:
@@ -340,6 +343,13 @@ func interact() -> void:
 		"fishery":
 			hut = target
 			open("fishery")
+		"quarry":
+			quarry = target
+			open("quarry")
+		"mill":
+			open("council")
+			index = rows.find_custom(func(row): return row.kind == "wood")
+			rows[index].target = Rules.find_work(game, "wood", target)
 		"bell": open("bell")
 		"altar":
 			if game.sacrificed:
@@ -395,6 +405,9 @@ func place(name: String, direction: Vector2i) -> void:
 		elif cursor.kind == "fishery":
 			hut = game.buildings.back()
 			open("fishery")
+		elif cursor.kind == "quarry":
+			quarry = game.buildings.back()
+			open("quarry")
 		else:
 			open("farm" if cursor.kind == "farm" else "")
 
@@ -490,7 +503,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"adjust": adjust(1)
 		"fullscreen": fullscreen()
 		"place":
-			if pointer == Vector2.INF:
+			if pointer == Vector2.INF or row.kind == "quarry":
 				cursor = Rules.suggested_site(game, row.kind)
 			else:
 				point(pointer)

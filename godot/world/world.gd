@@ -100,14 +100,23 @@ func _range() -> void:
 
 
 static func _obscures(object: Dictionary, targets: Array) -> bool:
+	var x: float = Rules.site_rect(object).get_center().x if object.kind == "mill" else object.x
+	var reach := 31 if object.kind == "mill" else 20
 	for p in targets:
-		if object.y >= p.y and object.y - p.y < 45 and absf(object.x - p.x) < 20:
+		if object.y < p.y or object.y - p.y >= 45:
+			continue
+		var target_x: float = Rules.site_rect(p).get_center().x if p.kind == "mill" else p.x
+		var width := 28 if p.kind == "quarry" else reach
+		if p.kind == "mill":
+			width = 38
+		if absf(x - target_x) < width:
 			return true
 	return false
 
 
 func _in_view(a: Dictionary) -> bool:
-	return a.x > view.position.x - 36 and a.x < view.end.x + 36 \
+	var left := 44 if a.kind == "mill" else 36
+	return a.x > view.position.x - left and a.x < view.end.x + 36 \
 		and a.y > view.position.y - 22 and a.y < view.end.y + 71
 
 
@@ -126,7 +135,10 @@ func _draw() -> void:
 		_range()
 	elif _ui.context.get("target"):
 		var target: Dictionary = _ui.context.target
-		Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
+		if target.kind == "mill":
+			Overlay.ellipse(self, Rules.site_rect(target).get_center(), 29, Color("ffeda9"), 0.4)
+		else:
+			Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
 	Fishing.docks(self, _run, _time)
 	_overlay.draw_assignment_rings(self)
 
@@ -136,6 +148,9 @@ func _draw() -> void:
 		if person.carrying == "cart" or person.has("spot") or person.has("bank"):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
+	for building in _run.buildings:
+		if building.kind in ["mill", "quarry"]:
+			visible_through_trees.append(building)
 	for kind in ["bell", "cart"]:
 		var landmark: Dictionary = _run.map.get(kind, {})
 		if landmark:
@@ -162,10 +177,10 @@ func _draw() -> void:
 			Terrain.draw_bell(self, object, _time, opacity)
 		elif object.kind == "cart":
 			Terrain.draw_cart(self, object, _time, opacity)
+		elif object.has("level"):
+			Sprites.draw_building(self, object, _time, opacity, _run.map)
 		elif object.has("amount"):
 			_terrain.draw_node(self, object, _time, opacity)
-		elif object.has("level"):
-			Sprites.draw_building(self, object, _time, opacity)
 		else:
 			_sprites.draw_actor(self, object, view.position, _time, Rules.deck_height(_run, object))
 			if object.has("spot") and object.work > 0:

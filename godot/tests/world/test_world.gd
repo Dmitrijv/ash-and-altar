@@ -49,10 +49,18 @@ static func run() -> Array[String]:
 		errors.append("Rowboat must use two layers of eight frames")
 	if Sprites.Fishing.SLIPWAY.get_size() != Vector2(256, 72):
 		errors.append("Slipway must have one frame per shoreline direction")
-	for kind in Rules.ALTARS + ["fishery", "boathouse"]:
+	if Sprites.QUARRY_FACE.get_size() != Vector2(512, 72):
+		errors.append("Quarry faces need four directions, open and exhausted")
+	for kind in Rules.ALTARS + ["fishery", "boathouse", "mill", "quarry"]:
 		var strip: Image = Sprites.BUILDING_STRIPS[kind].get_image()
 		for frame in 8:
-			var bounds := strip.get_region(Rect2i(frame * 64, 0, 64, 72)).get_used_rect()
+			var cell := strip.get_region(Rect2i(frame * 64, 0, 64, 72))
+			if kind == "mill":
+				var base := cell.get_region(Rect2i(0, 49, 64, 23)).get_used_rect()
+				if base.position.x != 8 or base.end.x != 56 or base.end.y > 17:
+					errors.append("Mill frame %d must rest on two horizontal tiles" % frame)
+				continue
+			var bounds := cell.get_used_rect()
 			if not bounds.has_area() or bounds.position.x < 20 or bounds.end.x > 44:
 				errors.append("%s frame %d must fit one tile" % [kind, frame])
 	var strips := Sprites.ACTOR_STRIPS.values() + Sprites.BUILDING_STRIPS.values()

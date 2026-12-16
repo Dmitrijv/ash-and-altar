@@ -7,6 +7,7 @@ const Map = preload("res://ui/research_map.gd")
 const SKY = preload("res://art/research-sky.png")
 const ICONS = preload("res://art/research-icons.png")
 const FISHING_ICONS = preload("res://art/fishing-icons.svg")
+const INDUSTRY_ICONS = preload("res://art/industry-icons.svg")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const GOLD = Color("ffda91")
 const PEARL = Color("e6eaf0")
@@ -153,6 +154,8 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 
 
 static func _icons(id: int) -> Texture2D:
+	if Map.NODES[id].has("industry"):
+		return INDUSTRY_ICONS
 	return FISHING_ICONS if Map.NODES[id].has("fishing") else ICONS
 
 

@@ -36,9 +36,13 @@ Post a guard at the same tower to patrol the ground below. While an archer or pr
 
 **Break the charge.** On Night 3, listen for a low horn and look for the red banner. The Hollow Herald speeds up nearby wolves until you bring it down or draw them away. The King follows in the second wave with another Herald.
 
-**Research at the hearth.** Open Council and go left to Research. Start with your hero's first upgrade or move up to **Sustainable living**. Move up and down a column, follow links left and right or hover over an upgrade to see its cost and effect. Where two paths meet, learn both first. Use LB and RB or C and M to change tabs.
+**Research at the hearth.** Open Council and go left to Research. From your hero's first upgrade, move up to **Sustainable living** or down to **Toolcraft**. Move up and down a column, follow links left and right or hover over an upgrade to see its cost and effect. Where two paths meet, learn both first. Use LB and RB or C and M to change tabs.
 
 The hearth takes payment when you start a project. Its two pillars burn until the project finishes. Only one project runs at a time. Menus stop the timer and Continue resumes it.
+
+**Gather timber and stone.** Toolcraft speeds up chopping and mining by 25%. Research **Milling** to build a Lumber Mill near trees. Choose a clear tile for the loading bay and leave the tile to its right free for the wheel. Workers take timber to the bay when the walk is shorter, gaining 20% more timber on delivery. Press A or E at the mill to send someone to the nearest free tree.
+
+**Work a quarry.** After Toolcraft, research **Quarrying**. Place the hoist on open ground sharing an edge with a mountain, even beyond the usual building range. Assign a worker there or in **Council → Work**. Each quarry holds 32 stone. The worker returns to idle after the last delivery to the hearth.
 
 **Feed the camp.** Sustainable living opens two research paths and gives no bonus itself. **Farming** unlocks Plantations. **Fishing** unlocks the Fisherman's Hut. Build it on dry ground sharing an edge with water and assign one settler. The fisherman changes spots along the bank between casts. Watch for ripples and jumping fish. Schools give larger catches and sometimes driftwood.
 
@@ -56,7 +60,7 @@ The red marker shows how many raiders are coming and from which direction. Each 
 
 ## First night
 
-Explore as long as you like before lighting the fire. Research **Sustainable living**, then **Farming** or **Fishing**. Assign a farmer to a **Plantation** or a fisherman to a hut by the water. One plantation normally feeds six people. Add a **Watchtower**. Send someone to mine stone through **Council → Work**. Workers carry everything home, including relic chests. Recall a worker in **People**.
+Explore as long as you like before lighting the fire. Research **Sustainable living**, then **Farming** or **Fishing**. Assign a farmer to a **Plantation** or a fisherman to a hut by the water. One plantation normally feeds six people. Add a **Watchtower**. Send someone to mine stone through **Council → Work**. Workers carry stone and relic chests back to the hearth. Recall a worker in **People**.
 
 The first rain starts 30 seconds after settlement. Rain, storms and snow last 48–72 game seconds, with 60–84 seconds of clear or cloudy skies between them. Watch the wind carry cloud shadows across the valley before a storm. Rain speeds up farming while the clock reads Rain. Thunder starts only once the storm has built up.
 

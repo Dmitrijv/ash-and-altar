@@ -57,6 +57,10 @@ static func research_lock(s: Dictionary, kind: String) -> String:
 		return "Research Farming"
 	if kind == "fishery" and Tech.FISHING not in s.tech:
 		return "Research Fishing"
+	if kind == "mill" and Tech.MILLING not in s.tech:
+		return "Research Milling"
+	if kind == "quarry" and Tech.QUARRYING not in s.tech:
+		return "Research Quarrying"
 	if kind not in HERO_ALTARS and kind not in ["forge", "grove"]:
 		return ""
 	var hero := hero_data(s)
@@ -77,33 +81,72 @@ static func locked(s: Dictionary, kind: String) -> String:
 
 
 static func site_half_size(kind: String) -> int:
-	return TILE >> 1 if kind in ["tower", "fishery"] or kind in ALTARS or kind in PLANTS else TILE
+	return TILE >> 1 if kind in ["tower", "fishery", "mill", "quarry"] or kind in ALTARS or kind in PLANTS else TILE
 
 
-static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
-	if s.hearth and distance(s.hearth, pos) > BUILD_RADIUS:
-		return "Too far from the hearth"
+static func site_rect(pos: Dictionary, kind: String = "") -> Rect2:
 	if not kind:
 		kind = pos.get("kind", "")
 	var half_size := site_half_size(kind)
+	var rect := Rect2(pos.x - half_size, pos.y - half_size, half_size * 2, half_size * 2)
+	# The mill's left tile is the loading bay. The wheel sits to its right.
+	if kind == "mill":
+		rect.size.x += TILE
+	return rect
+
+
+static func quarry_face(map: Dictionary, pos: Dictionary) -> int:
+	var base := _index(map, pos.x, pos.y)
+	if base < 0:
+		return -1
+	for cell in neighbors(map, base):
+		if map.tiles[cell] == "mountain":
+			return cell
+	return -1
+
+
+static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
+	if not kind:
+		kind = pos.get("kind", "")
+	if s.hearth and kind != "quarry":
+		if distance(s.hearth, pos) > BUILD_RADIUS:
+			return "Too far from the hearth"
+		if kind == "mill" and _length(pos.x + TILE - s.hearth.x, pos.y - s.hearth.y) > BUILD_RADIUS:
+			return "Too far from the hearth"
+	if kind in ["mill", "quarry"] and (center(pos.x) != pos.x or center(pos.y) != pos.y):
+		return "Choose a tile"
+	var base := site_rect(pos, kind)
 	for b in [s.altar] + s.buildings:
-		var clearance := half_size + site_half_size(b.kind)
-		if absf(pos.x - b.x) < clearance and absf(pos.y - b.y) < clearance:
+		if base.intersects(site_rect(b)):
 			return "Site occupied"
 
-	var x_offsets := [0] if half_size < TILE else [-18, 0, 18]
-	var y_offsets := [0] if half_size < TILE else [-17, 0, 17]
+	var x_offsets := [0] if base.size.x == TILE else [-18, 0, 18]
+	var y_offsets := [0] if base.size.y == TILE else [-17, 0, 17]
+	if kind == "mill":
+		x_offsets = [0, TILE]
 	for x in x_offsets:
 		for y in y_offsets:
 			var cell := _index(s.map, pos.x + x, pos.y + y)
 			var tile: String = s.map.tiles[cell] if cell >= 0 else ""
 			if not walkable(tile):
+				if tile == "mountain" and kind == "quarry":
+					return "Place the hoist at the foot of the mountain"
 				return "Find level ground" if tile == "mountain" else "Find dry land"
 
 	if kind == "fishery" and Fishing.berth(s.map, pos) < 0:
 		return "Build beside water"
+	if kind == "quarry":
+		var face := quarry_face(s.map, pos)
+		if face < 0:
+			return "Build beside a mountain"
+		for b in s.buildings:
+			if b.kind == "quarry" and quarry_face(s.map, b) == face:
+				return "Mountain face already worked"
+		for key in ["bell", "cart"]:
+			if s.map.has(key) and distance(pos, s.map[key]) < TILE:
+				return "Site occupied"
 	for n in s.map.nodes:
-		if absf(pos.x - n.x) >= half_size + 6 or absf(pos.y - n.y) >= half_size + 6:
+		if not base.intersects(Rect2(n.x - 6, n.y - 6, 12, 12)):
 			continue
 		if node_present(n):
 			return "Clear resources first"
@@ -114,6 +157,14 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 
 static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 	var fire: Dictionary = s.hearth
+	if kind == "quarry":
+		# Search by walking distance. Some valleys have no cliffs within the settlement.
+		var accepts := func(x: float, y: float) -> bool:
+			var pos := {"x": x, "y": y}
+			return quarry_face(s.map, pos) >= 0 and not site_error(s, pos, kind)
+		var site := landmark_site(s.map, fire, accepts)
+		return site if site else {"x": fire.x, "y": fire.y}
+	var tree: Variant = find_work(s, "wood") if kind == "mill" else null
 	var reach := floori(BUILD_RADIUS / float(TILE))
 	# Preserve search order for equally distant sites. Array.sort_custom is unstable.
 	var by_distance := {}
@@ -122,9 +173,12 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 			var d2 := x * x + y * y
 			if d2 * TILE * TILE > BUILD_RADIUS * BUILD_RADIUS:
 				continue
+			var pos := {"x": fire.x + x * TILE, "y": fire.y + y * TILE}
+			if tree:
+				d2 = int(Vector2(pos.x, pos.y).distance_squared_to(Vector2(tree.x, tree.y)))
 			if not by_distance.has(d2):
 				by_distance[d2] = []
-			by_distance[d2].append({"x": fire.x + x * TILE, "y": fire.y + y * TILE})
+			by_distance[d2].append(pos)
 	var distances := by_distance.keys()
 	distances.sort()
 	var blocked := {}
@@ -230,6 +284,8 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 		"level": 1, "boost": 0.0, "cooldown": 0.0,
 	}
 	s.buildings.append(b)
+	if kind == "quarry":
+		b.amount = bonus(s, Tech.QUARRYING)
 	effect(s, "ring", b, b, "#ffdc85", 0.6)
 	if kind == "fire":
 		s.hearth = b
@@ -358,6 +414,10 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 		return "Plant unavailable"
 	if target.kind == "fishery" and not s.buildings.any(func(b): return is_same(b, target)):
 		return "Choose a Fisherman's Hut"
+	if target.kind == "mill":
+		return "Assign a worker to a tree"
+	if target.kind == "quarry" and not s.buildings.any(func(b): return is_same(b, target)):
+		return "Choose a Quarry"
 	if target.kind == "cart":
 		if not is_same(target, s.map.get("cart")):
 			return "Cart unavailable"
@@ -478,6 +538,8 @@ static func tech_error(s: Dictionary, id: int) -> String:
 	var issue := prerequisites(s, id)
 	if issue:
 		return issue
+	if id == Tech.QUARRYING and "mountain" not in s.map.tiles:
+		return "No mountains in this valley"
 	if s.hearth.has("research"):
 		return "Researching " + tech_data(s, s.hearth.research.id).name
 	return missing(s, tech_data(s, id).cost)
@@ -559,14 +621,14 @@ static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 	return ""
 
 
-static func find_work(s: Dictionary, kind: String) -> Variant:
+static func find_work(s: Dictionary, kind: String, origin: Dictionary = {}) -> Variant:
 	var sites: Array = s.buildings if kind in BUILDINGS else s.map.nodes
 	var open: Array = []
 	for n in sites:
 		var matches: bool = n.kind in PLANTS if kind == "forage" else n.kind == kind
 		if matches and n.get("amount", 1) and not worker(s, n):
 			open.append(n)
-	return nearest(s.hearth, open)
+	return nearest(origin if origin else s.hearth, open)
 
 
 static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionary) -> void:
@@ -617,15 +679,45 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 	s.sounds.append("gather")
 
 
+static func _trip_length(map: Dictionary, start: Dictionary, end: Dictionary) -> float:
+	if _clear(map, start, end):
+		return distance(start, end)
+	var route := _route(map, _index(map, start.x, start.y), _index(map, end.x, end.y))
+	if not route:
+		return INF
+	return distance(start, route.back()) + (route.size() - 1) * TILE
+
+
+static func timber_destination(s: Dictionary, start: Dictionary) -> Dictionary:
+	var best: Dictionary = s.hearth
+	var shortest := INF
+	for b in s.buildings:
+		if b.kind != "mill":
+			continue
+		if shortest == INF:
+			shortest = _trip_length(s.map, start, s.hearth)
+		if distance(start, b) >= shortest:
+			continue
+		var trip := _trip_length(s.map, start, b)
+		if trip < shortest:
+			shortest = trip
+			best = b
+	return best
+
+
 static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> void:
 	if p.carrying:
 		var speed := 50.0 if p.carrying == "relic" and trade(p) == "relic" else 35.0
 		speed *= multiplier(s, Tech.PACKS)
-		if not walk(s.map, p, s.hearth, speed * dt, 19):
+		var destination: Dictionary = s.buildings[p.mill] if p.has("mill") else s.hearth
+		if not walk(s.map, p, destination, speed * dt, 19):
 			return
 		if p.carrying == "cart":
 			Cart.deliver(s)
 		else:
+			if p.has("mill"):
+				p.load = roundi(p.load * multiplier(s, Tech.MILLING))
+				p.erase("mill")
 			s.stock[p.carrying] += p.load
 			if p.carrying == "relic":
 				announce(s, "Relic delivered to the hearth", "research")
@@ -636,20 +728,27 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			Fishing.delivered(s, p, node)
 		elif not node.amount:
 			p.job = null
+			if node.kind == "quarry":
+				announce(s, "Quarry exhausted  ·  " + p.name + " is free")
 		p.carrying = null
 		p.load = 0
 		return
 	var approach := 46 * multiplier(s, Tech.BOOTS)
 	if not walk(s.map, p, node, approach * dt, 12):
 		return
-	p.work += dt
+	var resource: String = "stone" if node.kind == "quarry" else node.kind
+	p.work += dt * multiplier(s, Tech.TOOLCRAFT) if resource in ["wood", "stone"] else dt
 	var duration: float = Tech.NODES[Tech.TOOLS].gather if Tech.TOOLS in s.tech else 2.3
 	if p.work < duration:
 		return
 	p.work = 0.0
-	p.carrying = "food" if node.kind in PLANTS else node.kind
-	p.load = mini(node.amount, load_limit(p, node.kind))
+	p.carrying = "food" if resource in PLANTS else resource
+	p.load = mini(node.amount, load_limit(p, resource))
 	node.amount -= p.load
+	if resource == "wood" and Tech.MILLING in s.tech:
+		var destination := timber_destination(s, p)
+		if destination.kind == "mill":
+			p.mill = s.buildings.find(destination)
 	if not node.amount and node.kind in PLANTS:
 		start_growth(s, node)
 

@@ -10,7 +10,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_people, _research, _fishery, _chapel, _tower, _deck, _cart, _perch]:
+	for check in [_people, _research, _industry, _fishery, _chapel, _tower, _deck, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -83,6 +83,38 @@ static func _research() -> String:
 		return "did not return to the prerequisite"
 	ui.action("map")
 	return "next tab did not return to Work" if ui.tab != 0 else ""
+
+
+static func _industry() -> String:
+	var ui := _settle()
+	var s := ui.game
+	Test.actions(ui, ["council", "left", "down"])
+	if ui.rows[ui.index].tech != Rules.Tech.TOOLCRAFT:
+		return "missing Toolcraft root below the hero"
+	Test.actions(ui, ["right", "down"])
+	if ui.rows[ui.index].tech != Rules.Tech.QUARRYING or not ui.rows[ui.index].issue:
+		return "missing locked quarry research"
+	s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.QUARRYING, Rules.Tech.MILLING]
+	Test.actions(ui, ["back", "build", "up", "up", "up", "up", "up", "up", "accept"])
+	if ui.panel != "place" or ui.cursor.kind != "quarry" or Rules.site_error(s, ui.cursor):
+		return "quarry suggestion"
+	Test.actions(ui, ["right", "left", "accept", "build", "build", "accept"])
+	var quarry: Dictionary = s.buildings.back()
+	if ui.panel or s.people[2].job != quarry.id or "32 stone" not in Menus.roster(s)[2].name:
+		return "quarry worker selection or reserves"
+	s.hero.x = quarry.x
+	s.hero.y = quarry.y
+	Test.actions(ui, ["accept", "accept", "council", "down", "down", "down", "down", "down", "accept"])
+	if s.people[0].job != quarry.id or s.people[2].job:
+		return "recall at quarry or reassignment from Work"
+	Test.actions(ui, ["build", "down", "down", "down", "down", "down", "down", "accept", "accept"])
+	var mill: Dictionary = s.buildings.back()
+	s.hero.x = mill.x + Rules.TILE
+	s.hero.y = mill.y
+	ui.action("accept")
+	if mill.kind != "mill" or ui.panel != "council" or ui.rows[ui.index].target != Rules.find_work(s, "wood", mill):
+		return "mill did not offer nearby timber"
+	return ""
 
 
 static func _fishery() -> String:

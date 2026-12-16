@@ -114,6 +114,10 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
 			if c.ui.cursor.kind == "tower":
 				label += "  ·  Night sight  %d" % Rules.sight_radius(s, c.ui.cursor)
+			elif kind == "mill":
+				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
+			elif kind == "quarry":
+				label += "  ·  %d stone" % Rules.bonus(s, Rules.Tech.QUARRYING)
 			c.notice(issue if issue else label, 590, Paint.CORAL if issue else Paint.CREAM)
 		if c.ui.cursor.has("mouse_camera"):
 			c.text("Left-click to place    ·    Right-click to cancel", 640, 669, 26, Paint.CREAM, CENTER)
