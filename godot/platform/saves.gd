@@ -25,6 +25,10 @@ static func encode_run(run: Dictionary) -> String:
 	var data := run.duplicate()
 	data.erase("hearth")
 	data.erase("raidPaths")
+	data.map = run.map.duplicate()
+	data.map.erase("nodeByCell")
+	data.map.erase("shallows")
+	data.map.erase("deepWater")
 	data.effects = []
 	data.sounds = []
 	return JSON.stringify(data, "", false, true)
@@ -207,8 +211,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	if valley.has("schools"):
 		if not valley.schools is Array or not _water_cells(valley, valley.schools):
 			return false
-	else:
-		Rules.spawn_schools(valley, floori(s.elapsed / Rules.SCHOOL_INTERVAL))
+	# Population validation resolves jobs against the validated resources.
+	Rules.index_resources(valley)
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitors and not s.elapsed)
 
 
@@ -490,6 +494,9 @@ static func _restore(s: Variant) -> bool:
 static func _resume(run: Variant) -> Dictionary:
 	if not _restore(run) or run.status == "lost" or run.people.is_empty():
 		return {}
+	Rules.index_water(run.map)
+	if not run.map.has("schools"):
+		Rules.spawn_schools(run.map, floori(run.elapsed / Rules.SCHOOL_INTERVAL))
 	if run.status == "won":
 		run.status = "playing"
 		run.endless = true

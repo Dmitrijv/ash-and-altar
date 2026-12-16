@@ -10,14 +10,45 @@ static func generate_map(seed: int, size := VALLEY_SIZE, version := VALLEY_VERSI
 		map = OldMap.new().generate(seed, size)
 	else:
 		map = Valley.new().generate(seed, size)
+	index_resources(map)
+	index_water(map)
 	spawn_schools(map, 0)
 	return map
 
 
-static func spawn_schools(map: Dictionary, period: int) -> void:
-	# Separate shoals and open water so both kinds of fishing get opportunities.
-	var shallows: Array[int] = []
-	var deep: Array[int] = []
+static func index_resources(map: Dictionary) -> void:
+	# Store positions in the array so a copied run always resolves its own nodes.
+	var by_cell := PackedInt32Array()
+	by_cell.resize(map.tiles.size())
+	by_cell.fill(-1)
+	for i in map.nodes.size():
+		var node: Dictionary = map.nodes[i]
+		by_cell[_index(map, node.x, node.y)] = i
+	map.nodeByCell = by_cell
+
+
+static func resources_in(map: Dictionary, area: Rect2) -> Array[Dictionary]:
+	var by_cell: PackedInt32Array = map.nodeByCell
+	var first := Vector2i((area.position / TILE).floor()).max(Vector2i.ZERO)
+	var last := Vector2i((area.end / TILE).floor()).min(Vector2i(map.cols - 1, map.rows - 1))
+	var indices: Array[int] = []
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var i := by_cell[y * map.cols + x]
+			if i >= 0:
+				indices.append(i)
+	# Replanted resources come last. Equal distances and placement errors use map order.
+	indices.sort()
+	var nodes: Array[Dictionary] = []
+	for i in indices:
+		nodes.append(map.nodes[i])
+	return nodes
+
+
+static func index_water(map: Dictionary) -> void:
+	# Shorelines stay fixed. Preserve cell order for the seeded school draws.
+	var shallows := PackedInt32Array()
+	var deep := PackedInt32Array()
 	for cell in map.tiles.size():
 		if map.tiles[cell] != "water":
 			continue
@@ -25,14 +56,19 @@ static func spawn_schools(map: Dictionary, period: int) -> void:
 			shallows.append(cell)
 		else:
 			deep.append(cell)
+	map.shallows = shallows
+	map.deepWater = deep
+
+
+static func spawn_schools(map: Dictionary, period: int) -> void:
 	var draw := random_stream(map.seed ^ 0x46495348 ^ (period * 7919))
 	map.schools = []
-	_spawn(map.schools, shallows, 24.0, draw)
-	_spawn(map.schools, deep, 44.0, draw)
+	_spawn(map.schools, map.shallows, 24.0, draw)
+	_spawn(map.schools, map.deepWater, 44.0, draw)
 
 
 # Spread the draws over the valley without changing weather or raid rolls.
-static func _spawn(schools: Array, cells: Array[int], spacing: float, draw: Callable) -> void:
+static func _spawn(schools: Array, cells: PackedInt32Array, spacing: float, draw: Callable) -> void:
 	var count := ceili(cells.size() / spacing)
 	for i in count:
 		var index := floori((i + draw.call()) * cells.size() / count)
@@ -173,9 +209,13 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 	for b in s.buildings:
 		if b.id == p.job:
 			return b
-	for n in s.map.nodes:
-		if n.id == p.job:
-			return n
+	# Resource IDs are "n" followed by the tile index, including in browser saves.
+	var cell := String(p.job).substr(1).to_int()
+	var by_cell: PackedInt32Array = s.map.nodeByCell
+	if cell >= 0 and cell < by_cell.size():
+		var i := by_cell[cell]
+		if i >= 0 and s.map.nodes[i].id == p.job:
+			return s.map.nodes[i]
 	return null
 
 

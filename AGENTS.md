@@ -24,7 +24,11 @@ Use typed GDScript. Keep gameplay independent of the scene tree, render rate, fo
 
 Reserve only the ground tiles a building's base needs. Match the placement preview to that footprint. Roofs and raised decks can overlap the scenery behind them.
 
-Keep run state JSON-serializable. Save jobs as ids. On load the hearth must reference the actual building. If changing persisted fields, account for existing saves and add a round-trip test. Validate commands before charging resources. A job delivers stock only at the hearth. The altar defaults to leaving.
+Keep run state JSON-serializable. Save jobs as ids. On load the hearth must reference the actual building. Test round trips for the current format when changing persisted fields.
+
+Prefer simple code over backward save compatibility. If an update breaks old saves, say so explicitly in the handoff and release notes. State which journeys are affected, whether players must start over and whether settings survive.
+
+Validate commands before charging resources. A job delivers stock only at the hearth. The altar defaults to leaving.
 
 Route new controls through named actions and keep the field guide and prompts current. Preserve pause on focus loss and disconnect. Check long labels, full beds, empty stock and insufficient workers. Keep player choices visible without a pointer. No world simulation should run behind a menu.
 
@@ -37,5 +41,7 @@ If you have to run the game to test something, do it minimised if at all possibl
 Follow the [Godot commands](docs/godot.md#verification-and-release). Run the nearest suite first. Only `SceneTree` suites run directly with `--script`. Use `res://tests/sim/replay.gd` for colony checks and `res://tests/run.gd` for other `RefCounted` suites and shared rules.
 
 Use `res://tests/journey.gd` for the full loop and `res://tests/ui/pointer.gd` for mouse input. After input or presentation changes, inspect the relevant [playtest captures](docs/playtesting.md) in `output/godot-captures/`.
+
+For performance work, follow the [profiling notes](docs/godot.md#performance-checks). Compare the same seeded workload before and after a change.
 
 Report what changed, how to reproduce it and which checks passed. Distinguish scripted gamepad input from a physical controller and TV test. Leave generated test output and dependencies untracked.

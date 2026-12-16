@@ -145,7 +145,7 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 		for key in ["bell", "cart"]:
 			if s.map.has(key) and distance(pos, s.map[key]) < TILE:
 				return "Site occupied"
-	for n in s.map.nodes:
+	for n in resources_in(s.map, base.grow(6)):
 		if not base.intersects(Rect2(n.x - 6, n.y - 6, 12, 12)):
 			continue
 		if node_present(n):
@@ -248,6 +248,7 @@ static func plant(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	var node := {"id": id, "kind": kind, "x": pos.x, "y": pos.y, "amount": 0}
 	start_growth(s, node)
 	s.map.nodes.append(node)
+	index_resources(s.map)
 	effect(s, "ring", pos, pos, "#c6f684")
 	announce(s, PLANTS[kind].name + " planted", "build")
 	return ""

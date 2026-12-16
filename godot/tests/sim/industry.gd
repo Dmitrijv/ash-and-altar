@@ -76,9 +76,11 @@ static func _mill_site() -> String:
 		return "wheel inside a mountain"
 	s.map.tiles[cell] = "grass"
 	s.map.nodes.append({"id": "tree", "kind": "wood", "amount": 1, "x": wheel.x, "y": wheel.y})
+	Rules.index_resources(s.map)
 	if Rules.build(s, "mill", bay) != "Clear resources first" or s.stock != stock:
 		return "built through a tree or charged for a blocked site"
 	s.map.nodes.clear()
+	Rules.index_resources(s.map)
 	if Rules.build(s, "mill", bay):
 		return "two clear tiles should fit a mill"
 	if Rules.site_error(s, bay, "tower") != "Site occupied" or Rules.site_error(s, wheel, "tower") != "Site occupied":

@@ -50,6 +50,7 @@ static func run() -> Array:
 	cantor(errors)
 	replacement(errors)
 	placement(errors)
+	resource_targets(errors)
 	choices(errors)
 	traveler(errors)
 	veteran(errors)
@@ -292,6 +293,34 @@ static func placement(errors: Array) -> void:
 	input.handle(click)
 	if ui.panel != "build" or s.stock != before:
 		errors.append("Backing out of placement charged resources")
+
+
+static func resource_targets(errors: Array) -> void:
+	var s := Rules.create_game(42)
+	Rules.build(s, "fire", s.hero)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	s.hearth.saplings = {"berries": 3}
+	var left := Rules.suggested_site(s)
+	var right := {"x": left.x + Rules.TILE, "y": left.y}
+	if Rules.plant(s, "berries", left) or Rules.plant(s, "berries", right):
+		errors.append("Could not plant two adjacent bushes")
+		return
+	var first: Dictionary = s.map.nodes[-2]
+	var second: Dictionary = s.map.nodes[-1]
+	s.hero.x = left.x + Rules.TILE * 0.5
+	s.hero.y = left.y
+	s.elapsed = second.ripeAt
+	Rules.ripen_plants(s)
+	if not is_same(Menus.nearby(s).get("target"), second) or Rules.assign(s, second):
+		errors.append("Equal-distance prompt should prefer the last bush")
+		return
+	if Rules.uproot(s, first) or Rules.plant(s, "berries", left):
+		errors.append("Could not replace the first bush")
+		return
+	if not is_same(Menus.nearby(s).get("target"), s.map.nodes.back()) or not Rules.site_error(s, left, "tower"):
+		errors.append("Replanted bush should win the tie and block construction")
+	if not is_same(Rules.employed_at(s, s.people[0]), second):
+		errors.append("Replanting shifted a worker to the wrong bush")
 
 
 static func choices(errors: Array) -> void:

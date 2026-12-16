@@ -89,8 +89,18 @@ static func _schools() -> String:
 		coastal += int(Fish.near_shore(s.map, cell))
 	if coastal == 0 or coastal == first.size():
 		return "expected both shore and offshore schools"
+	var saved := Saves.encode_run(s)
+	if "shallows" in saved or "deepWater" in saved or "nodeByCell" in saved:
+		return "derived map indexes leaked into the save"
+	var resumed := Saves.decode_run(saved)
+	if not resumed or resumed.map.schools != first:
+		return "lost current schools on reload"
 	s.elapsed = Rules.SCHOOL_INTERVAL
 	Fish.update_schools(s)
+	resumed.elapsed = s.elapsed
+	Fish.update_schools(resumed)
+	if resumed.map.schools != s.map.schools or resumed.rng != s.seed:
+		return "reloading changed the next schools or event rolls"
 	if first == s.map.schools:
 		return "schools never move"
 	s.map.schools.append(Rules._index(s.map, s.hero.x, s.hero.y))

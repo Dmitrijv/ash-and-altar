@@ -52,9 +52,23 @@ Trades follow settler IDs, including in browser imports. A missing Mason's Cart 
 
 ## Maintaining the native game
 
-The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `world/`, `ui/` and `audio/`. Screen choices and bindings live in `ui/`, `input/` and `project.godot`. Keep desktop services and JSON handling in `platform/`. Preserve existing save field names and use scalar floats for simulation coordinates. The renderer and pointer share the same rounded camera. Keep source assets, import settings and UID files under version control.
+The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `world/`, `ui/` and `audio/`. Screen choices and bindings live in `ui/`, `input/` and `project.godot`. Keep desktop services and JSON handling in `platform/`. Use scalar floats for simulation coordinates. The renderer and pointer share the same rounded camera. Keep source assets, import settings and UID files under version control.
+
+Save compatibility is optional when a migration would complicate the code. Test saving and resuming a new journey. If older journeys stop loading, tell players which saves are affected, whether they need to start over and whether their settings carry over.
 
 Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place, then rerun the import and test suite. Keep the recorded fixtures as an independent baseline. The original asset and fixture generators and [their instructions](https://github.com/Dmitrijv/ash-and-altar/blob/3baab007d5a4d07c23ecc3a73933dda8e32b32ea/docs/godot.md#maintaining-the-native-game) remain in Git at `3baab00`.
+
+### Performance checks
+
+Reproduce the slow action before changing it. Keep the seed, hero, route, worker assignments, raid size and speed fixed. Time one change at a time. Compare median and p95 milliseconds across repeated runs and record which events coincide with the longest frames. Measure first use separately. Precomputing hearth paths, for example, moves work from the first raid warning to settlement.
+
+For simulation costs, time `Rules.step` with `Time.get_ticks_usec()`. A useful first-day check runs the Ember on seeds 471064, 42 and 2048. Light the hearth at spawn, assign two woodcutters, a miner and a forager, build a tower at its suggested site and step 3,750 times without moving. Check the first raid warning and the fish refreshes at 45 and 90 seconds. Time `Menus.nearby` and placement separately since they run outside the simulation.
+
+For rendering, use the [world profile](../godot/tests/world/profile.gd). It covers a 1280 × 720 storm raid at 2× and omits the HUD, input and saves. Match the renderer, hardware, viewport, frame cap and VSync. For camera hitches, compare the same moving route and stationary views. Hide one drawing layer at a time while keeping simulation and camera behavior intact. Headless timings measure CPU work only.
+
+Check offscreen drawing and overlapping translucent effects even when draw calls are low. Keep repeated scenery in small regions the renderer can skip. Bake static layers once where blending permits and check edges while scrolling. Workers and raiders must keep moving outside the camera.
+
+Keep derived indexes out of saves. [Resource queries](../godot/sim/state.gd) narrow the candidates by tile, then preserve map order and exact distance or footprint checks. Rebuild the resource index when adding, moving or reordering nodes. Changes to amounts alone need no rebuild. Reclassify fishing cells only when terrain changes. Verify equal-distance choices, seeded outcomes and save round trips before accepting a speedup.
 
 ### Research
 

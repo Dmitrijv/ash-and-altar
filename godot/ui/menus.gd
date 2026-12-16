@@ -18,10 +18,11 @@ static func nearby(s: Dictionary) -> Dictionary:
 		if s.map.get("bell"):
 			sites.append(s.map.bell)
 		target = Rules.nearest(s.hero, sites, 37)
-		# Prefer a resource on ties, preserving map order without allocating a filtered map.
+		# Prefer a resource on ties.
 		var reach := minf(Rules.GATHER_REACH, Rules.distance(s.hero, target)) if target else float(Rules.GATHER_REACH)
-		for node: Dictionary in s.map.nodes:
-			if absf(node.x - s.hero.x) > reach or not Rules.node_present(node):
+		var area := Rect2(s.hero.x - reach, s.hero.y - reach, reach * 2, reach * 2)
+		for node in Rules.resources_in(s.map, area):
+			if not Rules.node_present(node):
 				continue
 			var distance := Rules.distance(s.hero, node)
 			if distance <= reach:

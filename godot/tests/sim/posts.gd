@@ -45,6 +45,7 @@ static func _placement() -> String:
 	var site := {"x": tower.x + Rules.TILE, "y": tower.y}
 	var cell := floori(site.y / Rules.TILE) * int(s.map.cols) + floori(site.x / Rules.TILE)
 	s.map.nodes.clear()
+	Rules.index_resources(s.map)
 	s.map.tiles[cell + 1] = "water"
 	s.map.tiles[cell] = "water"
 	s.stock.stone = 0
@@ -68,9 +69,11 @@ static func _placement() -> String:
 	var behind := {"kind": "tower", "x": tower.x, "y": tower.y - Rules.TILE}
 	var node := {"id": "wood", "x": behind.x, "y": behind.y, "amount": 1}
 	s.map.nodes.append(node)
+	Rules.index_resources(s.map)
 	if Rules.site_error(s, behind) != "Clear resources first":
 		return "a resource on the tower base should block placement"
 	node.y -= Rules.TILE
+	Rules.index_resources(s.map)
 	s.stock.wood = 4
 	if Rules.site_error(s, behind) or Rules.build(s, "tower", behind):
 		return "a tower should fit between a resource and another tower one tile away"
