@@ -4,6 +4,8 @@ Keep this a small, single-plane, controller-first colony defense game. The playa
 
 Inspect the relevant code and current diff. Make the smallest coherent change that meets the request. Preserve unrelated edits. Before parallel work, agree on state fields and assign one editor per shared file.
 
+Prefer self-explanatory code. Only comment non-obvious intent, constraints, trade-offs or behavior that a future agent might reasonably mistake for a bug. Never restate what the code does. Remove redundant or stale comments when touching relevant code.
+
 ## Where to work
 
 From the repo root, `rg -n -t gdscript '\bplant\(' godot` finds definitions and calls without printing single-line JSON fixtures. For broad searches, start with `-l`. Inspect individual fixture fields with `ConvertFrom-Json`.
