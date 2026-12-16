@@ -2,6 +2,7 @@ extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
 const BOAT = preload("res://art/rowboat.png")
+const BOAT_ENDS = preload("res://art/rowboat-ends.svg")
 const SLIPWAY = preload("res://art/slipway.png")
 const SLIPWAY_FRAME = {Vector2.LEFT: 0, Vector2.RIGHT: 1, Vector2.UP: 2, Vector2.DOWN: 3}
 const FOAM = Color("d7fff1")
@@ -47,6 +48,72 @@ static func schools(c: CanvasItem, map: Dictionary, view: Rect2, time: float) ->
 static func boat(c: CanvasItem, pos: Vector2, frame: int, front: bool) -> void:
 	var source := Rect2(frame * 64, 72 if front else 0, 64, 72)
 	c.draw_texture_rect_region(BOAT, Rect2(pos - Vector2(32, 54), source.size), source)
+
+
+static func heading(map: Dictionary, p: Dictionary) -> Vector2:
+	if not p.moving:
+		return Vector2.ZERO
+	var goal := Rules.cell_center(map, p.voyage[p.leg])
+	var delta := Vector2(goal.x - p.x, goal.y - p.y)
+	# The interpolated position can still be on the previous leg at a turn.
+	if absf(delta.x) > absf(delta.y):
+		return Vector2(signf(delta.x), 0)
+	return Vector2(0, signf(delta.y))
+
+
+static func _oars(c: CanvasItem, reach: float, pulling: bool) -> void:
+	for side: int in [-1, 1]:
+		var lock := Vector2(9 * side, -5)
+		var blade := Vector2(20 * side, -1 + roundf(6 * reach))
+		if not pulling:
+			blade.y -= 2
+		var hand := (lock + (lock - blade) * 0.5).round()
+		c.draw_line(hand, blade, Color("291b20"), 3)
+		c.draw_line(hand, blade, Color("edb563"), 1)
+		c.draw_rect(Rect2(hand - Vector2.ONE, Vector2(2, 2)), Color("f5bd83"))
+		var depth := 4 if pulling else 3
+		c.draw_rect(Rect2(blade - Vector2(3, 2), Vector2(6, depth)), Color("4a2929"))
+		c.draw_rect(Rect2(blade - Vector2(2, 1), Vector2(4, depth - 2)), Color("c18043"))
+		if pulling:
+			c.draw_rect(Rect2(blade + Vector2(-4, 1), Vector2(8, 1)), SILVER)
+			c.draw_rect(Rect2(blade + Vector2(4 * side, -1), Vector2.ONE), FOAM)
+
+
+static func rowboat(c: CanvasItem, run: Dictionary, p: Dictionary, pos: Vector2,
+		sheet: Texture2D, body: Rect2, food: Rect2) -> void:
+	var dir := heading(run.map, p)
+	var frame := floori(run.elapsed * 8) % 8 if p.moving else 0
+	var reach := cos(frame * TAU / 8)
+	var dest := Rect2(-32, -54, 64, 72)
+	if dir.y:
+		c.draw_set_transform(pos)
+		var hull := Rect2(0 if dir.y < 0 else 64, 0, 64, 72)
+		c.draw_texture_rect_region(BOAT_ENDS, dest, hull)
+		body.size.y = 50 # Hide the settler's legs below the bench.
+		var seat := Vector2(0, 3 - roundf(dir.y * reach))
+		c.draw_texture_rect_region(sheet, Rect2(dest.position + seat, body.size), body)
+		if p.carrying:
+			c.draw_texture_rect_region(sheet, Rect2(dest.position + Vector2(-7, 11), food.size), food)
+		_oars(c, dir.y * reach, frame > 0 and frame <= 4)
+		return
+
+	# The painted blades sweep left on the drive. Mirror the whole boat going west.
+	var scale := Vector2(-1 if dir.x < 0 else 1, 1)
+	c.draw_set_transform(pos, 0, scale)
+	boat(c, Vector2.ZERO, frame, false)
+	if p.carrying:
+		c.draw_texture_rect_region(sheet, Rect2(dest.position + Vector2(-14, 2), food.size), food)
+	if dir.x:
+		c.draw_set_transform(pos + Vector2(6 * dir.x, 2), -0.16 * dir.x * reach, Vector2(-dir.x, 1))
+	else:
+		c.draw_set_transform(pos, 0, Vector2(p.facing, 1))
+	c.draw_texture_rect_region(sheet, dest, body)
+	c.draw_set_transform(pos, 0, scale)
+	boat(c, Vector2.ZERO, frame, true)
+	if dir.x:
+		var hand := Vector2(6 - roundf(2 * reach), -9)
+		c.draw_line(Vector2(5, -5), hand, Color("edb563"), 1)
+		c.draw_rect(Rect2(hand - Vector2.ONE, Vector2(2, 2)), Color("f5bd83"))
 
 
 static func slipway(c: CanvasItem, pos: Vector2, side: Vector2, scale_by := 1.0) -> void:

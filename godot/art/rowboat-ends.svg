@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="72" viewBox="0 0 128 72">
+  <defs>
+    <g id="inside">
+      <path fill="#291b20" d="M25 44h14v4h1v9h-2v2H26v-2h-2v-9h1z"/>
+      <path fill="#643927" d="M26 45h12v3h1v9H25v-9h1z"/>
+      <path fill="#4a2929" d="M28 45h1v12h-1zM32 45h1v12h-1zM36 45h1v12h-1z"/>
+      <path fill="#140f18" d="M24 46h16v3H24zM23 52h18v4H23z"/>
+      <path fill="#925333" d="M24 46h16v2H24zM24 52h16v3H24z"/>
+      <path fill="#edb563" d="M24 46h16v1H24zM24 52h16v1H24z"/>
+      <path fill="#140f18" d="M21 48h4v3h-4zM39 48h4v3h-4z"/>
+      <path fill="#edb563" d="M22 48h2v2h-2zM40 48h2v2h-2z"/>
+    </g>
+    <path id="shadow" fill="#10212e" opacity=".7" d="M23 48h18v3h2v8h-2v4h-3v2H26v-2h-3v-4h-2v-8h2z"/>
+  </defs>
+  <use href="#shadow"/>
+  <path fill="#140f18" d="M31 35h2v2h3v2h2v2h2v3h1v3h1v11h-1v3h-1v2H24v-2h-1v-3h-1V47h1v-3h1v-3h2v-2h2v-2h3z"/>
+  <path fill="#643927" d="M31 37h2v2h3v2h2v2h1v3h1v12h-1v4H25v-4h-1V46h1v-3h1v-2h2v-2h3z"/>
+  <path fill="#c18043" d="M31 37h2v2h3v2h2v2h1v3h1v12h-1v2H25v-2h-1V46h1v-3h1v-2h2v-2h3z"/>
+  <path fill="#ffdd99" d="M31 37h2v2h-2zM28 39h3v2h-3zM26 41h2v2h-2zM25 43h1v3h-1zM24 46h1v11h-1zM25 58h14v1H25z"/>
+  <path fill="#291b20" d="M31 40h2v2h2v2h2v3H27v-3h2v-2h2zM26 60h12v1H26z"/>
+  <use href="#inside"/>
+  <path fill="#74b1b8" d="M24 63h6v1h-6zM34 64h5v1h-5z"/>
+  <g transform="translate(64)">
+    <use href="#shadow"/>
+    <path fill="#140f18" d="M24 39h16v4h1v3h1v10h-1v3h-2v2h-2v2h-3v2h-4v-2h-3v-2h-2v-2h-2v-3h-1V46h1v-3h1z"/>
+    <path fill="#643927" d="M25 40h14v4h1v3h1v9h-1v2h-2v2h-2v2h-3v2h-2v-2h-3v-2h-2v-2h-2v-2h-1v-9h1v-3h1z"/>
+    <path fill="#c18043" d="M25 40h14v4h1v13h-2v2h-2v1h-3v2h-2v-2h-3v-1h-2v-2h-2V44h1z"/>
+    <path fill="#291b20" d="M26 42h12v3H26zM28 57h8v2h-3v1h-2v-1h-3z"/>
+    <path fill="#ffdd99" d="M25 40h14v1H25zM25 41h1v3h-1zM24 44h1v12h-1zM26 57h2v2h-2zM28 59h3v1h-3zM31 60h2v2h-2z"/>
+    <use href="#inside"/>
+    <path fill="#74b1b8" d="M23 59h3v1h-3zM26 62h3v1h-3zM36 62h3v1h-3zM39 59h2v1h-2z"/>
+  </g>
+</svg>

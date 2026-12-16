@@ -17,7 +17,7 @@ func _remember(s: Dictionary) -> void:
 	_previous.clear()
 	_settled = s.hearth != null
 	for actor in [s.hero] + s.visitors + s.people + s.enemies:
-		_previous.append({"actor": actor, "x": actor.x, "y": actor.y})
+		_previous.append({"actor": actor, "x": actor.x, "y": actor.y, "afloat": actor.has("voyage")})
 
 
 func _interpolate(actor: Dictionary) -> Dictionary:
@@ -26,6 +26,9 @@ func _interpolate(actor: Dictionary) -> Dictionary:
 		if not is_same(before.actor, actor):
 			continue
 		if before.x == actor.x and before.y == actor.y:
+			return actor
+		# Boarding and landing swap the sprite and its tile in the same tick.
+		if before.afloat != actor.has("voyage"):
 			return actor
 		var pose := actor.duplicate()
 		pose.x = lerpf(before.x, actor.x, remainder / Rules.STEP)

@@ -182,6 +182,6 @@ func _draw() -> void:
 		elif object.has("amount"):
 			_terrain.draw_node(self, object, _time, opacity)
 		else:
-			_sprites.draw_actor(self, object, view.position, _time, Rules.deck_height(_run, object))
+			_sprites.draw_actor(self, object, view.position, _time, _run)
 			if object.has("spot") and object.work > 0:
 				Fishing.cast(self, _run.map, object, _time)

@@ -47,6 +47,8 @@ static func run() -> Array[String]:
 		errors.append("Watchtower perch must use one building cell")
 	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
 		errors.append("Rowboat must use two layers of eight frames")
+	if Sprites.Fishing.BOAT_ENDS.get_size() != Vector2(128, 72):
+		errors.append("Rowboat needs north and south views")
 	if Sprites.Fishing.SLIPWAY.get_size() != Vector2(256, 72):
 		errors.append("Slipway must have one frame per shoreline direction")
 	if Sprites.QUARRY_FACE.get_size() != Vector2(512, 72):
@@ -100,8 +102,22 @@ static func run() -> Array[String]:
 		errors.append("Ground decoration diverged from seed 471064")
 	if s.rng != s.seed:
 		errors.append("Rendering advanced gameplay randomness")
+	_rowing(errors)
 	_night_sight(errors)
 	return errors
+
+
+static func _rowing(errors: Array[String]) -> void:
+	var map := {"cols": 3}
+	var rower := {"x": 37.0, "y": 35.0, "moving": true, "voyage": [3, 1, 5, 7], "leg": 0}
+	for direction in [Vector2.LEFT, Vector2.UP, Vector2.RIGHT, Vector2.DOWN]:
+		if World.Fishing.heading(map, rower) != direction:
+			errors.append("Boat missed a turn between ticks")
+		rower.leg += 1
+	rower.leg = 0
+	rower.moving = false
+	if World.Fishing.heading(map, rower) != Vector2.ZERO:
+		errors.append("Boat must stop rowing while casting")
 
 
 static func _night_sight(errors: Array[String]) -> void:

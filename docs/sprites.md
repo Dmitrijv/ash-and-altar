@@ -37,7 +37,9 @@ The [Briar](../godot/art/briar-altar.png), [Cinder](../godot/art/cinder-altar.pn
 
 The [thatched shelter](../godot/art/fishing-hut.png) and [level 2 boathouse](../godot/art/boathouse.png) each use a 512 × 72 strip with the same ground pivot. Keep the entrance on the center tile. The [slipway](../godot/art/slipway.png) uses four cells facing west, east, north and south in that order. Its pivot sits on the adjacent water tile. Keep the north ramp angled past the roof.
 
-The [rowboat](../godot/art/rowboat.png) uses two rows of eight frames. Draw the back of the hull in the top row and the near side and oar in the bottom row. The [renderer](../godot/world/fishing.gd) places the settler between them and uses the first frame at the dock.
+The [rowboat](../godot/art/rowboat.png) uses two rows of eight frames. Draw the back of the hull in the top row and the near side and oar in the bottom row. The blades sweep left on the pull. The [renderer](../godot/world/fishing.gd) mirrors both layers for westbound trips and uses the first frame at the dock and while casting.
+
+The [end views](../godot/art/rowboat-ends.svg) face north then south. Use the same 64 × 72 cells and pivot. Keep the oarlocks nine pixels either side of center and five pixels above the pivot. The renderer draws both oars.
 
 ## Lumber Mill and Quarry
 

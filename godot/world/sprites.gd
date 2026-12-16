@@ -118,32 +118,32 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 		canvas.draw_texture(PERCH, pos - PIVOT, Color(Color.WHITE, opacity))
 
 
-func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, height: int = 0) -> void:
+func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, run: Dictionary) -> void:
 	var kind: String = actor.kind
 	if kind == "visitor" and actor.role:
 		kind = actor.role
 	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
-	var frame := actor_frame(actor, time)
-	var pos := Vector2(roundi(actor.x), roundi(actor.y) - height)
-	var afloat := actor.has("voyage")
-	var stroke := floori(time * 8) % 8 if actor.moving else 0
-	if afloat:
+	var sheet: Texture2D = ACTOR_STRIPS.get(kind, SHEET)
+	if actor.hit > 0:
+		sheet = _flashes[sheet]
+	var pos := Vector2(roundi(actor.x), roundi(actor.y) - Rules.deck_height(run, actor))
+	if actor.has("voyage"):
 		pos.y += roundf(sin(time * 2.5))
-		frame = floori(time * 2.5) % 2
-		Fishing.boat(canvas, pos, stroke, false)
+		var idle := 0 if actor.moving else floori(time * 2.5) % 2
+		Fishing.rowboat(canvas, run, actor, pos - origin, sheet, _cell(row, idle), _cell("food", 0))
+		canvas.draw_set_transform(-origin)
+		return
+
+	var frame := actor_frame(actor, time)
 	var r := 14 if kind == "brute" else (10 if kind == "wolf" else 7)
 	const SHADE := Color("100f12a0")
-	if not afloat:
-		canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
-		canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
-		canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
+	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
+	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
+	canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
 
 	# Mirror both layers about the exact same foot pivot.
 	canvas.draw_set_transform(pos - origin, 0, Vector2(-1 if actor.facing < 0 else 1, 1))
 	var dest := Rect2(-PIVOT, CELL)
-	var sheet: Texture2D = ACTOR_STRIPS.get(kind, SHEET)
-	if actor.hit > 0:
-		sheet = _flashes[sheet]
 	canvas.draw_texture_rect_region(sheet, dest, _cell(row, frame))
 	if actor.carrying == "cart":
 		canvas.draw_texture_rect_region(SHEET, dest, _cell("wood", frame))
@@ -151,5 +151,3 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	elif actor.carrying:
 		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)
-	if afloat:
-		Fishing.boat(canvas, pos, stroke, true)

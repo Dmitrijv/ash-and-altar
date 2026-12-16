@@ -170,6 +170,18 @@ static func motion(errors: Array) -> void:
 	if clock.render_state(s).hero.x != s.hero.x:
 		errors.append("Pausing should clear motion history")
 
+	var rower: Dictionary = s.people[0]
+	clock._remember(s)
+	rower.voyage = [0]
+	rower.x -= Rules.TILE
+	if clock.render_state(s).people[0].x != rower.x:
+		errors.append("Boarding must place the boat at the dock immediately")
+	clock._remember(s)
+	rower.erase("voyage")
+	rower.x += Rules.TILE
+	if clock.render_state(s).people[0].x != rower.x:
+		errors.append("Landing must place the settler on shore immediately")
+
 
 static func cantor(errors: Array) -> void:
 	for pad in [false, true]:
