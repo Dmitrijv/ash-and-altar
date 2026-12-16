@@ -21,6 +21,8 @@ Actor and cargo frames 1–2 idle, 3–6 walk, 7 winds up and 8 strikes. Buildin
 
 Use worn cloth, dark iron and rough timber. Keep bright edges on faces, shoulders and metal so figures separate from the ground at night. The Warden wears verdigris green and the Ember wears oxblood. Reserve the strongest warm highlights for fire and lit windows.
 
+Keep the proportions of the [troop reference](art/troops.png). Including equipment and outlines, the idle Guard spans 21 × 28 pixels, the Archer 25 × 27 and the Priest 22 × 30. Leave at least one pixel between the headgear and the bars in both views.
+
 ## Cantor and Muster Hall in Godot
 
 Edit [cantor-actor.png](../godot/art/cantor-actor.png) and [hall.png](../godot/art/hall.png) directly as separate transparent 512 × 72 strips. Use the same grid, pivot and frame order as above. Keep the Cantor's silver braid, indigo cowl and brass handbell readable against the terrain. The Hall's bell, windows and pennants loop at five frames per second. Include the Hall's ground shadow. Godot draws the protection marks and Toll circles.

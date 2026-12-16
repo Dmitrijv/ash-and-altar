@@ -212,7 +212,7 @@ func _watchtower(tower: Dictionary) -> void:
 	if not guard:
 		return
 	var confident := Rules.boosted_confidence(_run, guard)
-	var p := Vector2(roundi(guard.x), roundi(guard.y) - 42)
+	var p := Vector2(roundi(guard.x), roundi(guard.y) - 48)
 	var shield := PackedVector2Array([
 		p + Vector2(-6, 0), p + Vector2(6, 0), p + Vector2(6, 7),
 		p + Vector2(0, 12), p + Vector2(-6, 7)
@@ -246,8 +246,9 @@ func _markers() -> void:
 	for unit in [_run.hero] + _run.people:
 		if unit.carrying == "cart":
 			_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color(Rules.Cart.COLOR))
-		var height := 32 if is_same(unit, _run.hero) else 26 + Rules.deck_height(_run, unit)
+		var height := 26 if unit.kind == "settler" else 32 + Rules.deck_height(_run, unit)
 		if unit.kind == "priest":
+			height += 2 # Clear the mitre.
 			_bar(unit, height, Color("6ebdff"), unit.mana / float(Rules.UNITS.priest.mana))
 			height += 4
 			if unit.has("prayerSlot"):
@@ -342,4 +343,4 @@ func _draw() -> void:
 		if not _run.enemies:
 			for visitor in _run.visitors:
 				if visitor.waiting:
-					_tip(visitor, 25, Color("9dffdc"), 3)
+					_tip(visitor, 33 if visitor.role else 25, Color("9dffdc"), 3)
