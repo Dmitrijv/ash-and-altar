@@ -69,7 +69,7 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 	var preferred := Vector2.from_angle(start)
 	var paths := PackedInt32Array()
 	if s.map.has("generator"):
-		paths = _paths(s.map, _index(s.map, hearth.x, hearth.y))
+		paths = _hearth_paths(s).parents
 	var best := []
 	var best_score := -INF
 	for radius: int in [444, 492, 564, 660, 756, 852]:
@@ -616,7 +616,7 @@ static func fight(s: Dictionary, dt: float) -> void:
 				speed = lerpf(speed, 64.0, smoothstep(192, 264, distance(e, s.hearth)))
 			if herald_near(s, e):
 				speed *= 1.35
-			if not walk(s.map, e, victim, dt * speed, reach):
+			if not walk(s.map, e, victim, dt * speed, reach, s):
 				continue
 
 		var damage: float = stats.damage

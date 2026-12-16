@@ -6,7 +6,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_warning, _approach, _endless, _king]:
+	for check in [_warning, _approach, _detours, _endless, _king]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -101,6 +101,33 @@ static func _approach() -> String:
 				break
 		if not s.enemies.all(func(e): return e.attack > 0 and Rules.distance(e, s.hearth) <= Rules.UNITS[e.kind].range + 11):
 			return "raiders failed to walk to the hearth and strike it on seed %d" % seed
+	return ""
+
+
+static func _detours() -> String:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	s.day = 8
+	s.endless = true
+	s.clock = Rules.SECOND_WAVE - 10
+	s.waves = [{"time": Rules.SECOND_WAVE, "count": 16, "boss": true}]
+	Rules.step(s)
+	var positions: Array = s.waves[0].positions
+	var saved := Saves.encode_run(s)
+	var resumed := Saves.decode_run(saved)
+	if not resumed or "raidPaths" in saved or not s.has("raidPaths"):
+		return "the route cache must belong only to the live settlement"
+	for run: Dictionary in [s, resumed]:
+		run.clock = Rules.SECOND_WAVE - 0.01
+		Rules.step(run)
+	if s.enemies.size() != 16 or s.enemies != resumed.enemies or s.rng != resumed.rng:
+		return "reloading the warning changed the march"
+	var home := Rules._index(s.map, s.hearth.x, s.hearth.y)
+	for i in positions.size():
+		var p: Dictionary = positions[i]
+		var start := Rules._index(s.map, p.x, p.y)
+		if not s.enemies[i].path or s.enemies[i].path != Rules._route(s.map, start, home):
+			return "shared detour differs from individual search for raider %d" % i
 	return ""
 
 

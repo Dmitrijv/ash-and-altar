@@ -132,10 +132,13 @@ static func near_shore(map: Dictionary, cell: int) -> bool:
 	return false
 
 
-static func _paths(map: Dictionary, start: int, end := -1, water := false) -> PackedInt32Array:
-	var queue := [start]
+static func _paths(map: Dictionary, start: int, end := -1, water := false,
+		distances := PackedInt32Array()) -> PackedInt32Array:
+	var cols: int = map.cols
+	var tiles: Array = map.tiles
+	var queue: Array[int] = [start]
 	var parent := PackedInt32Array()
-	parent.resize(map.tiles.size())
+	parent.resize(tiles.size())
 	parent.fill(-1)
 	parent[start] = start
 	var i := 0
@@ -144,17 +147,19 @@ static func _paths(map: Dictionary, start: int, end := -1, water := false) -> Pa
 		i += 1
 		if here == end:
 			break
-		for next in [here - 1, here + 1, here - map.cols, here + map.cols]:
+		for next: int in [here - 1, here + 1, here - cols, here + cols]:
 			if next < 0 or next >= parent.size():
 				continue
 			if parent[next] != -1:
 				continue
-			var passable: bool = map.tiles[next] == "water" if water else walkable(map.tiles[next])
+			var passable: bool = tiles[next] == "water" if water else walkable(tiles[next])
 			if not passable:
 				continue
-			if absi(here % map.cols - next % map.cols) > 1:
+			if absi(here % cols - next % cols) > 1:
 				continue
 			parent[next] = here
+			if distances:
+				distances[next] = distances[here] + 1
 			queue.append(next)
 
 	return parent
@@ -174,7 +179,37 @@ static func _route(map: Dictionary, start: int, end: int) -> Array:
 	return path
 
 
-static func walk(map: Dictionary, a: Dictionary, goal: Dictionary, stride: float, reach: float = 4) -> bool:
+static func _hearth_paths(s: Dictionary) -> Dictionary:
+	# Terrain and the hearth are fixed for the lifetime of a settlement.
+	if not s.has("raidPaths"):
+		var home := _index(s.map, s.hearth.x, s.hearth.y)
+		var distances := PackedInt32Array()
+		distances.resize(s.map.tiles.size())
+		distances.fill(-1)
+		distances[home] = 0
+		var parents := _paths(s.map, home, -1, false, distances)
+		s.raidPaths = {"parents": parents, "distances": distances}
+	return s.raidPaths
+
+
+static func _hearth_route(map: Dictionary, cell: int, distances: PackedInt32Array) -> Array:
+	# Walk downhill in the attacker's search order. Reversing the hearth's
+	# parent chain would choose different paths on equal-length detours.
+	if cell < 0 or distances[cell] < 0:
+		return []
+	var path := []
+	for step in range(distances[cell] - 1, -1, -1):
+		for next in neighbors(map, cell):
+			if distances[next] == step:
+				path.append(cell_center(map, next))
+				cell = next
+				break
+	path.reverse()
+	return path
+
+
+static func walk(map: Dictionary, a: Dictionary, goal: Dictionary, stride: float, reach: float = 4,
+		raid: Dictionary = {}) -> bool:
 	if distance(a, goal) <= reach:
 		a.moving = false
 		return true
@@ -184,7 +219,12 @@ static func walk(map: Dictionary, a: Dictionary, goal: Dictionary, stride: float
 	var stuck: bool = a.get("stuck", false)
 	if a.get("dest", -1) != end or stuck:
 		a.dest = end
-		a.path = [] if not stuck and _clear(map, a, goal) else _route(map, _index(map, a.x, a.y), end)
+		if not stuck and _clear(map, a, goal):
+			a.path = []
+		elif raid and is_same(goal, raid.hearth) and map.has("generator"):
+			a.path = _hearth_route(map, _index(map, a.x, a.y), _hearth_paths(raid).distances)
+		else:
+			a.path = _route(map, _index(map, a.x, a.y), end)
 	var path: Array = a.path
 	if path and distance(a, path.back()) <= stride:
 		path.pop_back()

@@ -23,6 +23,7 @@ func _init(folder: String = "user://") -> void:
 static func encode_run(run: Dictionary) -> String:
 	var data := run.duplicate()
 	data.erase("hearth")
+	data.erase("raidPaths")
 	data.effects = []
 	data.sounds = []
 	return JSON.stringify(data, "", false, true)
@@ -441,6 +442,7 @@ static func _restore(s: Variant) -> bool:
 	if not _fields(s, ["seed", "rng", "day", "front", "nextId", "kills", "losses"],
 			["elapsed", "clock", "nextWeather", "lightning", "nextVisitor", "messageTime"]):
 		return false
+	s.erase("raidPaths")
 	if s.day < 1 or s.rng < 0 or s.rng > 0xffffffff or s.front < 0 or s.get("status") not in ["playing", "won", "lost"]:
 		return false
 	if not s.has("visitorsResolved"):
