@@ -87,6 +87,16 @@ static func clock(c: Paint, s: Dictionary) -> void:
 	if c.ui.speed == 2:
 		c.frame(1167, 129, 75, 38)
 		c.text("2x", 1205, 150, 26, Paint.GOLD, CENTER)
+	if s.hearth and s.hearth.has("research"):
+		var project: Dictionary = s.hearth.research
+		var y := 175 if c.ui.speed == 2 else 129
+		var fraction: float = 1.0 - project.remaining / Rules.Tech.NODES[project.id].seconds
+		c.frame(958, y, 284, 54)
+		c.icon("working", 982, y + 22, 2)
+		c.text(Rules.tech_data(s, project.id).name, 1002, y + 23, 26, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, false, 170)
+		c.text("%ds" % ceili(project.remaining), 1226, y + 23, 25, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		c.box(976, y + 39, 248, 4, Color("514c44"))
+		c.box(976, y + 39, 248 * fraction, 4, Paint.GOLD)
 	if not c.ui.panel:
 		c.action_target(Rect2(958, 28, 284, 92), "speed")
 

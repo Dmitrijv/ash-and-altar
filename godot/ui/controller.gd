@@ -2,6 +2,7 @@ extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
+const ResearchMap = preload("res://ui/research_map.gd")
 const Saves = preload("res://platform/saves.gd")
 const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
@@ -382,6 +383,10 @@ func place(name: String, direction: Vector2i) -> void:
 			open("farm" if cursor.kind == "farm" else "")
 
 
+func on_research_tab() -> bool:
+	return panel == "council" and tab == 2
+
+
 func action(name: String, pointer := Vector2.INF) -> void:
 	if name == "full":
 		fullscreen()
@@ -412,6 +417,8 @@ func action(name: String, pointer := Vector2.INF) -> void:
 		cues.append("move")
 	elif name == "build":
 		cycle_candidate()
+	elif on_research_tab() and direction:
+		focus(ResearchMap.neighbor(rows, index, direction))
 	elif panel in ["council", "guide"] and (direction.x or name in ["council", "map"]):
 		if not delta:
 			delta = 1 if name == "map" else -1
@@ -421,6 +428,10 @@ func action(name: String, pointer := Vector2.INF) -> void:
 		targets.clear()
 		error_time = 0
 		rows = Menus.menu(self)
+		if on_research_tab():
+			var last: int = game.tech.back() if game.tech else Rules.Tech.ORIGIN
+			var active: int = game.hearth.get("research", {}).get("id", last)
+			index = rows.find_custom(func(row): return row.tech == active)
 		cues.append("move")
 	elif panel == "settings" and direction.x:
 		adjust(delta)

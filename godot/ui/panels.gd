@@ -189,8 +189,9 @@ static func guide(c: Paint) -> void:
 			["Explore the valley", "Offer a life at the Old Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]
 		],
 		[
-			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
+			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
 			["Settlement", "%s opens Build.%s %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
+			["Research", "Start on the left and follow the links to the right. Where two paths meet, learn both first. The hearth pillars burn while you research."],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
@@ -206,20 +207,6 @@ static func guide(c: Paint) -> void:
 		c.text(item[0], 214, y, 29 if compact else 32, Paint.GOLD)
 		c.paragraph(item[1], 214, y + (28 if compact else 35), 864, 24 if compact else 27)
 	c.hint("back", "Back", 573, 677, true)
-
-
-static func tech_tree(c: Paint, s: Dictionary) -> void:
-	var nodes := [Vector2(865, 262), Vector2(821, 302), Vector2(909, 302), Vector2(865, 342)]
-	var link := PackedVector2Array([nodes[0], nodes[1], nodes[3], nodes[2], nodes[0]])
-	c.draw_polyline(link, Color("95744e"), 3)
-	for i in nodes.size():
-		var p: Vector2 = nodes[i]
-		var active: bool = c.ui.index == i
-		var color := Paint.GOLD if active else Color("826748")
-		c.diamond(p.x, p.y, 14, Paint.MINT if i in s.tech else color)
-		c.diamond(p.x, p.y, 9, Paint.INK)
-		if active or i in s.tech:
-			c.diamond(p.x, p.y, 6, Color(Rules.hero_data(s).color))
 
 
 static func detail(c: Paint) -> void:
@@ -273,10 +260,7 @@ static func detail(c: Paint) -> void:
 		if chapel:
 			summary = "Chapel %d   ·   Prayer   %d / %d" % [chapel.level, Rules.prayer_slots(s).size(), chapel.level]
 	c.text(summary, 865, 226, 27, Paint.MUTED, CENTER)
-	if selected.has("tech"):
-		tech_tree(c, s)
-	else:
-		c.preview(selected.kind, 865, 304)
+	c.preview(selected.kind, 865, 304)
 	var person := ui.candidate()
 	var heading: String = selected.name
 	if person:
@@ -309,8 +293,7 @@ static func detail(c: Paint) -> void:
 		var color := Paint.MINT if s.stock[kind] >= amount else Paint.CORAL
 		c.text("%d %s" % [amount, Rules.RESOURCES[kind].name], x + 23, 521, 26, color)
 	if selected.issue:
-		var color := Paint.MINT if selected.issue == "Learned" else Paint.CORAL
-		c.text(selected.issue, 865, 570, 26, color, CENTER, false, 405)
+		c.text(selected.issue, 865, 570, 26, Paint.CORAL, CENTER, false, 405)
 	if person and Rules.idle(s).size() > 1:
 		c.hint("back", "Back", 326, 668, true)
 		c.hint("build", "Next settler", 543, 668, true)

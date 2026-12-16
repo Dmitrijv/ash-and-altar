@@ -53,13 +53,42 @@ static func _cell(kind: String, frame: int) -> Rect2:
 	return Rect2(Vector2(frame, row) * CELL, CELL)
 
 
+static func draw_hearth(canvas: CanvasItem, hearth: Dictionary, dst: Rect2, time: float, opacity := 1.0) -> void:
+	var frame := floori(time * 10) % 8
+	var src := _cell("fire%d" % hearth.level, frame)
+	var tint := Color(Color.WHITE, opacity)
+	var scale_by := dst.size / CELL
+	var lit := hearth.has("research")
+	var regions: Array[Rect2] = []
+	var source := src
+	if hearth.level == 1:
+		# Borrow just the two pillars from level two, behind the smaller fire.
+		source = _cell("fire2", frame)
+		var top := 26 if lit else 34
+		for x in [11, 45]:
+			regions.append(Rect2(x, top, 9, 47 - top))
+			regions.append(Rect2(x + 2, 47, 5, 5))
+	elif not lit:
+		# Keep the sparks between the bowls and the entire hearth below their rims.
+		var rim := 34 if hearth.level == 2 else 21
+		regions.append(Rect2(20, 0, 25, rim))
+		regions.append(Rect2(0, rim, 64, CELL.y - rim))
+	for region in regions:
+		var rect := Rect2(dst.position + region.position * scale_by, region.size * scale_by)
+		canvas.draw_texture_rect_region(SHEET, rect, Rect2(source.position + region.position, region.size), tint)
+	if lit or hearth.level == 1:
+		canvas.draw_texture_rect_region(SHEET, dst, src, tint)
+
+
 static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float) -> void:
 	var kind: String = building.kind
-	var row := "fire%d" % building.get("level", 1) if kind == "fire" else kind
-	var frame := floori(time * (10 if kind in ["fire", "forge"] else 5)) % 8
 	var pos := Vector2(roundi(building.x), roundi(building.y))
+	if kind == "fire":
+		draw_hearth(canvas, building, Rect2(pos - PIVOT, CELL), time, opacity)
+		return
+	var frame := floori(time * (10 if kind == "forge" else 5)) % 8
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
-	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(row, frame), Color(Color.WHITE, opacity))
+	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(kind, frame), Color(Color.WHITE, opacity))
 	if kind == "tower" and building.get("level", 1) == 2:
 		canvas.draw_texture(PERCH, pos - PIVOT, Color(Color.WHITE, opacity))
 

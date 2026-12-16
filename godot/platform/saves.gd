@@ -112,6 +112,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		if b.kind == "fire":
 			if i != 0 or not _fields(b, [], ["hp", "maxHp"]) or b.maxHp <= 0:
 				return false
+			if b.has("research") and not _project(s, b.research):
+				return false
 			s.hearth = b
 		elif b.kind == "farm":
 			jobs[b.id] = "farm"
@@ -253,6 +255,31 @@ static func _restore_visitors(s: Dictionary) -> bool:
 	return true
 
 
+static func _research(s: Dictionary) -> bool:
+	var learned := {}
+	for i in s.tech.size():
+		var raw: Variant = s.tech[i]
+		if not _number(raw) or raw != int(raw):
+			return false
+		var id := int(raw)
+		if id not in Rules.Tech.NODES or learned.has(id):
+			return false
+		s.tech[i] = id
+		learned[id] = true
+	for id: int in s.tech:
+		if Rules.prerequisites(s, id):
+			return false
+	return true
+
+
+static func _project(s: Dictionary, project: Variant) -> bool:
+	if not _fields(project, ["id"], ["remaining"]) or project.id not in Rules.Tech.NODES:
+		return false
+	# The cost was paid at the start. Only the unfinished work travels with the save.
+	return project.id not in s.tech and not Rules.prerequisites(s, project.id) \
+		and project.remaining > 0 and project.remaining <= Rules.Tech.NODES[project.id].seconds
+
+
 static func _restore(s: Variant) -> bool:
 	if not _fields(s, ["seed", "rng", "day", "front", "nextId", "kills", "losses"],
 			["elapsed", "clock", "nextWeather", "lightning", "nextVisitor", "messageTime"]):
@@ -274,11 +301,6 @@ static func _restore(s: Variant) -> bool:
 	for wave: Variant in s.waves:
 		if not _fields(wave, ["count"], ["time"]) or not wave.get("boss", false) is bool or wave.count < 0 or wave.count > 4 + 2 * s.day:
 			return false
-	for i in s.tech.size():
-		var tech: Variant = s.tech[i]
-		if not _number(tech) or tech != int(tech) or tech < 0 or tech > 3:
-			return false
-		s.tech[i] = int(s.tech[i])
 	if not _fields(s.get("map"), ["seed", "cols", "rows"]) or s.map.seed != s.seed:
 		return false
 	if Vector2(s.map.cols, s.map.rows) not in [Vector2(Rules.VALLEY_SIZE), Vector2(Rules.LEGACY_SIZE)]:
@@ -300,7 +322,7 @@ static func _restore(s: Variant) -> bool:
 	s.effects = []
 	s.sounds = []
 	var jobs := {}
-	return _valley(s, jobs) and _population(s, jobs)
+	return _research(s) and _valley(s, jobs) and _population(s, jobs)
 
 
 static func _resume(run: Variant) -> Dictionary:

@@ -89,7 +89,7 @@ static func toll_active(s: Dictionary) -> bool:
 
 
 static func toll_radius(s: Dictionary) -> int:
-	return 120 if 1 in s.tech else 96
+	return 120 if Tech.TALENT in s.tech else 96
 
 
 static func hero_altar(s: Dictionary) -> Dictionary:
@@ -100,11 +100,23 @@ static func hero_altar(s: Dictionary) -> Dictionary:
 	return {}
 
 
+static func bonus(s: Dictionary, id: int, field := "bonus") -> int:
+	return Tech.NODES[id][field] if id in s.tech else 0
+
+
+static func multiplier(s: Dictionary, id: int) -> float:
+	return 1.0 + bonus(s, id) / 100.0
+
+
+static func cottage_beds(s: Dictionary) -> int:
+	return 3 + bonus(s, Tech.JOINERY)
+
+
 static func capacity(s: Dictionary) -> int:
 	var beds := CAPACITY
 	for b in s.buildings:
 		if b.kind == "house":
-			beds += 3
+			beds += cottage_beds(s)
 	return beds
 
 

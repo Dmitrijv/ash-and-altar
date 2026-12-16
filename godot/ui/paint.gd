@@ -122,7 +122,7 @@ func gradient(area: Rect2, a: Color, b: Color, horizontal := false) -> void:
 
 
 func text(value: String, x: float, y: float, px := 28, color := CREAM,
-		align := HORIZONTAL_ALIGNMENT_LEFT, roman := false, limit := 0.0) -> void:
+		align := HORIZONTAL_ALIGNMENT_LEFT, roman := false, limit := 0.0, outline := 0) -> void:
 	var face: Font = serif if roman else JERSEY
 	var w := face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	if limit and w > limit:
@@ -133,7 +133,10 @@ func text(value: String, x: float, y: float, px := 28, color := CREAM,
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
 		x -= w
 	var baseline := y + (face.get_ascent(px) - face.get_descent(px)) * 0.5 - (2 if roman else 0)
-	draw_string(face, Vector2(roundf(x), roundf(baseline)), value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
+	var pos := Vector2(roundf(x), roundf(baseline))
+	if outline:
+		draw_string_outline(face, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, outline, Color("060b13"))
+	draw_string(face, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
 func width(label: String, px: int) -> float:
@@ -233,6 +236,9 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		var frame_x := (floori(time * 2.5) % 2) * 64
 		draw_texture_rect_region(Sprites.PRIEST, Rect2(x - 136, y - 168, 256, 288), Rect2(frame_x, 0, 64, 72))
 		return
+	if kind == "fire":
+		Sprites.draw_hearth(self, ui.game.hearth, Rect2(x - 64, y + ui.game.hearth.level * 10 - 108, 128, 144), time)
+		return
 	if kind not in ROWS:
 		icon(kind, x, y, 7)
 		return
@@ -242,10 +248,7 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	match kind:
 		"tower": height = 25 if ui.panel == "tower" else 17
 		"grove": height = 17
-		"fire":
-			height = ui.game.hearth.level * 5
-			row += int(ui.game.hearth.level) - 1
-	var fps := 10 if kind in ["fire", "forge"] else 5
+	var fps := 10 if kind == "forge" else 5
 	var column := floori(time * fps) % 8 if row >= 16 else floori(time * 2.5) % 2
 	var dst := Rect2(x - 32 * ratio, y + (height - 54) * ratio, 64 * ratio, 72 * ratio)
 	draw_texture_rect_region(ACTORS, dst, Rect2(column * 64, row * 72, 64, 72))
@@ -331,8 +334,7 @@ func spell_icon(row: Dictionary, x: int, y: int) -> void:
 func ribbon(i: int, x: int, y: int, w: int, h: int, px := 32) -> void:
 	var row: Dictionary = ui.rows[i]
 	var active: bool = ui.index == i
-	var done: bool = row.issue == "Learned"
-	var color := GOLD if active else (MINT if done else (Color("97a5a6") if row.issue else CREAM))
+	var color := GOLD if active else (Color("97a5a6") if row.issue else CREAM)
 	if active:
 		frame(x, y, w, h, true, Color("532820"))
 		diamond(x + 20, y + h * 0.5, 7, GOLD)
@@ -351,9 +353,6 @@ func ribbon(i: int, x: int, y: int, w: int, h: int, px := 32) -> void:
 			tint = MUTED
 		text(row.value, x + w - 28, middle, px, tint, HORIZONTAL_ALIGNMENT_RIGHT)
 		available -= ceili(width(row.value, px)) + 24
-	if done:
-		text("Done", x + w - 22, middle, 24, MINT, HORIZONTAL_ALIGNMENT_RIGHT)
-		available -= 65
 	text(row.name, left, middle, px, color, HORIZONTAL_ALIGNMENT_LEFT, false, available)
 	ui.targets.append({"index": i, "rect": Rect2(x, y, w, h)})
 

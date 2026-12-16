@@ -195,6 +195,30 @@ func _route() -> void:
 	ui.action("map")
 	ui.action("map")
 	await _capture("research")
+	_hover(Vector2(640, 294) * ratio + offset)
+	_expect(ui.rows[ui.index].tech == Rules.Tech.LEGACY, "hover the hero's final upgrade")
+	_click(Vector2(394, 244) * ratio + offset)
+	_expect(ui.on_research_tab() and ui.rows[ui.index].tech == Rules.Tech.TALENT and not ui.game.hearth.has("research"), "locked research label")
+	await _capture("research-locked")
+	_click(Vector2(53, 320) * ratio + offset)
+	_expect(not ui.panel and ui.game.hearth.has("research"), "start Fire craft from the icon")
+	if failed:
+		return
+	for tick in 60:
+		app.frame(0.1)
+	_key(KEY_C)
+	_key(KEY_A)
+	await _capture("research-unlocked")
+	_click(Vector2(640, 396) * ratio + offset)
+	_expect(not ui.panel and ui.game.hearth.research.id == Rules.Tech.BEACONS, "start Beacons")
+	for tick in 25:
+		app.frame(0.1)
+	await _capture("research-hearth")
+	_key(KEY_C)
+	_key(KEY_A)
+	await _capture("research-active")
+	_click(Vector2(128, 32) * ratio + offset)
+	_expect(ui.panel == "council" and ui.tab == 0, "click Work from Research")
 	for action in ["back", "pause", "down", "accept", "left"]:
 		ui.action(action)
 	await _capture("controls")
@@ -430,7 +454,11 @@ func _cantor() -> void:
 	if failed:
 		return
 
-	for action in ["accept", "council", "left", "accept", "build", "up", "up", "up"]:
+	for action in ["accept", "council", "left", "accept"]:
+		ui.action(action)
+	for tick in 60:
+		app.frame(0.1)
+	for action in ["build", "up", "up", "up"]:
 		ui.action(action)
 	await _capture("bell-altar")
 	for action in ["accept", "accept", "council", "down", "down", "down", "down", "accept"]:

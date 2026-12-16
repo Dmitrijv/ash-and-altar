@@ -170,6 +170,10 @@ func _effects() -> void:
 					draw_rect(Rect2(start + offset, Vector2(2, 2)), c)
 	var fire: Variant = _run.hearth
 	if fire:
+		if fire.has("research"):
+			var y: float = fire.y - (36 if fire.level == 3 else 23)
+			for x: float in [fire.x - 17, fire.x + 17]:
+				draw_texture_rect(_glow, Rect2(x - 11, y - 11, 22, 22), false, Color("ff882780"))
 		for i in 14:
 			var f := fmod(i / 14.0 + _time * 0.7, 1)
 			var x: float = fire.x + sin(_time * 3 + i) * (4 + 8 * f) + 10 * f
@@ -271,7 +275,7 @@ func _toll() -> void:
 	var radius := Rules.toll_radius(_run)
 	var active := Rules.toll_active(_run)
 	var color := Color(Rules.HEROES.cantor.color)
-	if altar and 2 in _run.tech:
+	if altar and Rules.Tech.OATH in _run.tech:
 		if not active:
 			draw_arc(Vector2(altar.x, altar.y), radius, 0, TAU, 96, Color(color, 0.44), 1, true)
 		for person in _run.people:
@@ -282,7 +286,7 @@ func _toll() -> void:
 		return
 	var remaining: float = _run.hero.power - (Rules.HEROES.cantor.cooldown - Rules.TOLL_DURATION)
 	var pulse := 1.0 - fposmod(remaining, 1.0)
-	for source in [_run.hero, altar, _run.hearth if 3 in _run.tech else null]:
+	for source in [_run.hero, altar, _run.hearth if Rules.Tech.LEGACY in _run.tech else null]:
 		if not source:
 			continue
 		var center := Vector2(source.x, source.y)

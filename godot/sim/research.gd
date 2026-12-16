@@ -1,0 +1,128 @@
+extends RefCounted
+
+# These IDs are saved. The first four keep the original hero upgrades.
+enum {
+	ORIGIN = 0, TALENT = 1, OATH = 2, LEGACY = 3,
+	SOWING = 4, IRRIGATION = 5, STEW = 6, BOUNTY = 7,
+	BOOTS = 8, TOOLS = 9, PACKS = 10,
+	JOINERY = 11, MASONRY = 12, LANTERNS = 13, REKINDLE = 14,
+	BEACONS = 15, HIGH_GROUND = 16, SHIELDS = 17, SENTINELS = 18,
+	DRILL = 19, STEEL = 20, WAR_HORN = 21,
+	DEVOTION = 22, KINDNESS = 23, OFFERINGS = 24, VESPERS = 25,
+	STRIDE = 26, REST = 27, FEATHER = 28,
+}
+
+# All listed parents are required. The hero supplies the first four names, costs and effects.
+const NODES = {
+	ORIGIN: {"needs": [], "seconds": 6},
+	TALENT: {"needs": [ORIGIN], "seconds": 12},
+	OATH: {"needs": [ORIGIN], "seconds": 12},
+	LEGACY: {"needs": [TALENT, OATH], "seconds": 20},
+
+	SOWING: {
+		"name": "Sowing", "needs": [ORIGIN], "seconds": 10, "cost": {"wood": 4},
+		"bonus": 1, "text": "Plantations yield {bonus} more food before hero bonuses.",
+	},
+	IRRIGATION: {
+		"name": "Irrigation", "needs": [SOWING], "seconds": 14, "cost": {"stone": 4},
+		"bonus": 20, "text": "Plantations grow {bonus}% faster in any weather.",
+	},
+	STEW: {
+		"name": "Hot stew", "needs": [SOWING], "seconds": 14, "cost": {"food": 5},
+		"bonus": 6, "text": "Meals restore {bonus} extra health to workers and troops.",
+	},
+	BOUNTY: {
+		"name": "Bounty", "needs": [IRRIGATION, STEW], "seconds": 20, "cost": {"wood": 7, "stone": 4},
+		"bonus": 8, "text": "Gain {bonus} food at every dawn.",
+	},
+
+	BOOTS: {
+		"name": "Trail boots", "needs": [ORIGIN], "seconds": 10, "cost": {"food": 4},
+		"bonus": 25, "text": "Workers travel to gathering sites {bonus}% faster.",
+	},
+	TOOLS: {
+		"name": "Fine tools", "needs": [BOOTS], "seconds": 14, "cost": {"stone": 4},
+		"gather": 1.5, "text": "Workers gather a load in {gather} seconds instead of 2.3.",
+	},
+	PACKS: {
+		"name": "Pack frames", "needs": [TOOLS], "seconds": 18, "cost": {"wood": 6, "food": 4},
+		"bonus": 30, "text": "Workers carrying goods return to the hearth {bonus}% faster.",
+	},
+
+	JOINERY: {
+		"name": "Joinery", "needs": [ORIGIN], "seconds": 10, "cost": {"wood": 5},
+		"bonus": 1, "text": "Cottage capacity increases by {bonus}.",
+	},
+	MASONRY: {
+		"name": "Masonry", "needs": [JOINERY], "seconds": 14, "cost": {"stone": 4},
+		"bonus": 30, "text": "Mend hearth restores {bonus} extra health.",
+	},
+	LANTERNS: {
+		"name": "Lanterns", "needs": [JOINERY], "seconds": 14, "cost": {"wood": 4},
+		"bonus": 48, "text": "The hearth gains {bonus} night sight.",
+	},
+	REKINDLE: {
+		"name": "Rekindle", "needs": [MASONRY, LANTERNS], "seconds": 20, "cost": {"stone": 8},
+		"bonus": 1, "text": "The hearth recovers {bonus} health per second between fights.",
+	},
+
+	BEACONS: {
+		"name": "Beacons", "needs": [ORIGIN], "seconds": 10, "cost": {"wood": 4},
+		"bonus": 48, "text": "Watchtowers gain {bonus} night sight, even when empty.",
+	},
+	HIGH_GROUND: {
+		"name": "High ground", "needs": [BEACONS], "seconds": 14, "cost": {"wood": 6},
+		"bonus": 24, "text": "Archers and priests on a Watchtower deck gain {bonus} range.",
+	},
+	SHIELDS: {
+		"name": "Shield wall", "needs": [BEACONS], "seconds": 14, "cost": {"stone": 5},
+		"bonus": 15, "text": "Guards take {bonus}% less damage from raiders.",
+	},
+	SENTINELS: {
+		"name": "Sentinels", "needs": [HIGH_GROUND, SHIELDS], "seconds": 20, "cost": {"stone": 6, "food": 4},
+		"bonus": 3, "text": "Guards and archers posted at towers deal {bonus} extra damage.",
+	},
+
+	DRILL: {
+		"name": "Drill", "needs": [ORIGIN], "seconds": 10, "cost": {"food": 4},
+		"bonus": 25, "text": "Guards and archers close on enemies {bonus}% faster.",
+	},
+	STEEL: {
+		"name": "Honed steel", "needs": [DRILL], "seconds": 14, "cost": {"stone": 5},
+		"bonus": 2, "text": "Guards and archers deal {bonus} extra damage.",
+	},
+	WAR_HORN: {
+		"name": "War horn", "needs": [STEEL], "seconds": 18, "cost": {"food": 6, "stone": 3},
+		"bonus": 4, "text": "Guards and archers rallied to you deal {bonus} extra damage.",
+	},
+
+	DEVOTION: {
+		"name": "Devotion", "needs": [ORIGIN], "seconds": 10, "cost": {"food": 4},
+		"bonus": 5, "text": "Priests recover {bonus} more mana per second in the Chapel.",
+	},
+	KINDNESS: {
+		"name": "Kindness", "needs": [DEVOTION], "seconds": 14, "cost": {"food": 6},
+		"bonus": 3, "text": "Priest spells restore {bonus} extra health to each target.",
+	},
+	OFFERINGS: {
+		"name": "Offerings", "needs": [DEVOTION], "seconds": 14, "cost": {"stone": 4},
+		"healing": 10, "damage": 15, "text": "Mercy heals {healing} more. Wrath deals {damage} more damage.",
+	},
+	VESPERS: {
+		"name": "Vespers", "needs": [KINDNESS, OFFERINGS], "seconds": 20, "cost": {"wood": 5, "stone": 5},
+		"bonus": 10, "text": "Casting your hero power restores {bonus} mana to every priest.",
+	},
+
+	STRIDE: {
+		"name": "Swift stride", "needs": [ORIGIN], "seconds": 12, "cost": {"food": 5},
+		"bonus": 10, "text": "Your hero walks {bonus}% faster.",
+	},
+	REST: {
+		"name": "Fireside", "needs": [ORIGIN], "seconds": 12, "cost": {"wood": 5},
+		"bonus": 3, "text": "Your hero heals {bonus} more per second when resting at the hearth.",
+	},
+	FEATHER: {
+		"name": "Light step", "needs": [STRIDE, REST], "seconds": 18, "cost": {"food": 6, "wood": 5},
+		"cooldown": 1.5, "text": "Dodge recovers in {cooldown} seconds instead of 2.",
+	},
+}

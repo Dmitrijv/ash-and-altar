@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Tech = preload("res://sim/research.gd")
+
 const STEP = 1.0 / 30.0
 const TILE = 24
 const DUSK = 80
@@ -62,7 +64,7 @@ const BUILDINGS = {
 	"fire": {"name": "Hearth", "cost": {}},
 	"farm": {
 		"name": "Plantation", "cost": {"wood": 5},
-		"text": "One worker grows 3 food every 12s. Assign after placing.",
+		"text": "One worker grows %s food every %ds. Assign after placing.",
 	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
@@ -78,7 +80,7 @@ const BUILDINGS = {
 	},
 	"house": {
 		"name": "Cottage", "cost": {"wood": 5, "stone": 2},
-		"text": "Room for 3 more settlers at your hearth.",
+		"text": "Room for %d more settlers at your hearth.",
 	},
 	"grove": {
 		"name": "Healing Grove", "cost": {"wood": 6, "stone": 4},
@@ -104,12 +106,12 @@ const BUILDINGS = {
 	},
 	"mercy_altar": {
 		"name": "Mercy Altar", "cost": {"wood": 3, "stone": 2},
-		"text": "Cast your power to heal each ally near this altar for 20.",
+		"text": "Cast your power to heal each ally near this altar for %d.",
 		"health": 20, "color": "#83eeff",
 	},
 	"wrath_altar": {
 		"name": "Wrath Altar", "cost": {"wood": 3, "stone": 2},
-		"text": "Cast your power to deal 45 damage to the foe closest to this altar.",
+		"text": "Cast your power to deal %d damage to the foe closest to this altar.",
 		"damage": 45, "color": "#ff6661",
 	},
 	"shrine": {

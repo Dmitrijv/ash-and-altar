@@ -304,7 +304,8 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 static func _mid_toll(errors: Array[String]) -> void:
 	var s := Rules.create_game(42, "cantor")
 	Rules.build(s, "fire", Rules.START)
-	if Rules.research(s, 0) or Rules.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
+	s.tech = [Rules.Tech.ORIGIN]
+	if Rules.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
 		errors.append("Could not start Toll with a Bell Altar")
 		return
 	for i in 60:

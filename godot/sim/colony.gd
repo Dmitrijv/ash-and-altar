@@ -53,7 +53,7 @@ static func research_lock(s: Dictionary, kind: String) -> String:
 	var hero := hero_data(s)
 	if kind != hero.altar and kind != hero.get("building"):
 		return "Unavailable to this hero"
-	return "" if 0 in s.tech else "Research " + hero.tech[0].name
+	return "" if Tech.ORIGIN in s.tech else "Research " + hero.tech[Tech.ORIGIN].name
 
 
 static func locked(s: Dictionary, kind: String) -> String:
@@ -328,26 +328,57 @@ static func sacrifice(s: Dictionary) -> String:
 	return ""
 
 
-static func tech_error(s: Dictionary, index: int) -> String:
-	if index in s.tech:
+static func tech_data(s: Dictionary, id: int) -> Dictionary:
+	var node: Dictionary = Tech.NODES[id]
+	return node if node.has("name") else hero_data(s).tech[id]
+
+
+static func prerequisites(s: Dictionary, id: int) -> String:
+	var needed: Array[String] = []
+	for parent: int in Tech.NODES[id].needs:
+		if parent not in s.tech:
+			needed.append(tech_data(s, parent).name)
+	return "Requires " + " and ".join(needed) if needed else ""
+
+
+static func tech_error(s: Dictionary, id: int) -> String:
+	if not s.hearth:
+		return "Light your hearth first"
+	if id not in Tech.NODES:
+		return "Unknown research"
+	if id in s.tech:
 		return "Learned"
-	var tree: Array = hero_data(s).tech
-	if index and 0 not in s.tech:
-		return "Requires " + tree[0].name
-	if index == 3 and s.tech.size() < 3:
-		return "Learn both branches first"
-	return missing(s, tree[index].cost)
-
-
-static func research(s: Dictionary, index: int) -> String:
-	var issue := tech_error(s, index)
+	var issue := prerequisites(s, id)
 	if issue:
 		return issue
-	var def: Dictionary = hero_data(s).tech[index]
-	_pay(s, def.cost)
-	s.tech.append(index)
-	announce(s, def.name + " learned", "research")
+	if s.hearth.has("research"):
+		return "Researching " + tech_data(s, s.hearth.research.id).name
+	return missing(s, tech_data(s, id).cost)
+
+
+static func research(s: Dictionary, id: int) -> String:
+	var issue := tech_error(s, id)
+	if issue:
+		return issue
+	_pay(s, tech_data(s, id).cost)
+	s.hearth.research = {"id": id, "remaining": float(Tech.NODES[id].seconds)}
 	return ""
+
+
+static func advance_research(s: Dictionary) -> void:
+	if not s.hearth.has("research"):
+		return
+	var project: Dictionary = s.hearth.research
+	project.remaining -= STEP
+	if project.remaining > 0.000001:
+		return
+	s.tech.append(project.id)
+	s.hearth.erase("research")
+	announce(s, tech_data(s, project.id).name + " learned", "research")
+
+
+static func repair_amount(s: Dictionary) -> int:
+	return 70 + bonus(s, Tech.MASONRY)
 
 
 static func repair(s: Dictionary) -> String:
@@ -357,7 +388,7 @@ static func repair(s: Dictionary) -> String:
 	if issue:
 		return issue
 	_pay(s, REPAIR)
-	heal(s.hearth, 70)
+	heal(s.hearth, repair_amount(s))
 	announce(s, "Hearth mended", "build")
 	return ""
 
@@ -422,11 +453,13 @@ static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionar
 
 
 static func _growth_rate(s: Dictionary, plot: Dictionary) -> float:
-	return (2.0 if plot.boost > 0 else 1.0) * (1.5 if s.weather == "rain" else 1.0)
+	var growth := multiplier(s, Tech.IRRIGATION)
+	return growth * (2.0 if plot.boost > 0 else 1.0) * (1.5 if s.weather == "rain" else 1.0)
 
 
-static func _harvest(s: Dictionary) -> float:
-	return 4.5 if s.hero.kind == "warden" and 1 in s.tech else 3.0
+static func harvest(s: Dictionary) -> float:
+	var base := 3.0 + bonus(s, Tech.SOWING)
+	return base * 1.5 if s.hero.kind == "warden" and Tech.TALENT in s.tech else base
 
 
 static func food_balance(s: Dictionary) -> float:
@@ -436,7 +469,7 @@ static func food_balance(s: Dictionary) -> float:
 	var balance: float = -s.people.size()
 	for plot: Dictionary in s.buildings:
 		if plot.kind == "farm" and worker(s, plot):
-			balance += MEAL * _growth_rate(s, plot) / HARVEST_TIME * _harvest(s)
+			balance += MEAL * _growth_rate(s, plot) / HARVEST_TIME * harvest(s)
 	return balance
 
 
@@ -447,14 +480,15 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 	if p.work < HARVEST_TIME:
 		return
 	p.work -= HARVEST_TIME
-	s.stock.food += _harvest(s)
+	s.stock.food += harvest(s)
 	effect(s, "ring", plot, plot, "#c6f684")
 	s.sounds.append("gather")
 
 
 static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> void:
 	if p.carrying:
-		var speed := 50 if p.carrying == "relic" and trade(p) == "relic" else 35
+		var speed := 50.0 if p.carrying == "relic" and trade(p) == "relic" else 35.0
+		speed *= multiplier(s, Tech.PACKS)
 		if not walk(s.map, p, s.hearth, speed * dt, 19):
 			return
 		if p.carrying == "cart":
@@ -471,10 +505,12 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		if not node.amount:
 			p.job = null
 		return
-	if not walk(s.map, p, node, 46 * dt, 12):
+	var approach := 46 * multiplier(s, Tech.BOOTS)
+	if not walk(s.map, p, node, approach * dt, 12):
 		return
 	p.work += dt
-	if p.work < 2.3:
+	var duration: float = Tech.NODES[Tech.TOOLS].gather if Tech.TOOLS in s.tech else 2.3
+	if p.work < duration:
 		return
 	p.work = 0.0
 	p.carrying = "food" if node.kind == "berries" else node.kind
@@ -490,7 +526,7 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
 	if p.hunger >= MEAL and s.stock.food >= 1:
 		s.stock.food -= 1
 		p.hunger -= MEAL
-		heal(p, 8)
+		heal(p, 8 + bonus(s, Tech.STEW))
 	elif p.hunger >= MEAL * 2:
 		p.hp = 0
 	if not p.hp or p.kind != "settler":

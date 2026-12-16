@@ -6,6 +6,8 @@ OpenAI’s built-in image generation tool produced [title.png](../godot/art/titl
 
 The actors, buildings, terrain and animations are original pixel art drawn in code. AI tools assisted with this artwork, the interface and sound effects during development. The game uses no live generative AI. See [sprites](sprites.md) and [terrain](terrain.md) for PNG replacement. The README image is a screenshot of the Godot game.
 
+OpenAI's built-in image generation tool produced the [research sky](../godot/art/research-sky.png) and [research icons](../godot/art/research-icons.png). The supplied game references guided the layout and the close-up framing of the new icons. Number icons from zero across each row of the seven-column sheet. [Research map](../godot/ui/research_map.gd) defines the crop boundaries. Godot draws the grid, links, labels and states separately.
+
 The built-in image generation tool also produced the [Cantor portrait](../godot/art/cantor.png) using the existing hero sheet for style and framing. The [Cantor](../godot/art/cantor-actor.png), [Muster Hall](art/muster-hall.png), [five altars](sprites.md#cantor-and-altars), [Rain Bell](../godot/art/bell.png), [Mason's Cart](../godot/art/cart.png), [Watchtower perch](../godot/art/perch.png) and [Hollow Herald](../godot/art/herald.png) were drawn in JavaScript and encoded with FFmpeg. Edit those PNGs directly.
 
 The original [sound cues](audio.md) were synthesized with Web Audio and encoded with FFmpeg and libvorbis. The bell chime and choral cues use synthesized tones without samples. The Herald's [horn](../godot/audio/tracks/herald.ogg) uses a brass waveform, breath noise and bowed tones. The synthesis and export code remains in Git at `3baab00`.
@@ -29,6 +31,23 @@ The [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/) p
 [Cinzel](https://github.com/google/fonts/tree/main/ofl/cinzel) and [Jersey 10](https://github.com/google/fonts/tree/main/ofl/jersey10) come from Google Fonts. The unmodified font files have shorter filenames. Their SIL Open Font License texts are bundled with [Cinzel](../godot/art/fonts/cinzel.txt) and [Jersey 10](../godot/art/fonts/jersey10.txt).
 
 The [GitHub game development collection](https://github.com/sickn33/antigravity-awesome-skills/tree/7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc/skills/game-development) supplied [2d-games](../.agents/skills/2d-games/SKILL.md) and [game-design](../.agents/skills/game-design/SKILL.md) at revision `7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc` under the [MIT license](../.agents/skills/LICENSE). These are optional reference material for agents. The game loads neither.
+
+## Research icons prompt
+
+```text
+Create one production-ready SPRITE ATLAS for a fantasy colony game. A perfectly regular contact sheet of exactly 42 individual painted, square, old-school fantasy RPG ability icons packed edge-to-edge. Landscape aspect ratio 7:6. Exactly SEVEN equal columns and SIX equal rows, no gutters, no margins, no outlines around tiles, no borders, no vignettes or circular framing. Fill the entire canvas. All square cells are exactly the same size, each icon isolated to one cell.
+
+Art direction: Use simple and iconic as in the supplied vintage fantasy icon examples. A single bold, chunky, very tightly cropped object taking up the WHOLE square, anatomically legible silhouette and strong dark outline, one clean bright edge highlight, 2 or 3 big planes of saturated color and one shadow. Hand-painted with confident broad strokes. Items appear oversized in dramatic diagonal close-up, touch two or three edges, handles can run off the edge. Interiors are simple. Each cell has its own near-black background with just one broad swath of a related color. Designed to be immediately readable at 32 x 32 pixels. Vary color and silhouette. NO sparkles, NO filigree, NO scenery or people, NO detailed textures, NO gold frames, no circular coins or medallions, no text, letters, logos, numerals or UI. Do not copy any existing game icon. All original art.
+
+Place exactly these seven icons in each row, from LEFT to RIGHT.
+Row 1: a large ripe golden wheat ear / blue watering can tilted down / steaming orange stew bowl / a pair of round red apples / one tall brown leather boot / silver pickaxe on a short wooden handle / chunky olive backpack with flap.
+Row 2: two stacked cut logs / square gray mason's hammer / amber hanging lantern / orange flame rising from a log / wooden lookout tower with a blue roof / white snowy mountain summit against blue / blue iron kite shield with silver edge.
+Row 3: single steel knight helm in profile / red pennant on gold pole / diagonal blade of shiny steel with a gold hilt on red / curved ivory warhorn / praying hands in cream and purple / big pink heart against magenta / silver offering chalice spilling violet light.
+Row 4: lit white candle on violet / tan winged sandal in motion / burning campfire on crossed logs / bright cyan feather / fiery golden anvil / bright amber cat eye / three hot red-orange coals.
+Row 5: orange phoenix bird head in profile / thick twisting brown roots tipped green / bright sprout in rich soil / curving thorny green bramble / tall fir tree / swinging brass bell / three blue sound wave arcs on dark navy.
+Row 6: white arched chapel window with blue light / silver bell with blue light / amber sun / green oak leaf / open book / single purple crystal / round blue potion flask.
+The final result is one aligned rectilinear grid of exactly seven columns by six rows, no blank squares.
+```
 
 ## Title prompt
 

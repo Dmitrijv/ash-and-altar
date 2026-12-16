@@ -53,3 +53,11 @@ Trades follow settler IDs, including in browser imports. A missing Mason's Cart 
 The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `world/`, `ui/` and `audio/`. Screen choices and bindings live in `ui/`, `input/` and `project.godot`. Keep desktop services and JSON handling in `platform/`. Preserve existing save field names and use scalar floats for simulation coordinates. The renderer and pointer share the same rounded camera. Keep source assets, import settings and UID files under version control.
 
 Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place, then rerun the import and test suite. Keep the recorded fixtures as an independent baseline. The original asset and fixture generators and [their instructions](https://github.com/Dmitrijv/ash-and-altar/blob/3baab007d5a4d07c23ecc3a73933dda8e32b32ea/docs/godot.md#maintaining-the-native-game) remain in Git at `3baab00`.
+
+### Research
+
+Give each new node a permanent integer ID in [sim/research.gd](../godot/sim/research.gd). List its parents in `needs` and place it after them in the catalog. IDs 0–3 use the current hero's entries in [data.gd](../godot/sim/data.gd). The hearth stores only the active ID and seconds remaining. Older saves without a project start idle.
+
+For a shared upgrade, put the cost, duration, effect value and description together. Use `{bonus}` in the description and read it with `bonus(s, id)` for a flat increase or `multiplier(s, id)` for a percentage in the affected rule.
+
+Set the column, center y, branch and icon in [ui/research_map.gd](../godot/ui/research_map.gd). Place every parent to the left of its children. For links that skip a column, use `via_y` to route through a gap. Up and down stay in the column. Left and right favor connected nodes. Check `res://tests/sim/research.gd`, then the full suite and the pointer captures.

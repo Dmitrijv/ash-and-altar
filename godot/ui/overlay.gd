@@ -3,6 +3,7 @@ extends "res://ui/paint.gd"
 const Title = preload("res://ui/title.gd")
 const Hud = preload("res://ui/hud.gd")
 const Panels = preload("res://ui/panels.gd")
+const Research = preload("res://ui/research.gd")
 
 var lettering: Title
 var _scene: Dictionary
@@ -18,7 +19,10 @@ func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> v
 	_scene = scene
 	time = elapsed
 	lettering.visible = ui.panel == "title"
-	texture_filter = TEXTURE_FILTER_LINEAR if not ui.game else TEXTURE_FILTER_NEAREST
+	if ui.on_research_tab():
+		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	else:
+		texture_filter = TEXTURE_FILTER_LINEAR if not ui.game else TEXTURE_FILTER_NEAREST
 	queue_redraw()
 
 
@@ -35,6 +39,10 @@ func _draw() -> void:
 			Hud.draw(self, _scene)
 			scale_around(Vector2.ZERO, 1.0)
 			return
-		_: Panels.draw(self)
+		_:
+			if ui.on_research_tab():
+				Research.draw(self)
+			else:
+				Panels.draw(self)
 	if ui.error_time and (not ui.rows or ui.rows[ui.index].issue != ui.error_text):
 		notice(ui.error_text, 49, CORAL)

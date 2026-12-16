@@ -140,8 +140,19 @@ static func cast(s: Dictionary) -> String:
 		if altar:
 			effect(s, "power", altar, altar, def.color, 0.65)
 	_trigger_common_altars(s)
+	var mana := bonus(s, Tech.VESPERS)
+	if mana:
+		for p in s.people:
+			if p.kind == "priest":
+				_restore_mana(p, mana)
 	announce(s, def.power, "toll" if h.kind == "cantor" else "power", 1.5)
 	return ""
+
+
+static func altar_strength(s: Dictionary, kind: String) -> int:
+	if kind == "mercy_altar":
+		return BUILDINGS.mercy_altar.health + bonus(s, Tech.OFFERINGS, "healing")
+	return BUILDINGS.wrath_altar.damage + bonus(s, Tech.OFFERINGS, "damage")
 
 
 static func _trigger_common_altars(s: Dictionary) -> void:
@@ -153,12 +164,12 @@ static func _trigger_common_altars(s: Dictionary) -> void:
 		if b.kind == "mercy_altar":
 			for p in [s.hero] + s.people:
 				if p.hp > 0 and p.hp < p.maxHp and distance(b, p) <= COMMON_ALTAR_RADIUS:
-					heal(p, stats.health)
+					heal(p, altar_strength(s, b.kind))
 					effect(s, "ring", p, p, stats.color)
 		elif b.kind == "wrath_altar":
 			var target: Variant = nearest(b, s.enemies, COMMON_ALTAR_RADIUS)
 			if target:
-				_impact(s, b, target, stats.damage, stats.color, true)
+				_impact(s, b, target, altar_strength(s, b.kind), stats.color, true)
 
 
 # Test each target once, even where the hero and altar circles overlap.
@@ -175,7 +186,7 @@ static func _wildheart(s: Dictionary, altar: Dictionary) -> void:
 			continue
 		if b.kind == "farm":
 			b.boost = 14.0
-		if b.kind == "fire" and 3 in s.tech:
+		if b.kind == "fire" and Tech.LEGACY in s.tech:
 			heal(b, 60)
 
 
@@ -183,7 +194,7 @@ static func _overfire(s: Dictionary, altar: Dictionary) -> void:
 	for p in [s.hero] + s.people:
 		if not _in_power(s, altar, p):
 			continue
-		if 3 in s.tech:
+		if Tech.LEGACY in s.tech:
 			heal(p, 50)
 		p.boost = 10.0
 	for b in s.buildings:
@@ -202,7 +213,7 @@ static func dodge(s: Dictionary, input: Dictionary) -> String:
 	h.dx = input.x / n if n else h.facing
 	h.dy = input.y / n if n else 0
 	h.dash = 0.19
-	h.dodge = 2.0
+	h.dodge = Tech.NODES[Tech.FEATHER].cooldown if Tech.FEATHER in s.tech else 2.0
 	return ""
 
 
@@ -214,7 +225,8 @@ static func move_hero(s: Dictionary, input: Dictionary, dt: float) -> void:
 		h.dash = maxf(0, h.dash - dt)
 		slide(s.map, h, h.dx * dt * 244, h.dy * dt * 244)
 		return
-	slide(s.map, h, input.x * dt * 88, input.y * dt * 88)
+	var speed := 88 * multiplier(s, Tech.STRIDE)
+	slide(s.map, h, input.x * dt * speed, input.y * dt * speed)
 
 
 static func _damage(a: Dictionary, amount: float) -> void:
@@ -247,7 +259,7 @@ static func _strike(s: Dictionary, attacker: Dictionary, target: Dictionary, sta
 
 
 static func _far_sight(s: Dictionary) -> int:
-	return 40 if s.hero.kind == "ember" and 1 in s.tech else 0
+	return 40 if s.hero.kind == "ember" and Tech.TALENT in s.tech else 0
 
 
 static func defense_range(s: Dictionary, kind: String) -> int:
@@ -257,8 +269,8 @@ static func defense_range(s: Dictionary, kind: String) -> int:
 
 static func sight_radius(s: Dictionary, source: Dictionary) -> int:
 	match source.kind:
-		"tower": return TOWER_SIGHT + _far_sight(s)
-		"fire": return 114 + source.level * 15
+		"tower": return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
+		"fire": return 114 + source.level * 15 + bonus(s, Tech.LANTERNS)
 	if source.kind in HEROES:
 		return 144
 	if source.kind in PEOPLE:
@@ -344,7 +356,9 @@ static func recall_troop(s: Dictionary, tower: Dictionary, slot: String) -> Stri
 
 
 static func post_radius(s: Dictionary, kind: String) -> int:
-	return POST_RADIUS if kind == "guard" else UNITS[kind].range + TOWER_RANGE_BONUS + _far_sight(s)
+	if kind == "guard":
+		return POST_RADIUS
+	return UNITS[kind].range + TOWER_RANGE_BONUS + _far_sight(s) + bonus(s, Tech.HIGH_GROUND)
 
 
 static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
@@ -398,9 +412,18 @@ static func _pray(s: Dictionary, p: Dictionary, dt: float) -> void:
 		if not walk(s.map, p, prayer_spot(church, slot), 55 * dt, 0):
 			return
 		p.prayerSlot = slot
-	p.mana = minf(UNITS.priest.mana, p.mana + PRAYER_RATE * dt)
+	var rate := PRAYER_RATE + bonus(s, Tech.DEVOTION)
+	_restore_mana(p, rate * dt)
+
+
+static func _restore_mana(p: Dictionary, amount: float) -> void:
+	p.mana = minf(UNITS.priest.mana, p.mana + amount)
 	if p.mana >= UNITS.priest.mana:
 		p.erase("prayerSlot")
+
+
+static func spell_health(s: Dictionary, spell: Dictionary) -> int:
+	return spell.health + bonus(s, Tech.KINDNESS)
 
 
 static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reach: int) -> bool:
@@ -433,7 +456,7 @@ static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reac
 	priest.mana -= spell.mana
 	var patients := wounded if spell == HYMN else [target]
 	for patient in patients:
-		heal(patient, spell.health)
+		heal(patient, spell_health(s, spell))
 		effect(s, "heal", priest, patient, spell.color, 0.65)
 		var fx: Dictionary = s.effects.back()
 		fx.targetId = patient.get("id", 0)
@@ -473,9 +496,15 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 		if not on_deck:
 			fall_back(s, p, dt, anchor)
 		return
-	if not on_deck and not walk(s.map, p, target, dt * 49, reach):
+	var speed := 49 * multiplier(s, Tech.DRILL)
+	if not on_deck and not walk(s.map, p, target, dt * speed, reach):
 		return
-	var power: float = stats.damage * (1.5 if s.hero.kind == "warden" and 2 in s.tech else 1)
+	var power: float = stats.damage * (1.5 if s.hero.kind == "warden" and Tech.OATH in s.tech else 1)
+	power += bonus(s, Tech.STEEL)
+	if tower:
+		power += bonus(s, Tech.SENTINELS)
+	elif s.rally:
+		power += bonus(s, Tech.WAR_HORN)
 	if not _strike(s, p, target, stats, power, "#ffefac"):
 		return
 	if on_deck and tower.level == 2:
@@ -499,18 +528,22 @@ static func _king_target(s: Dictionary, king: Dictionary, reach: int) -> Diction
 static func _in_toll(s: Dictionary, enemy: Dictionary, altar: Dictionary) -> bool:
 	var radius := toll_radius(s)
 	return _in_power(s, altar, enemy, radius) \
-		or (3 in s.tech and distance(enemy, s.hearth) <= radius)
+		or (Tech.LEGACY in s.tech and distance(enemy, s.hearth) <= radius)
 
 
 static func fight(s: Dictionary, dt: float) -> void:
 	var h: Dictionary = s.hero
-	if distance(h, s.hearth) < 62 and not s.enemies:
-		heal(h, dt * 3)
+	if not s.enemies:
+		if distance(h, s.hearth) < 62:
+			heal(h, dt * (3 + bonus(s, Tech.REST)))
+		var recovery := bonus(s, Tech.REKINDLE)
+		if recovery:
+			heal(s.hearth, dt * recovery)
 	var hero_stats := hero_data(s)
 	var target: Variant = nearest(h, s.enemies, hero_stats.range)
 	if target:
-		var bonus := 12 if h.kind == "ember" and 2 in s.tech else 0
-		_strike(s, h, target, hero_stats, hero_stats.damage + bonus, hero_stats.color)
+		var extra := 12 if h.kind == "ember" and Tech.OATH in s.tech else 0
+		_strike(s, h, target, hero_stats, hero_stats.damage + extra, hero_stats.color)
 
 	for b in s.buildings:
 		_defend(s, b)
@@ -546,9 +579,11 @@ static func fight(s: Dictionary, dt: float) -> void:
 				continue
 
 		var damage: float = stats.damage
+		if victim.kind == "guard":
+			damage *= 1.0 - bonus(s, Tech.SHIELDS) / 100.0
 		if boosted_confidence(s, victim):
 			damage *= 1.0 - CONFIDENCE / 100.0
-		if altar and 2 in s.tech and victim.kind in TROOPS and distance(victim, altar) <= toll_radius(s):
+		if altar and Tech.OATH in s.tech and victim.kind in TROOPS and distance(victim, altar) <= toll_radius(s):
 			damage *= 0.75
 		_strike(s, e, victim, stats, damage, "#ff7970")
 		if not victim.hp:

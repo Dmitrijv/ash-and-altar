@@ -188,7 +188,10 @@ static func cantor(errors: Array) -> void:
 		if ui.panel != "build" or ui.error_text != "Research Call to arms":
 			errors.append("Bell Altar must require research")
 			return
-		actions(ui, ["back", "council", "left", "accept", "build", "up", "up", "up", "accept", "accept"])
+		actions(ui, ["back", "council", "left", "accept"])
+		for tick in 180:
+			Rules.step(ui.game)
+		actions(ui, ["build", "up", "up", "up", "accept", "accept"])
 		if ui.panel or not Rules.hero_altar(ui.game):
 			errors.append("Research and place the Bell Altar")
 			return

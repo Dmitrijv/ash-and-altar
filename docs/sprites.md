@@ -21,6 +21,8 @@ Actor and cargo frames 1–2 idle, 3–6 walk, 7 winds up and 8 strikes. Buildin
 
 Use worn cloth, dark iron and rough timber. Keep bright edges on faces, shoulders and metal so figures separate from the ground at night. The Warden wears verdigris green and the Ember wears oxblood. Reserve the strongest warm highlights for fire and lit windows.
 
+Keep the two side flames above the bowl rims at cell y = 34 on level 2 and y = 21 on level 3. The [hearth renderer](../godot/world/sprites.gd) draws those flames only during research. Level 1 borrows the level 2 pillars at x = 11–19 and 45–53. Check both states at all three levels after changing the sheet.
+
 Keep the proportions of the [troop reference](art/troops.png). Including equipment and outlines, the idle Guard spans 21 × 28 pixels, the Archer 25 × 27 and the Priest 22 × 30. Leave at least one pixel between the headgear and the bars in both views.
 
 ## Cantor and altars

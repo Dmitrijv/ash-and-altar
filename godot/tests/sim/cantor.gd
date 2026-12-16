@@ -15,7 +15,7 @@ static func run() -> Array[String]:
 static func _camp() -> Dictionary:
 	var s := Rules.create_game(42, "cantor")
 	Rules.build(s, "fire", Rules.START)
-	Rules.research(s, 0)
+	s.tech = [Rules.Tech.ORIGIN]
 	Rules.build(s, "hall", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	s.sounds.clear()
 	s.hero.cooldown = 10.0

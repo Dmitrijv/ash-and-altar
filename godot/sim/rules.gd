@@ -37,6 +37,10 @@ static func _start_day(s: Dictionary) -> void:
 		heal(fire, 70)
 		effect(s, "ring", fire, fire, "#ffe599", 1)
 	var message := "Dawn  ·  Day %d  ·  Hearth level %d" % [s.day, fire.level]
+	var food := bonus(s, Tech.BOUNTY)
+	if food:
+		s.stock.food += food
+		message += "  ·  +%d food" % food
 	if s.day == 2:
 		message += "  ·  Mason's Cart on map"
 	announce(s, message, "dawn", 4)
@@ -156,4 +160,5 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		Cart.reveal(s)
 	_travelers(s)
 	fight(s, STEP)
+	advance_research(s)
 	_check_outcome(s)

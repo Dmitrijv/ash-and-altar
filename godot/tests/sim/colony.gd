@@ -210,6 +210,15 @@ static func _casualty() -> String:
 	return ""
 
 
+static func _learn(s: Dictionary, id: int) -> String:
+	var issue := Rules.research(s, id)
+	if issue:
+		return issue
+	for tick in roundi(Rules.Tech.NODES[id].seconds / Rules.STEP):
+		Rules.step(s)
+	return "" if id in s.tech else "research unfinished"
+
+
 static func _research(hero: String) -> String:
 	var s := _settle(9, hero)
 	var site := Rules.suggested_site(s)
@@ -227,7 +236,7 @@ static func _research(hero: String) -> String:
 		Rules.step(s)
 	if ore.amount or s.stock.stone != 12 or Rules.build(s, building, site):
 		return "miner failed to deliver twice or unique building failed"
-	if Rules.research(s, 1) or not Rules.research(s, 3) or Rules.research(s, 2):
+	if _learn(s, 1) or not Rules.research(s, 3) or _learn(s, 2):
 		return "branch prerequisites"
 	if Rules.research(s, 3) != "Need 1 more relic":
 		return "relic required"
@@ -236,7 +245,7 @@ static func _research(hero: String) -> String:
 		if s.stock.relic:
 			break
 		Rules.step(s)
-	if Rules.research(s, 3) or s.stock.relic or s.tech != [0, 1, 2, 3]:
+	if _learn(s, 3) or s.stock.relic or s.tech != [0, 1, 2, 3]:
 		return "final research"
 	if Rules.defense_range(s, "farm") or Rules.defense_range(s, "tower") or Rules.defense_range(s, "shrine") != (214 if hero == "ember" else 174):
 		return "defense range"

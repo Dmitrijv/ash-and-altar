@@ -10,7 +10,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_people, _chapel, _tower, _deck, _cart, _perch]:
+	for check in [_people, _research, _chapel, _tower, _deck, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -22,6 +22,61 @@ static func _settle() -> Controller:
 	ui.start_fresh("warden", 42)
 	ui.action("accept")
 	return ui
+
+
+static func _research() -> String:
+	var ui := _settle()
+	Test.actions(ui, ["council", "left"])
+	if not ui.on_research_tab() or ui.rows.size() != Rules.Tech.NODES.size():
+		return "missing research choices"
+	var areas: Array[Rect2] = []
+	for row in ui.rows:
+		if row.tech not in Controller.ResearchMap.NODES or "{" in row.detail:
+			return "missing layout or unfilled bonus in " + row.name
+		var area := Controller.ResearchMap.bounds(row.tech)
+		if not Rect2(0, 60, 1280, 520).encloses(area):
+			return "research outside the tree at " + row.name
+		for other in areas:
+			if area.intersects(other):
+				return "overlapping research at " + row.name
+		areas.append(area)
+		for parent: int in Rules.Tech.NODES[row.tech].needs:
+			if Controller.ResearchMap.bounds(parent).end.x >= area.position.x:
+				return "parent must be to the left of " + row.name
+
+	var reachable := [ui.index]
+	var visited := 0
+	while visited < reachable.size():
+		for direction: String in Controller.OFFSETS:
+			ui.focus(reachable[visited])
+			ui.action(direction)
+			if not ui.on_research_tab():
+				return "direction changed the tab"
+			if ui.index not in reachable:
+				reachable.append(ui.index)
+		visited += 1
+	if reachable.size() != ui.rows.size():
+		return "unreachable research node"
+	Test.actions(ui, ["council", "map", "right", "up"])
+	if ui.rows[ui.index].tech != Rules.Tech.TALENT:
+		return "could not move between hero upgrades"
+	ui.action("left")
+	ui.action("accept")
+	if ui.panel or not ui.game.hearth.has("research"):
+		return "could not start research"
+	for tick in 180:
+		Rules.step(ui.game)
+	Test.actions(ui, ["council", "left", "right", "up", "up", "up", "accept", "council", "left"])
+	if not ui.on_research_tab() or ui.rows[ui.index].tech != Rules.Tech.SOWING or ui.game.hearth.research.id != Rules.Tech.SOWING:
+		return "lost the active branch on reopening"
+	ui.action("right")
+	if ui.rows[ui.index].tech != Rules.Tech.IRRIGATION:
+		return "did not follow the link over the next column"
+	ui.action("left")
+	if ui.rows[ui.index].tech != Rules.Tech.SOWING:
+		return "did not return to the prerequisite"
+	ui.action("map")
+	return "next tab did not return to Work" if ui.tab != 0 else ""
 
 
 static func _people() -> String:
