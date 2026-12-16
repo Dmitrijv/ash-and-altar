@@ -11,7 +11,7 @@ const WEATHER = {
 }
 const COOLDOWN = {"gather": 0.28, "hit": 0.14, "shoot": 0.21, "hurt": 0.34, "thunder": 1.6}
 const CUES = [
-	"move", "confirm", "back", "error", "settle", "arrival", "dusk", "dawn", "power",
+	"move", "confirm", "back", "error", "settle", "arrival", "dawn", "power",
 	"altar", "win", "lose", "research", "train", "build", "gather", "shoot", "hit",
 	"hurt", "thunder", "spark", "owl", "bell", "toll", "herald"
 ]

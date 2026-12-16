@@ -105,14 +105,16 @@ static func _trace(name: String) -> String:
 			sounds = ["confirm", "train"] + sounds
 		Rules.step(s, frame.get("move", Rules.STILL))
 		var actual_sounds: Array = s.sounds
+		# The recordings used "dusk" for the countdown and every wave.
+		sounds.erase("dusk")
 		if tick == 1080:
 			sounds.append("bell")
+		elif tick == 9903:
+			sounds.append("herald")
 		if s.kills or s.enemies:
 			# Combat lands later. Keep comparing every other cue on its exact tick.
 			sounds = sounds.filter(func(cue): return cue not in ATTACK_SOUNDS)
 			actual_sounds = s.sounds.filter(func(cue): return cue not in ATTACK_SOUNDS)
-			if "herald" in actual_sounds:
-				actual_sounds[actual_sounds.find("herald")] = "dusk"
 		if sounds != actual_sounds:
 			return "seed %d tick %d %s RNG %d got sounds %s" % [s.seed, tick, frame, s.rng, s.sounds]
 		s.sounds.clear()

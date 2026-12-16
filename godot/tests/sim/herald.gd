@@ -37,7 +37,7 @@ static func _waves() -> String:
 			var count: int = day * 2 if boss else day + 1
 			var before: int = s.rng
 			Rules.spawn_raid(s, count, boss and day >= 3)
-			if s.sounds != ["herald" if day >= 3 and not boss else "dusk"]:
+			if s.sounds != (["herald"] if day >= 3 and not boss else []):
 				return "the horn should sound only on the Herald's opening wave"
 			if s.enemies.size() != count:
 				return "the Herald changed wave size"

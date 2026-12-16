@@ -54,8 +54,6 @@ static func _schedule(s: Dictionary) -> void:
 	s.elapsed += STEP
 	if s.clock >= CYCLE:
 		_start_day(s)
-	if s.clock >= DUSK - 10 and s.clock - STEP < DUSK - 10:
-		s.sounds.append("dusk")
 	if s.waves and s.clock >= s.waves[0].time:
 		var wave: Dictionary = s.waves.pop_front()
 		spawn_raid(s, wave.count, wave.get("boss", false))

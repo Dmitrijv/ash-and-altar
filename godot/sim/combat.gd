@@ -104,13 +104,14 @@ static func spawn_raid(s: Dictionary, count: int, boss: bool = false) -> void:
 		var kind: String = formation[i][0]
 		var health: int = UNITS[kind].health + 7 * (s.day - 1)
 		s.enemies.append(actor(kind, positions[i], health))
-	var herald: bool = s.day >= NIGHTS and night(s) and count >= 2
 	var message := "Raiders in the woods"
+	var sound := ""
 	if boss:
 		message = "The Hollow King approaches"
-	elif herald:
+	elif s.day >= NIGHTS and night(s) and count >= 2:
 		message = "Hollow Herald  ·  Its banner quickens nearby wolves"
-	announce(s, message, "herald" if herald and not boss else "dusk")
+		sound = "herald"
+	announce(s, message, sound)
 
 
 static func herald_near(s: Dictionary, wolf: Dictionary) -> bool:

@@ -155,7 +155,8 @@ static func deck_height(s: Dictionary, p: Dictionary) -> int:
 static func announce(s: Dictionary, message: String, sound: String = "confirm", seconds: float = 3) -> void:
 	s.message = message
 	s.messageTime = seconds
-	s.sounds.append(sound)
+	if sound:
+		s.sounds.append(sound)
 
 
 static func effect(s: Dictionary, kind: String, origin: Dictionary, to: Dictionary, color: String, duration: float = 0.3) -> void:
