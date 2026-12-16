@@ -1,10 +1,13 @@
 extends Node
 
 const Rules = preload("res://sim/rules.gd")
-const BARS = {"title": 4.68, "day": 4.08, "night": 3.18}
+const LOOPS = ["wind", "gusts", "rain", "downpour", "snow", "birds", "crickets", "fire"]
 const WEATHER = {
-	"clear": Vector2(0.085, 0), "cloudy": Vector2(0.16, 0), "snow": Vector2(0.12, 0),
-	"rain": Vector2(0.085, 0.052), "storm": Vector2(0.23, 0.094)
+	"clear": {"wind": 0.16, "birds": 0.115, "crickets": 0.065},
+	"cloudy": {"wind": 0.21, "gusts": 0.19, "birds": 0.06, "crickets": 0.04},
+	"rain": {"wind": 0.16, "rain": 0.26},
+	"storm": {"gusts": 0.33, "rain": 0.18, "downpour": 0.31},
+	"snow": {"wind": 0.10, "snow": 0.21},
 }
 const COOLDOWN = {"gather": 0.28, "hit": 0.14, "shoot": 0.21, "hurt": 0.34, "thunder": 1.6}
 const CUES = [
@@ -15,8 +18,6 @@ const CUES = [
 
 var players := {}
 var last := {}
-var resume := {}
-var theme := ""
 var time := 0.0
 var spark := 0.0
 var owl := 12.0
@@ -28,17 +29,19 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" or AudioServer.get_driver_name() == "Dummy":
 		return
 	random.randomize()
-	for track: String in CUES + BARS.keys() + ["wind", "rain", "fire"]:
+	_load_tracks()
+
+
+func _load_tracks() -> void:
+	for track: String in CUES + LOOPS:
 		var player := AudioStreamPlayer.new()
 		var stream: AudioStreamOggVorbis = load("res://audio/tracks/%s.ogg" % track)
-		stream.loop = track not in CUES
+		stream.loop = track in LOOPS
 		player.stream = stream
 		player.max_polyphony = 1 if stream.loop else 4
 		player.volume_linear = 0
 		add_child(player)
 		players[track] = player
-		if stream.loop and track not in BARS:
-			player.play()
 
 
 func stop_playback() -> void:
@@ -51,52 +54,66 @@ func stop_playback() -> void:
 
 
 func _cue(track: String) -> void:
-	if not volume or time - last.get(track, -10.0) < COOLDOWN.get(track, 0.065):
+	if time - last.get(track, -10.0) < COOLDOWN.get(track, 0.065):
 		return
 	last[track] = time
 	var player: AudioStreamPlayer = players[track]
 	player.volume_linear = volume
-	if track in ["spark", "owl", "gather", "hit", "shoot"]:
+	if track in ["spark", "owl", "thunder", "gather", "hit", "shoot"]:
 		player.pitch_scale = random.randf_range(0.94, 1.06)
 	player.play()
 
 
-func _fade(track: String, target: float, dt: float, seconds: float) -> void:
+static func ambience(s: Dictionary) -> Dictionary:
+	if not s:
+		return {"wind": 0.14, "fire": 0.28, "crickets": 0.04}
+
+	var previous: Dictionary = WEATHER[s.previousWeather]
+	var current: Dictionary = WEATHER[s.weather]
+	var blend := Rules.weather_blend(s)
+	var levels := {}
+	for track: String in LOOPS:
+		levels[track] = lerpf(previous.get(track, 0.0), current.get(track, 0.0), blend)
+
+	var dusk := smoothstep(Rules.DUSK - 12, Rules.DUSK, s.clock)
+	var dawn := smoothstep(Rules.CYCLE - 8, Rules.CYCLE, s.clock)
+	var dark := dusk - dawn
+	levels.birds *= 1.0 - dark
+	levels.crickets *= dark
+	if s.hearth:
+		levels.fire = 0.29 * (1.0 - smoothstep(32, 168, Rules.distance(s.hero, s.hearth)))
+	return levels
+
+
+func _fade(track: String, target: float, dt: float) -> void:
 	var player: AudioStreamPlayer = players[track]
-	player.volume_linear = lerpf(player.volume_linear, target * volume, 1.0 - exp(-dt / seconds)) if volume else 0.0
-
-
-func _music(next: String, dt: float) -> void:
-	if next != theme:
-		if theme:
-			var bar: float = BARS[theme]
-			resume[theme] = fposmod(ceil(players[theme].get_playback_position() / bar), 32) * bar
-		theme = next
-		if theme:
-			players[theme].play(resume.get(theme, 0.0))
-	for track: String in BARS:
-		if not players[track].playing:
-			continue
-		_fade(track, float(track == theme), dt, 0.42)
-		if track != theme and players[track].volume_linear < 0.001:
-			players[track].stop()
+	var gain := lerpf(player.volume_linear, target * volume, 1.0 - exp(-dt / 0.35))
+	if target * volume < 0.001 and gain < 0.001:
+		if player.playing:
+			player.stop()
+			player.volume_linear = 0
+		return
+	player.volume_linear = gain
+	if not player.playing:
+		player.play(random.randf() * player.stream.get_length())
 
 
 func update_mix(ui: RefCounted, dt: float, suspended: bool) -> void:
 	time += dt
 	var s: Dictionary = ui.game
-	if players.is_empty():
+	var gain: float = 0.0 if suspended or players.is_empty() else ui.options.volume / 10.0
+	if volume != gain:
+		volume = gain
+		for track: String in CUES if volume else players.keys():
+			players[track].volume_linear = volume
+			if not volume:
+				players[track].stop()
+	if not volume:
 		ui.cues.clear()
 		if s:
 			s.sounds.clear()
 		return
-	var gain: float = 0.0 if suspended else ui.options.volume / 10.0
-	if volume != gain:
-		volume = gain
-		for track: String in CUES:
-			players[track].volume_linear = volume
-			if not volume:
-				players[track].stop()
+
 	for track: String in ui.cues:
 		_cue(track)
 	ui.cues.clear()
@@ -106,22 +123,15 @@ func update_mix(ui: RefCounted, dt: float, suspended: bool) -> void:
 		s.sounds.clear()
 
 	var active: bool = not s or not ui.panel
-	var night := not s.is_empty() and Rules.night(s)
-	var current := "title" if not s else ("night" if night else "day")
-	_music(current if active and volume else "", dt)
-	var near: bool = not s or (s.hearth and Rules.distance(s.hero, s.hearth) < 110)
-	var blend := Rules.weather_blend(s) if s else 1.0
-	var weather: Vector2 = WEATHER[s.previousWeather].lerp(WEATHER[s.weather], blend) if s else WEATHER.clear
-	# Ambience beds were rendered at a quarter gain to avoid clipping in isolation.
-	var intensity := 4.0 if active else 1.0
-	_fade("wind", weather.x * intensity, dt, 0.24)
-	_fade("rain", weather.y * intensity, dt, 0.24)
-	_fade("fire", 0.068 * intensity if near else 0.0, dt, 0.3)
-	if not active or not volume:
+	var levels := ambience(s)
+	var intensity := 1.0 if active else 0.25
+	for track: String in LOOPS:
+		_fade(track, levels.get(track, 0.0) * intensity, dt)
+	if not active:
 		return
-	if near and time >= spark:
+	if levels.fire > 0.14 and time >= spark:
 		_cue("spark")
-		spark = time + random.randf_range(0.08, 1.38)
-	if night and s.weather == "clear" and blend == 1 and time >= owl:
+		spark = time + random.randf_range(1.2, 4.5)
+	if s and Rules.night(s) and s.weather == "clear" and Rules.weather_blend(s) == 1 and time >= owl:
 		_cue("owl")
 		owl = time + random.randf_range(13, 30)

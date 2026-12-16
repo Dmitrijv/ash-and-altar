@@ -6,7 +6,7 @@ Follow the [Windows export and install checks](godot.md#verification-and-release
 
 Test updating without losing the settlement, launching and quitting with a controller, sound and focus loss. Configure the executable and depots in [Steamworks](https://partner.steamgames.com/doc/sdk/uploading) and verify a private build before review.
 
-For the [Steam content survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey), record the pre-generated title and portraits and the AI-assisted pixel art, interface, score and effects. No AI service runs during play. Review the finished build for other disclosures, including combat and sacrifice.
+For the [Steam content survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey), record the pre-generated title and portraits and the AI-assisted pixel art, interface and sound effects. No AI service runs during play. Review the finished build for other disclosures, including combat and sacrifice.
 
 ## Consoles
 
