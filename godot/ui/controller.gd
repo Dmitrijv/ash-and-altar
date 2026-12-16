@@ -97,8 +97,16 @@ func open(destination: String, visitor: Dictionary = {}) -> void:
 	rows = Menus.menu(self)
 
 
-func persist() -> bool:
-	if not game or platform.save_game(game):
+func autosave_ready() -> bool:
+	if platform.autosaving():
+		return false
+	if not platform.finish_autosave():
+		error("Could not save your journey to disk.")
+	return true
+
+
+func persist(background := false) -> bool:
+	if not game or platform.save_game(game, background):
 		return true
 	error("Could not save your journey to disk.")
 	return false

@@ -22,7 +22,13 @@ class Memory:
 		settings = value.duplicate()
 		return true
 
-	func save_game(s: Dictionary) -> bool:
+	func autosaving() -> bool:
+		return false
+
+	func finish_autosave() -> bool:
+		return true
+
+	func save_game(s: Dictionary, _background := false) -> bool:
 		if writable:
 			saved = Saves.encode_run(s)
 		return writable

@@ -47,6 +47,7 @@ func render_state(s: Dictionary) -> Dictionary:
 
 
 func advance(ui: RefCounted, seconds: float) -> void:
+	var ready: bool = ui.autosave_ready()
 	if ui.panel or not ui.game:
 		reset()
 		if not ui.game:
@@ -66,7 +67,7 @@ func advance(ui: RefCounted, seconds: float) -> void:
 			break
 
 	save_in -= seconds
-	if save_in <= 0.000001:
+	if ready and save_in <= 0.000001:
 		if s.status == "playing":
-			ui.persist()
+			ui.persist(true)
 		save_in = 6.0 + fmod(save_in, 6.0)

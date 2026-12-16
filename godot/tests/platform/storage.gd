@@ -38,6 +38,7 @@ static func run() -> Array[String]:
 	_expedition(saves, errors)
 	_mid_toll(errors)
 	_transfer(saves, errors)
+	_autosave(saves, errors)
 	_clock(saves, errors)
 	for name in [Saves.RUN, Saves.SETTINGS, "transfer.json"]:
 		for suffix in ["", ".tmp", ".bak"]:
@@ -354,6 +355,41 @@ static func _transfer(saves: Saves, errors: Array[String]) -> void:
 	_store(path, JSON.stringify(packet))
 	if Saves.read_transfer(path) or saves.import_save(packet.run, settings) or saves.load_settings().volume != 0:
 		errors.append("Partial transfer changed settings")
+
+
+static func _autosave(saves: Saves, errors: Array[String]) -> void:
+	var ui := Controller.new(saves)
+	var clock := Clock.new()
+	var s := Rules.create_game(42)
+	Rules.build(s, "fire", s.hero)
+	ui.start(s)
+	s.stock.wood = 41
+	clock.save_in = 0.0
+	clock.advance(ui, 0)
+	s.stock.wood = 42
+	if not saves._writer.is_started() or saves.load_game().stock.wood != 41:
+		errors.append("Autosave must write a private snapshot and finish before a read")
+
+	ui.persist(true)
+	s.stock.wood = 43
+	ui.pause()
+	if saves.load_game().stock.wood != 43:
+		errors.append("An older autosave replaced the pause save")
+
+	var invalid := s.duplicate(true)
+	invalid.day = 0
+	saves.save_game(invalid, true)
+	while saves.autosaving():
+		OS.delay_msec(1)
+	clock.advance(ui, 0)
+	if not ui.error_time or saves.load_game().stock.wood != 43:
+		errors.append("A failed autosave must report the error and keep the last good save")
+
+	ui.persist(true)
+	ui.confirm_import(Rules.create_game(471064, "ember"), ui.options)
+	ui.commit_import()
+	if saves.load_game().seed != 471064 or ui.save.seed != 471064:
+		errors.append("An older autosave replaced the imported journey")
 
 
 static func _clock(saves: Saves, errors: Array[String]) -> void:

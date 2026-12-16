@@ -14,6 +14,7 @@ const OLD_PLANTS = {"tomatoes": "bilberries", "peppers": "hazel"}
 const MAX_BYTES = 4 * 1024 * 1024
 
 var directory: String
+var _writer := Thread.new()
 
 
 func _init(folder: String = "user://") -> void:
@@ -547,10 +548,27 @@ func load_settings() -> Dictionary:
 
 
 func load_game() -> Dictionary:
+	finish_autosave()
 	return decode_run(_read(RUN))
 
 
-func save_game(run: Dictionary) -> bool:
+func autosaving() -> bool:
+	return _writer.is_alive()
+
+
+func finish_autosave() -> bool:
+	return not _writer.is_started() or _writer.wait_to_finish() == true
+
+
+func save_game(run: Dictionary, background := false) -> bool:
+	# Only one writer may own the temporary file. A newer save supersedes its result.
+	finish_autosave()
+	if background and _writer.start(_save_run.bind(run.duplicate(true))) == OK:
+		return true
+	return _save_run(run)
+
+
+func _save_run(run: Dictionary) -> bool:
 	return _write({RUN: encode_run(run)})
 
 
@@ -559,6 +577,7 @@ func save_settings(settings: Dictionary) -> bool:
 
 
 func import_save(run: Dictionary, settings: Dictionary) -> bool:
+	finish_autosave()
 	return _write({SETTINGS: JSON.stringify(settings), RUN: encode_run(run)})
 
 

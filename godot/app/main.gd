@@ -45,6 +45,10 @@ func _ready() -> void:
 	frame(0)
 
 
+func _exit_tree() -> void:
+	platform.finish_autosave()
+
+
 func _shutdown() -> void:
 	if closing:
 		return
