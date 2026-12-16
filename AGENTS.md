@@ -2,25 +2,21 @@
 
 Keep this a small, single-plane, controller-first colony defense game. The playable target is a 16:9 TV at couch distance. Preserve a clear route from the title through settlement, three nights, victory or defeat, and back. Keep keyboard and gamepad actions equivalent.
 
-Start with the user's requested outcome. Inspect the relevant files and current diff, then make the smallest coherent change. Preserve unrelated edits. Different contributors can work on simulation, presentation and assets independently. Agree on shared state fields and assign a single editor to shared files before parallel changes.
+Inspect the relevant code and current diff. Make the smallest coherent change that meets the request. Preserve unrelated edits. Before parallel work, agree on state fields and assign one editor per shared file.
 
 ## Where to work
 
-Paths are relative to [the Godot project](godot/project.godot).
+From the repo root, `rg -n -t gdscript '\bplant\(' godot` finds definitions and calls without printing single-line JSON fixtures. For broad searches, start with `-l`. Inspect individual fixture fields with `ConvertFrom-Json`.
 
-| Change | Entry point |
+| Area | Entry points under [godot/](godot/project.godot) |
 |---|---|
-| Hero, building, troop and economy values | `sim/data.gd` |
-| State, IDs, random stream and notifications | `sim/state.gd`, `sim/data.gd` |
-| Fixed-step clock, events, arrivals and win/loss rules | `app/clock.gd`, `sim/rules.gd` |
-| Building, jobs, training, hauling, research and sacrifice | `sim/colony.gd` |
-| Combat, powers, movement and routing | `sim/combat.gd`, `sim/movement.gd` |
-| Procedural world, Rain Bell and Mason's Cart | `sim/map.gd`, `sim/bell.gd`, `sim/cart.gd` |
-| Input, screen transitions and menu choices | `project.godot`, `input/controls.gd`, `ui/controller.gd`, `ui/menus.gd` |
-| Panels, HUD, title and drawing helpers | `ui/` |
-| World layers, lighting, actors and landscapes | `world/`, `art/` |
-| Music and feedback | `audio/sound.gd`, `audio/tracks/` |
-| Scene, frame loop, desktop services and saves | `main.tscn`, `app/main.gd`, `platform/` |
+| Scene, clock, saves | `main.tscn`, `app/main.gd`, `app/clock.gd`, `platform/saves.gd` |
+| `Rules` inheritance in `sim/` | `rules.gd` → `combat.gd` → `colony.gd` → `state.gd` → `movement.gd` → `data.gd` |
+| Balance, RNG, jobs, building | `sim/data.gd`, `sim/colony.gd`, [research catalog and layout](docs/godot.md#research) |
+| Valley generation | `sim/state.gd` selects `sim/valley.gd` (current) or `sim/map.gd` (legacy) |
+| Landmarks and fishing | `sim/bell.gd`, `sim/cart.gd`, `sim/fishing.gd` |
+| Input and menus | `project.godot`, `input/controls.gd`, `ui/controller.gd`, `ui/menus.gd` |
+| Presentation | `ui/`, `world/`, `art/`, `audio/sound.gd` |
 
 ## Contracts
 
@@ -38,6 +34,8 @@ Use [sprite](docs/sprites.md) and [terrain](docs/terrain.md) sheets for artist c
 
 If you have to run the game to test something, do it minimised if at all possible to minimise getting in the way of using the computer for other purposes.
 
-Follow the [Godot setup and test commands](docs/godot.md). Run the nearest relevant suite first, then `res://tests/run.gd` for shared rules. Use `res://tests/journey.gd` for the full loop and `res://tests/ui/pointer.gd` for mouse input. After input or presentation changes, inspect the relevant [playtest captures](docs/playtesting.md) in ignored `output/godot-captures/`.
+Follow the [Godot commands](docs/godot.md#verification-and-release). Run the nearest suite first. Only `SceneTree` suites run directly with `--script`. Use `res://tests/sim/replay.gd` for colony checks and `res://tests/run.gd` for other `RefCounted` suites and shared rules.
+
+Use `res://tests/journey.gd` for the full loop and `res://tests/ui/pointer.gd` for mouse input. After input or presentation changes, inspect the relevant [playtest captures](docs/playtesting.md) in `output/godot-captures/`.
 
 Report what changed, how to reproduce it and which checks passed. Distinguish scripted gamepad input from a physical controller and TV test. Leave generated test output and dependencies untracked.
