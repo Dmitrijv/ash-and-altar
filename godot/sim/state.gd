@@ -92,11 +92,12 @@ static func toll_radius(s: Dictionary) -> int:
 	return 120 if 1 in s.tech else 96
 
 
-static func muster_hall(s: Dictionary) -> Variant:
+static func hero_altar(s: Dictionary) -> Dictionary:
+	var kind: String = hero_data(s).altar
 	for b in s.buildings:
-		if b.kind == "hall":
+		if b.kind == kind:
 			return b
-	return null
+	return {}
 
 
 static func capacity(s: Dictionary) -> int:

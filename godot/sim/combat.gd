@@ -129,25 +129,49 @@ static func cast(s: Dictionary) -> String:
 		return "Power returns in %ds" % ceili(h.power)
 	var def := hero_data(s)
 	h.power = def.cooldown
+	var altar := hero_altar(s)
 	match h.kind:
 		"warden":
-			_wildheart(s, h)
+			_wildheart(s, altar)
 		"ember":
-			_overfire(s, h)
-		"cantor":
-			announce(s, def.power, "toll", 1.5)
-			return ""
-	effect(s, "power", h, h, def.color, 0.65)
-	announce(s, def.power, "power", 1.5)
+			_overfire(s, altar)
+	if h.kind != "cantor":
+		effect(s, "power", h, h, def.color, 0.65)
+		if altar:
+			effect(s, "power", altar, altar, def.color, 0.65)
+	_trigger_common_altars(s)
+	announce(s, def.power, "toll" if h.kind == "cantor" else "power", 1.5)
 	return ""
 
 
-static func _wildheart(s: Dictionary, h: Dictionary) -> void:
-	for p in [h] + s.people:
-		if distance(p, h) <= POWER_RADIUS:
+static func _trigger_common_altars(s: Dictionary) -> void:
+	for b in s.buildings:
+		if b.kind not in COMMON_ALTARS:
+			continue
+		var stats: Dictionary = BUILDINGS[b.kind]
+		effect(s, "ring", b, b, stats.color, 0.5)
+		if b.kind == "mercy_altar":
+			for p in [s.hero] + s.people:
+				if p.hp > 0 and p.hp < p.maxHp and distance(b, p) <= COMMON_ALTAR_RADIUS:
+					heal(p, stats.health)
+					effect(s, "ring", p, p, stats.color)
+		elif b.kind == "wrath_altar":
+			var target: Variant = nearest(b, s.enemies, COMMON_ALTAR_RADIUS)
+			if target:
+				_impact(s, b, target, stats.damage, stats.color, true)
+
+
+# Test each target once, even where the hero and altar circles overlap.
+static func _in_power(s: Dictionary, altar: Dictionary, target: Dictionary, radius := POWER_RADIUS) -> bool:
+	return distance(s.hero, target) <= radius or (altar and distance(altar, target) <= radius)
+
+
+static func _wildheart(s: Dictionary, altar: Dictionary) -> void:
+	for p in [s.hero] + s.people:
+		if _in_power(s, altar, p):
 			heal(p, 55)
 	for b in s.buildings:
-		if distance(b, h) > POWER_RADIUS:
+		if not _in_power(s, altar, b):
 			continue
 		if b.kind == "farm":
 			b.boost = 14.0
@@ -155,18 +179,18 @@ static func _wildheart(s: Dictionary, h: Dictionary) -> void:
 			heal(b, 60)
 
 
-static func _overfire(s: Dictionary, h: Dictionary) -> void:
-	for p in [h] + s.people:
-		if distance(p, h) > POWER_RADIUS:
+static func _overfire(s: Dictionary, altar: Dictionary) -> void:
+	for p in [s.hero] + s.people:
+		if not _in_power(s, altar, p):
 			continue
 		if 3 in s.tech:
 			heal(p, 50)
 		p.boost = 10.0
 	for b in s.buildings:
-		if b.kind != "farm" and distance(b, h) <= POWER_RADIUS:
+		if b.kind != "farm" and b.kind not in ALTARS and _in_power(s, altar, b):
 			b.boost = 14.0
 	for e in s.enemies:
-		if distance(e, h) <= POWER_RADIUS:
+		if _in_power(s, altar, e):
 			_damage(e, 40)
 
 
@@ -472,9 +496,9 @@ static func _king_target(s: Dictionary, king: Dictionary, reach: int) -> Diction
 	return blocker if blocker else s.hearth
 
 
-static func _in_toll(s: Dictionary, enemy: Dictionary, hall: Variant) -> bool:
+static func _in_toll(s: Dictionary, enemy: Dictionary, altar: Dictionary) -> bool:
 	var radius := toll_radius(s)
-	return distance(enemy, s.hero) <= radius or (hall and distance(enemy, hall) <= radius) \
+	return _in_power(s, altar, enemy, radius) \
 		or (3 in s.tech and distance(enemy, s.hearth) <= radius)
 
 
@@ -495,7 +519,7 @@ static func fight(s: Dictionary, dt: float) -> void:
 		if p.hp and p.kind != "settler":
 			_soldier(s, p, allies, dt)
 
-	var hall: Variant = muster_hall(s) if h.kind == "cantor" else null
+	var altar := hero_altar(s) if h.kind == "cantor" else {}
 	var toll := toll_active(s)
 	for e in s.enemies:
 		if not e.hp:
@@ -507,7 +531,7 @@ static func fight(s: Dictionary, dt: float) -> void:
 		if not victim:
 			victim = s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)
-		if toll and _in_toll(s, e, hall):
+		if toll and _in_toll(s, e, altar):
 			e.moving = false
 			if distance(e, victim) > reach:
 				continue
@@ -524,7 +548,7 @@ static func fight(s: Dictionary, dt: float) -> void:
 		var damage: float = stats.damage
 		if boosted_confidence(s, victim):
 			damage *= 1.0 - CONFIDENCE / 100.0
-		if hall and 2 in s.tech and victim.kind in TROOPS and distance(victim, hall) <= toll_radius(s):
+		if altar and 2 in s.tech and victim.kind in TROOPS and distance(victim, altar) <= toll_radius(s):
 			damage *= 0.75
 		_strike(s, e, victim, stats, damage, "#ff7970")
 		if not victim.hp:

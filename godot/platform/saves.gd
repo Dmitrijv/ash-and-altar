@@ -98,7 +98,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		jobs[node.id] = node.kind
 
 	s.hearth = null
-	var has_hall := false
+	var altars := []
 	var has_perch := false
 	for i in s.buildings.size():
 		var b: Variant = s.buildings[i]
@@ -119,10 +119,10 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if has_perch or b.level != 2:
 				return false
 			has_perch = true
-		elif b.kind == "hall":
-			if has_hall or s.hero.kind != "cantor" or 0 not in s.tech:
+		elif b.kind in Rules.ALTARS:
+			if b.kind in altars or b.level != 1 or Rules.research_lock(s, b.kind):
 				return false
-			has_hall = true
+			altars.append(b.kind)
 	if valley.has("bell"):
 		var bell: Variant = valley.bell
 		if not _landmark(s, bell, jobs) or bell.get("kind") != "bell":

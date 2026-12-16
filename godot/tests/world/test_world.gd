@@ -43,6 +43,12 @@ static func run() -> Array[String]:
 		errors.append("Mason's Cart needs a loaded and an empty terrain cell")
 	if Sprites.PERCH.get_size() != Sprites.CELL:
 		errors.append("Watchtower perch must use one building cell")
+	for kind in Rules.ALTARS:
+		var strip: Image = Sprites.BUILDING_STRIPS[kind].get_image()
+		for frame in 8:
+			var bounds := strip.get_region(Rect2i(frame * 64, 0, 64, 72)).get_used_rect()
+			if not bounds.has_area() or bounds.position.x < 20 or bounds.end.x > 44:
+				errors.append("%s frame %d must fit one tile" % [kind, frame])
 	var strips := Sprites.ACTOR_STRIPS.values() + Sprites.BUILDING_STRIPS.values()
 	for strip in strips:
 		if strip.get_size() != Vector2(512, 72):

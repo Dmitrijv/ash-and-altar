@@ -24,24 +24,24 @@ static func _camp() -> Dictionary:
 
 static func _circles() -> String:
 	var s := _camp()
-	var hall: Variant = Rules.muster_hall(s)
-	if not hall or Rules.defense_range(s, "hall"):
-		return "expected a non-attacking Muster Hall"
+	var altar := Rules.hero_altar(s)
+	if not altar or Rules.defense_range(s, "hall"):
+		return "expected a non-attacking Bell Altar"
 	s.hero.x -= 160
 	var hero := Rules.actor("wolf", {"x": s.hero.x + 72, "y": s.hero.y}, 43)
-	var echo := Rules.actor("wolf", {"x": hall.x + 96, "y": hall.y}, 43)
-	var far := Rules.actor("wolf", {"x": hall.x + 120, "y": hall.y}, 43)
+	var echo := Rules.actor("wolf", {"x": altar.x + 96, "y": altar.y}, 43)
+	var far := Rules.actor("wolf", {"x": altar.x + 120, "y": altar.y}, 43)
 	var hearth := Rules.actor("wolf", {"x": s.hearth.x, "y": s.hearth.y + 119}, 43)
 	s.enemies = [hero, echo, far, hearth]
 	if Rules.cast(s) or s.hero.power != 24 or not Rules.cast(s) or s.sounds != ["toll"]:
 		return "expected one Toll and a 24s cooldown"
 	Rules.fight(s, Rules.STEP)
 	if hero.moving or echo.moving or not far.moving or not hearth.moving or echo.hp != 43:
-		return "Toll should stop movement only near the Cantor and Hall"
+		return "Toll should stop movement only near the Cantor and altar"
 	s.tech.append(1)
 	Rules.fight(s, Rules.STEP)
 	if far.moving or not hearth.moving:
-		return "Far echoes should widen the Hall circle"
+		return "Far echoes should widen the altar circle"
 	s.tech = [0, 1, 2, 3]
 	Rules.fight(s, Rules.STEP)
 	return "Last peal missed the hearth" if hearth.moving else ""
@@ -89,11 +89,11 @@ static func _attacks() -> String:
 static func _sanctuary() -> String:
 	var s := _camp()
 	s.hero.x -= 180
-	var hall: Dictionary = Rules.muster_hall(s)
+	var altar := Rules.hero_altar(s)
 	var p: Dictionary = s.people[0]
-	p.y = hall.y
+	p.y = altar.y
 	s.people = [p]
-	# Victim, distance from Hall, research, expected damage. Toll is idle.
+	# Victim, distance from altar, research, expected damage. Toll is idle.
 	for sample in [
 		["guard", 96, [0], 7], ["guard", 96, [0, 2], 5.25], ["archer", 97, [0, 2], 7],
 		["archer", 120, [0, 1, 2], 5.25], ["priest", 48, [0, 2], 5.25], ["settler", 48, [0, 1, 2], 7],
@@ -101,7 +101,7 @@ static func _sanctuary() -> String:
 		p.kind = sample[0]
 		if p.kind == "priest":
 			Rules.prepare_priest(p, 1)
-		p.x = hall.x + sample[1]
+		p.x = altar.x + sample[1]
 		s.tech = sample[2]
 		s.enemies = [Rules.actor("wolf", p, 43)]
 		var before: float = p.hp

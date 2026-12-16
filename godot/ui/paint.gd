@@ -226,7 +226,8 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		return
 	if kind in Sprites.BUILDING_STRIPS:
 		var frame_x := (floori(time * 5) % 8) * 64
-		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], Rect2(x - 64, y - 64, 128, 144), Rect2(frame_x, 0, 64, 72))
+		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
+		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], dst, Rect2(frame_x, 0, 64, 72))
 		return
 	if kind == "priest":
 		var frame_x := (floori(time * 2.5) % 2) * 64

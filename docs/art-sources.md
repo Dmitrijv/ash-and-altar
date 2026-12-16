@@ -6,7 +6,7 @@ OpenAI’s built-in image generation tool produced [title.png](../godot/art/titl
 
 The actors, buildings, terrain and animations are original pixel art drawn in code. AI tools assisted with this artwork, the interface and sound effects during development. The game uses no live generative AI. See [sprites](sprites.md) and [terrain](terrain.md) for PNG replacement. The README image is a screenshot of the Godot game.
 
-The built-in image generation tool also produced the [Cantor portrait](../godot/art/cantor.png) using the existing hero sheet for style and framing. The [Cantor](../godot/art/cantor-actor.png), [Muster Hall](../godot/art/hall.png), [Rain Bell](../godot/art/bell.png), [Mason's Cart](../godot/art/cart.png), [Watchtower perch](../godot/art/perch.png) and [Hollow Herald](../godot/art/herald.png) were drawn in JavaScript and encoded with FFmpeg. Edit those PNGs directly.
+The built-in image generation tool also produced the [Cantor portrait](../godot/art/cantor.png) using the existing hero sheet for style and framing. The [Cantor](../godot/art/cantor-actor.png), [Muster Hall](art/muster-hall.png), [five altars](sprites.md#cantor-and-altars), [Rain Bell](../godot/art/bell.png), [Mason's Cart](../godot/art/cart.png), [Watchtower perch](../godot/art/perch.png) and [Hollow Herald](../godot/art/herald.png) were drawn in JavaScript and encoded with FFmpeg. Edit those PNGs directly.
 
 The original [sound cues](audio.md) were synthesized with Web Audio and encoded with FFmpeg and libvorbis. The bell chime and choral cues use synthesized tones without samples. The Herald's [horn](../godot/audio/tracks/herald.ogg) uses a brass waveform, breath noise and bowed tones. The synthesis and export code remains in Git at `3baab00`.
 

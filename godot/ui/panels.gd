@@ -178,14 +178,15 @@ static func guide(c: Paint) -> void:
 			["Found a settlement", "Move with %s. Skirt lakes and mountains. Press %s on open grass or meadow to light the hearth. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
 			["Feed the camp", "Build a plantation with %s and assign a farmer. The trend shows farm output minus one food per person every %ds. Two missed meals are fatal." % [c.key_name("build"), Rules.MEAL]],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Press %s to meet travelers at the hearth. %s cycles guests. Veterans can enlist for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]]
+			["Welcome travelers", "Press %s to meet travelers at the hearth. %s cycles guests. Veterans can enlist for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
+			["Build altars", "Mercy heals and Wrath strikes when you cast. Your first research unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
 			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "A red marker shows raid size and direction. Slay the Herald to slow wolves. Block the crowned King with your hero or a guard."],
-			["Explore the valley", "Offer a life at the Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]
+			["Explore the valley", "Offer a life at the Old Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]
 		],
 		[
 			["Move and interact", "%s moves your hero and building site. %s confirms or interacts. %s closes menus. Use left and right to change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back")]],
@@ -235,16 +236,27 @@ static func detail(c: Paint) -> void:
 			title = ui.priest.name + "  ·  Autocast"
 		c.text(title, 640, 154, 36, Paint.GOLD, CENTER, true, 760)
 		c.rule(259, 185, 762)
-	var first := maxi(0, ui.index - 6)
+	var visible_rows := ui.rows.size() if ui.panel == "build" else 7
+	var first := maxi(0, ui.index - visible_rows + 1)
 	var spacing := 54 if ui.rows.size() > 6 else 62
-	for i in range(first, mini(first + 7, ui.rows.size())):
-		c.ribbon(i, 187, 211 + (i - first) * spacing, 417, spacing - 6, 30)
-	if ui.rows.size() > 7:
+	if ui.panel == "build":
+		spacing = floori(384.0 / visible_rows)
+	for i in range(first, mini(first + visible_rows, ui.rows.size())):
+		var y := 211 + (i - first) * spacing
+		if ui.panel == "build" and ui.rows[i].kind in Rules.ALTARS:
+			if ui.rows[i].kind in Rules.HERO_ALTARS:
+				c.box(193, y + 1, 405, 1, Color("95744e"))
+			y += 8
+		c.ribbon(i, 187, y, 417, spacing - 6, 30)
+	if ui.rows.size() > visible_rows:
 		c.box(614, 211, 4, 372, Color("504641"))
 		c.box(614, 211 + 342.0 * ui.index / (ui.rows.size() - 1), 4, 30, Paint.GOLD)
 	c.box(638, 216, 2, 353, Color("554a3a"))
 	var summary := "%d idle   /   %d settlers" % [Rules.idle(s).size(), s.people.size()]
-	if ui.panel == "priest":
+	if ui.panel == "build" and selected.kind in Rules.ALTARS:
+		var owner: String = Rules.hero_data(s).name if selected.kind in Rules.HERO_ALTARS else "All heroes"
+		summary = owner + "   ·   One per valley"
+	elif ui.panel == "priest":
 		var p := ui.priest
 		summary = Menus.priest_status(s, p)
 		c.text("%d / %d mana" % [floori(p.mana), Rules.UNITS.priest.mana], 396, 501, 30, Color("a6dbff"), CENTER)

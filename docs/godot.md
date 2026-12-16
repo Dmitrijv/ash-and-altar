@@ -40,6 +40,8 @@ For an older browser save, open the [archived demo](https://github.com/Dmitrijv/
 
 New journeys generate a 120 × 80 valley. Continue, import and same-valley retries preserve the original 80 × 60 layout for older journeys.
 
+An existing Muster Hall becomes a one-tile Bell Altar in the same spot. It keeps the saved `hall` kind, the Cantor's research and any active Toll.
+
 Older journeys keep the role of a traveler already approaching or waiting at the hearth, including the former second-traveler veteran offer. New arrivals reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads.
 
 Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.

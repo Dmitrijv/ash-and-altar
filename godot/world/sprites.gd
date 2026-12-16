@@ -6,9 +6,14 @@ const HERALD := preload("res://art/herald.png")
 const PRIEST := preload("res://art/priest.png")
 const HUSK := preload("res://art/husk.png")
 const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "husk": HUSK}
-const HALL := preload("res://art/hall.png")
-const CHAPEL := preload("res://art/chapel.png")
-const BUILDING_STRIPS := {"hall": HALL, "chapel": CHAPEL}
+const BUILDING_STRIPS := {
+	"chapel": preload("res://art/chapel.png"),
+	"briar_altar": preload("res://art/briar-altar.png"),
+	"cinder_altar": preload("res://art/cinder-altar.png"),
+	"hall": preload("res://art/bell-altar.png"),
+	"mercy_altar": preload("res://art/mercy-altar.png"),
+	"wrath_altar": preload("res://art/wrath-altar.png"),
+}
 const PERCH := preload("res://art/perch.png")
 const CELL := Vector2(64, 72)
 const PIVOT := Vector2(32, 54)

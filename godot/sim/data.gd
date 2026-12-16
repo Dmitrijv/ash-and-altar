@@ -6,6 +6,7 @@ const DUSK = 80
 const CYCLE = 125
 const NIGHTS = 3
 const POWER_RADIUS = 128
+const COMMON_ALTAR_RADIUS = 96
 const TOLL_DURATION = 4
 const BUILD_RADIUS = 226
 const TOWER_RANGE_BONUS = 60
@@ -17,10 +18,11 @@ const DECK_HEIGHT = 26
 const HEROES = {
 	"warden": {
 		"name": "The Warden", "title": "Keeper of the wilds", "color": "#81e2ae",
-		"building": "grove", "power": "Wildheart", "cooldown": 22, "range": 42, "damage": 22, "delay": 0.62,
+		"building": "grove", "altar": "briar_altar",
+		"power": "Wildheart", "cooldown": 22, "range": 42, "damage": 22, "delay": 0.62,
 		"description": "A close-range guardian. Heal allies and double the harvest near you.",
 		"tech": [
-			{"name": "Living roots", "cost": {"stone": 3}, "text": "Unlock the Healing Grove."},
+			{"name": "Living roots", "cost": {"stone": 3}, "text": "Unlock the Healing Grove and Briar Altar."},
 			{"name": "Deep soil", "cost": {"wood": 6}, "text": "Plantations yield 50% more food."},
 			{"name": "Briar oath", "cost": {"stone": 6}, "text": "Guards and archers deal 50% more damage."},
 			{"name": "Evergreen", "cost": {"relic": 1}, "text": "Wildheart also restores 60 hearth health."},
@@ -28,10 +30,11 @@ const HEROES = {
 	},
 	"ember": {
 		"name": "The Ember", "title": "Daughter of cinders", "color": "#ffac72",
-		"building": "forge", "power": "Overfire", "cooldown": 24, "range": 106, "damage": 18, "delay": 0.82,
+		"building": "forge", "altar": "cinder_altar",
+		"power": "Overfire", "cooldown": 24, "range": 106, "damage": 18, "delay": 0.82,
 		"description": "A ranged spellcaster. Scorch nearby foes and hasten your troops and defenses.",
 		"tech": [
-			{"name": "Fire craft", "cost": {"stone": 3}, "text": "Unlock the Sun Forge."},
+			{"name": "Fire craft", "cost": {"stone": 3}, "text": "Unlock the Sun Forge and Cinder Altar."},
 			{"name": "Far sight", "cost": {"wood": 6}, "text": "Defenses and Watchtower sight gain 40 range."},
 			{"name": "Hot coals", "cost": {"stone": 6}, "text": "Your firebolts strike for 12 more damage."},
 			{"name": "Phoenix", "cost": {"relic": 1}, "text": "Overfire also heals nearby allies for 50."},
@@ -39,16 +42,21 @@ const HEROES = {
 	},
 	"cantor": {
 		"name": "The Cantor", "title": "Voice of the abbey", "color": "#a7c7ff",
-		"building": "hall", "power": "Toll", "cooldown": 24, "range": 92, "damage": 17, "delay": 0.76,
-		"description": "Halt foes near you and your Muster Hall for 4s. They can still attack.",
+		"altar": "hall", # Keep the Muster Hall's saved building ID.
+		"power": "Toll", "cooldown": 24, "range": 92, "damage": 17, "delay": 0.76,
+		"description": "Halt foes near you and your Bell Altar for 4s. They can still attack.",
 		"tech": [
-			{"name": "Call to arms", "cost": {"stone": 3}, "text": "Unlock the Muster Hall."},
+			{"name": "Call to arms", "cost": {"stone": 3}, "text": "Unlock the Bell Altar."},
 			{"name": "Far echoes", "cost": {"wood": 6}, "text": "Extend each circle of Toll from 96 to 120 range."},
-			{"name": "Sanctuary", "cost": {"stone": 6}, "text": "Troops near the Hall always take 25% less damage."},
+			{"name": "Sanctuary", "cost": {"stone": 6}, "text": "Troops near the Bell Altar take 25% less damage."},
 			{"name": "Last peal", "cost": {"relic": 1}, "text": "The hearth also sounds Toll."},
 		],
 	},
 }
+
+const HERO_ALTARS = [HEROES.warden.altar, HEROES.ember.altar, HEROES.cantor.altar]
+const COMMON_ALTARS = ["mercy_altar", "wrath_altar"]
+const ALTARS = HERO_ALTARS + COMMON_ALTARS
 
 const BUILDINGS = {
 	"fire": {"name": "Hearth", "cost": {}},
@@ -82,9 +90,27 @@ const BUILDINGS = {
 		"text": "Launches bursts of flame that scorch groups.",
 		"range": 98, "damage": 20, "delay": 1.6,
 	},
+	"briar_altar": {
+		"name": "Briar Altar", "cost": {"wood": 6, "stone": 4},
+		"text": "Wildheart also heals allies and doubles harvests around this altar.",
+	},
+	"cinder_altar": {
+		"name": "Cinder Altar", "cost": {"wood": 6, "stone": 4},
+		"text": "Overfire also scorches foes and hastens allies and defenses here.",
+	},
 	"hall": {
-		"name": "Muster Hall", "cost": {"wood": 6, "stone": 4},
-		"text": "Echoes Toll here whenever you cast it. Build one per valley.",
+		"name": "Bell Altar", "cost": {"wood": 6, "stone": 4},
+		"text": "Toll also halts foes around this altar for 4s. They can still attack.",
+	},
+	"mercy_altar": {
+		"name": "Mercy Altar", "cost": {"wood": 3, "stone": 2},
+		"text": "Cast your power to heal each ally near this altar for 20.",
+		"health": 20, "color": "#83eeff",
+	},
+	"wrath_altar": {
+		"name": "Wrath Altar", "cost": {"wood": 3, "stone": 2},
+		"text": "Cast your power to deal 45 damage to the foe closest to this altar.",
+		"damage": 45, "color": "#ff6661",
 	},
 	"shrine": {
 		"name": "Night Spire", "cost": {"stone": 8},

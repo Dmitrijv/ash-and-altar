@@ -267,22 +267,22 @@ func _markers() -> void:
 
 
 func _toll() -> void:
-	var hall: Variant = Rules.muster_hall(_run)
+	var altar := Rules.hero_altar(_run)
 	var radius := Rules.toll_radius(_run)
 	var active := Rules.toll_active(_run)
 	var color := Color(Rules.HEROES.cantor.color)
-	if hall and 2 in _run.tech:
+	if altar and 2 in _run.tech:
 		if not active:
-			draw_arc(Vector2(hall.x, hall.y), radius, 0, TAU, 96, Color(color, 0.44), 1, true)
+			draw_arc(Vector2(altar.x, altar.y), radius, 0, TAU, 96, Color(color, 0.44), 1, true)
 		for person in _run.people:
-			if person.kind in Rules.TROOPS and Rules.distance(hall, person) <= radius:
+			if person.kind in Rules.TROOPS and Rules.distance(altar, person) <= radius:
 				var pos := Vector2(person.x, person.y - 7 - Rules.deck_height(_run, person))
 				draw_arc(pos, 9, PI * 0.2, PI * 0.8, 14, color, 2, true)
 	if not active:
 		return
 	var remaining: float = _run.hero.power - (Rules.HEROES.cantor.cooldown - Rules.TOLL_DURATION)
 	var pulse := 1.0 - fposmod(remaining, 1.0)
-	for source in [_run.hero, hall, _run.hearth if 3 in _run.tech else null]:
+	for source in [_run.hero, altar, _run.hearth if 3 in _run.tech else null]:
 		if not source:
 			continue
 		var center := Vector2(source.x, source.y)
@@ -291,10 +291,10 @@ func _toll() -> void:
 		draw_arc(center, radius * pulse, 0, TAU, 96, Color(color, (1.0 - pulse) * 0.65), 2, true)
 
 
-func _brackets(pos: Dictionary, color: Color, half_width: int = 24) -> void:
+func _brackets(pos: Dictionary, color: Color, half_width: int = Rules.TILE, half_height: int = Rules.TILE) -> void:
 	for i: int in [-1, 1]:
 		for j: int in [-1, 1]:
-			var corner := Vector2(pos.x + i * (half_width - 1), pos.y + j * 23)
+			var corner := Vector2(pos.x + i * (half_width - 1), pos.y + j * (half_height - 1))
 			draw_rect(Rect2(corner, Vector2(-7 * i, -2 * j)).abs(), color)
 			draw_rect(Rect2(corner, Vector2(-2 * i, -7 * j)).abs(), color)
 
@@ -335,9 +335,11 @@ func _draw() -> void:
 		var cursor: Dictionary = _ui.cursor
 		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")
 		var half_width := Rules.site_half_width(cursor.kind)
-		draw_rect(Rect2(cursor.x - half_width + 2, cursor.y - 22, 2 * half_width - 4, 44), Color(color, 66.0 / 255))
+		var half_height := Rules.site_half_size(cursor.kind)
+		var extent := Vector2(half_width - 2, half_height - 2)
+		draw_rect(Rect2(Vector2(cursor.x, cursor.y) - extent, extent * 2), Color(color, 66.0 / 255))
 		Sprites.draw_building(self, cursor, _time, 0.8)
-		_brackets(cursor, color, half_width)
+		_brackets(cursor, color, half_width, half_height)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))
 		if not _run.enemies:

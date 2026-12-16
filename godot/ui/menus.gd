@@ -96,7 +96,13 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 
 static func construction(s: Dictionary) -> Array:
 	var result := []
-	for kind: String in ["farm", "tower", "barracks", "house", Rules.hero_data(s).building, "shrine", "chapel"]:
+	var hero := Rules.hero_data(s)
+	var kinds := ["farm", "tower", "barracks", "house"]
+	if hero.has("building"):
+		kinds.append(hero.building)
+	kinds.append_array(["shrine", "chapel", hero.altar])
+	kinds.append_array(Rules.COMMON_ALTARS)
+	for kind: String in kinds:
 		var definition: Dictionary = Rules.BUILDINGS[kind]
 		var issue := Rules.locked(s, kind)
 		if issue.is_empty():

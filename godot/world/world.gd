@@ -78,8 +78,13 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 
 func _range() -> void:
 	var pos := Vector2(_ui.cursor.x, _ui.cursor.y)
-	var radius := Rules.toll_radius(_run) if _ui.cursor.kind == "hall" else Rules.defense_range(_run, _ui.cursor.kind)
-	if _ui.cursor.kind == "tower":
+	var kind: String = _ui.cursor.kind
+	var radius := Rules.defense_range(_run, kind)
+	if kind in Rules.HERO_ALTARS:
+		radius = Rules.toll_radius(_run) if _run.hero.kind == "cantor" else Rules.POWER_RADIUS
+	elif kind in Rules.COMMON_ALTARS:
+		radius = Rules.COMMON_ALTAR_RADIUS
+	elif kind == "tower":
 		radius = Rules.sight_radius(_run, _ui.cursor)
 	if radius:
 		var step := 1.0 / radius

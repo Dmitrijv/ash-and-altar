@@ -23,11 +23,13 @@ Use worn cloth, dark iron and rough timber. Keep bright edges on faces, shoulder
 
 Keep the proportions of the [troop reference](art/troops.png). Including equipment and outlines, the idle Guard spans 21 × 28 pixels, the Archer 25 × 27 and the Priest 22 × 30. Leave at least one pixel between the headgear and the bars in both views.
 
-## Cantor and Muster Hall in Godot
+## Cantor and altars
 
-Edit [cantor-actor.png](../godot/art/cantor-actor.png) and [hall.png](../godot/art/hall.png) directly as separate transparent 512 × 72 strips. Use the same grid, pivot and frame order as above. Keep the Cantor's silver braid, indigo cowl and brass handbell readable against the terrain. The Hall's bell, windows and pennants loop at five frames per second. Include the Hall's ground shadow. Godot draws the protection marks and Toll circles.
+Edit [cantor-actor.png](../godot/art/cantor-actor.png) as a transparent 512 × 72 strip using the same grid, pivot and frame order. Keep the Cantor's silver braid, indigo cowl and brass handbell readable against the terrain. The [portrait](../godot/art/cantor.png) is separate.
 
-The [portrait](../godot/art/cantor.png) is separate. Keep the main sheet at 27 rows. [Reimport in Godot](godot.md), then check the hero cards, walking in both directions, a hit flash, the Hall preview and Toll at night.
+The [Briar](../godot/art/briar-altar.png), [Cinder](../godot/art/cinder-altar.png), [Bell](../godot/art/bell-altar.png), [Mercy](../godot/art/mercy-altar.png) and [Wrath](../godot/art/wrath-altar.png) altars each use a 512 × 72 strip at five frames per second. Keep each frame and its ground shadow within the middle 24 pixels of the cell. The Old Altar stays in row 27 of the main sheet.
+
+[Reimport in Godot](godot.md), then check adjacent altars in both views and Toll at night. Godot draws the protection marks and power circles. The [original Muster Hall](art/muster-hall.png) is archived here.
 
 ## Priest and Chapel
 

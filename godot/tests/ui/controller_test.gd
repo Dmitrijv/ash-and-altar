@@ -186,18 +186,18 @@ static func cantor(errors: Array) -> void:
 			return
 		actions(ui, ["accept", "build", "up", "up", "up", "accept"])
 		if ui.panel != "build" or ui.error_text != "Research Call to arms":
-			errors.append("Muster Hall must require research")
+			errors.append("Bell Altar must require research")
 			return
 		actions(ui, ["back", "council", "left", "accept", "build", "up", "up", "up", "accept", "accept"])
-		if ui.panel or not Rules.muster_hall(ui.game):
-			errors.append("Research and place the Muster Hall")
+		if ui.panel or not Rules.hero_altar(ui.game):
+			errors.append("Research and place the Bell Altar")
 			return
 		var stock: Dictionary = ui.game.stock.duplicate()
-		if Rules.build(ui.game, "hall", Rules.suggested_site(ui.game)) != "Muster Hall already built" or ui.game.stock != stock:
-			errors.append("Duplicate Muster Hall must be rejected before payment")
+		if Rules.build(ui.game, "hall", Rules.suggested_site(ui.game)) != "Bell Altar already built" or ui.game.stock != stock:
+			errors.append("Duplicate Bell Altar must be rejected before payment")
 	for hero: String in ["warden", "ember"]:
 		if Rules.locked(Rules.create_game(42, hero), "hall") != "Unavailable to this hero":
-			errors.append("Muster Hall must be exclusive to the Cantor")
+			errors.append("Bell Altar must be exclusive to the Cantor")
 
 
 static func replacement(errors: Array) -> void:

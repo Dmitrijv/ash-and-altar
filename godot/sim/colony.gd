@@ -47,37 +47,56 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 		s.stock[kind] -= cost[kind]
 
 
-static func locked(s: Dictionary, kind: String) -> String:
-	if kind in ["forge", "grove", "hall"] and kind != hero_data(s).building:
+static func research_lock(s: Dictionary, kind: String) -> String:
+	if kind not in HERO_ALTARS and kind not in ["forge", "grove"]:
+		return ""
+	var hero := hero_data(s)
+	if kind != hero.altar and kind != hero.get("building"):
 		return "Unavailable to this hero"
+	return "" if 0 in s.tech else "Research " + hero.tech[0].name
+
+
+static func locked(s: Dictionary, kind: String) -> String:
+	var issue := research_lock(s, kind)
+	if issue:
+		return issue
 	if kind == "shrine" and not s.sacrificed:
 		return "Make an offering at the Old Altar"
-	if kind == hero_data(s).building and 0 not in s.tech:
-		return "Research " + hero_data(s).tech[0].name
-	if kind in ["barracks", "chapel", "hall"] and s.buildings.any(func(b): return b.kind == kind):
+	if (kind in ALTARS or kind in ["barracks", "chapel"]) and s.buildings.any(func(b): return b.kind == kind):
 		return BUILDINGS[kind].name + " already built"
 	return ""
 
 
+static func site_half_size(kind: String) -> int:
+	return TILE >> 1 if kind in ALTARS else TILE
+
+
 static func site_half_width(kind: String) -> int:
-	return TILE >> 1 if kind == "tower" else TILE
+	return TILE >> 1 if kind == "tower" else site_half_size(kind)
 
 
 static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
 	if s.hearth and distance(s.hearth, pos) > BUILD_RADIUS:
 		return "Too far from the hearth"
-	var half_width := site_half_width(kind if kind else pos.get("kind", ""))
+	var site_kind: String = kind if kind else pos.get("kind", "")
+	var half_width := site_half_width(site_kind)
+	var half_height := site_half_size(site_kind)
 	for b in [s.altar] + s.buildings:
-		if absf(pos.x - b.x) < half_width + site_half_width(b.kind) and absf(pos.y - b.y) < 48:
+		if absf(pos.x - b.x) < half_width + site_half_width(b.kind) \
+				and absf(pos.y - b.y) < half_height + site_half_size(b.kind):
 			return "Site occupied"
-	for x in [-half_width + 6, 0, half_width - 6]:
-		for y in [-17, 0, 17]:
+
+	var x_offsets := [0] if site_kind in ALTARS else [-half_width + 6, 0, half_width - 6]
+	var y_offsets := [0] if site_kind in ALTARS else [-17, 0, 17]
+	for x in x_offsets:
+		for y in y_offsets:
 			var cell := _index(s.map, pos.x + x, pos.y + y)
 			var tile: String = s.map.tiles[cell] if cell >= 0 else ""
 			if not walkable(tile):
 				return "Find level ground" if tile == "mountain" else "Find dry land"
+
 	for n in s.map.nodes:
-		if absf(pos.x - n.x) >= half_width + 6 or absf(pos.y - n.y) >= 30:
+		if absf(pos.x - n.x) >= half_width + 6 or absf(pos.y - n.y) >= half_height + 6:
 			continue
 		if n.amount:
 			return "Clear resources first"

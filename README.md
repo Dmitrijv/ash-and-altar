@@ -30,7 +30,9 @@ Post a guard at the same tower to patrol the ground below. While an archer or pr
 
 **Break the charge.** On Night 3, listen for a low horn and look for the red banner. The Hollow Herald speeds up nearby wolves until you bring it down or draw them away. The King follows in the second wave with another Herald.
 
-**The Cantor** can hold two approaches at once. Research **Call to arms** and build a Muster Hall on one side of the hearth. Stand on the other and press Y or Q. **Toll** stops enemies moving near you and the Hall for four seconds. They can still attack within reach.
+**Build an altar.** The last three entries in **Build** take one tile each. Place one of each kind per valley. Every time you press Y or Q to cast, the **Mercy Altar** heals allies within four tiles for 20 and the **Wrath Altar** strikes the nearest foe within four tiles for 45 damage.
+
+Your first research unlocks your hero's altar. The Warden's **Briar Altar** echoes Wildheart, the Ember's **Cinder Altar** echoes Overfire and the Cantor's **Bell Altar** echoes Toll. Place it on one approach and defend the other yourself. Each target feels your power once, even where the circles overlap. Toll stops movement for four seconds. Enemies in reach can still attack.
 
 **Meet travelers.** Travelers arrive alone or in groups of two or three. Up to six wait by the hearth while you play. Click the notice under your portrait or press LT or V to meet them. Choose each guest separately. A rare guard or archer can enlist for three food without research or a Barracks. Welcoming a worker or enlisting a veteran takes one free bed.
 
@@ -46,7 +48,7 @@ The first rain starts 30 seconds after settlement. Rain, storms and snow last 48
 
 Train an archer in the **Barracks** and post them at the Watchtower. Your hero attacks automatically within reach. Close in on ranged spirits as the Warden. As the Ember, stay near your defenses to hasten them with Overfire. Night raids come in waves. You lose if the hero falls, all settlers die or the hearth goes out.
 
-At dawn the hearth grows. **Research** unlocks a Healing Grove or Sun Forge. Finish both branches and recover a relic for the final upgrade. The purple marker on the map is the Old Altar. An offering permanently costs a settler and unlocks the Night Spire for that journey.
+At dawn the hearth grows. The Warden can also research a Healing Grove and the Ember a Sun Forge. Finish both branches and recover a relic for the final upgrade. The purple marker on the map is the Old Altar. An offering permanently costs a settler and unlocks the Night Spire for that journey.
 
 ## Controls
 

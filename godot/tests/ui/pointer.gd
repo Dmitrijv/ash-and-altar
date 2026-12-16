@@ -204,6 +204,7 @@ func _route() -> void:
 	if root.size == Vector2i(1280, 720):
 		await _travelers()
 		await _chapel()
+		await _altars()
 		await _cantor()
 		if not failed:
 			await _expedition()
@@ -213,7 +214,7 @@ func _chapel() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("warden", 471064)
 	var s: Dictionary = ui.game
-	for key in [KEY_E, KEY_B, KEY_UP, KEY_ENTER, KEY_ENTER]:
+	for key in [KEY_E, KEY_B, KEY_UP, KEY_UP, KEY_UP, KEY_UP, KEY_ENTER, KEY_ENTER]:
 		_key(key)
 	var chapel := Rules.chapel(s)
 	_expect(not chapel.is_empty(), "build the Chapel")
@@ -387,6 +388,35 @@ func _expedition() -> void:
 	ui.to_title()
 
 
+func _altars() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("ember", 471064)
+	_key(KEY_E)
+	_key(KEY_B)
+	await _capture("altar-list")
+	_hover(Vector2(327, 502))
+	_expect(ui.rows[ui.index].kind == "cinder_altar" and ui.rows[ui.index].issue == "Research Fire craft", "locked Cinder Altar")
+	await _capture("cinder-altar")
+	for i in 2:
+		if i == 1:
+			_key(KEY_B)
+			await _capture("mercy-built")
+		var kind: String = Rules.COMMON_ALTARS[i]
+		_click(Vector2(327, 540 + i * 38))
+		_expect(ui.panel == "place" and ui.cursor.kind == kind, "select " + kind)
+		if failed:
+			return
+		var site := Vector2(700 + i * Rules.TILE, 354)
+		_hover(site)
+		await _capture(kind)
+		_click(site)
+		_expect(not ui.panel and ui.game.buildings.back().kind == kind, "place " + kind)
+		if failed:
+			return
+	_expect(ui.game.buildings.size() == 3 and ui.game.buildings[2].x - ui.game.buildings[1].x == Rules.TILE, "one tile per altar")
+	ui.to_title()
+
+
 func _cantor() -> void:
 	var ui: RefCounted = app.ui
 	ui.save = {}
@@ -402,7 +432,7 @@ func _cantor() -> void:
 
 	for action in ["accept", "council", "left", "accept", "build", "up", "up", "up"]:
 		ui.action(action)
-	await _capture("hall")
+	await _capture("bell-altar")
 	for action in ["accept", "accept", "council", "down", "down", "down", "down", "accept"]:
 		ui.action(action)
 	var s: Dictionary = ui.game
@@ -417,12 +447,12 @@ func _cantor() -> void:
 	await _capture("rain-map")
 	ui.action("back")
 
-	# Separate the two circles while keeping the Hall in view.
+	# Separate the two circles while keeping the Bell Altar in view.
 	_key(KEY_A, 10)
 	_key(KEY_Q)
 	for tick in 5:
 		app.frame(0.1)
-	_expect(Rules.toll_active(s) and Rules.muster_hall(s), "Toll at the Cantor and Muster Hall")
+	_expect(Rules.toll_active(s) and Rules.hero_altar(s), "Toll at the Cantor and Bell Altar")
 	await _capture("toll")
 
 	# Return through camp and take the eastern path to the bell.

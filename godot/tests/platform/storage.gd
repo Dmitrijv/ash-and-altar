@@ -305,13 +305,13 @@ static func _mid_toll(errors: Array[String]) -> void:
 	var s := Rules.create_game(42, "cantor")
 	Rules.build(s, "fire", Rules.START)
 	if Rules.research(s, 0) or Rules.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
-		errors.append("Could not start Toll with a Muster Hall")
+		errors.append("Could not start Toll with a Bell Altar")
 		return
 	for i in 60:
 		Rules.step(s)
 	var saved := Saves.decode_run(Saves.encode_run(s))
-	if not saved or not Rules.toll_active(saved) or not is_same(Rules.muster_hall(saved), saved.buildings[1]):
-		errors.append("Lost Hall or active Toll on reload")
+	if not saved or not Rules.toll_active(saved) or not is_same(Rules.hero_altar(saved), saved.buildings[1]):
+		errors.append("Lost Bell Altar or active Toll on reload")
 		return
 	for i in 61:
 		Rules.step(saved)
