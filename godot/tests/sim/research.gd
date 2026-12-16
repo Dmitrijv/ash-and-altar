@@ -28,7 +28,7 @@ static func _timer() -> String:
 	var s := Rules.create_game(42, "ember")
 	if not Rules.research(s, 0):
 		return "started before settlement"
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	if not Rules.research(s, -1) or not Rules.research(s, 9999) or Rules.research(s, 0):
 		return "invalid research or start"
 	if s.stock.stone != 4 or s.tech or not Rules.locked(s, "forge"):
@@ -69,7 +69,7 @@ static func _timer() -> String:
 static func _catalog() -> String:
 	for hero: String in Rules.HEROES:
 		var s := Rules.create_game(42, hero)
-		Rules.build(s, "fire", Rules.START)
+		Rules.build(s, "fire", s.hero)
 		s.stock = {"food": 500.0, "stone": 500, "wood": 500, "relic": 10}
 		for id: int in Tech.NODES:
 			var data := Rules.tech_data(s, id)
@@ -87,7 +87,7 @@ static func _catalog() -> String:
 
 static func _economy() -> String:
 	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "house", Rules.suggested_site(s))
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	var plot: Dictionary = s.buildings.back()
@@ -116,7 +116,7 @@ static func _economy() -> String:
 
 static func _hauling() -> String:
 	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	var site: Dictionary = Rules.find_work(s, "wood")
 	var worker: Dictionary = s.people[0]
 	Rules.assign(s, site)
@@ -140,7 +140,7 @@ static func _hauling() -> String:
 
 static func _combat() -> String:
 	var s := Rules.create_game(42, "ember")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")
 	s.tech = Tech.NODES.keys()
@@ -164,7 +164,7 @@ static func _combat() -> String:
 
 static func _troops() -> String:
 	var s := Rules.create_game(42, "ember")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	Rules.train(s, "guard")
 	var guard: Dictionary = s.people[0]

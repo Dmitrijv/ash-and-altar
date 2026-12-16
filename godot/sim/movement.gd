@@ -62,7 +62,7 @@ static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	return true
 
 
-static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable, rotation: int = 0) -> Dictionary:
+static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable, rotation: int = 0, toward := Vector2.ZERO) -> Dictionary:
 	var cols: int = map.cols
 	var occupied := {}
 	for node in map.nodes:
@@ -76,14 +76,33 @@ static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable
 	var offsets := [-1, 1, -cols, cols]
 	var first := posmod(rotation, 4)
 	offsets = offsets.slice(first) + offsets.slice(0, first)
+	var best := {}
+	var score := -INF
+	var depth := 0
+	var next_layer := 1
+	var limit: int = map.tiles.size()
 	var i := 0
 	while i < queue.size():
+		if i == next_layer:
+			depth += 1
+			next_layer = queue.size()
+			if depth > limit:
+				break
 		var here: int = queue[i]
 		i += 1
 		var x := (here % cols + 0.5) * TILE
 		var y := (floori(here / float(cols)) + 0.5) * TILE
 		if not occupied.has("n" + str(here)) and accepts.call(x, y):
-			return {"x": x, "y": y}
+			if toward == Vector2.ZERO:
+				return {"x": x, "y": y}
+			# Allow a few more steps for a better direction without stranding a carrier.
+			if not best:
+				limit = depth + 5
+			var bearing := Vector2(x - origin.x, y - origin.y).normalized()
+			var value := toward.dot(bearing) - 0.015 * depth
+			if value > score:
+				score = value
+				best = {"x": x, "y": y}
 		for offset: int in offsets:
 			var next := here + offset
 			if next < 0 or next >= seen.size() or seen[next] or not walkable(map.tiles[next]):
@@ -91,12 +110,10 @@ static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable
 			if absi(here % cols - next % cols) <= 1:
 				seen[next] = 1
 				queue.append(next)
-	return {}
+	return best
 
 
-static func _route(map: Dictionary, start: int, end: int) -> Array:
-	if start < 0 or end < 0:
-		return []
+static func _paths(map: Dictionary, start: int, end := -1) -> PackedInt32Array:
 	var queue := [start]
 	var parent := PackedInt32Array()
 	parent.resize(map.tiles.size())
@@ -118,10 +135,17 @@ static func _route(map: Dictionary, start: int, end: int) -> Array:
 			parent[next] = here
 			queue.append(next)
 
+	return parent
+
+
+static func _route(map: Dictionary, start: int, end: int) -> Array:
+	if start < 0 or end < 0:
+		return []
+	var parent := _paths(map, start, end)
 	var path: Array = []
 	if parent[end] < 0:
 		return path
-	i = end
+	var i := end
 	while i != start:
 		path.append({"x": (i % map.cols + 0.5) * TILE, "y": (floori(i / float(map.cols)) + 0.5) * TILE})
 		i = parent[i]

@@ -25,14 +25,14 @@ static func run() -> Array[String]:
 
 static func _training() -> String:
 	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	var stock: Dictionary = s.stock.duplicate()
 	if Rules.train(s, "priest") != "Build a Chapel first" or s.stock != stock:
 		return "the Barracks must not unlock priests"
 	for hero: String in Rules.HEROES:
 		s = Rules.create_game(42, hero)
-		Rules.build(s, "fire", Rules.START)
+		Rules.build(s, "fire", s.hero)
 		if Rules.build(s, "chapel", Rules.suggested_site(s)):
 			return "Chapel unavailable to " + hero
 		stock = s.stock.duplicate()
@@ -50,7 +50,7 @@ static func _training() -> String:
 
 static func _camp() -> Dictionary:
 	var s := Rules.create_game(42, "ember")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")
 	s.effects.clear()

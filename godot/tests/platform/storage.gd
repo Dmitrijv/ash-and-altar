@@ -129,6 +129,14 @@ static func _valley_size(saves: Saves, errors: Array[String]) -> void:
 	if not loaded or loaded.map != s.map or loaded.hero != s.hero:
 		errors.append("Terrain, resources or position changed during valley reload")
 		return
+	var invalid := s.duplicate(true)
+	invalid.map.generator += 1
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		errors.append("Accepted an unknown generator")
+	invalid = s.duplicate(true)
+	invalid.map.sites[1].x = -12
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		errors.append("Accepted a clearing outside the valley")
 	loaded.hero.x = 2880
 	if Saves.decode_run(Saves.encode_run(loaded)):
 		errors.append("Accepted a hero outside the expanded valley")
@@ -139,7 +147,7 @@ static func _valley_size(saves: Saves, errors: Array[String]) -> void:
 
 static func _arrivals_and_bell(errors: Array[String]) -> void:
 	var s := Rules.create_game(471064)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	for tick in 1110:
 		Rules.step(s)
 	s.visitor = s.visitors[0]
@@ -178,8 +186,8 @@ static func _arrivals_and_bell(errors: Array[String]) -> void:
 
 
 static func _rescue_in_transit(errors: Array[String]) -> void:
-	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	var s := Rules.create_game(121010)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	Rules.assign(s, s.buildings[1])
 	Rules.assign(s, Rules.find_work(s, "relic"))
@@ -223,7 +231,7 @@ static func _rescue_in_transit(errors: Array[String]) -> void:
 
 static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	var s := Rules.create_game(471064)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "tower", Rules.suggested_site(s))
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	s.stock.stone = 4
@@ -303,7 +311,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 
 static func _mid_toll(errors: Array[String]) -> void:
 	var s := Rules.create_game(42, "cantor")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	s.tech = [Rules.Tech.ORIGIN]
 	if Rules.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
 		errors.append("Could not start Toll with a Bell Altar")

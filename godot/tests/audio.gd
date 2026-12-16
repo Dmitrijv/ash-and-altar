@@ -15,7 +15,7 @@ static func run() -> Array[String]:
 	var day := Sound.ambience(s)
 	if day.birds <= 0 or day.crickets or day.fire or Sound.ambience({}).fire <= 0:
 		errors.append("The title fire should give way to birds before settlement")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	var near: float = Sound.ambience(s).fire
 	s.hero.x += 96
 	var middle: float = Sound.ambience(s).fire

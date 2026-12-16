@@ -58,9 +58,12 @@ static func _schedule(s: Dictionary) -> void:
 	s.elapsed += STEP
 	if s.clock >= CYCLE:
 		_start_day(s)
+	# Keep the announced route unless the hero walks into the spawn area.
+	if s.map.has("generator") and s.waves and s.waves[0].count and s.waves[0].time - s.clock <= 10:
+		s.waves[0].positions = raid_warning(s).positions
 	if s.waves and s.clock >= s.waves[0].time:
 		var wave: Dictionary = s.waves.pop_front()
-		spawn_raid(s, wave.count, wave.get("boss", false))
+		spawn_raid(s, wave.count, wave.get("boss", false), wave.get("positions", []))
 	if s.day == 2 and s.clock >= 10 and s.clock - STEP < 10:
 		if random(s) < 0.5:
 			s.stock.wood += 6
@@ -76,9 +79,11 @@ static func _arrive(s: Dictionary) -> void:
 	var roll: float = draw.call()
 	var count := 1 + int(roll >= 0.7) + int(roll >= 0.9)
 	var origin: Dictionary = s.hearth
-	var angle := 0.0
+	var angle := random(s) * TAU
 	for i in 12:
-		angle = random(s) * TAU
+		# A blocked bearing must not reroll later weather or travelers.
+		if i:
+			angle = angle + TAU / 12 if s.map.has("generator") else random(s) * TAU
 		var x: float = s.hearth.x + cos(angle) * 125
 		var y: float = s.hearth.y + sin(angle) * 125
 		if land(s.map, x, y):

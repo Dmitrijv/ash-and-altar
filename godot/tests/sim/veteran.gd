@@ -18,7 +18,7 @@ static func run() -> Array[String]:
 
 static func _waves() -> String:
 	var s := Rules.create_game(9, "ember")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	for tick in 750:
 		Rules.step(s)
 	if Rules.waiting(s).size() != 3 or s.people.size() != 4 or s.sounds.count("arrival") != 1:
@@ -46,7 +46,7 @@ static func _waves() -> String:
 
 static func _visit(seed: int, role: String) -> String:
 	var s := Rules.create_game(seed)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	for tick in 580:
 		Rules.step(s)
 	if s.visitors.size() != 2 or s.visitors[0].role or s.visitors[1].role != role:

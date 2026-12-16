@@ -46,13 +46,17 @@ func _landscape(seed: int) -> void:
 			var relief := minf(smoothstep(7, 13, home), smoothstep(2, 6, altar))
 			_height[i] = elevation.get_noise_2d(x, y) * relief * smoothstep(1, 4, edge)
 			_moisture[i] = moisture.get_noise_2d(x, y)
-			if _height[i] < -0.23:
-				_tiles[i] = "water"
-			elif _height[i] > 0.245:
-				_tiles[i] = "mountain"
-			elif _moisture[i] < -0.07 and _height[i] < 0.12:
-				_tiles[i] = "meadow"
+			_classify(i)
 	_fill_pockets()
+
+
+func _classify(i: int) -> void:
+	if _height[i] < -0.23:
+		_tiles[i] = "water"
+	elif _height[i] > 0.245:
+		_tiles[i] = "mountain"
+	elif _moisture[i] < -0.07 and _height[i] < 0.12:
+		_tiles[i] = "meadow"
 
 
 # A diagonal gap is not a route. Fill isolated pockets before placing jobs.
@@ -200,19 +204,24 @@ func _wilds() -> void:
 				_place(x, y, "wood")
 
 
-func generate(seed: int, size := VALLEY_SIZE) -> Dictionary:
+func _prepare(seed: int, size: Vector2i) -> void:
 	_cols = size.x
 	_rows = size.y
+	_stream = {"rng": seed & 0xffffffff}
+	_tiles.resize(_cols * _rows)
+	_tiles.fill("grass")
+	_resources.resize(_tiles.size())
+	_resources.fill(null)
+
+
+func generate(seed: int, size := VALLEY_SIZE) -> Dictionary:
+	_prepare(seed, size)
 	var start := LEGACY_START if size == LEGACY_SIZE else START
 	var altar := LEGACY_ALTAR if size == LEGACY_SIZE else ALTAR
 	_start_x = floori(start.x / float(TILE))
 	_start_y = floori(start.y / float(TILE))
 	_altar_x = floori(altar.x / float(TILE))
 	_altar_y = floori(altar.y / float(TILE))
-	_stream = {"rng": seed & 0xffffffff}
-	_tiles.resize(_cols * _rows)
-	_tiles.fill("grass")
-	_resources.resize(_tiles.size())
 	if size == LEGACY_SIZE:
 		_legacy_lakes()
 		_starting_supplies()
@@ -221,6 +230,10 @@ func generate(seed: int, size := VALLEY_SIZE) -> Dictionary:
 		_landscape(seed)
 		_starting_supplies()
 		_wilds()
+	return _finish(seed)
+
+
+func _finish(seed: int) -> Dictionary:
 	for y in _rows:
 		for x in _cols:
 			var edge := mini(mini(x, _cols - x - 1), mini(y, _rows - y - 1))

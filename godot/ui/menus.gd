@@ -67,6 +67,8 @@ static func hungry(s: Dictionary) -> bool:
 
 static func objective(s: Dictionary) -> String:
 	if not s.hearth:
+		if s.map.has("sites"):
+			return "Scout the marked clearings or settle anywhere on open ground"
 		return "Find open ground for your hearth"
 	if hungry(s):
 		return "Hungry settlers! Gather berries or grow food"

@@ -7,10 +7,13 @@ const CLEARANCE = 294
 
 
 static func _site(s: Dictionary) -> Dictionary:
-	return landmark_site(s.map, s.hearth, func(x: float, y: float) -> bool:
+	var accepts := func(x: float, y: float) -> bool:
 		var clear := absf(x - s.altar.x) >= 48 or absf(y - s.altar.y) >= 48
 		return clear and _length(s.hearth.x - x, s.hearth.y - y) > CLEARANCE
-	)
+	var toward := Vector2.ZERO
+	if s.map.has("generator"):
+		toward = Vector2.from_angle(random({"rng": s.seed ^ 62591}) * TAU)
+	return landmark_site(s.map, s.hearth, accepts, 0, toward)
 
 
 static func reveal(s: Dictionary) -> void:

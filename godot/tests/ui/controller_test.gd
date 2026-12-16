@@ -426,6 +426,17 @@ static func bell(errors: Array) -> void:
 
 static func lose_and_retry(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
+	var previous := Rules.create_game(471064, "warden", Rules.VALLEY_SIZE, 2)
+	var loaded := Saves.decode_run(Saves.encode_run(previous))
+	if not loaded or loaded.map != previous.map:
+		errors.append("Reload changed an unversioned 120 × 80 valley")
+		return
+	ui.start(loaded)
+	ui.open("lost")
+	ui.action("accept")
+	if ui.game.map != previous.map or ui.game.hero.x != Rules.START.x:
+		errors.append("Retry replaced a pre-clearings valley")
+
 	var legacy := Rules.create_game(42, "warden", Rules.LEGACY_SIZE)
 	ui.start(legacy)
 	ui.action("accept")
@@ -437,6 +448,7 @@ static func lose_and_retry(errors: Array) -> void:
 		errors.append("Retry replaced an older valley")
 
 	ui.start_fresh("ember", 471064)
+	var opening: Dictionary = ui.game.map.duplicate(true)
 	for reason: String in ["hero", "hearth", "people"]:
 		ui.action("accept")
 		if reason == "people":
@@ -449,7 +461,7 @@ static func lose_and_retry(errors: Array) -> void:
 			break
 		ui.open("lost")
 		ui.action("accept")
-		if ui.panel or ui.game.seed != 471064 or ui.game.hero.kind != "ember" or ui.game.hearth:
+		if ui.panel or ui.game.seed != 471064 or ui.game.hero.kind != "ember" or ui.game.hearth or ui.game.map != opening:
 			errors.append("Same-valley retry after loss of " + reason)
 	ui.action("accept")
 	ui.game.hero.hp = 0

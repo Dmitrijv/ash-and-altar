@@ -9,7 +9,7 @@ const Sprites = preload("res://world/sprites.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	var s := Rules.create_game(471064, "ember")
+	var s := Rules.create_game(471064, "ember", Rules.VALLEY_SIZE, 2)
 	var ui := {"panel": "place", "cursor": {"x": 1500, "y": 972}}
 	if World.camera(s) != Vector2(1132, 782):
 		errors.append("Scouting camera lost the hero offset")
@@ -92,7 +92,7 @@ static func run() -> Array[String]:
 
 static func _night_sight(errors: Array[String]) -> void:
 	var s := Rules.create_game(471064)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	var site := {"x": s.hearth.x + 48, "y": s.hearth.y}
 	var near := Rules.actor("wolf", s.hero, 50)
 	var edge := Rules.actor("wolf", {"x": site.x + 216, "y": site.y}, 50)

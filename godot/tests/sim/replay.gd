@@ -239,13 +239,13 @@ static func _maps() -> String:
 		if _reachable(legacy) != legacy.tiles.count("grass"):
 			return "seed %d: unreachable legacy land" % seed
 
-		var run := Rules.create_game(seed)
+		var run := Rules.create_game(seed, "warden", Rules.VALLEY_SIZE, 2)
 		var map: Dictionary = run.map
 		if map.cols != 120 or map.rows != 80 or map.tiles.size() != 9600:
 			return "seed %d: unexpected valley size" % seed
 		if run.rng != seed or Rules.site_error(run, run.hero):
 			return "seed %d: advanced gameplay RNG or blocked start" % seed
-		if map.tiles == previous or map != Rules.generate_map(seed):
+		if map.tiles == previous or map != Rules.generate_map(seed, Rules.VALLEY_SIZE, 2):
 			return "seed %d: terrain repeated or seed failed to reproduce" % seed
 		previous = map.tiles
 		for kind in ["mountain", "meadow", "water"]:

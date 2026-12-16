@@ -30,7 +30,7 @@ static func _camp() -> Dictionary:
 	var s := Rules.create_game(42)
 	s.stock.stone = 15
 	s.stock.wood = 40
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	Rules.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
 	Rules.build(s, "tower", {"x": s.hearth.x - 48, "y": s.hearth.y})
@@ -122,7 +122,8 @@ static func _rally() -> String:
 	var tower: Dictionary = s.buildings[1]
 	if Rules.post_troop(s, tower, s.people[1]) or not s.rally or Rules.mobile_troops(s) != 1:
 		return "posting a guard should keep the archer rallied"
-	s.hero.x -= 144
+	# West of this camp is the lake.
+	s.hero.y -= 144
 	for tick in 100:
 		Rules.step(s)
 	if Rules.distance(s.people[0], s.hero) > 38 or Rules.distance(s.people[1], tower) > 38:

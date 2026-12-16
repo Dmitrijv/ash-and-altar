@@ -33,17 +33,45 @@ static func _formation(day: int, time: float, boss: bool, count: int) -> Array:
 	return group
 
 
-static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
+static func _raid_view(s: Dictionary) -> Rect2:
 	# Leave room for the widest view, including the camera clamps and tall banners.
 	const VIEW := Vector2(1280, 720)
 	var x := clampf(s.hero.x - VIEW.x / 2, -48, s.map.cols * TILE - VIEW.x + 48)
 	var y := clampf(s.hero.y - VIEW.y / 2 - 10, -135, s.map.rows * TILE - VIEW.y + 100)
-	var visible := Rect2(Vector2(x, y), VIEW).grow_individual(48, 36, 48, 72)
+	return Rect2(Vector2(x, y), VIEW).grow_individual(48, 36, 48, 72)
+
+
+# Compare the direction attackers actually enter sight and the length of their march.
+static func _approach_score(s: Dictionary, front: Dictionary, paths: PackedInt32Array, preferred: Vector2) -> float:
+	var offset := Vector2(front.x - s.hearth.x, front.y - s.hearth.y)
+	var march := offset.length()
+	if not _clear(s.map, front, s.hearth):
+		var cell := _index(s.map, front.x, front.y)
+		var cols: int = s.map.cols
+		march = 0.0
+		while paths[cell] != cell:
+			cell = paths[cell]
+			if cell < 0:
+				return -INF
+			march += TILE
+			if offset.length() > TOWER_SIGHT:
+				offset = Vector2((cell % cols + 0.5) * TILE - s.hearth.x,
+					(floori(cell / float(cols)) + 0.5) * TILE - s.hearth.y)
+	return preferred.dot(offset.normalized()) * 520.0 - march * 0.55 - maxf(0, march - 852) * 3.0
+
+
+static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
+	var visible := _raid_view(s)
 	var hearth := Vector2(s.hearth.x, s.hearth.y)
 	# Forecasts use a private bearing so weather and travelers cannot shift them.
 	var phase := int(time >= DUSK) + int(time >= SECOND_WAVE)
 	var start := random({"rng": s.seed ^ (20855 * s.day + 873 * phase)}) * TAU
+	var preferred := Vector2.from_angle(start)
+	var paths := PackedInt32Array()
+	if s.map.has("generator"):
+		paths = _paths(s.map, _index(s.map, hearth.x, hearth.y))
 	var best := []
+	var best_score := -INF
 	for radius: int in [444, 492, 564, 660, 756, 852]:
 		for i in 16:
 			var outward := Vector2.from_angle(start + i * TAU * 5 / 16)
@@ -58,10 +86,17 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 				positions.append({"x": pos.x, "y": pos.y})
 			if positions.size() > best.size():
 				best = positions
-			if positions.size() == formation.size() and _clear(s.map, positions[0], s.hearth):
+			if positions.size() != formation.size():
+				continue
+			if paths:
+				var score := _approach_score(s, positions[0], paths, preferred)
+				if score > best_score:
+					best_score = score
+					best = positions
+			elif _clear(s.map, positions[0], s.hearth):
 				return positions
 		# Prefer a short detour around water to a distant straight run.
-		if best.size() == formation.size() and radius >= 492:
+		if not paths and best.size() == formation.size() and radius >= 492:
 			return best
 
 	# Tight shores can break up a formation. Close ranks on reachable ground.
@@ -83,16 +118,20 @@ static func raid_warning(s: Dictionary) -> Dictionary:
 	var left: float = wave.time - s.clock
 	if left > 10 or not wave.count:
 		return {}
-	var formation := _formation(s.day, wave.time, wave.get("boss", false), wave.count)
-	var positions := _approach(s, formation, wave.time)
+	var positions: Array = wave.get("positions", [])
+	var view := _raid_view(s)
+	if not positions or positions.any(func(p: Dictionary) -> bool: return view.has_point(Vector2(p.x, p.y))):
+		var formation := _formation(s.day, wave.time, wave.get("boss", false), wave.count)
+		positions = _approach(s, formation, wave.time)
 	return {"seconds": ceili(left), "positions": positions, "count": wave.count}
 
 
-static func spawn_raid(s: Dictionary, count: int, boss: bool = false) -> void:
+static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions: Array = []) -> void:
 	if count <= 0:
 		return
 	var formation := _formation(s.day, s.clock, boss, count)
-	var positions := _approach(s, formation, s.clock)
+	if not positions:
+		positions = _approach(s, formation, s.clock)
 	# Keep the former bearing and two draws per original attacker so later
 	# weather, travelers and gifts stay stable, even with an older save's queue.
 	var original_count := mini(4, s.day + 1)

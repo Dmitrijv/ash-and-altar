@@ -18,7 +18,7 @@ static func run() -> Array[String]:
 
 static func _settle() -> Dictionary:
 	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	return s
 
 

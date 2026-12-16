@@ -48,7 +48,7 @@ static func _site() -> String:
 
 static func _visit() -> Dictionary:
 	var s := Rules.create_game(471064)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.Bell.reveal(s)
 	s.day = 2
 	Cart.reveal(s)

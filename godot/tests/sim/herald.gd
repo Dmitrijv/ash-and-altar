@@ -15,7 +15,7 @@ static func run() -> Array[String]:
 
 static func _camp(hero := "warden") -> Dictionary:
 	var s := Rules.create_game(42, hero)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	for p in s.people:
 		p.x = s.hearth.x - 100
 	return s

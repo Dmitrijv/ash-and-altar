@@ -17,11 +17,9 @@ static func run() -> Array[String]:
 	return issues
 
 
-static func _settle(seed: int = 42, hero: String = "warden", pos: Dictionary = Rules.START) -> Dictionary:
+static func _settle(seed: int = 42, hero: String = "warden") -> Dictionary:
 	var s := Rules.create_game(seed, hero)
-	s.hero.x = pos.x
-	s.hero.y = pos.y
-	Rules.build(s, "fire", pos)
+	Rules.build(s, "fire", s.hero)
 	return s
 
 
@@ -30,7 +28,7 @@ static func _scouting() -> String:
 	Rules.dodge(s, {"x": -1, "y": 0})
 	for tick in 3750:
 		Rules.step(s)
-	if s.hero.x >= Rules.START.x or s.hero.dodge != 0:
+	if s.hero.x >= s.map.sites[0].x or s.hero.dodge != 0:
 		return "scouting did not move the hero and cool down dodge"
 	if s.rng != s.seed or s.elapsed or s.clock or s.visitors or s.enemies or s.stock.food != 20:
 		return "time, economy or RNG advanced before settlement"
@@ -117,7 +115,7 @@ static func _placement() -> String:
 	var s := _settle()
 	var before: Dictionary = s.stock.duplicate()
 	site = Rules.suggested_site(s)
-	if site.x != Rules.START.x + 48 or site.y != Rules.START.y:
+	if site.x != s.hearth.x + 48 or site.y != s.hearth.y:
 		return "lost original order on equal placement distances"
 	var index := floori(site.y / float(Rules.TILE)) * int(s.map.cols) + floori(site.x / float(Rules.TILE))
 	s.map.tiles[index + 1] = "water"
@@ -129,9 +127,9 @@ static func _placement() -> String:
 	s.map.tiles[index + 1] = "meadow"
 	if Rules.site_error(s, site):
 		return "meadows should allow building"
-	if Rules.build(s, "farm", Rules.START) != "Site occupied":
+	if Rules.build(s, "farm", s.hearth) != "Site occupied":
 		return "overlap"
-	if Rules.build(s, "farm", {"x": Rules.START.x + 228, "y": Rules.START.y}) != "Too far from the hearth":
+	if Rules.build(s, "farm", {"x": s.hearth.x + 228, "y": s.hearth.y}) != "Too far from the hearth":
 		return "building radius"
 	if s.stock != before or s.buildings.size() != 1:
 		return "invalid placement charged or built"
@@ -145,7 +143,7 @@ static func _food_balance() -> String:
 	var s := Rules.create_game(42)
 	if Rules.food_balance(s) != 0:
 		return "no meals before settlement"
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	var plot: Dictionary = s.buildings.back()
 	s.stock.food = 0
@@ -155,7 +153,7 @@ static func _food_balance() -> String:
 	if Rules.food_balance(s) != 2:
 		return "one farmer should feed six per meal"
 	for i in 2:
-		Rules.add_settler(s, Rules.START)
+		Rules.add_settler(s, s.hearth)
 	s.people.back().kind = "guard"
 	if Rules.food_balance(s) != 0:
 		return "troops eat too"
@@ -173,7 +171,8 @@ static func _food_balance() -> String:
 
 
 static func _delivery() -> String:
-	var s := _settle(100000)
+	# The relic must be inside building range to test the reservation after pickup.
+	var s := _settle(121010)
 	var relic: Dictionary = Rules.find_work(s, "relic")
 	if Rules.assign(s, relic) or Rules.assign(s, relic) != "Already staffed":
 		return "duplicate worker"
@@ -318,7 +317,7 @@ static func _visitors() -> String:
 		Rules.step(s)
 	if s.visitors.size() != 1 or not s.visitors[0].waiting or Rules.welcome(s, s.visitors[0], true) or s.people.size() != 5:
 		return "welcome"
-	Rules.add_settler(s, Rules.START)
+	Rules.add_settler(s, s.hearth)
 	s.nextVisitor = s.elapsed
 	for i in 180:
 		Rules.step(s)
@@ -349,7 +348,7 @@ static func _losses() -> String:
 			for ally in [s.hero] + s.people:
 				ally.x += 144
 		s[target].hp = 1
-		s.enemies.append(Rules.actor("wolf", Rules.START, 43))
+		s.enemies.append(Rules.actor("wolf", s.hearth, 43))
 		Rules.step(s)
 		if s[target].hp or s.status != "lost" or Saves.decode_run(Saves.encode_run(s)):
 			return "loss of " + target

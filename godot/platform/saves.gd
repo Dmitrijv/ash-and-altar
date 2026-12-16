@@ -87,6 +87,26 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	for tile: Variant in valley.tiles:
 		if tile not in allowed:
 			return false
+	if valley.has("generator"):
+		if not _fields(valley, ["generator"]) or valley.generator != Rules.VALLEY_VERSION or valley.cols != Rules.VALLEY_SIZE.x:
+			return false
+		if valley.get("layout") not in ["Lakeside Meadow", "Two Passes"] or not valley.get("sites") is Array or valley.sites.size() != 2:
+			return false
+		for p: Variant in valley.sites + [valley.get("altar")]:
+			if not _position(p, valley) or Rules.center(p.x) != p.x or Rules.center(p.y) != p.y or not Rules.land(valley, p.x, p.y):
+				return false
+		if valley.sites[0] == valley.sites[1] or Rules.distance(valley.altar, s.altar) != 0:
+			return false
+	elif valley.has("sites") or valley.has("altar") or valley.has("layout"):
+		return false
+	for wave: Dictionary in s.waves:
+		if not wave.has("positions"):
+			continue
+		if not valley.has("generator") or not wave.positions is Array or wave.positions.size() != wave.count:
+			return false
+		for p: Variant in wave.positions:
+			if not _position(p, valley) or not Rules.land(valley, p.x, p.y):
+				return false
 	for node: Variant in valley.nodes:
 		if not _position(node, valley) or not _fields(node, ["amount"]) or node.amount < 0:
 			return false

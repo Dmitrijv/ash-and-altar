@@ -15,22 +15,34 @@ static func run() -> Array[String]:
 
 static func _warning() -> String:
 	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
 	if s.waves.map(func(w): return w.count) != [1, 2, 2]:
 		return "expected a lone scout, then two pairs on the first night"
 	s.clock = s.waves[0].time - 10 - Rules.STEP
 	if Rules.raid_warning(s):
 		return "daylight warning too early"
-	s.clock = s.waves[0].time - 10
+	Rules.step(s)
 	if Rules.raid_warning(s).get("seconds") != 10:
 		return "missing ten second warning"
+	var positions: Array = s.waves[0].positions
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.waves[0].get("positions") != positions:
+		return "reload lost the announced approach"
+	var invalid := s.duplicate(true)
+	var cell: int = s.map.tiles.find("water")
+	invalid.waves[0].positions[0] = {"x": (cell % s.map.cols + 0.5) * Rules.TILE,
+		"y": (floori(cell / float(s.map.cols)) + 0.5) * Rules.TILE}
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		return "accepted a raid on water"
 	s.clock = s.waves[0].time - 0.01
 	if Rules.raid_warning(s).get("seconds") != 1:
 		return "warning ended before raid"
 	Rules.step(s)
 	if Rules.raid_warning(s) or s.enemies.size() != 1 or not s.enemies[0].moving:
 		return "the scout must start walking as the warning ends"
+	if Rules.distance(s.enemies[0], positions[0]) > Rules.TILE:
+		return "scout missed the saved warning"
 	return ""
 
 
@@ -38,18 +50,22 @@ static func _approach() -> String:
 	for seed in [42, 9]:
 		var shore: bool = seed == 9
 		var s := Rules.create_game(seed, "warden", Rules.LEGACY_SIZE if shore else Rules.VALLEY_SIZE)
-		Rules.build(s, "fire", {"x": 1860, "y": 1356} if shore else Rules.START)
+		Rules.build(s, "fire", {"x": 1860, "y": 1356} if shore else s.hero)
 		s.day = 2
 		s.clock = Rules.SECOND_WAVE - 10
 		s.waves = [{"time": Rules.SECOND_WAVE, "count": 4}]
 		var forecast := Rules.raid_warning(s)
 		if forecast.get("count") != 4 or forecast.positions.size() != 4 or s.rng != seed:
 			return "forecast must be complete and leave RNG unchanged"
+		if not shore:
+			s.waves[0].positions = forecast.positions
 		# Stand at a clamped corner or walk into the forecast before it spawns.
 		var vantage: Dictionary = s.hearth if shore else forecast.positions[0]
 		s.hero.x = vantage.x
 		s.hero.y = vantage.y
 		var positions: Array = Rules.raid_warning(s).positions
+		if not shore and positions == forecast.positions:
+			return "forecast stayed under the hero"
 		Rules.random(s)
 		s = Saves.decode_run(Saves.encode_run(s))
 		if not s or Rules.raid_warning(s).positions != positions:
@@ -90,7 +106,7 @@ static func _approach() -> String:
 
 static func _endless() -> String:
 	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	s.endless = true
 	s.day = 8
 	s.clock = Rules.SECOND_WAVE
@@ -105,7 +121,7 @@ static func _endless() -> String:
 
 static func _king() -> String:
 	var s := Rules.create_game(42)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	s.day = 3
 	var king := Rules.actor("brute", {"x": s.hearth.x + 100, "y": s.hearth.y}, 244)
 	s.enemies.append(king)

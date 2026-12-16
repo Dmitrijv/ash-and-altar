@@ -29,7 +29,7 @@ func _profile() -> void:
 	await RenderingServer.frame_post_draw
 	print("Valley 471064 cold world %.1f ms" % ((Time.get_ticks_usec() - start) / 1000.0))
 
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	s.hero.x -= 18
 	s.hero.y += 16
 	Rules.build(s, "tower", Rules.suggested_site(s))

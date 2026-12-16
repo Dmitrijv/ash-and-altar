@@ -14,6 +14,8 @@ To load a save exported by the old browser demo, choose **Import journey** on th
 
 ### Settlement and defense
 
+**Scout before settling.** Time stands still until you light the hearth. The two gold rings mark suggested clearings. Check the map with RB or M to compare shelter, stone and relics. You can also settle on other open ground.
+
 **Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
 
 **Train a Priest.** Build a Chapel and train an idle settler there. Select the priest in **Council → People** or **Train troops** to toggle each spell. A moving gold border marks autocast. Priests can heal your hero and other settlers, including other priests. They cannot heal themselves.
@@ -82,4 +84,4 @@ Menus and placement stop time. Disconnecting a controller or leaving the active 
 
 Edit the [sprites](docs/sprites.md), [terrain](docs/terrain.md) and [sound](docs/audio.md) directly in the Godot project. See [art sources](docs/art-sources.md) for credits and licenses.
 
-[AGENTS.md](AGENTS.md) maps the code. See [playtesting](docs/playtesting.md) for scripted journeys and hardware checks, and [release preparation](docs/release.md) for distribution.
+[AGENTS.md](AGENTS.md) maps the code. See [valley generation](docs/valley-plan.md) for the algorithm and research, [playtesting](docs/playtesting.md) for scripted journeys and hardware checks, and [release preparation](docs/release.md) for distribution.

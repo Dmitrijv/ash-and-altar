@@ -125,7 +125,7 @@ func _route() -> void:
 	_click(Vector2(327, 239) * ratio + offset)
 	await _capture("placement")
 	_expect(ui.panel == "place" and ui.camera == camera, "selecting a building keeps the wide view still")
-	_expect(ui.cursor.x == Rules.START.x - 336 and ui.cursor.y == Rules.START.y - 120, "preview starts under the click even beyond build range")
+	_expect(ui.cursor.x == ui.game.hearth.x - 336 and ui.cursor.y == ui.game.hearth.y - 120, "preview starts under the click even beyond build range")
 	if failed:
 		return
 	var stock: Dictionary = ui.game.stock.duplicate()
@@ -133,10 +133,10 @@ func _route() -> void:
 	_expect(ui.panel == "place" and ui.error_time and ui.game.stock == stock, "invalid click keeps placement open without charging")
 	_hover(Vector2(699, 360) * ratio + offset)
 	await _capture("placement-hover")
-	_expect(ui.camera == camera and ui.cursor.x == Rules.START.x + 48 and ui.cursor.y == Rules.START.y, "preview follows the mouse after a rejected click")
+	_expect(ui.camera == camera and ui.cursor.x == ui.game.hearth.x + 48 and ui.cursor.y == ui.game.hearth.y, "preview follows the mouse after a rejected click")
 	_click(Vector2(730, 378) * ratio + offset)
 	var farm: Dictionary = ui.game.buildings.back()
-	_expect(ui.panel == "farm" and farm.x == Rules.START.x + 72 and farm.y == Rules.START.y + 24, "one left-click builds on the clicked tile")
+	_expect(ui.panel == "farm" and farm.x == ui.game.hearth.x + 72 and farm.y == ui.game.hearth.y + 24, "one left-click builds on the clicked tile")
 	_expect(ui.game.buildings.size() == 2 and ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "charge for one plantation")
 	if failed:
 		return
@@ -164,7 +164,7 @@ func _route() -> void:
 	_click(Vector2(740, 668) * ratio + offset)
 	_hover(Vector2(814, 529) * ratio + offset)
 	await _capture("placement-close")
-	_expect(ui.camera == camera and ui.cursor.x == Rules.START.x + 72 and ui.cursor.y == Rules.START.y + 96, "Choose site follows the mouse without panning in Close")
+	_expect(ui.camera == camera and ui.cursor.x == ui.game.hearth.x + 72 and ui.cursor.y == ui.game.hearth.y + 96, "Choose site follows the mouse without panning in Close")
 	_click(Vector2(820, 396) * ratio + offset)
 	_expect(ui.panel == "place" and ui.error_text == "Site occupied" and ui.cursor.x == farm.x and ui.cursor.y == farm.y, "Close click checks the occupied tile")
 	if offset.y > 0:
@@ -174,7 +174,7 @@ func _route() -> void:
 	_key(KEY_RIGHT)
 	_expect(not Rules.site_error(ui.game, ui.cursor), "keyboard can resume placement from a distant mouse tile")
 	_hover(Vector2(814, 529) * ratio + offset)
-	_expect(ui.cursor.y == Rules.START.y + 96, "mouse resumes tracking after keyboard placement input")
+	_expect(ui.cursor.y == ui.game.hearth.y + 96, "mouse resumes tracking after keyboard placement input")
 	_click(Vector2(700, 120) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	_expect(ui.panel == "build" and ui.game.stock == stock and ui.game.buildings.size() == 2, "right-click cancels without building or charging")
 	ui.action("back")
@@ -226,12 +226,29 @@ func _route() -> void:
 	_expect(ui.rows[ui.index].name == "Continue", "save and return")
 	await _capture("continue")
 	if root.size == Vector2i(1280, 720):
+		await _clearings()
 		await _travelers()
 		await _chapel()
 		await _altars()
 		await _cantor()
 		if not failed:
 			await _expedition()
+
+
+func _clearings() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 42)
+	var s: Dictionary = ui.game
+	await _capture("lakeside")
+	_key(KEY_M)
+	await _capture("clearings")
+	_key(KEY_M)
+	_key(KEY_D, 30)
+	_key(KEY_S, 16)
+	_expect(s.elapsed == 0 and not s.hearth, "scouting should cost no time")
+	_key(KEY_E)
+	_expect(s.hearth and Rules.distance(s.hearth, s.map.sites[1]) == 0, "walk to the second clearing and settle")
+	ui.to_title()
 
 
 func _chapel() -> void:
@@ -358,8 +375,7 @@ func _expedition() -> void:
 	await _capture("cart-map")
 	_key(KEY_M)
 	_key(KEY_R)
-	_key(KEY_A, 5)
-	_key(KEY_W, 43)
+	_key(KEY_D, 36)
 	await _capture("wreck")
 	_key(KEY_E)
 	_key(KEY_DOWN)
@@ -379,8 +395,7 @@ func _expedition() -> void:
 	_key(KEY_M)
 	await _capture("cargo-map")
 	_key(KEY_M)
-	_key(KEY_S, 43)
-	_key(KEY_D, 5)
+	_key(KEY_A, 36)
 	for tick in 100:
 		app.frame(0.1)
 		if Rules.perch_available(s):
@@ -476,15 +491,17 @@ func _cantor() -> void:
 	ui.action("back")
 
 	# Separate the two circles while keeping the Bell Altar in view.
-	_key(KEY_A, 10)
+	_key(KEY_D, 10)
 	_key(KEY_Q)
 	for tick in 5:
 		app.frame(0.1)
 	_expect(Rules.toll_active(s) and Rules.hero_altar(s), "Toll at the Cantor and Bell Altar")
 	await _capture("toll")
 
-	# Return through camp and take the eastern path to the bell.
-	_key(KEY_D, 47)
+	# Take the southern pass to the far side of the ridge.
+	_key(KEY_S, 12)
+	_key(KEY_A, 41)
+	_key(KEY_W, 5)
 	app.frame(0.1)
 	_expect(not ui.panel and ui.context.get("target") == s.map.bell, "walk to the Rain Bell")
 	if failed:

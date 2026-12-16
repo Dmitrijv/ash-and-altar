@@ -1,17 +1,21 @@
 extends "res://sim/movement.gd"
 
-const Valley = preload("res://sim/map.gd")
+const Valley = preload("res://sim/valley.gd")
+const OldMap = preload("res://sim/map.gd")
 
 
-static func generate_map(seed: int, size := VALLEY_SIZE) -> Dictionary:
+static func generate_map(seed: int, size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:
+	if size == LEGACY_SIZE or version < VALLEY_VERSION:
+		return OldMap.new().generate(seed, size)
 	return Valley.new().generate(seed, size)
 
 
-static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE) -> Dictionary:
-	var start := LEGACY_START if size == LEGACY_SIZE else START
-	var altar := LEGACY_ALTAR if size == LEGACY_SIZE else ALTAR
+static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:
+	var map := generate_map(seed, size, version)
+	var start: Dictionary = map.sites[0] if map.has("sites") else (LEGACY_START if size == LEGACY_SIZE else START)
+	var altar: Dictionary = map.get("altar", LEGACY_ALTAR if size == LEGACY_SIZE else ALTAR)
 	var s := {
-		"seed": seed, "rng": seed & 0xffffffff, "map": generate_map(seed, size), "nextId": 1,
+		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
 		"hero": actor(hero, start, 150), "hearth": null,
 		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0},
 		"buildings": [], "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,

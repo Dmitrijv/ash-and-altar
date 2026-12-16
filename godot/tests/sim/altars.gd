@@ -26,7 +26,7 @@ static func run() -> Array[String]:
 
 static func _camp(hero: String) -> Dictionary:
 	var s := Rules.create_game(42, hero)
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	s.stock.stone = 20
 	return s
 

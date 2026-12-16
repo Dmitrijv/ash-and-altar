@@ -14,7 +14,7 @@ static func run() -> Array[String]:
 
 static func _camp() -> Dictionary:
 	var s := Rules.create_game(42, "cantor")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	s.tech = [Rules.Tech.ORIGIN]
 	Rules.build(s, "hall", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	s.sounds.clear()
@@ -68,7 +68,7 @@ static func _overlap() -> String:
 
 static func _attacks() -> String:
 	var s := Rules.create_game(42, "cantor")
-	Rules.build(s, "fire", Rules.START)
+	Rules.build(s, "fire", s.hero)
 	for p in s.people:
 		p.x -= 180
 	var wraith := Rules.actor("wraith", {"x": s.hero.x + 50, "y": s.hero.y}, 54)

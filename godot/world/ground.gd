@@ -200,6 +200,27 @@ func _road(start: Dictionary, altar: Dictionary) -> void:
 		_oval(Color("57443532"), x, y, r + 3, r)
 		_oval(Color("a68b6632"), x, y, r, r - 2)
 		points.append(Vector2i(x, y))
+	_pave(points, altar)
+
+
+func _trail(map: Dictionary) -> void:
+	var start := Vector2(map.sites[0].x, map.sites[0].y)
+	var end := Vector2(map.altar.x, map.altar.y)
+	var direction := start.direction_to(end)
+	var points: Array[Vector2i] = []
+	for i in range(24, int(start.distance_to(end)), 2):
+		var p := start + direction * i + direction.orthogonal() * sin(i * 0.055) * 4
+		var cell := floori(p.y / Data.TILE) * int(map.cols) + floori(p.x / Data.TILE)
+		if not Data.walkable(map.tiles[cell]):
+			continue
+		var r := 6 + _roll(4)
+		_oval(Color("57443532"), roundi(p.x), roundi(p.y), r + 2, r)
+		_oval(Color("a68b6632"), roundi(p.x), roundi(p.y), r, r - 2)
+		points.append(Vector2i(p.round()))
+	_pave(points, map.altar)
+
+
+func _pave(points: Array[Vector2i], altar: Dictionary) -> void:
 	for p in points:
 		for side: int in [-1, 1]:
 			var row := p.y + side * 5 + _roll(2)
@@ -337,7 +358,10 @@ func paint(map: Dictionary) -> void:
 		_road(Data.LEGACY_START, Data.LEGACY_ALTAR)
 	elif map.cols == Data.VALLEY_SIZE.x:
 		Mountains.paint(image, _indices, map)
-		_road(Data.START, Data.ALTAR)
+		if map.has("sites"):
+			_trail(map)
+		else:
+			_road(Data.START, Data.ALTAR)
 	_details()
 	_depth.clear()
 	_indices.clear()

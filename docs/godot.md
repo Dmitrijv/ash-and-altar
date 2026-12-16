@@ -17,6 +17,8 @@ Run each check separately and stop on failure. The suite compares commands, move
 
 The [scripted journey](playtesting.md) also tests save import. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 
+The suite checks both clearings on 16 seeds. For the [full valley survey](valley-plan.md#checks-and-playtesting), run `& $godot --headless --path godot --script res://tests/sim/valleys.gd -- --survey`. It covers 1,256 seeds, times the first deliveries and checks night raid formations.
+
 ```powershell
 & $godot --headless --path godot --script res://tests/run.gd
 & $godot --path godot --script res://tests/journey.gd
@@ -38,7 +40,7 @@ The game keeps one journey and its settings in `%APPDATA%\Godot\app_userdata\Ash
 
 For an older browser save, open the [archived demo](https://github.com/Dmitrijv/ash-and-altar/blob/3baab007d5a4d07c23ecc3a73933dda8e32b32ea/README.md#play-in-a-browser) in the original browser profile at its original address. Choose **Settings → Export journey**. On the Windows title screen select **Import journey**, choose the JSON file and check the hero and valley. Cancel is selected first. Import replaces both local files and leaves browser storage untouched.
 
-New journeys generate a 120 × 80 valley. Continue, import and same-valley retries preserve the original 80 × 60 layout for older journeys.
+New 120 × 80 valleys store the generator version, landscape, two clearings and Old Altar position. Continue and import retain the saved map and any announced raid positions. Retry reproduces the same valley, including older unversioned 120 × 80 and 80 × 60 layouts.
 
 An existing Muster Hall becomes a one-tile Bell Altar in the same spot. It keeps the saved `hall` kind, the Cantor's research and any active Toll.
 

@@ -50,7 +50,7 @@ static func _site() -> String:
 
 
 static func _visit() -> Dictionary:
-	var s := Rules.create_game(42)
+	var s := Rules.create_game(42, "warden", Rules.VALLEY_SIZE, 2)
 	Rules.build(s, "fire", Rules.START)
 	Bell.reveal(s)
 	s.hero.x = s.map.bell.x

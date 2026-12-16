@@ -14,7 +14,10 @@ static func _site(s: Dictionary) -> Dictionary:
 		var pos := {"x": x, "y": y}
 		return distance(pos, s.hearth) >= CLEARANCE and distance(pos, s.altar) >= SEPARATION \
 			and (not bell or distance(pos, bell) >= SEPARATION)
-	return landmark_site(s.map, s.hearth, accepts, s.seed)
+	var toward := Vector2.ZERO
+	if s.map.has("generator") and bell:
+		toward = Vector2(s.hearth.x - bell.x, s.hearth.y - bell.y).normalized()
+	return landmark_site(s.map, s.hearth, accepts, s.seed, toward)
 
 
 static func reveal(s: Dictionary) -> void:
