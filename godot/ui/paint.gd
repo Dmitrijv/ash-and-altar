@@ -221,6 +221,15 @@ func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
 
 
 func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:
+	if kind == "fishery" and ui.panel == "fishery":
+		if ui.rows[ui.index].action == "boat":
+			var source := Rect2((floori(time * 8) % 8) * 64, 0, 64, 72)
+			for layer in 2:
+				source.position.y = layer * 72
+				draw_texture_rect_region(Sprites.Fishing.BOAT, Rect2(x - 128, y - 204, 256, 288), source)
+			return
+		if ui.hut.level == 2 or ui.rows[ui.index].action == "upgrade_hut":
+			kind = "boathouse"
 	if kind == "cart":
 		draw_texture_rect_region(CART, Rect2(x - 56, y - 51, 112, 108), Rect2(4, 20, 56, 54))
 		return
@@ -230,6 +239,12 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	if kind in Sprites.BUILDING_STRIPS:
 		var frame_x := (floori(time * 5) % 8) * 64
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
+		if kind == "fishery":
+			dst = Rect2(x - 96, y - 126, 192, 216)
+		elif kind == "boathouse":
+			dst.position.x += 22
+			var berth := dst.position + (Sprites.PIVOT + Vector2.LEFT * Rules.TILE) * 2
+			Sprites.Fishing.slipway(self, berth, Vector2.LEFT, 2)
 		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], dst, Rect2(frame_x, 0, 64, 72))
 		return
 	if kind == "priest":

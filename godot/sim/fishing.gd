@@ -1,0 +1,178 @@
+extends "res://sim/state.gd"
+
+const BANK_RADIUS = 4
+const ROW_SPEED = 56.0
+
+
+static func berth(map: Dictionary, hut: Dictionary) -> int:
+	for cell in neighbors(map, _index(map, hut.x, hut.y)):
+		if map.tiles[cell] == "water":
+			return cell
+	return -1
+
+
+static func update_schools(s: Dictionary) -> void:
+	var period := floori(s.elapsed / SCHOOL_INTERVAL)
+	if period != floori((s.elapsed - STEP) / SCHOOL_INTERVAL):
+		spawn_schools(s.map, period)
+
+
+static func _reserved(s: Dictionary, spot: int) -> bool:
+	for person in s.people:
+		if person.get("spot") == spot:
+			return true
+	return false
+
+
+static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, lake: PackedInt32Array) -> void:
+	var banks := []
+	var schools := []
+	var occupied := {}
+	for b in s.buildings:
+		occupied[_index(s.map, b.x, b.y)] = true
+	for node in s.map.nodes:
+		if node.amount and absf(node.x - hut.x) <= BANK_RADIUS * TILE:
+			occupied[_index(s.map, node.x, node.y)] = true
+	for y in range(-BANK_RADIUS, BANK_RADIUS + 1):
+		for x in range(-BANK_RADIUS, BANK_RADIUS + 1):
+			if x * x + y * y > BANK_RADIUS * BANK_RADIUS or (not x and not y):
+				continue
+			var pos := {"x": hut.x + x * TILE, "y": hut.y + y * TILE}
+			if not land(s.map, pos.x, pos.y) or not _clear(s.map, hut, pos):
+				continue
+			var bank := _index(s.map, pos.x, pos.y)
+			if bank == p.get("bank") or occupied.has(bank):
+				continue
+			for spot in neighbors(s.map, bank):
+				if lake[spot] < 0:
+					continue
+				var choice := {"bank": bank, "spot": spot}
+				if spot in s.map.schools and not _reserved(s, spot):
+					schools.append(choice)
+				else:
+					banks.append(choice)
+	var choices: Array = schools if schools else banks
+	if not choices:
+		# On a single usable bank, the hut's own waterline is always reachable.
+		choices.append({"bank": _index(s.map, hut.x, hut.y), "spot": berth(s.map, hut)})
+	p.merge(choices[floori(random(s) * choices.size())], true)
+
+
+static func _launch(s: Dictionary, p: Dictionary, dock: int, lake: PackedInt32Array) -> void:
+	var best := INF
+	var target := -1
+	for cell: int in s.map.schools:
+		if lake[cell] < 0 or _reserved(s, cell):
+			continue
+		var distance_to := distance(p, cell_center(s.map, cell))
+		var score := distance_to + (6 * TILE if near_shore(s.map, cell) else 0)
+		if score < best:
+			best = score
+			target = cell
+	if target < 0:
+		var open := []
+		for cell in lake.size():
+			if lake[cell] >= 0 and distance(p, cell_center(s.map, cell)) <= TILE * 7:
+				open.append(cell)
+		target = open[floori(random(s) * open.size())]
+	# Stop one tile short of the school and cast into it. Retrace the route home.
+	p.spot = target
+	p.voyage = []
+	var step := target
+	while step != dock:
+		step = lake[step]
+		p.voyage.append(step)
+	if not p.voyage:
+		p.voyage.append(dock)
+	p.leg = p.voyage.size() - 1
+	p.erase("bank")
+	p.erase("dest")
+	p.erase("path")
+	var start := cell_center(s.map, dock)
+	p.x = start.x
+	p.y = start.y
+
+
+static func _row(map: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> bool:
+	var goal := cell_center(map, p.voyage[p.leg])
+	var delta := Vector2(goal.x - p.x, goal.y - p.y)
+	var move := delta.limit_length(ROW_SPEED * dt)
+	p.moving = not delta.is_zero_approx()
+	if move.x:
+		p.facing = -1 if move.x < 0 else 1
+	if delta.length() > ROW_SPEED * dt:
+		p.x += move.x
+		p.y += move.y
+		return false
+	p.x = goal.x
+	p.y = goal.y
+	if p.carrying or p.has("recall"):
+		p.leg += 1
+		if p.leg == p.voyage.size():
+			p.x = hut.x
+			p.y = hut.y
+			p.erase("voyage")
+			p.erase("leg")
+			p.erase("spot")
+			if p.erase("recall"):
+				p.job = null
+		return false
+	if p.leg > 0:
+		p.leg -= 1
+		return false
+	p.moving = false
+	return true
+
+
+static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> void:
+	var speed := 46 * multiplier(s, Tech.BOOTS)
+	if not p.has("spot"):
+		var boat: bool = hut.get("boat", false)
+		if boat and not walk(s.map, p, hut, speed * dt):
+			return
+		var dock := berth(s.map, hut)
+		var lake := _paths(s.map, dock, -1, true)
+		if boat:
+			_launch(s, p, dock, lake)
+		else:
+			_shore(s, p, hut, lake)
+	if p.has("voyage"):
+		if not _row(s.map, p, hut, dt):
+			return
+	else:
+		var bank := cell_center(s.map, p.bank)
+		if bank.x == hut.x and bank.y == hut.y:
+			var edge := cell_center(s.map, p.spot)
+			bank.x = lerpf(bank.x, edge.x, 0.4)
+			bank.y = lerpf(bank.y, edge.y, 0.4)
+		if not walk(s.map, p, bank, speed * dt, 1):
+			return
+	var spot := cell_center(s.map, p.spot)
+	p.facing = -1 if spot.x < p.x else 1
+	p.work += dt
+	if p.work < CAST_TIME:
+		return
+	p.work = 0.0
+	var school: bool = p.spot in s.map.schools
+	if school:
+		s.map.schools.erase(p.spot)
+	if not p.has("voyage"):
+		p.erase("spot")
+	if not school and random(s) >= CATCH_CHANCE:
+		effect(s, "ring", spot, spot, "#93c6d9")
+		return
+	p.carrying = "food"
+	p.load = SCHOOL_FOOD if school else CATCH_FOOD
+	if school and random(s) < SCHOOL_BONUS_CHANCE:
+		p.driftwood = true
+	effect(s, "catch", spot, p, "#ffd782" if school else "#97ffe4", 0.5)
+
+
+static func delivered(s: Dictionary, p: Dictionary, hut: Dictionary) -> void:
+	# The food trend counts actual deliveries over the last meal interval.
+	var recent: Array = hut.get("catches", [])
+	hut.catches = recent.filter(func(item): return s.elapsed - item.time < MEAL)
+	hut.catches.append({"food": p.load, "time": s.elapsed})
+	if p.erase("driftwood"):
+		s.stock.wood += 2
+		announce(s, "Driftwood in the catch  ·  +%d food  ·  +2 timber" % p.load, "")

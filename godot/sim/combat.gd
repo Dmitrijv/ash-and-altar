@@ -237,7 +237,7 @@ static func _overfire(s: Dictionary, altar: Dictionary) -> void:
 			heal(p, 50)
 		p.boost = 10.0
 	for b in s.buildings:
-		if b.kind != "farm" and b.kind not in ALTARS and _in_power(s, altar, b):
+		if b.kind not in ["farm", "fishery"] and b.kind not in ALTARS and _in_power(s, altar, b):
 			b.boost = 14.0
 	for e in s.enemies:
 		if _in_power(s, altar, e):
@@ -593,13 +593,15 @@ static func fight(s: Dictionary, dt: float) -> void:
 
 	var altar := hero_altar(s) if h.kind == "cantor" else {}
 	var toll := toll_active(s)
+	# A raider cannot follow a boat onto the lake.
+	var targets: Array = allies.filter(func(p): return not p.has("voyage")) if s.enemies else allies
 	for e in s.enemies:
 		if not e.hp:
 			s.kills += 1
 			effect(s, "ring", e, e, "#ea9dae")
 			continue
 		var stats: Dictionary = UNITS[e.kind]
-		var victim: Variant = _king_target(s, e, stats.range) if e.kind == "brute" else nearest(e, allies, 68)
+		var victim: Variant = _king_target(s, e, stats.range) if e.kind == "brute" else nearest(e, targets, 68)
 		if not victim:
 			victim = s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)

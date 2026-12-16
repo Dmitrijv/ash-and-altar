@@ -253,6 +253,7 @@ static func placement(errors: Array) -> void:
 	ui.action("accept")
 	if s.hero.x != 90 or s.hero.y != 76 or s.hero.dash != 0:
 		errors.append("Hearth interaction offset or dash")
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	var before: Dictionary = s.stock.duplicate()
 	actions(ui, ["build", "accept"])
 	if ui.panel != "place" or ui.cursor.x != 180 or ui.cursor.y != 252:

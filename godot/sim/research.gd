@@ -10,6 +10,7 @@ enum {
 	DRILL = 19, STEEL = 20, WAR_HORN = 21,
 	DEVOTION = 22, KINDNESS = 23, OFFERINGS = 24, VESPERS = 25,
 	STRIDE = 26, REST = 27, FEATHER = 28,
+	SUSTAINABLE_LIVING = 29, FARMING = 30, FISHING = 31, BOATBUILDING = 32,
 }
 
 # All listed parents are required. The hero supplies the first four names, costs and effects.
@@ -19,8 +20,24 @@ const NODES = {
 	OATH: {"needs": [ORIGIN], "seconds": 12},
 	LEGACY: {"needs": [TALENT, OATH], "seconds": 20},
 
+	SUSTAINABLE_LIVING: {
+		"name": "Sustainable living", "needs": [], "seconds": 4, "cost": {"food": 1},
+		"text": "Opens the Farming and Fishing research paths.",
+	},
+	FARMING: {
+		"name": "Farming", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},
+		"text": "Unlock Plantations. Assign one farmer to each plot.",
+	},
+	FISHING: {
+		"name": "Fishing", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},
+		"text": "Build a Fisherman's Hut on dry land beside water.",
+	},
+	BOATBUILDING: {
+		"name": "Boatbuilding", "needs": [FISHING], "seconds": 12, "cost": {"wood": 4, "stone": 2},
+		"text": "Upgrade a hut to level 2, then build a boat to fish offshore.",
+	},
 	SOWING: {
-		"name": "Sowing", "needs": [ORIGIN], "seconds": 10, "cost": {"wood": 4},
+		"name": "Sowing", "needs": [FARMING], "seconds": 10, "cost": {"wood": 4},
 		"bonus": 1, "text": "Plantations yield {bonus} more food before hero bonuses.",
 	},
 	IRRIGATION: {

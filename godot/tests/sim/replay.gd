@@ -81,6 +81,9 @@ static func _trace(name: String) -> String:
 	if not data:
 		return name + " replay fixture missing"
 	var s := Rules.create_game(int(data.seed), data.hero, Rules.LEGACY_SIZE)
+	# These recordings began with plantations available.
+	if name != "relic":
+		s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	var initial := {}
 	for n in s.map.nodes:
 		initial[n.id] = n.amount
@@ -123,6 +126,7 @@ static func _trace(name: String) -> String:
 		var expected: Dictionary = data.checkpoints[str(tick)]
 		# The two campaign recordings built a tower for 8 timber and 4 stone.
 		if name != "relic":
+			expected.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING] + expected.tech
 			expected.stock.wood += 4
 			expected.stock.stone += 4
 		if name == "warden" and tick >= 1245:

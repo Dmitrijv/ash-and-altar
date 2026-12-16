@@ -33,6 +33,7 @@ func _profile() -> void:
 	s.hero.x -= 18
 	s.hero.y += 16
 	Rules.build(s, "tower", Rules.suggested_site(s))
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	s.clock = 90.0
 	s.elapsed = 90.0

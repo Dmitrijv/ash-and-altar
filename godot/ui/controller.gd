@@ -23,6 +23,7 @@ var index := 0
 var tab := 0
 var cursor: Dictionary = {}
 var tower: Dictionary = {}
+var hut: Dictionary = {}
 var priest: Dictionary = {}
 var priest_origin: Dictionary = {}
 var guests: Array = []
@@ -76,6 +77,8 @@ func open(destination: String, visitor: Dictionary = {}) -> void:
 	candidate_id = 0
 	if panel != "tower":
 		tower = {}
+	if panel != "fishery":
+		hut = {}
 	if panel != "priest":
 		priest = {}
 	error_time = 0
@@ -327,6 +330,9 @@ func interact() -> void:
 		"tower":
 			tower = target
 			open("tower")
+		"fishery":
+			hut = target
+			open("fishery")
 		"bell": open("bell")
 		"altar":
 			if game.sacrificed:
@@ -379,6 +385,9 @@ func place(name: String, direction: Vector2i) -> void:
 		var issue := Rules.build(game, cursor.kind, cursor)
 		if issue:
 			error(issue)
+		elif cursor.kind == "fishery":
+			hut = game.buildings.back()
+			open("fishery")
 		else:
 			open("farm" if cursor.kind == "farm" else "")
 
@@ -487,6 +496,14 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"train": open_training(row.kind)
 		"recruit": resolve(Rules.train(game, row.kind, candidate_id))
 		"upgrade_chapel": resolve(Rules.upgrade_chapel(game))
+		"upgrade_hut", "boat":
+			var issue := Rules.improve_hut(game, hut, row.action == "boat")
+			if issue:
+				error(issue)
+			elif row.action == "upgrade_hut":
+				rows = Menus.menu(self)
+			else:
+				open("")
 		"spells":
 			priest = row.target
 			priest_origin = {"panel": panel, "tab": tab, "index": index, "candidate": candidate_id}

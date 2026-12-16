@@ -159,6 +159,7 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	if not s.hearth:
 		return
 	_schedule(s)
+	Fishing.update_schools(s)
 	_update_weather(s)
 	# Also place the cart for journeys saved after the second dawn.
 	if s.day >= 2 and not s.map.has("cart"):

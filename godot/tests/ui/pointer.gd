@@ -115,6 +115,7 @@ func _route() -> void:
 	_click(Vector2(640, 626) * ratio + offset)
 	_expect(ui.game.hearth != null, "wide interaction lights the hearth")
 	await _capture("settled")
+	ui.game.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	_click(Vector2(1190, 45) * ratio + offset)
 	_expect(ui.speed == 2, "wide clock toggles speed")
 	_click(Vector2(1190, 45) * ratio + offset)
@@ -122,7 +123,7 @@ func _route() -> void:
 	_expect(ui.panel == "build", "wide construction shortcut")
 	await _capture("construction")
 	var camera: Vector2 = ui.camera
-	_click(Vector2(327, 239) * ratio + offset)
+	_click(Vector2(327, 235) * ratio + offset)
 	await _capture("placement")
 	_expect(ui.panel == "place" and ui.camera == camera, "selecting a building keeps the wide view still")
 	_expect(ui.cursor.x == ui.game.hearth.x - 336 and ui.cursor.y == ui.game.hearth.y - 120, "preview starts under the click even beyond build range")
@@ -227,6 +228,7 @@ func _route() -> void:
 	await _capture("continue")
 	if root.size == Vector2i(1280, 720):
 		await _clearings()
+		await _fishing()
 		await _travelers()
 		await _chapel()
 		await _altars()
@@ -248,6 +250,55 @@ func _clearings() -> void:
 	_expect(s.elapsed == 0 and not s.hearth, "scouting should cost no time")
 	_key(KEY_E)
 	_expect(s.hearth and Rules.distance(s.hearth, s.map.sites[1]) == 0, "walk to the second clearing and settle")
+	ui.to_title()
+
+
+func _fishing() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("ember", 235)
+	var s: Dictionary = ui.game
+	_key(KEY_E)
+	for project in [Vector2(128, 118), Vector2(384, 144)]:
+		_key(KEY_C)
+		_key(KEY_A)
+		await _capture("fishing-research-%d" % s.tech.size())
+		_click(project)
+		for tick in 60:
+			app.frame(0.1)
+	_expect(Rules.Tech.FISHING in s.tech, "research both steps to unlock the hut")
+	if failed:
+		return
+	_key(KEY_B)
+	await _capture("fishing-build")
+	_click(Vector2(327, 361))
+	var site := Rules.suggested_site(s, "fishery")
+	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
+	_expect(ui.panel == "fishery", "place a hut on the bank")
+	if failed:
+		return
+	var hut: Dictionary = ui.hut
+	await _capture("fishing-hut")
+	_click(Vector2(610, 658))
+	_click(Vector2(640, 420))
+	_expect(s.people[1].job == hut.id, "cycle and assign a fisherman")
+	_key(KEY_C)
+	_key(KEY_A)
+	await _capture("boatbuilding")
+	_click(Vector2(640, 144))
+	for tick in 120:
+		app.frame(0.1)
+	s.hero.x = hut.x
+	s.hero.y = hut.y
+	_key(KEY_E)
+	await _capture("fishing-upgrade")
+	_click(Vector2(640, 482))
+	_expect(hut.level == 2 and not hut.has("boat"), "upgrade the hut without a boat")
+	await _capture("fishing-boat")
+	_click(Vector2(640, 482))
+	_expect(hut.get("boat", false) and not ui.panel, "buy a boat")
+	for tick in 140:
+		app.frame(0.1)
+	await _capture("fishing-offshore")
 	ui.to_title()
 
 
@@ -327,6 +378,7 @@ func _expedition() -> void:
 	ui.start_fresh("ember", 471064)
 	var s: Dictionary = ui.game
 	_key(KEY_E)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	_key(KEY_C)
 	_key(KEY_DOWN)
 	_key(KEY_DOWN)
@@ -441,7 +493,7 @@ func _altars() -> void:
 			_key(KEY_B)
 			await _capture("mercy-built")
 		var kind: String = Rules.COMMON_ALTARS[i]
-		_click(Vector2(327, 540 + i * 38))
+		_click(Vector2(327, 540 + i * 34))
 		_expect(ui.panel == "place" and ui.cursor.kind == kind, "select " + kind)
 		if failed:
 			return

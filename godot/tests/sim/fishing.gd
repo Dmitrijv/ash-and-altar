@@ -1,0 +1,238 @@
+extends SceneTree
+
+const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+const Tech = Rules.Tech
+const Fish = Rules.Fishing
+
+
+func _initialize() -> void:
+	quit(1)
+	var errors := run()
+	for error in errors:
+		printerr(error)
+	if errors.is_empty():
+		print("Passed fishing checks.")
+		quit(0)
+
+
+static func run() -> Array[String]:
+	var errors: Array[String] = []
+	for check in [_unlocks, _schools, _bank, _boat, _legacy]:
+		var error: String = check.call()
+		if error:
+			errors.append("Fishing " + check.get_method() + "  " + error)
+	return errors
+
+
+static func _camp() -> Dictionary:
+	var s := Rules.create_game(42)
+	Rules.build(s, "fire", s.hero)
+	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FISHING]
+	return s
+
+
+static func _hut(s: Dictionary) -> Dictionary:
+	var site := Rules.suggested_site(s, "fishery")
+	if Rules.build(s, "fishery", site):
+		return {}
+	var hut: Dictionary = s.buildings.back()
+	Rules.assign(s, hut)
+	return hut
+
+
+static func _unlocks() -> String:
+	var s := _camp()
+	var site := Rules.suggested_site(s, "fishery")
+	s.tech = []
+	var stock: Dictionary = s.stock.duplicate()
+	if not Rules.research(s, Tech.FISHING) or not Rules.research(s, Tech.FARMING) or Rules.research(s, Tech.SUSTAINABLE_LIVING):
+		return "food branches before Sustainable living"
+	for i in 120:
+		Rules.step(s)
+	if not Rules.build(s, "farm", site) or not Rules.build(s, "fishery", site) or not Rules.research(s, Tech.BOATBUILDING):
+		return "Sustainable living should unlock only research"
+	if s.stock.food != stock.food - 1 or s.stock.wood != stock.wood or Rules.research(s, Tech.FISHING):
+		return "early charge or locked fishing"
+	for i in 180:
+		Rules.step(s)
+	var dry := Rules.suggested_site(s, "tower")
+	if Rules.build(s, "fishery", dry) != "Build beside water" or s.stock.wood != stock.wood:
+		return "inland placement or charge"
+	var water := Rules.cell_center(s.map, Fish.berth(s.map, site))
+	if Rules.build(s, "fishery", water) != "Find dry land" or not Rules.locked(s, "farm"):
+		return "water placement or farming bypass"
+	var hut := _hut(s)
+	if not hut or not Rules.improve_hut(s, hut, false) or not Rules.assign(s, hut):
+		return "shore site, early upgrade or duplicate assignment"
+	s.tech.append(Tech.BOATBUILDING)
+	if not Rules.improve_hut(s, hut, true) or Rules.improve_hut(s, hut, false) or hut.has("boat"):
+		return "boat must be built separately after the upgrade"
+	s.stock.wood = 0
+	if not Rules.improve_hut(s, hut, true) or hut.has("boat") or s.stock.wood:
+		return "boat without timber"
+	s.stock.wood = Rules.BOAT_COST.wood * 2
+	if Rules.improve_hut(s, hut, true) or not Rules.improve_hut(s, hut, true) or s.stock.wood != Rules.BOAT_COST.wood:
+		return "duplicate boat charge"
+	return ""
+
+
+static func _schools() -> String:
+	var s := _camp()
+	var first: Array = s.map.schools
+	if not first or first != _camp().map.schools or s.rng != s.seed:
+		return "unseeded schools or changed event rolls"
+	var coastal := 0
+	for cell: int in first:
+		if s.map.tiles[cell] != "water":
+			return "school on land"
+		coastal += int(Fish.near_shore(s.map, cell))
+	if coastal == 0 or coastal == first.size():
+		return "expected both shore and offshore schools"
+	s.elapsed = Rules.SCHOOL_INTERVAL
+	Fish.update_schools(s)
+	if first == s.map.schools:
+		return "schools never move"
+	s.map.schools.append(Rules._index(s.map, s.hero.x, s.hero.y))
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted school on land"
+	return ""
+
+
+static func _bank() -> String:
+	var s := _camp()
+	var hut := _hut(s)
+	if not hut:
+		return "no fishing site in Lakeside Meadow"
+	s.map.schools = []
+	var p: Dictionary = s.people[0]
+	for i in 300:
+		Rules.step(s)
+		if p.work > 0:
+			break
+	if not p.work or p.has("voyage") or not Rules.land(s.map, p.x, p.y) or not Fish.near_shore(s.map, p.spot):
+		return "no shore cast"
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or saved.people[0].bank != p.bank or saved.people[0].spot != p.spot:
+		return "lost cast on reload"
+	var bank: int = p.bank
+	p.work = Rules.CAST_TIME
+	s.rng = 1500 # Next draw exceeds the base catch chance.
+	Rules.step(s)
+	if p.carrying or s.stock.food != 20:
+		return "ordinary cast could not miss"
+	Rules.step(s)
+	if p.bank == bank:
+		return "repeated shore location"
+	for i in 300:
+		Rules.step(s)
+		if p.work > 0:
+			break
+	s.rng = 0
+	p.work = Rules.CAST_TIME
+	Rules.step(s)
+	if p.load != Rules.CATCH_FOOD or s.stock.food != 20 or not Rules.release(s, p):
+		return "base catch or early credit"
+	for i in 400:
+		Rules.step(s)
+		if not p.carrying:
+			break
+	if s.stock.food != 20 + Rules.CATCH_FOOD or Rules.food_balance(s) != Rules.CATCH_FOOD - 4:
+		return "delivery or food trend"
+	if Rules.release(s, p) or p.has("bank") or p.job:
+		return "shore recall"
+	return ""
+
+
+static func _boat() -> String:
+	var s := _camp()
+	var hut := _hut(s)
+	s.tech.append(Tech.BOATBUILDING)
+	if Rules.improve_hut(s, hut, false) or Rules.improve_hut(s, hut, true):
+		return "could not launch"
+	var p: Dictionary = s.people[0]
+	var dock := Fish.berth(s.map, hut)
+	var lake := Rules._paths(s.map, dock, -1, true)
+	var pool := -1
+	for cell: int in s.map.schools:
+		if lake[cell] >= 0 and not Fish.near_shore(s.map, cell) and Rules.distance(hut, Rules.cell_center(s.map, cell)) > 96:
+			pool = cell
+			break
+	if pool < 0:
+		return "no offshore destination"
+	s.map.schools = [pool]
+	for i in 300:
+		Rules.step(s)
+		if p.has("voyage") and Rules.distance(p, hut) > 50:
+			break
+	if not p.has("voyage") or p.spot != pool or Rules.land(s.map, p.x, p.y):
+		return "failed to sail to the school"
+	var coast := Saves.decode_run(Saves.encode_run(s))
+	coast.people = [coast.people[0]]
+	coast.hero.x = hut.x + 120
+	var wolf := Rules.actor("wolf", hut, 43)
+	coast.enemies = [wolf]
+	Rules.fight(coast, Rules.STEP)
+	if Rules.distance(wolf, p) > 68 or not wolf.moving:
+		return "raider stranded by a passing boat"
+	var recalled := Saves.decode_run(Saves.encode_run(s))
+	if not recalled or not recalled.buildings[1].boat or recalled.people[0].voyage != p.voyage:
+		return "lost boat in transit"
+	var other: Dictionary = recalled.people[0]
+	Rules.release(recalled, other)
+	for i in 300:
+		Rules.step(recalled)
+		if not other.job:
+			break
+	if other.job or other.has("voyage") or not Rules.land(recalled.map, other.x, other.y):
+		return "recall stranded a worker"
+	for i in 1200:
+		Rules.step(s)
+		if Rules.land(s.map, p.x, p.y):
+			return "boat crossed land"
+		if p.work > 0:
+			break
+	if not p.work:
+		return "never cast from boat"
+	s.rng = 0
+	p.work = Rules.CAST_TIME
+	Rules.step(s)
+	if not p.get("driftwood") or p.load != Rules.SCHOOL_FOOD or s.map.schools or s.stock.food != 20:
+		return "school catch or bonus"
+	var wood: int = s.stock.wood
+	var lost := Saves.decode_run(Saves.encode_run(s))
+	lost.people[0].hp = 0
+	Rules.step(lost)
+	if Rules.worker(lost, lost.buildings[1]) or lost.stock != s.stock:
+		return "lost cargo reached the hearth or left the hut occupied"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not s.people[0].carrying:
+		return "lost returning boat"
+	p = s.people[0]
+	for i in 1200:
+		Rules.step(s)
+		if not p.carrying:
+			break
+		if s.stock.wood != wood or (p.has("voyage") and Rules.land(s.map, p.x, p.y)):
+			return "bonus before delivery or boat on land"
+	if p.carrying or p.has("voyage") or Rules.distance(p, s.hearth) > 19 or s.stock.wood != wood + 2:
+		return "no hearth delivery"
+	if not Saves.decode_run(Saves.encode_run(s)):
+		return "save after delivery"
+	return ""
+
+
+static func _legacy() -> String:
+	var s := _camp()
+	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FARMING]
+	Rules.build(s, "farm", Rules.suggested_site(s))
+	Rules.assign(s, s.buildings.back())
+	s.map.erase("schools")
+	s.tech = [Tech.ORIGIN]
+	s.hearth.research = {"id": Tech.SOWING, "remaining": 3.0}
+	var old := Saves.decode_run(Saves.encode_run(s))
+	if not old or Rules.locked(old, "farm") or not Rules.locked(old, "fishery") or not old.map.schools:
+		return "lost existing farms or unlocked fishing"
+	if old.hearth.research.remaining != 3.0 or not Rules.worker(old, old.buildings.back()):
+		return "lost paid Sowing project or farmer"
+	return ""

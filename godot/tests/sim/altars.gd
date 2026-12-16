@@ -101,7 +101,7 @@ static func _echo(hero: String) -> String:
 	if hero == "cantor":
 		return "" # The moving circles and Sanctuary are covered in cantor.gd.
 	var s := _camp(hero)
-	s.tech = [0, 1, 2, 3]
+	s.tech = [0, 1, 2, 3, Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	if Rules.build(s, Rules.hero_data(s).altar, _site(s, 48)):
 		return "could not build hero altar"
 	var kind := "farm" if hero == "warden" else "tower"

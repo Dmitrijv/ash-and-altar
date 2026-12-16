@@ -89,6 +89,7 @@ static func _economy() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "house", Rules.suggested_site(s))
+	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FARMING]
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	var plot: Dictionary = s.buildings.back()
 	Rules.assign(s, plot)

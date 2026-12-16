@@ -16,16 +16,20 @@ const NODES = {
 	Tech.OATH: {"column": 1, "y": 294},
 	Tech.LEGACY: {"column": 2, "y": 294},
 
-	Tech.SOWING: {"column": 1, "y": 119, "branch": "Harvest", "icon": 0},
+	Tech.SUSTAINABLE_LIVING: {"column": 0, "y": 118, "branch": "Harvest", "icon": 38},
+	Tech.FARMING: {"column": 1, "y": 94, "branch": "Harvest", "icon": 30},
+	Tech.FISHING: {"column": 1, "y": 144, "branch": "Harvest", "icon": 0, "fishing": true},
+	Tech.BOATBUILDING: {"column": 2, "y": 144, "branch": "Harvest", "icon": 1, "fishing": true},
+	Tech.SOWING: {"column": 2, "y": 94, "branch": "Harvest", "icon": 0},
 	Tech.IRRIGATION: {"column": 3, "y": 94, "branch": "Harvest", "icon": 1},
 	Tech.STEW: {"column": 3, "y": 144, "branch": "Harvest", "icon": 2},
 	Tech.BOUNTY: {"column": 4, "y": 119, "branch": "Harvest", "icon": 3},
 
-	Tech.BOOTS: {"column": 1, "y": 178, "branch": "Labor", "icon": 4},
-	Tech.TOOLS: {"column": 2, "y": 178, "branch": "Labor", "icon": 5},
-	Tech.PACKS: {"column": 4, "y": 178, "branch": "Labor", "icon": 6},
+	Tech.BOOTS: {"column": 1, "y": 194, "branch": "Labor", "icon": 4},
+	Tech.TOOLS: {"column": 2, "y": 194, "branch": "Labor", "icon": 5},
+	Tech.PACKS: {"column": 4, "y": 194, "branch": "Labor", "icon": 6},
 
-	Tech.JOINERY: {"column": 2, "y": 244, "via_y": 211, "branch": "Settlement", "icon": 7},
+	Tech.JOINERY: {"column": 2, "y": 244, "via_y": 219, "branch": "Settlement", "icon": 7},
 	Tech.MASONRY: {"column": 3, "y": 244, "branch": "Settlement", "icon": 8},
 	Tech.LANTERNS: {"column": 3, "y": 294, "branch": "Settlement", "icon": 9},
 	Tech.REKINDLE: {"column": 4, "y": 269, "branch": "Settlement", "icon": 10},
@@ -57,6 +61,8 @@ const HERO_ICONS = {"ember": 25, "warden": 29, "cantor": 33}
 
 static func icon(hero: String, id: int) -> Rect2:
 	var cell: int = NODES[id].get("icon", HERO_ICONS[hero] + id)
+	if NODES[id].has("fishing"):
+		return Rect2(cell * 128, 0, 128, 128)
 	var x := cell % 7
 	var y := floori(cell / 7.0)
 	var start := Vector2(ICON_X[x], ICON_Y[y])

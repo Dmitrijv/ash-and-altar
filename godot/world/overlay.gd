@@ -149,6 +149,8 @@ func _effects() -> void:
 		var start := Vector2(fx.x, fx.y)
 		var end := Vector2(fx.endX, fx.endY)
 		match fx.kind:
+			"catch":
+				Sprites.Fishing.landed(self, start, end, f, c)
 			"heal":
 				_healing(fx, f)
 			"bolt":
@@ -262,10 +264,13 @@ func _markers() -> void:
 	for building in _run.buildings:
 		if building.kind == "tower":
 			_watchtower(building)
-		if building.kind == "farm" and not Rules.worker(_run, building):
-			draw_rect(Rect2(building.x - 4, building.y - 28, 8, 12), Color("402132"))
-			draw_rect(Rect2(building.x - 1, building.y - 26, 2, 5), Color("ffdd6d"))
-			draw_rect(Rect2(building.x - 1, building.y - 20, 2, 2), Color("ffdd6d"))
+		if building.kind in ["farm", "fishery"] and not Rules.worker(_run, building):
+			var top: float = building.y - 28
+			if building.kind == "fishery":
+				top = building.y - (43 if building.level == 1 else 65)
+			draw_rect(Rect2(building.x - 4, top, 8, 12), Color("402132"))
+			draw_rect(Rect2(building.x - 1, top + 2, 2, 5), Color("ffdd6d"))
+			draw_rect(Rect2(building.x - 1, top + 8, 2, 2), Color("ffdd6d"))
 		if building.boost:
 			ellipse(self, Vector2(building.x, building.y), 22, Color("ffcf7e"), 0.6)
 

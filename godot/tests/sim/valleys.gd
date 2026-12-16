@@ -68,6 +68,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 		return "blocked hearth"
 	s.hero.x = site.x - 18
 	s.hero.y = site.y + 16
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	for kind: String in ["farm", "tower", "barracks"]:
 		if Rules.build(s, kind, Rules.suggested_site(s, kind)):
 			return "no room for " + kind

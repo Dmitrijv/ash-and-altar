@@ -6,6 +6,7 @@ const Tech = Rules.Tech
 const Map = preload("res://ui/research_map.gd")
 const SKY = preload("res://art/research-sky.png")
 const ICONS = preload("res://art/research-icons.png")
+const FISHING_ICONS = preload("res://art/fishing-icons.svg")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const GOLD = Color("ffda91")
 const PEARL = Color("e6eaf0")
@@ -128,9 +129,13 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 	c.draw_style_box(frame, rect)
 	var picture := Rect2(x + 5, y + 5, h - 10, h - 10)
 	var tint := Color("b4bdc9") if row.locked and not focused else Color.WHITE
-	c.draw_texture_rect_region(ICONS, picture, Map.icon(ui.game.hero.kind, id), tint)
+	c.draw_texture_rect_region(_icons(id), picture, Map.icon(ui.game.hero.kind, id), tint)
 	var mid := rect.get_center().y
-	c.text(row.name, x + 47, mid, 25, label, HORIZONTAL_ALIGNMENT_LEFT, false, w - 74)
+	if id == Tech.SUSTAINABLE_LIVING:
+		c.text("Sustainable", x + 47, mid - 8, 22, label)
+		c.text("living", x + 47, mid + 8, 22, label)
+	else:
+		c.text(row.name, x + 47, mid, 25, label, HORIZONTAL_ALIGNMENT_LEFT, false, w - 74)
 	var p := Vector2(rect.end.x - 17, mid)
 	if learned:
 		var tick := PackedVector2Array([p + Vector2(-6, 0), p + Vector2(-2, 4), p + Vector2(6, -5)])
@@ -145,6 +150,10 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 		c.box(p.x - 5, p.y - 1, 10, 7, metal)
 		c.box(p.x - 1, p.y + 1, 2, 3, frame.bg_color)
 	ui.targets.append({"index": index, "rect": rect})
+
+
+static func _icons(id: int) -> Texture2D:
+	return FISHING_ICONS if Map.NODES[id].has("fishing") else ICONS
 
 
 static func _header(c: Paint, s: Dictionary) -> void:
@@ -174,7 +183,7 @@ static func _details(c: Paint, row: Dictionary, project: Dictionary) -> void:
 	c.box(0, 580, 1280, 140, Color("071321f7"))
 	c.box(0, 580, 1280, 1, Color("38546b"))
 	c.box(32, 660, 1216, 1, Color("233749"))
-	c.draw_texture_rect_region(ICONS, Rect2(32, 592, 56, 56), Map.icon(s.hero.kind, id))
+	c.draw_texture_rect_region(_icons(id), Rect2(32, 592, 56, 56), Map.icon(s.hero.kind, id))
 	c.text(row.name, 108, 605, 26, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
 	var edge := 108 + c.serif.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
 	c.text(branch, edge + 24, 605, 25, tint)

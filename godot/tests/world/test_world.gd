@@ -43,7 +43,11 @@ static func run() -> Array[String]:
 		errors.append("Mason's Cart needs a loaded and an empty terrain cell")
 	if Sprites.PERCH.get_size() != Sprites.CELL:
 		errors.append("Watchtower perch must use one building cell")
-	for kind in Rules.ALTARS:
+	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
+		errors.append("Rowboat must use two layers of eight frames")
+	if Sprites.Fishing.SLIPWAY.get_size() != Vector2(256, 72):
+		errors.append("Slipway must have one frame per shoreline direction")
+	for kind in Rules.ALTARS + ["fishery", "boathouse"]:
 		var strip: Image = Sprites.BUILDING_STRIPS[kind].get_image()
 		for frame in 8:
 			var bounds := strip.get_region(Rect2i(frame * 64, 0, 64, 72)).get_used_rect()

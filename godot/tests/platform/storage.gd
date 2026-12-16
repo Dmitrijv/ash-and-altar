@@ -188,6 +188,7 @@ static func _arrivals_and_bell(errors: Array[String]) -> void:
 static func _rescue_in_transit(errors: Array[String]) -> void:
 	var s := Rules.create_game(121010)
 	Rules.build(s, "fire", s.hero)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	Rules.assign(s, s.buildings[1])
 	Rules.assign(s, Rules.find_work(s, "relic"))

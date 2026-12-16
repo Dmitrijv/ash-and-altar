@@ -113,6 +113,7 @@ static func _placement() -> String:
 	if site.x != 180 or site.y != 252 or Rules.build(shore, "house", site) or Rules.capacity(shore) != 9:
 		return "missed distant cottage site"
 	var s := _settle()
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	var before: Dictionary = s.stock.duplicate()
 	site = Rules.suggested_site(s)
 	if site.x != s.hearth.x + 48 or site.y != s.hearth.y:
@@ -144,6 +145,7 @@ static func _food_balance() -> String:
 	if Rules.food_balance(s) != 0:
 		return "no meals before settlement"
 	Rules.build(s, "fire", s.hero)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	var plot: Dictionary = s.buildings.back()
 	s.stock.food = 0

@@ -40,6 +40,7 @@ static func _camp() -> Dictionary:
 
 static func _placement() -> String:
 	var s := _camp()
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	var tower: Dictionary = s.buildings[1]
 	var site := {"x": tower.x + Rules.TILE, "y": tower.y}
 	var cell := floori(site.y / Rules.TILE) * int(s.map.cols) + floori(site.x / Rules.TILE)

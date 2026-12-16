@@ -71,20 +71,30 @@ static func objective(s: Dictionary) -> String:
 			return "Scout the marked clearings or settle anywhere on open ground"
 		return "Find open ground for your hearth"
 	if hungry(s):
-		return "Hungry settlers! Gather berries or grow food"
+		return "Hungry settlers! Gather berries, farm or fish"
 	if s.enemies:
 		return "Defend the hearth  ·  %d left" % s.enemies.size()
 	if s.clock >= Rules.DUSK:
 		return "Hold until dawn"
-	if not has_building(s, "farm"):
-		return "Build a plantation to feed your settlers"
+	var has_food := false
 	var staffed := false
 	for plot: Dictionary in s.buildings:
-		if plot.kind == "farm" and Rules.worker(s, plot):
+		if plot.kind not in ["farm", "fishery"]:
+			continue
+		has_food = true
+		if Rules.worker(s, plot):
 			staffed = true
 			break
+	if not has_food:
+		if Rules.Tech.FARMING in s.tech:
+			return "Build a plantation to feed your settlers"
+		if Rules.Tech.FISHING in s.tech:
+			return "Build a Fisherman's Hut beside water"
+		if Rules.Tech.SUSTAINABLE_LIVING in s.tech:
+			return "Research Farming or Fishing"
+		return "Council  ·  Research Sustainable living to grow food or fish"
 	if not staffed:
-		return "Assign a farmer at the plantation or in Work"
+		return "Assign a farmer or fisherman in Work"
 	if not has_building(s, "tower"):
 		return "Build a Watchtower to see farther at night"
 	if not s.tech and not s.hearth.has("research"):
@@ -99,7 +109,7 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 static func construction(s: Dictionary) -> Array:
 	var result := []
 	var hero := Rules.hero_data(s)
-	var kinds := ["farm", "tower", "barracks", "house"]
+	var kinds := ["farm", "tower", "barracks", "house", "fishery"]
 	if hero.has("building"):
 		kinds.append(hero.building)
 	kinds.append_array(["shrine", "chapel", hero.altar])
@@ -107,6 +117,8 @@ static func construction(s: Dictionary) -> Array:
 	for kind: String in kinds:
 		var definition: Dictionary = Rules.BUILDINGS[kind]
 		var issue := Rules.locked(s, kind)
+		if kind in ["farm", "fishery"] and Rules.Tech.SUSTAINABLE_LIVING not in s.tech:
+			issue = "Research Sustainable living first"
 		if issue.is_empty():
 			issue = Rules.missing(s, definition.cost)
 		var detail: String = definition.text
@@ -125,17 +137,32 @@ static func construction(s: Dictionary) -> Array:
 static func work(s: Dictionary) -> Array:
 	var result := []
 	var idle := Rules.idle(s)
-	for kind: String in ["farm", "wood", "stone", "berries", "relic"]:
+	var kinds := ["farm", "wood", "stone", "berries", "relic"]
+	if Rules.Tech.FISHING in s.tech:
+		kinds.append("fishery")
+	for kind: String in kinds:
 		var target: Variant = Rules.find_work(s, kind)
-		var farm := kind == "farm"
-		var detail := "Keep one settler on each plot. Rain and Wildheart speed up growth." if farm else \
-			"Work the nearest free site. Goods count once they reach the hearth."
+		var title: String
+		var detail: String
+		var unavailable := "No free sites"
+		match kind:
+			"farm":
+				title = "Tend plantation"
+				detail = "Keep one settler on each plot. Rain and Wildheart speed up growth."
+				unavailable = "No free plantations"
+			"fishery":
+				title = "Go fishing"
+				detail = "Work the nearest free hut. Fish from shore or use its boat to reach schools."
+				unavailable = "No free fishing huts"
+			_:
+				title = resource_action(kind)
+				detail = "Work the nearest free site. Goods count once they reach the hearth."
 		var issue := ""
 		if not target:
-			issue = "No free plantations" if farm else "No free sites"
+			issue = unavailable
 		elif not idle:
 			issue = "No idle settlers"
-		result.append(row("Tend plantation" if farm else resource_action(kind), "assign", {
+		result.append(row(title, "assign", {
 			"kind": kind, "target": target, "detail": detail, "issue": issue
 		}))
 	var barracks := has_building(s, "barracks")
@@ -165,10 +192,15 @@ static func roster(s: Dictionary) -> Array:
 		if person.has("post"):
 			role = "Posted " + role.to_lower()
 		if job:
-			role = "Farmer" if job.kind == "farm" else Rules.RESOURCES[job.kind].name
+			match job.kind:
+				"farm": role = "Farmer"
+				"fishery": role = "Fisherman"
+				_: role = Rules.RESOURCES[job.kind].name
 		var issue := ""
 		if person.carrying:
 			issue = "Returning with cargo"
+		elif person.has("recall"):
+			issue = "Rowing back to shore"
 		elif not job and not soldier:
 			issue = "Awaiting work"
 		var hunger := "Starving" if person.hunger >= Rules.MEAL else "Fed"
@@ -288,6 +320,31 @@ static func tower_choices(s: Dictionary, tower: Dictionary) -> Array:
 	return choices
 
 
+static func hut_choices(s: Dictionary, hut: Dictionary) -> Array:
+	var choices := []
+	var person: Variant = Rules.worker(s, hut)
+	if person:
+		var issue := "Wait for delivery" if person.carrying else ""
+		if person.has("recall"):
+			issue = "Rowing back to shore"
+		choices.append(row("Recall " + person.name, "release", {"target": person, "issue": issue}))
+	else:
+		choices.append(row("Assign a fisherman", "assign", {
+			"target": hut, "issue": "" if Rules.idle(s) else "No idle settlers"
+		}))
+	if hut.level == 1:
+		choices.append(row("Upgrade hut", "upgrade_hut", {
+			"value": "%d timber  ·  %d stone" % [Rules.HUT_UPGRADE.wood, Rules.HUT_UPGRADE.stone],
+			"issue": Rules.hut_error(s, hut, false)
+		}))
+	elif not hut.get("boat", false):
+		choices.append(row("Build a boat", "boat", {
+			"value": "%d timber" % Rules.BOAT_COST.wood, "issue": Rules.hut_error(s, hut, true)
+		}))
+	choices.append(row("Leave the hut", ""))
+	return choices
+
+
 static func menu(ui: RefCounted) -> Array:
 	var s: Dictionary = ui.game
 	match ui.panel:
@@ -339,6 +396,7 @@ static func menu(ui: RefCounted) -> Array:
 			return training(s)
 		"priest":
 			return priest_choices(s, ui.priest)
+		"fishery": return hut_choices(s, ui.hut)
 		"farm":
 			return [
 				row("Assign a farmer", "assign", {

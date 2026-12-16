@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Fishing = preload("res://world/fishing.gd")
 const SHEET := preload("res://art/actors.png")
 const CANTOR := preload("res://art/cantor-actor.png")
 const HERALD := preload("res://art/herald.png")
@@ -7,6 +8,8 @@ const PRIEST := preload("res://art/priest.png")
 const HUSK := preload("res://art/husk.png")
 const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "husk": HUSK}
 const BUILDING_STRIPS := {
+	"fishery": preload("res://art/fishing-hut.png"),
+	"boathouse": preload("res://art/boathouse.png"),
 	"chapel": preload("res://art/chapel.png"),
 	"briar_altar": preload("res://art/briar-altar.png"),
 	"cinder_altar": preload("res://art/cinder-altar.png"),
@@ -82,6 +85,8 @@ static func draw_hearth(canvas: CanvasItem, hearth: Dictionary, dst: Rect2, time
 
 static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float) -> void:
 	var kind: String = building.kind
+	if kind == "fishery" and building.get("level", 1) == 2:
+		kind = "boathouse"
 	var pos := Vector2(roundi(building.x), roundi(building.y))
 	if kind == "fire":
 		draw_hearth(canvas, building, Rect2(pos - PIVOT, CELL), time, opacity)
@@ -100,11 +105,18 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
 	var frame := actor_frame(actor, time)
 	var pos := Vector2(roundi(actor.x), roundi(actor.y) - height)
+	var afloat := actor.has("voyage")
+	var stroke := floori(time * 8) % 8 if actor.moving else 0
+	if afloat:
+		pos.y += roundf(sin(time * 2.5))
+		frame = floori(time * 2.5) % 2
+		Fishing.boat(canvas, pos, stroke, false)
 	var r := 14 if kind == "brute" else (10 if kind == "wolf" else 7)
 	const SHADE := Color("100f12a0")
-	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
-	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
-	canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
+	if not afloat:
+		canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
+		canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
+		canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
 
 	# Mirror both layers about the exact same foot pivot.
 	canvas.draw_set_transform(pos - origin, 0, Vector2(-1 if actor.facing < 0 else 1, 1))
@@ -119,3 +131,5 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	elif actor.carrying:
 		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)
+	if afloat:
+		Fishing.boat(canvas, pos, stroke, true)

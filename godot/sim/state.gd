@@ -5,9 +5,38 @@ const OldMap = preload("res://sim/map.gd")
 
 
 static func generate_map(seed: int, size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:
+	var map: Dictionary
 	if size == LEGACY_SIZE or version < VALLEY_VERSION:
-		return OldMap.new().generate(seed, size)
-	return Valley.new().generate(seed, size)
+		map = OldMap.new().generate(seed, size)
+	else:
+		map = Valley.new().generate(seed, size)
+	spawn_schools(map, 0)
+	return map
+
+
+static func spawn_schools(map: Dictionary, period: int) -> void:
+	# Separate shoals and open water so both kinds of fishing get opportunities.
+	var shallows: Array[int] = []
+	var deep: Array[int] = []
+	for cell in map.tiles.size():
+		if map.tiles[cell] != "water":
+			continue
+		if near_shore(map, cell):
+			shallows.append(cell)
+		else:
+			deep.append(cell)
+	var draw := random_stream(map.seed ^ 0x46495348 ^ (period * 7919))
+	map.schools = []
+	_spawn(map.schools, shallows, 24.0, draw)
+	_spawn(map.schools, deep, 44.0, draw)
+
+
+# Spread the draws over the valley without changing weather or raid rolls.
+static func _spawn(schools: Array, cells: Array[int], spacing: float, draw: Callable) -> void:
+	var count := ceili(cells.size() / spacing)
+	for i in count:
+		var index := floori((i + draw.call()) * cells.size() / count)
+		schools.append(cells[index])
 
 
 static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:

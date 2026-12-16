@@ -113,7 +113,26 @@ static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable
 	return best
 
 
-static func _paths(map: Dictionary, start: int, end := -1) -> PackedInt32Array:
+static func cell_center(map: Dictionary, cell: int) -> Dictionary:
+	return {"x": (cell % map.cols + 0.5) * TILE, "y": (floori(cell / float(map.cols)) + 0.5) * TILE}
+
+
+static func neighbors(map: Dictionary, cell: int) -> Array[int]:
+	var result: Array[int] = []
+	for next: int in [cell - 1, cell + 1, cell - map.cols, cell + map.cols]:
+		if next >= 0 and next < map.tiles.size() and absi(next % map.cols - cell % map.cols) <= 1:
+			result.append(next)
+	return result
+
+
+static func near_shore(map: Dictionary, cell: int) -> bool:
+	for next in neighbors(map, cell):
+		if walkable(map.tiles[next]):
+			return true
+	return false
+
+
+static func _paths(map: Dictionary, start: int, end := -1, water := false) -> PackedInt32Array:
 	var queue := [start]
 	var parent := PackedInt32Array()
 	parent.resize(map.tiles.size())
@@ -128,7 +147,10 @@ static func _paths(map: Dictionary, start: int, end := -1) -> PackedInt32Array:
 		for next in [here - 1, here + 1, here - map.cols, here + map.cols]:
 			if next < 0 or next >= parent.size():
 				continue
-			if parent[next] != -1 or not walkable(map.tiles[next]):
+			if parent[next] != -1:
+				continue
+			var passable: bool = map.tiles[next] == "water" if water else walkable(map.tiles[next])
+			if not passable:
 				continue
 			if absi(here % map.cols - next % map.cols) > 1:
 				continue
@@ -147,7 +169,7 @@ static func _route(map: Dictionary, start: int, end: int) -> Array:
 		return path
 	var i := end
 	while i != start:
-		path.append({"x": (i % map.cols + 0.5) * TILE, "y": (floori(i / float(map.cols)) + 0.5) * TILE})
+		path.append(cell_center(map, i))
 		i = parent[i]
 	return path
 

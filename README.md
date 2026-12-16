@@ -16,7 +16,7 @@ To load a save exported by the old browser demo, choose **Import journey** on th
 
 **Scout before settling.** Time stands still until you light the hearth. The two gold rings mark suggested clearings. Check the map with RB or M to compare shelter, stone and relics. You can also settle on other open ground.
 
-**Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
+**Choose who goes.** In Council → Work, at the Barracks or when assigning a farmer or fisherman, press X on a controller or B on the keyboard to cycle idle settlers. Nell cuts timber, Finn gathers berries and Aster mines stone. Each carries twice the usual load in their trade. Bryn runs relics home faster. Travelers show their trade before you take them in.
 
 **Train a Priest.** Build a Chapel and train an idle settler there. Select the priest in **Council → People** or **Train troops** to toggle each spell. A moving gold border marks autocast. Priests can heal your hero and other settlers, including other priests. They cannot heal themselves.
 
@@ -32,13 +32,17 @@ Post a guard at the same tower to patrol the ground below. While an archer or pr
 
 **Break the charge.** On Night 3, listen for a low horn and look for the red banner. The Hollow Herald speeds up nearby wolves until you bring it down or draw them away. The King follows in the second wave with another Herald.
 
-**Research at the hearth.** Open Council and go left to Research. Start with the upgrade on the far left. Move up and down a column, follow links left and right or hover over an upgrade to see its cost and effect. Where two paths meet, learn both first. Use LB and RB or C and M to change tabs.
+**Research at the hearth.** Open Council and go left to Research. Start with your hero's first upgrade or move up to **Sustainable living**. Move up and down a column, follow links left and right or hover over an upgrade to see its cost and effect. Where two paths meet, learn both first. Use LB and RB or C and M to change tabs.
 
 The hearth takes payment when you start a project. Its two pillars burn until the project finishes. Only one project runs at a time. Menus stop the timer and Continue resumes it.
 
+**Feed the camp.** Sustainable living opens two research paths and gives no bonus itself. **Farming** unlocks Plantations. **Fishing** unlocks the Fisherman's Hut. Build it on dry ground sharing an edge with water and assign one settler. The fisherman changes spots along the bank between casts. Watch for ripples and jumping fish. Schools give larger catches and sometimes driftwood.
+
+**Reach open water.** Research **Boatbuilding**, visit the hut and upgrade it to level 2. Choose **Build a boat** there. The fisherman rows out to schools on the same body of water and brings the catch back to the hearth.
+
 **Build an altar.** The last three entries in **Build** take one tile each. Place one of each kind per valley. Every time you press Y or Q to cast, the **Mercy Altar** heals allies within four tiles for 20 and the **Wrath Altar** strikes the nearest foe within four tiles for 45 damage.
 
-Your first project unlocks your hero's altar. The Warden's **Briar Altar** echoes Wildheart, the Ember's **Cinder Altar** echoes Overfire and the Cantor's **Bell Altar** echoes Toll. Place it on one approach and defend the other yourself. Each target feels your power once, even where the circles overlap. Toll stops movement for four seconds. Enemies in reach can still attack.
+Your hero's first upgrade unlocks their altar. The Warden's **Briar Altar** echoes Wildheart, the Ember's **Cinder Altar** echoes Overfire and the Cantor's **Bell Altar** echoes Toll. Place it on one approach and defend the other yourself. Each target feels your power once, even where the circles overlap. Toll stops movement for four seconds. Enemies in reach can still attack.
 
 **Meet travelers.** Travelers arrive alone or in groups of two or three. Up to six wait by the hearth while you play. Click the notice under your portrait or press LT or V to meet them. Choose each guest separately. A rare guard or archer can enlist for three food without research or a Barracks. Welcoming a worker or enlisting a veteran takes one free bed.
 
@@ -48,7 +52,7 @@ The red marker shows how many raiders are coming and from which direction. Each 
 
 ## First night
 
-Explore as long as you like before lighting the fire. Start on open ground, build a **Plantation** and assign a farmer. One plantation normally feeds six people. Add a **Watchtower**. Send someone to mine stone through **Council → Work**. Workers carry everything home, including relic chests. Recall a worker in **People**.
+Explore as long as you like before lighting the fire. Research **Sustainable living**, then **Farming** or **Fishing**. Assign a farmer to a **Plantation** or a fisherman to a hut by the water. One plantation normally feeds six people. Add a **Watchtower**. Send someone to mine stone through **Council → Work**. Workers carry everything home, including relic chests. Recall a worker in **People**.
 
 The first rain starts 30 seconds after settlement. Rain, storms and snow last 48–72 game seconds, with 60–84 seconds of clear or cloudy skies between them. Watch the wind carry cloud shadows across the valley before a storm. Rain speeds up farming while the clock reads Rain. Thunder starts only once the storm has built up.
 

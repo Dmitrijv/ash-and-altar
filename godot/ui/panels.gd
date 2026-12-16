@@ -11,7 +11,7 @@ const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
 	"import": "Import journey", "discard": "Save failed", "visitor": "At the hearth",
 	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
-	"cart": "Mason's Cart", "tower": "Watchtower",
+	"cart": "Mason's Cart", "tower": "Watchtower", "fishery": "Fisherman's Hut",
 	"lost": "Ashes remain", "won": "A new dawn"
 }
 
@@ -49,6 +49,23 @@ static func modal(c: Paint) -> void:
 			body = "One worker grows food here."
 			if person:
 				body = "%s the %s will tend this plantation. Recall the farmer in People." % [person.name, Rules.trade_name(person).to_lower()]
+		"fishery":
+			kind = "fishery"
+			var hut: Dictionary = ui.hut
+			var choice: Dictionary = ui.rows[ui.index]
+			var person := ui.candidate()
+			var mode := "Boat ready" if hut.get("boat", false) else "Shore fishing"
+			totals = "Level %d  ·  %s" % [hut.level, mode]
+			if choice.action == "upgrade_hut":
+				body = "Level 2 lets you build a boat here."
+			elif choice.action == "boat":
+				body = "Row out to schools beyond the shore."
+			elif person:
+				body = "%s will bring fish to the hearth." % person.name
+			elif choice.action == "release":
+				body = "Recall the fisherman to free a worker."
+			else:
+				body = "Schools give larger catches and may yield timber."
 		"cart":
 			kind = "cart"
 			body = "Send a worker by day for %d timber, %d stone and plans for a second perch at one Watchtower." % [Rules.Cart.TIMBER, Rules.Cart.STONE]
@@ -122,7 +139,7 @@ static func modal(c: Paint) -> void:
 		y -= spacing >> 1
 	c.frame(342, y, 596, h, true)
 	c.text(TITLES[ui.panel], 640, y + 57, 35, Paint.CREAM, CENTER, true)
-	c.rule(403, y + (90 if ui.panel == "tower" else 98), 474)
+	c.rule(403, y + (90 if ui.panel in ["tower", "fishery"] else 98), 474)
 	if kind:
 		c.preview(kind, 640, y + 155, crew, show_guard)
 	if totals:
@@ -143,7 +160,7 @@ static func modal(c: Paint) -> void:
 		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
 	if ui.panel == "settings":
 		c.hint("move" if ui.pad else "A/D", "Adjust", 582, y + h + 32)
-	if ui.panel in ["farm", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
+	if ui.panel in ["farm", "fishery", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
 		c.hint("build", "Next settler", 553, y + h + 43, true)
 	if group:
 		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
@@ -176,10 +193,10 @@ static func guide(c: Paint) -> void:
 	var sections := [
 		[
 			["Found a settlement", "Scout with %s. Compare marked clearings or press %s on any open ground to light the hearth. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
-			["Feed the camp", "Build a plantation with %s and assign a farmer. The trend shows farm output minus one food per person every %ds. Two missed meals are fatal." % [c.key_name("build"), Rules.MEAL]],
+			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
 			["Welcome travelers", "Press %s to meet travelers at the hearth. %s cycles guests. Veterans can enlist for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
-			["Build altars", "Mercy heals and Wrath strikes when you cast. Your first research unlocks an altar that echoes your power. Overlapping echoes never stack."]
+			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
@@ -191,7 +208,7 @@ static func guide(c: Paint) -> void:
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
 			["Settlement", "%s opens Build.%s %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
-			["Research", "Start on the left and follow the links to the right. Where two paths meet, learn both first. The hearth pillars burn while you research."],
+			["Research", "Follow links to the right. Learn both parents where paths meet. After Boatbuilding, visit a hut to upgrade it and build a boat for offshore schools."],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
@@ -273,7 +290,7 @@ static func detail(c: Paint) -> void:
 		var p: Dictionary = selected.target
 		var status := "%d / %d mana   ·   %s" % [floori(p.mana), Rules.UNITS.priest.mana, Menus.priest_status(s, p)]
 		c.text(status, 865, 541, 27, Color("a6dbff"), CENTER, false, 402)
-	if person and selected.action == "assign" and selected.kind != "farm" and selected.target:
+	if person and selected.action == "assign" and selected.kind not in Rules.BUILDINGS and selected.target:
 		var match_trade: bool = Rules.trade(person) == selected.kind
 		var capacity := Rules.load_limit(person, selected.kind)
 		var benefit := "%d per trip" % capacity

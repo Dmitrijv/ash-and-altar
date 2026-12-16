@@ -10,7 +10,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_people, _research, _chapel, _tower, _deck, _cart, _perch]:
+	for check in [_people, _research, _fishery, _chapel, _tower, _deck, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -66,17 +66,59 @@ static func _research() -> String:
 		return "could not start research"
 	for tick in 180:
 		Rules.step(ui.game)
-	Test.actions(ui, ["council", "left", "right", "up", "up", "up", "accept", "council", "left"])
+	Test.actions(ui, ["council", "left", "up", "accept"])
+	for tick in 120:
+		Rules.step(ui.game)
+	Test.actions(ui, ["council", "left", "right", "accept"])
+	for tick in 180:
+		Rules.step(ui.game)
+	Test.actions(ui, ["council", "left", "right", "accept", "council", "left"])
 	if not ui.on_research_tab() or ui.rows[ui.index].tech != Rules.Tech.SOWING or ui.game.hearth.research.id != Rules.Tech.SOWING:
 		return "lost the active branch on reopening"
 	ui.action("right")
 	if ui.rows[ui.index].tech != Rules.Tech.IRRIGATION:
-		return "did not follow the link over the next column"
+		return "did not follow the link to irrigation"
 	ui.action("left")
 	if ui.rows[ui.index].tech != Rules.Tech.SOWING:
 		return "did not return to the prerequisite"
 	ui.action("map")
 	return "next tab did not return to Work" if ui.tab != 0 else ""
+
+
+static func _fishery() -> String:
+	var ui := _settle()
+	var s := ui.game
+	Test.actions(ui, ["council", "left", "up", "accept"])
+	for i in 120:
+		Rules.step(s)
+	Test.actions(ui, ["council", "left", "right", "down", "accept"])
+	for i in 180:
+		Rules.step(s)
+	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept", "build"])
+	if ui.panel != "fishery" or ui.candidate() != s.people[1] or not ui.rows[1].issue:
+		return "hut placement, candidate or locked upgrade"
+	var hut := ui.hut
+	Test.actions(ui, ["accept", "council", "left", "right", "accept"])
+	if s.people[1].job != hut.id or s.hearth.research.id != Rules.Tech.BOATBUILDING:
+		return "assign or start Boatbuilding"
+	for i in 360:
+		Rules.step(s)
+	for i in 300:
+		if not s.people[1].carrying:
+			break
+		Rules.step(s)
+	s.hero.x = hut.x
+	s.hero.y = hut.y
+	Test.actions(ui, ["accept", "down", "accept"])
+	if hut.level != 2 or ui.panel != "fishery" or ui.rows[ui.index].action != "boat":
+		return "upgrade should offer a separate boat"
+	Test.actions(ui, ["accept", "council", "right", "down"])
+	if not hut.get("boat", false) or "Fisherman" not in ui.rows[ui.index].name:
+		return "missing boat or People role"
+	Test.actions(ui, ["accept", "council", "down", "down", "down", "down", "down", "accept"])
+	if s.people[0].job != hut.id:
+		return "could not reassign from Work"
+	return ""
 
 
 static func _people() -> String:
@@ -101,6 +143,7 @@ static func _people() -> String:
 	ui.action("accept")
 	if ui.panel or s.people[2].job != stone.id or ui.candidate():
 		return "selected miner not dispatched"
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	Test.actions(ui, ["build", "accept", "accept", "build", "build"])
 	if ui.panel != "farm" or ui.candidate() != s.people[3]:
 		return "farm must skip busy settlers"

@@ -3,6 +3,7 @@ extends Node2D
 const Rules = preload("res://sim/rules.gd")
 const Terrain = preload("terrain.gd")
 const Sprites = preload("sprites.gd")
+const Fishing = preload("fishing.gd")
 const Lighting = preload("lighting.gd")
 const Precipitation = preload("precipitation.gd")
 const Overlay = preload("overlay.gd")
@@ -120,19 +121,20 @@ func _draw() -> void:
 	if not _run:
 		return
 	draw_set_transform(-view.position)
+	Fishing.schools(self, _run.map, view, _time)
 	if _ui.panel == "place":
 		_range()
 	elif _ui.context.get("target"):
 		var target: Dictionary = _ui.context.target
 		Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
+	Fishing.docks(self, _run, _time)
 	_overlay.draw_assignment_rings(self)
 
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
 	for person in _run.people:
-		if person.carrying == "cart":
+		if person.carrying == "cart" or person.has("spot") or person.has("bank"):
 			priority_actors.append(person)
-			break
 	var visible_through_trees := priority_actors.duplicate()
 	for kind in ["bell", "cart"]:
 		var landmark: Dictionary = _run.map.get(kind, {})
@@ -166,3 +168,5 @@ func _draw() -> void:
 			Sprites.draw_building(self, object, _time, opacity)
 		else:
 			_sprites.draw_actor(self, object, view.position, _time, Rules.deck_height(_run, object))
+			if object.has("spot") and object.work > 0:
+				Fishing.cast(self, _run.map, object, _time)

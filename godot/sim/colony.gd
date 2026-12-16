@@ -1,6 +1,7 @@
 extends "res://sim/state.gd"
 
 const Cart = preload("res://sim/cart.gd")
+const Fishing = preload("res://sim/fishing.gd")
 const ENLIST_COST = {"food": 3}
 const TRADES = ["wood", "berries", "stone", "relic"]
 const TRADE_NAMES = {"wood": "Woodcutter", "berries": "Forager", "stone": "Miner", "relic": "Courier"}
@@ -48,6 +49,10 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 
 
 static func research_lock(s: Dictionary, kind: String) -> String:
+	if kind == "farm" and Tech.FARMING not in s.tech:
+		return "Research Farming"
+	if kind == "fishery" and Tech.FISHING not in s.tech:
+		return "Research Fishing"
 	if kind not in HERO_ALTARS and kind not in ["forge", "grove"]:
 		return ""
 	var hero := hero_data(s)
@@ -68,13 +73,15 @@ static func locked(s: Dictionary, kind: String) -> String:
 
 
 static func site_half_size(kind: String) -> int:
-	return TILE >> 1 if kind == "tower" or kind in ALTARS else TILE
+	return TILE >> 1 if kind in ["tower", "fishery"] or kind in ALTARS else TILE
 
 
 static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
 	if s.hearth and distance(s.hearth, pos) > BUILD_RADIUS:
 		return "Too far from the hearth"
-	var half_size := site_half_size(kind if kind else pos.get("kind", ""))
+	if not kind:
+		kind = pos.get("kind", "")
+	var half_size := site_half_size(kind)
 	for b in [s.altar] + s.buildings:
 		var clearance := half_size + site_half_size(b.kind)
 		if absf(pos.x - b.x) < clearance and absf(pos.y - b.y) < clearance:
@@ -89,6 +96,8 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 			if not walkable(tile):
 				return "Find level ground" if tile == "mountain" else "Find dry land"
 
+	if kind == "fishery" and Fishing.berth(s.map, pos) < 0:
+		return "Build beside water"
 	for n in s.map.nodes:
 		if absf(pos.x - n.x) >= half_size + 6 or absf(pos.y - n.y) >= half_size + 6:
 			continue
@@ -149,9 +158,37 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 		s.hearth = b
 		b.hp = FIRE_HEALTH
 		b.maxHp = FIRE_HEALTH
-		announce(s, "Hearth lit. Plant food before dusk.", "settle", 4)
+		announce(s, "Hearth lit. Research Sustainable living.", "settle", 4)
 	else:
 		announce(s, def.name + " built", "build")
+	return ""
+
+
+static func hut_error(s: Dictionary, hut: Dictionary, boat: bool) -> String:
+	if hut.get("kind") != "fishery" or not s.buildings.any(func(b): return is_same(b, hut)):
+		return "Choose a Fisherman's Hut"
+	if Tech.BOATBUILDING not in s.tech:
+		return "Research Boatbuilding"
+	if boat and hut.level < 2:
+		return "Upgrade the hut first"
+	if hut.get("boat", false):
+		return "Boat already built"
+	if not boat and hut.level == 2:
+		return "Hut already upgraded"
+	return missing(s, BOAT_COST if boat else HUT_UPGRADE)
+
+
+static func improve_hut(s: Dictionary, hut: Dictionary, boat: bool) -> String:
+	var issue := hut_error(s, hut, boat)
+	if issue:
+		return issue
+	_pay(s, BOAT_COST if boat else HUT_UPGRADE)
+	if boat:
+		hut.boat = true
+	else:
+		hut.level = 2
+	effect(s, "ring", hut, hut, "#8de9ef", 0.6)
+	announce(s, "Boat built" if boat else "Hut upgraded  ·  Ready to build a boat", "build")
 	return ""
 
 
@@ -240,6 +277,8 @@ static func toggle_autocast(s: Dictionary, priest: Dictionary, spell: String) ->
 static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
+	if target.kind == "fishery" and not s.buildings.any(func(b): return is_same(b, target)):
+		return "Choose a Fisherman's Hut"
 	if target.kind == "cart":
 		if not is_same(target, s.map.get("cart")):
 			return "Cart unavailable"
@@ -255,7 +294,7 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 		return "Settler unavailable" if person_id else "No idle settlers"
 	p.job = target.id
 	p.work = 0.0
-	var label: String = "Plantation" if target.kind == "farm" else RESOURCES[target.kind].name
+	var label: String = BUILDINGS[target.kind].name if target.kind in BUILDINGS else RESOURCES[target.kind].name
 	announce(s, p.name + " assigned  ·  " + label)
 	return ""
 
@@ -263,6 +302,13 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 static func release(s: Dictionary, p: Dictionary) -> String:
 	if p.carrying:
 		return "Wait for delivery"
+	if p.has("voyage"):
+		p.recall = true
+		p.work = 0.0
+		announce(s, p.name + " is rowing back")
+		return ""
+	p.erase("bank")
+	p.erase("spot")
 	if p.kind == "priest":
 		p.erase("mana")
 		p.erase("autocast")
@@ -433,7 +479,7 @@ static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 
 
 static func find_work(s: Dictionary, kind: String) -> Variant:
-	var sites: Array = s.buildings if kind == "farm" else s.map.nodes
+	var sites: Array = s.buildings if kind in BUILDINGS else s.map.nodes
 	var open: Array = []
 	for n in sites:
 		if n.kind == kind and n.get("amount", 1) and not worker(s, n):
@@ -465,11 +511,15 @@ static func harvest(s: Dictionary) -> float:
 static func food_balance(s: Dictionary) -> float:
 	if not s.hearth:
 		return 0.0
-	# Current production per meal. Foraging and gifts only add to stock.
+	# Catches vary, so combine the last meal interval's deliveries with current farm output.
 	var balance: float = -s.people.size()
 	for plot: Dictionary in s.buildings:
 		if plot.kind == "farm" and worker(s, plot):
 			balance += MEAL * _growth_rate(s, plot) / HARVEST_TIME * harvest(s)
+		elif plot.kind == "fishery":
+			for catch_data: Dictionary in plot.get("catches", []):
+				if s.elapsed - catch_data.time < MEAL:
+					balance += catch_data.food
 	return balance
 
 
@@ -500,10 +550,12 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			else:
 				s.sounds.append("gather")
 		effect(s, "ring", p, p, "#ffda80")
+		if node.kind == "fishery":
+			Fishing.delivered(s, p, node)
+		elif not node.amount:
+			p.job = null
 		p.carrying = null
 		p.load = 0
-		if not node.amount:
-			p.job = null
 		return
 	var approach := 46 * multiplier(s, Tech.BOOTS)
 	if not walk(s.map, p, node, approach * dt, 12):
@@ -537,10 +589,12 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
 	var target: Dictionary = employed_at(s, p)
 	if target.kind == "farm":
 		_farm(s, p, target, dt)
+	elif target.kind == "fishery" and (not p.carrying or p.has("voyage")):
+		Fishing.work(s, p, target, dt)
 	else:
 		_haul(s, p, target, dt)
 
 
 static func return_cargo(s: Dictionary, p: Dictionary) -> void:
-	if p.carrying:
+	if p.carrying and employed_at(s, p).has("amount"):
 		employed_at(s, p).amount += p.load

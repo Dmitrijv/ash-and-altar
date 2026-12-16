@@ -66,6 +66,10 @@ const BUILDINGS = {
 		"name": "Plantation", "cost": {"wood": 5},
 		"text": "One worker grows %s food every %ds. Assign after placing.",
 	},
+	"fishery": {
+		"name": "Fisherman's Hut", "cost": {"wood": 5},
+		"text": "Place on a dry bank next to water. One fisherman brings catches to the hearth.",
+	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
 		"text": "Reveals raiders at night. Post an archer to shoot or a priest to heal farther.",
@@ -183,6 +187,14 @@ const VETERAN_CHANCE = 0.125
 const REPAIR = {"wood": 3}
 const MEAL = 24
 const HARVEST_TIME = 12.0
+const HUT_UPGRADE = {"wood": 4, "stone": 2}
+const BOAT_COST = {"wood": 5}
+const CAST_TIME = 6.0
+const CATCH_CHANCE = 0.75
+const CATCH_FOOD = 3
+const SCHOOL_FOOD = 5
+const SCHOOL_BONUS_CHANCE = 0.25
+const SCHOOL_INTERVAL = 45.0
 const FIRE_HEALTH = 240
 const SETTLER_HEALTH = 55
 const VALLEY_SIZE := Vector2i(120, 80)

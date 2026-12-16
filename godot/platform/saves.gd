@@ -135,8 +135,10 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.has("research") and not _project(s, b.research):
 				return false
 			s.hearth = b
-		elif b.kind == "farm":
-			jobs[b.id] = "farm"
+		elif b.kind in ["farm", "fishery"]:
+			if Rules.research_lock(s, b.kind) or (b.kind == "fishery" and not _hut(s, b)):
+				return false
+			jobs[b.id] = b.kind
 		elif b.kind == "tower" and b.level > 1:
 			if has_perch or b.level != 2:
 				return false
@@ -166,7 +168,74 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			jobs[cart.id] = "cart"
 	if has_perch and (not valley.has("cart") or valley.cart.amount != 0):
 		return false
+	if valley.has("schools"):
+		if not valley.schools is Array or not _water_cells(valley, valley.schools):
+			return false
+	else:
+		Rules.spawn_schools(valley, floori(s.elapsed / Rules.SCHOOL_INTERVAL))
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitors and not s.elapsed)
+
+
+static func _water_cells(map: Dictionary, cells: Array) -> bool:
+	var seen := {}
+	for i in cells.size():
+		var cell: Variant = cells[i]
+		if not _number(cell) or cell != int(cell) or cell < 0 or cell >= map.tiles.size():
+			return false
+		cells[i] = int(cell)
+		if map.tiles[cells[i]] != "water" or seen.has(cells[i]):
+			return false
+		seen[cells[i]] = true
+	return true
+
+
+static func _hut(s: Dictionary, hut: Dictionary) -> bool:
+	if not Rules.land(s.map, hut.x, hut.y) or Rules.Fishing.berth(s.map, hut) < 0:
+		return false
+	if hut.level > 2 or (hut.level == 2 and Rules.Tech.BOATBUILDING not in s.tech):
+		return false
+	if hut.has("boat") and (hut.boat != true or hut.level != 2):
+		return false
+	if not hut.get("catches", []) is Array:
+		return false
+	for item: Variant in hut.get("catches", []):
+		if not _fields(item, ["food"], ["time"]) or item.time < 0 or item.time > s.elapsed:
+			return false
+		if item.food not in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD]:
+			return false
+	return true
+
+
+static func _fisherman(s: Dictionary, p: Dictionary) -> bool:
+	var map: Dictionary = s.map
+	if p.carrying != null and (p.carrying != "food" or p.load not in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD]):
+		return false
+	if p.has("driftwood") and (p.driftwood != true or p.load != Rules.SCHOOL_FOOD):
+		return false
+	if p.has("spot") and (not _fields(p, ["spot"]) or not _water_cells(map, [p.spot])):
+		return false
+	if p.has("bank"):
+		if not _fields(p, ["bank"]) or p.bank < 0 or p.bank >= map.tiles.size() or not Rules.walkable(map.tiles[p.bank]):
+			return false
+		if p.has("spot") and p.spot not in Rules.Fishing.neighbors(map, p.bank):
+			return false
+	if not p.has("voyage"):
+		return not p.has("leg") and not p.has("recall") and (not p.has("spot") or p.has("bank"))
+	var hut: Dictionary = Rules.employed_at(s, p)
+	if not hut.get("boat", false) or not p.has("spot") or p.has("bank") or not _fields(p, ["leg"]):
+		return false
+	if not p.voyage is Array or p.leg < 0 or p.leg >= p.voyage.size() or not _water_cells(map, p.voyage):
+		return false
+	if p.has("recall") and (p.recall != true or p.carrying):
+		return false
+	if p.voyage.back() != Rules.Fishing.berth(map, hut) or map.tiles[Rules._index(map, p.x, p.y)] != "water":
+		return false
+	var last: int = p.spot
+	for cell: int in p.voyage:
+		if cell != last and cell not in Rules.Fishing.neighbors(map, last):
+			return false
+		last = cell
+	return true
 
 
 static func _priest(p: Dictionary, chapel: Dictionary, occupied: Array[int]) -> bool:
@@ -220,13 +289,20 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 		if p.carrying == null and p.load != 0:
 			return false
+		if jobs.get(p.job) != "fishery":
+			for field in ["spot", "bank", "voyage", "leg", "recall", "driftwood"]:
+				if p.has(field):
+					return false
 		if p.job != null:
 			if p.kind != "settler" or not jobs.has(p.job):
 				return false
 			var kind: String = jobs[p.job]
 			if kind == "cart" and (s.map.cart.amount == 0) != (p.carrying == "cart"):
 				return false
-			if p.carrying != null:
+			if kind == "fishery":
+				if not _fisherman(s, p):
+					return false
+			elif p.carrying != null:
 				if kind == "farm" or p.carrying != ("food" if kind == "berries" else kind):
 					return false
 				if p.load < 1 or p.load > Rules.load_limit(p, kind):
@@ -286,6 +362,16 @@ static func _research(s: Dictionary) -> bool:
 			return false
 		s.tech[i] = id
 		learned[id] = true
+	# Plantations predate the two food branches. Keep built plots and paid Sowing projects.
+	if not s.map.has("schools"):
+		var farming := Rules.Tech.SOWING in learned
+		for b: Variant in s.buildings:
+			if b is Dictionary:
+				var project: Variant = b.get("research")
+				if b.get("kind") == "farm" or (project is Dictionary and project.get("id") == Rules.Tech.SOWING):
+					farming = true
+		if farming and Rules.Tech.FARMING not in learned and Rules.Tech.SUSTAINABLE_LIVING not in learned:
+			s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING] + s.tech
 	for id: int in s.tech:
 		if Rules.prerequisites(s, id):
 			return false
