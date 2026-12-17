@@ -110,9 +110,12 @@ static func _trace(name: String) -> String:
 		var actual_sounds: Array = s.sounds
 		# The recordings used "dusk" for the countdown and every wave.
 		sounds.erase("dusk")
+		# The first travelers set out before any tower is staffed.
+		if tick == 570:
+			sounds.erase("arrival")
 		if tick == 1080:
 			sounds.append("bell")
-		elif tick == 9903:
+		elif tick == 9903 and name == "warden":
 			sounds.append("herald")
 		if s.kills or s.enemies:
 			# Combat lands later. Keep comparing every other cue on its exact tick.

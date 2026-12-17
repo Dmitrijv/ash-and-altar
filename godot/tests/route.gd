@@ -357,7 +357,7 @@ func _campaign() -> void:
 					await _shot("forge")
 				if dawn < 5:
 					_pad([LB, DOWN, DOWN, A, LB, DOWN, A])
-		if Rules.raid_warning(s):
+		if Rules.raid_imminent(s):
 			var label := "day-raid" if s.waves[0].time < Rules.DUSK else "night-raid"
 			if not encounters.has(label):
 				encounters[label] = true

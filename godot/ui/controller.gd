@@ -20,6 +20,8 @@ var first_windowed := true
 var exiting := false
 
 var panel: String
+var console_enabled := OS.is_debug_build() or "--dev-console" in OS.get_cmdline_user_args()
+var command := ""
 var rows: Array
 var index := 0
 var tab := 0
@@ -456,6 +458,19 @@ func on_research_tab() -> bool:
 
 
 func action(name: String, pointer := Vector2.INF) -> void:
+	if panel == "console":
+		if name in ["dev_console", "back", "pause"]:
+			open("")
+		elif name == "accept":
+			match command.strip_edges().to_lower():
+				"raid": resolve(Rules.trigger_raid(game))
+				_: error("Unknown command  ·  Type raid")
+		return
+	if name == "dev_console":
+		if console_enabled and not panel and game:
+			command = "raid" if pad else ""
+			open("console")
+		return
 	if name == "full":
 		fullscreen()
 		return

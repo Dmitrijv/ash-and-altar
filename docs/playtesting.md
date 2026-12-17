@@ -12,7 +12,9 @@ In a new campaign check that the Provision Cart appears on Day 2, the Mason’s 
 
 ## Campaign pacing
 
-Start a **New Journey** at 1×. After settlement, check the first worker sets out at 2:00, rain begins at 4:00 and the first warning appears at 6:00. Defer that worker through the next dawn and check that no new group arrives. Try a farm and a fishing start. Record when you first have a dependable food supply, when you first change your plan, and any stretches spent waiting for dusk. Check that the clock pauses in menus and runs twice as fast at 2×.
+Start a **New Journey** at 1×. After settlement, check the first worker sets out at 2:00 and rain begins at 4:00. Defer that worker through the next dawn and check that no new group arrives. Try a farm and a fishing start. Record when you first have a dependable food supply, when you first change your plan, and any stretches spent waiting for dusk. Check that the clock pauses in menus and runs twice as fast at 2×.
+
+Post a guard, archer or priest at a Watchtower before 2:00. Look for a mint callout like “Migrant S!” while the traveler approaches. The welcome prompt should appear at the hearth even without a lookout. At 6:00, look for a red callout like “Raiders NE!” With two staffed towers, only the troop nearest the approaching group should call out. Walk until that tower leaves the screen and check that the callout disappears. Return and recall both troops to silence the warning. The first raid should still arrive at 6:30.
 
 Check the first Herald on Night 3, the first scouting party on Day 4, and the King in the second wave of Night 15. Save during the final warning and confirm that the same attackers approach after loading. After victory, keep playing into Day 16 or return to the title.
 

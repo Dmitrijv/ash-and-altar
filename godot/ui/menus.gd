@@ -92,8 +92,6 @@ static func hungry(s: Dictionary) -> bool:
 static func objective(s: Dictionary) -> String:
 	if hungry(s):
 		return "Hungry settlers! Forage, farm or fish"
-	if s.enemies:
-		return "Defend the hearth  ·  %d left" % s.enemies.size()
 	if Rules.night(s):
 		return "Hold until dawn"
 	var has_food := false

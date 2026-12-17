@@ -133,17 +133,60 @@ static func raid_imminent(s: Dictionary) -> bool:
 	return wave.time - s.clock <= seconds
 
 
-static func raid_warning(s: Dictionary) -> Dictionary:
-	if not s.hearth or not raid_imminent(s):
-		return {}
+static func raid_positions(s: Dictionary) -> Array:
 	var wave: Dictionary = s.waves[0]
-	var left: float = wave.time - s.clock
 	var positions: Array = wave.get("positions", [])
 	var view := _spawn_view(s)
 	if not positions or positions.any(func(p: Dictionary) -> bool: return view.has_point(Vector2(p.x, p.y))):
 		var formation := _formation(s, wave.time, wave.get("boss", false), wave.count)
 		positions = _approach(s, formation, wave.time)
-	return {"seconds": ceili(left), "positions": positions, "count": wave.count}
+	return positions
+
+
+static func _on_watch(s: Dictionary, p: Dictionary) -> bool:
+	if p.hp <= 0 or not p.has("post"):
+		return false
+	if p.kind != "guard":
+		return manning_deck(s, p)
+	var tower := assigned_tower(s, p)
+	return tower and distance(p, tower) <= POST_RADIUS
+
+
+static func _lookouts(s: Dictionary) -> Array:
+	return s.people.filter(func(p: Dictionary) -> bool: return _on_watch(s, p))
+
+
+static func lookout_report(s: Dictionary) -> Dictionary:
+	if not s.hearth:
+		return {}
+	var raid := raid_imminent(s)
+	var group: Array
+	if not raid:
+		if not s.visitors:
+			return {}
+		group = s.visitors.filter(func(v: Dictionary) -> bool: return not v.waiting)
+		# Bearings swing rapidly as guests circle the fire to take their places.
+		if not group or nearest(s.hearth, group, sight_radius(s, s.hearth)):
+			return {}
+
+	var lookouts := _lookouts(s)
+	if not lookouts:
+		return {}
+	if raid:
+		# Use the scheduled approach, even between ticks while the camera interpolates.
+		var wave: Dictionary = s.waves[0]
+		group = wave.positions if wave.has("positions") else raid_positions(s)
+		if not group:
+			return {}
+
+	const BEARINGS := ["E", "SE", "S", "SW", "W", "NW", "N", "NE"]
+	var front: Dictionary = group[0]
+	var offset := Vector2(front.x - s.hearth.x, front.y - s.hearth.y)
+	var direction: String = BEARINGS[roundi(offset.angle() / (TAU / BEARINGS.size()))]
+	var subject := "Raider" if raid else "Migrant"
+	if group.size() > 1:
+		subject += "s"
+	return {"lookout": nearest(front, lookouts), "raid": raid, "text": "%s %s!" % [subject, direction]}
 
 
 static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions: Array = []) -> void:
@@ -163,14 +206,9 @@ static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions:
 		var kind: String = formation[i][0]
 		var health: int = UNITS[kind].health + (0 if s.campaign else 7 * (s.day - 1))
 		s.enemies.append(actor(kind, positions[i], health))
-	var message := "Raiders in the woods"
-	var sound := ""
-	if boss:
-		message = "The Hollow King approaches"
-	elif formation.size() >= 2 and formation[1][0] == "herald":
-		message = "Hollow Herald  ·  Its banner quickens nearby wolves"
-		sound = "herald"
-	announce(s, message, sound)
+
+	if not boss and positions.size() >= 2 and formation[1][0] == "herald" and _lookouts(s):
+		s.sounds.append("herald")
 
 
 static func herald_near(s: Dictionary, wolf: Dictionary) -> bool:
@@ -338,8 +376,10 @@ static func sight_radius(s: Dictionary, source: Dictionary) -> int:
 
 
 static func in_sight(s: Dictionary, enemy: Dictionary) -> bool:
-	if not night(s):
-		return true
+	return not night(s) or within_sight_range(s, enemy)
+
+
+static func within_sight_range(s: Dictionary, enemy: Dictionary) -> bool:
 	for source in [s.hero] + s.people + s.buildings:
 		if distance(source, enemy) <= sight_radius(s, source):
 			return true

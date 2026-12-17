@@ -3,7 +3,7 @@ extends RefCounted
 const Controller = preload("res://ui/controller.gd")
 const ACTIONS = [
 	"up", "down", "left", "right", "accept", "back", "dodge", "build",
-	"power", "council", "map", "pause", "speed", "full", "rally", "visitor"
+	"power", "council", "map", "pause", "speed", "full", "rally", "visitor", "dev_console"
 ]
 const DIRECTIONS = ["up", "down", "left", "right"]
 const CANVAS = Rect2(0, 0, 1280, 720)
@@ -49,7 +49,11 @@ func handle(event: InputEvent) -> void:
 		pointer(event)
 		return
 	if event is InputEventKey:
-		if event.echo or (event.pressed and (event.ctrl_pressed or event.alt_pressed or event.meta_pressed)):
+		if event.pressed and (event.ctrl_pressed or event.alt_pressed or event.meta_pressed):
+			return
+		if ui.panel == "console" and event.pressed and console_key(event):
+			return
+		if event.echo:
 			return
 	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
 	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
@@ -65,6 +69,19 @@ func handle(event: InputEvent) -> void:
 		if event.is_action(name):
 			button(name, event, pad)
 			return
+
+
+func console_key(event: InputEventKey) -> bool:
+	if event.is_action("ui_text_backspace"):
+		ui.command = ui.command.left(-1)
+	elif event.unicode >= 32 and event.unicode < 127:
+		if ui.command.length() < 32:
+			ui.command += String.chr(event.unicode)
+	else:
+		return false
+	ui.error_time = 0
+	ui.pad = false
+	return true
 
 
 func activate_pad(id: int) -> void:

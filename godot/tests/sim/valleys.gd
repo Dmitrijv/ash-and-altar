@@ -92,6 +92,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 	for day in range(1, Rules.NIGHTS + 1):
 		s.day = day
 		s.clock = 0.0
+		s.waves.clear()
 		Rules._schedule(s)
 		var waves: Array = s.waves
 		for wave: Dictionary in waves:
@@ -99,7 +100,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 				continue
 			s.clock = wave.time - 10
 			s.waves = [wave]
-			var positions: Array = Rules.raid_warning(s).positions
+			var positions := Rules.raid_positions(s)
 			if positions.size() != wave.count:
 				return "incomplete wave"
 			for p: Dictionary in positions:

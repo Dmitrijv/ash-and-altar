@@ -60,6 +60,7 @@ class Memory:
 static func run() -> Array:
 	var errors := []
 	input_test(errors)
+	console_test(errors)
 	motion(errors)
 	cantor(errors)
 	journeys(errors)
@@ -149,6 +150,88 @@ static func input_test(errors: Array) -> void:
 	input.handle(key)
 	if ui.panel != "pause":
 		errors.append("Escape must pause")
+
+
+static func _tap(input: Controls, code: Key, unicode := 0) -> void:
+	var key := InputEventKey.new()
+	key.keycode = code
+	key.physical_keycode = code
+	key.unicode = unicode
+	for pressed in [true, false]:
+		key.pressed = pressed
+		input.handle(key)
+
+
+static func console_test(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	var input := Controls.new(ui)
+	ui.start_fresh("ember", 471064)
+	ui.console_enabled = false
+	_tap(input, KEY_F1)
+	if ui.panel:
+		errors.append("Disabled console opened")
+	ui.console_enabled = true
+	_tap(input, KEY_F1)
+	if ui.panel != "console":
+		errors.append("F1 did not open the console")
+		return
+	_tap(input, KEY_ESCAPE)
+	if ui.panel or ui.game.hearth:
+		errors.append("Cancelling the console changed the journey")
+
+	ui.action("accept")
+	var s := ui.game
+	_tap(input, KEY_F1)
+	var clock := Clock.new()
+	clock.advance(ui, 0.1)
+	_tap(input, KEY_E, 101)
+	_tap(input, KEY_ENTER)
+	if ui.panel != "console" or not ui.error_time or s.clock or s.waves:
+		errors.append("Invalid console command should leave the game paused")
+	_tap(input, KEY_BACKSPACE)
+	for letter: String in ["r", "a", "i", "d"]:
+		_tap(input, letter.to_upper().unicode_at(0) as Key, letter.unicode_at(0))
+	if ui.command != "raid" or ui.error_time or ui.move != Rules.STILL or s.rally:
+		errors.append("Typing leaked a shortcut or failed to edit the command")
+	_tap(input, KEY_ENTER)
+	if ui.panel or not Rules.raid_imminent(s):
+		errors.append("Enter did not start a raid")
+		return
+	clock.advance(ui, Rules.STEP)
+	if s.waves.size() != 3 or s.waves[1].time != Rules.DUSK:
+		errors.append("First-tick raid replaced the natural waves")
+		return
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed or resumed.waves.size() != 3 or resumed.waves[0] != s.waves[0]:
+		errors.append("Queued console raid did not survive a save")
+		return
+	if not Rules.trigger_raid(resumed) or resumed.waves.size() != 3:
+		errors.append("Console stacked a second wave during a warning")
+	var scheduled: Array = resumed.waves.slice(1)
+	for tick in Rules.RAID_WARNING * 30:
+		Rules.step(resumed)
+	if resumed.enemies.size() != 3 or resumed.waves != scheduled:
+		errors.append("Console raid missed its deadline or changed the campaign")
+	resumed.waves.clear()
+	resumed.clock = Rules.CYCLE - 1
+	if not Rules.trigger_raid(resumed) or resumed.waves:
+		errors.append("Console queued a raid across dawn")
+
+	ui.start_fresh("warden", 42)
+	var button := InputEventJoypadButton.new()
+	for code in [JOY_BUTTON_RIGHT_STICK, JOY_BUTTON_A]:
+		button.button_index = code
+		for pressed in [true, false]:
+			button.pressed = pressed
+			input.handle(button)
+	if ui.panel != "console" or not ui.error_time or ui.game.waves:
+		errors.append("A raid needs a hearth")
+	ui.action("back")
+	ui.action("accept")
+	ui.action("dev_console")
+	ui.action("accept")
+	if ui.panel or not Rules.raid_imminent(ui.game):
+		errors.append("Controller could not run the prefilled raid command")
 
 
 static func motion(errors: Array) -> void:
@@ -403,9 +486,10 @@ static func choices(errors: Array) -> void:
 	if not Menus.objective(s).begins_with("Hungry"):
 		errors.append("Hunger warning")
 	s.people[0].hunger = 0
+	var objective := Menus.objective(s)
 	Rules.spawn_raid(s, 1)
-	if not Menus.objective(s).begins_with("Defend"):
-		errors.append("Raid warning")
+	if Menus.objective(s) != objective or Rules.within_sight_range(s, s.enemies[0]):
+		errors.append("Distant daylight scouts should not trigger a HUD alert")
 
 
 static func traveler(errors: Array) -> void:

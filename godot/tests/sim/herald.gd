@@ -36,9 +36,10 @@ static func _waves() -> String:
 			s.sounds.clear()
 			var count: int = day * 2 if boss else day + 1
 			var before: int = s.rng
+			var message: String = s.message
 			Rules.spawn_raid(s, count, boss and day >= 3)
-			if s.sounds != (["herald"] if day >= 3 and not boss else []):
-				return "the horn should sound only on the Herald's opening wave"
+			if s.sounds or s.message != message:
+				return "a wave was announced without a lookout"
 			if s.enemies.size() != count:
 				return "the Herald changed wave size"
 			if day < 3:
@@ -52,8 +53,6 @@ static func _waves() -> String:
 				return "the Herald displaced a King or its escort"
 			if not Rules.herald_near(s, s.enemies[4 if boss else 0]):
 				return "wolves started outside the banner's reach"
-			if ("Hollow King" if boss else "Hollow Herald") not in s.message:
-				return "missing wave announcement"
 			if s.rng != before:
 				return "the Herald consumed extra randomness"
 	return ""

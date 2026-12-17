@@ -178,7 +178,7 @@ static func _crown(c: Paint, p: Vector2) -> void:
 	c.diamond(p.x, p.y + 2, 4, Color("9c2c22"))
 
 
-static func indicator(c: Paint, target: Dictionary, color: Color, label := "", raiders := 0, arrows: Array[Vector2] = []) -> void:
+static func indicator(c: Paint, target: Dictionary, color: Color, label := "", arrows: Array[Vector2] = []) -> void:
 	# Keep markers aligned with world positions while reserving space in HUD pixels.
 	var zoom := c.ui.world_scale()
 	var point := (Vector2(target.x, target.y) - c.ui.camera) * zoom
@@ -186,10 +186,9 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", r
 	var screen := to_hud * point
 	var bounds := to_hud * Rect2(Vector2.ZERO, MID * 2)
 	var half := bounds.size * 0.5
-	var king: bool = target.get("kind") == "brute"
 	# Reserve space above the interaction prompt for the Herald's label.
 	var limit := half - Vector2(70, 230 if screen.y < MID.y else 220)
-	if not king and not raiders:
+	if target.get("kind") != "brute":
 		if bounds.grow_individual(-40, -115, -40, -88).has_point(screen):
 			return
 		var arrow := _arrow(c, screen, color, limit, arrows)
@@ -198,24 +197,53 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", r
 			c.text(label, arrow.x, arrow.y + 29, 21, Paint.CREAM, CENTER)
 		return
 
-	# Keep the entire badge between the notices and the interaction prompt.
-	var p := to_hud * (point - Vector2(0, 47 * zoom)) if king else screen
-	var safe := bounds.grow_individual(-40, -170 if king else -235, -40, -195 if king else -210)
+	var p := to_hud * (point - Vector2(0, 47 * zoom))
+	var safe := bounds.grow_individual(-40, -170, -40, -195)
 	if not safe.has_point(p):
 		var arrow := _arrow(c, screen, color, limit, arrows)
 		var inward := MID - arrow
-		p = arrow + Vector2(33 if king else 42, 0).rotated(inward.angle())
+		p = arrow + Vector2(33, 0).rotated(inward.angle())
 		# Keep the edge crown beside its arrow, clear of the escort below it.
-		if king and absf(inward.y) >= limit.y - 1:
+		if absf(inward.y) >= limit.y - 1:
 			p = arrow + Vector2(38 if arrow.x < MID.x else -38, 0)
-	if king:
-		arrows.append(p)
-		_crown(c, p)
-	else:
-		c.diamond(p.x, p.y, 26, Paint.INK)
-		c.diamond(p.x, p.y, 23, color)
-		c.diamond(p.x, p.y, 19, Color("56231e"))
-		c.text(str(raiders), p.x, p.y + 2, 26, Paint.CREAM, CENTER)
+	arrows.append(p)
+	_crown(c, p)
+
+
+static func lookout_label(c: Paint, scene: Dictionary) -> void:
+	var report := Rules.lookout_report(scene)
+	if not report:
+		return
+	var lookout: Dictionary = report.lookout
+	var tower := Rules.assigned_tower(scene, lookout)
+	var zoom := c.ui.world_scale()
+	var view := Rect2(c.ui.camera, MID * 2 / zoom)
+	if not view.has_point(Vector2(tower.x, tower.y)) or not view.has_point(Vector2(lookout.x, lookout.y)):
+		return
+
+	var wide: bool = c.ui.options.wide
+	var size := 20 if wide else 22
+	var half := ceilf(c.width(report.text, size) / 2) + 5
+	var x := roundf((lookout.x - c.ui.camera.x) * zoom)
+	if x < half or x > 1280 - half:
+		return
+
+	# Clear both the patrol shield and the deck, even when the guard walks in front.
+	var top := minf(lookout.y - 50, tower.y - Rules.DECK_HEIGHT - 40)
+	var y := roundf((top - c.ui.camera.y) * zoom) - 15
+	var min_y := 120 if wide else 182
+	if y < min_y:
+		var bottom := maxf(lookout.y, tower.y)
+		y = roundf((bottom - c.ui.camera.y) * zoom) + 28
+	if y < min_y or y > (590 if wide else 524):
+		return
+
+	const SHADE := Color("201b2066")
+	const CLEAR := Color(SHADE, 0.0)
+	c.gradient(Rect2(x - half - 24, y - 13, 24, 26), CLEAR, SHADE, true)
+	c.box(x - half, y - 13, half * 2, 26, SHADE)
+	c.gradient(Rect2(x + half, y - 13, 24, 26), SHADE, CLEAR, true)
+	c.text(report.text, x, y + 1, size, Color("ff9686") if report.raid else Paint.MINT, CENTER, false, 0, 1)
 
 
 static func prayer_label(c: Paint, s: Dictionary) -> void:
@@ -235,6 +263,8 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
 	prayer_label(c, s)
+	if not ui.panel:
+		lookout_label(c, scene)
 	var scale_by := WIDE_SCALE if ui.options.wide else 1.0
 	c.scale_around(Vector2(640, 0), scale_by)
 	inventory(c, s)
@@ -253,28 +283,24 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 		return
 
 	c.scale_around(MID, scale_by)
+	var in_combat := false
 	if s.hearth:
 		indicator(c, s.hearth, Paint.GOLD, "Hearth")
 		var arrows: Array[Vector2] = []
+		# Daylight reveals the whole map. Only mark raiders within friendly sight.
+		var daylight := not Rules.night(s)
 		for enemy: Dictionary in scene.enemies:
-			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "", 0, arrows)
-	var warning := Rules.raid_warning(s)
-	if warning and warning.positions:
-		indicator(c, warning.positions[0], Paint.CORAL, "", warning.count)
+			if daylight and not Rules.within_sight_range(scene, enemy):
+				continue
+			in_combat = true
+			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "", arrows)
 
 	c.scale_around(Vector2(640, 0), scale_by)
-	var notice_y := 129
-	if warning:
-		var title := "Next raid in %ds" if Rules.night(s) else "Raid in %ds  ·  Watch your workers"
-		if s.waves[0].time == Rules.dusk(s):
-			title = "Dusk in %ds  ·  Guard the hearth"
-		c.notice(title % warning.seconds, notice_y, Paint.CORAL)
-		notice_y += 52
-	var alert: bool = Menus.hungry(s) or not s.enemies.is_empty()
+	var hungry := Menus.hungry(s)
 	if s.messageTime and not ui.error_time:
-		c.notice(s.message, notice_y, Paint.GOLD)
-	elif s.hearth and (ui.options.hints or alert):
-		c.notice(Menus.objective(s), notice_y, Paint.CORAL if alert else Paint.CREAM)
+		c.notice(s.message, 129, Paint.GOLD)
+	elif s.hearth and (hungry or (ui.options.hints and not in_combat)):
+		c.notice(Menus.objective(s), 129, Paint.CORAL if hungry else Paint.CREAM)
 	if ui.error_time:
 		return
 	c.scale_around(Vector2(640, 720), scale_by)
@@ -288,7 +314,7 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 		var w := ceilf(c.width(label, 26) + c.key_width("accept") + 52)
 		c.frame(640 - w / 2, 545, w, 51, true)
 		c.hint("accept", label, 660 - w / 2, 570, true)
-	elif ui.options.hints and not s.enemies:
+	elif ui.options.hints and not in_combat:
 		var count := Rules.idle(s).size()
 		if count:
 			c.notice("%d idle  ·  Assign work in Council" % count, 570, Paint.MINT)

@@ -16,12 +16,31 @@ const TITLES = {
 
 
 static func draw(c: Paint) -> void:
+	if c.ui.panel == "console":
+		console(c)
+		return
 	c.box(0, 0, 1280, 720, Color("090707ae"))
 	match c.ui.panel:
 		"build", "train", "council", "priest": detail(c)
 		"guide": guide(c)
 		"map": valley(c)
 		_: modal(c)
+
+
+static func console(c: Paint) -> void:
+	c.frame(236, 508, 808, 146)
+	c.text("Developer console", 264, 540, 27, Paint.GOLD)
+	c.text("Paused", 1016, 540, 24, Paint.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	c.box(260, 561, 760, 40, Color("0d0c0b"))
+	c.text(">", 274, 582, 28, Paint.GOLD)
+	var line := c.ui.command
+	c.text(line, 298, 582, 28)
+	if not c.ui.pad and fmod(c.time, 1.0) < 0.6:
+		c.box(300 + c.width(line, 28), 570, 2, 22, Paint.CREAM)
+	var description := "raid   ·   Send %d raiders in %ds" % [Rules.SCOUTS.size(), Rules.RAID_WARNING]
+	c.text(description, 264, 628, 24, Paint.MUTED)
+	c.hint("choose", "Run", 744, 626, true)
+	c.hint("back", "Close", 888, 626, true)
 
 
 static func modal(c: Paint) -> void:
@@ -242,7 +261,7 @@ static func guide(c: Paint) -> void:
 			["Toolcraft", "Research Milling for shorter timber trips and extra wood. Research Quarrying to mine a finite supply of stone at the foot of a mountain."],
 			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
-			["Hold the line", "Red markers show raid size and direction. Slay the Herald to slow wolves. Block the King on Night %d with your hero or a guard." % Rules.nights(s)],
+			["Hold the line", "The nearest Watchtower lookout spots raiders and migrants. Kill the Herald to slow wolves. Block the King on Night %d with your hero or a guard." % Rules.nights(s)],
 			["Explore the valley", "Offer a life at the Old Altar for a tower. Give the Rain Bell a relic to save a life. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
@@ -253,6 +272,8 @@ static func guide(c: Paint) -> void:
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
 	]
+	if c.ui.console_enabled:
+		sections[2].append(["Developer console", "Press %s during play to pause and open the console. Run raid to send an extra wave. %s closes the console." % [c.key_name("dev_console"), c.key_name("back")]])
 	c.frame(136, 92, 1008, 552, true)
 	tabs(c, ["Settling", "Survival", "Controls"])
 	var page: Array = sections[c.ui.tab]

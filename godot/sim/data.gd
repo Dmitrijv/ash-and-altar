@@ -96,7 +96,7 @@ const BUILDINGS = {
 	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
-		"text": "Reveals raiders at night. Post an archer to shoot or a priest to heal farther.",
+		"text": "Reveals raiders at night. Post a guard, archer or priest to spot raids and migrants.",
 	},
 	"barracks": {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},

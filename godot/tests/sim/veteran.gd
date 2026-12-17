@@ -82,8 +82,8 @@ static func _waves() -> String:
 	Rules.build(s, "fire", s.hero)
 	for tick in 900:
 		Rules.step(s)
-	if Rules.waiting(s).size() != 3 or s.people.size() != 4 or s.sounds.count("arrival") != 1:
-		return "a trio should wait without taking beds and sound one arrival cue"
+	if Rules.waiting(s).size() != 3 or s.people.size() != 4 or "arrival" in s.sounds:
+		return "a trio should wait without taking beds or sounding a lookout cue"
 	var first: Array = s.visitors.duplicate(true)
 	for tick in 1350:
 		Rules.step(s)

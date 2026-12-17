@@ -111,9 +111,21 @@ static func _day_waves(s: Dictionary) -> Array:
 	return waves
 
 
+static func trigger_raid(s: Dictionary) -> String:
+	if not s.hearth:
+		return "Light the hearth first"
+	if raid_imminent(s):
+		return "A raid is already approaching"
+	if s.clock + RAID_WARNING + STEP >= cycle(s):
+		return "Wait until dawn to trigger a raid"
+	s.waves.push_front({"time": s.clock + RAID_WARNING, "count": SCOUTS.size()})
+	return ""
+
+
 static func _schedule(s: Dictionary) -> void:
 	if not s.clock:
-		s.waves = _day_waves(s)
+		# A console raid can be queued before the first tick of the day.
+		s.waves.append_array(_day_waves(s))
 	s.clock += STEP
 	s.elapsed += STEP
 	if s.clock >= cycle(s) - (0.000001 if s.campaign else 0.0):
@@ -122,9 +134,9 @@ static func _schedule(s: Dictionary) -> void:
 			s.clock = CYCLE
 		else:
 			_start_day(s)
-	# Keep the announced route unless the hero walks into the spawn area.
+	# Prepare the march even when no one is on watch.
 	if s.map.has("generator") and raid_imminent(s):
-		s.waves[0].positions = raid_warning(s).positions
+		s.waves[0].positions = raid_positions(s)
 		_prepare_march(s, s.waves[0].positions)
 	if s.waves and s.clock >= s.waves[0].time:
 		var wave: Dictionary = s.waves.pop_front()
@@ -180,7 +192,8 @@ static func _arrive(s: Dictionary) -> void:
 		if (not s.campaign or s.visitorsResolved) and draw.call() < VETERAN_CHANCE:
 			visitor.role = "guard" if draw.call() < 0.5 else "archer"
 		s.visitors.append(visitor)
-	s.sounds.append("arrival")
+	if not raid_imminent(s) and _lookouts(s):
+		s.sounds.append("arrival")
 
 
 static func _travelers(s: Dictionary) -> void:

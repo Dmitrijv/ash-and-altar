@@ -11,6 +11,14 @@ $godot = './output/godot-tools/Godot_v4.8-stable_win64_console.exe'
 
 To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved valley.
 
+## Developer console
+
+During play, press **F1**, type `raid` and press **Enter**. On a controller, click the right stick (**R3**) and confirm the prefilled command with **A / Cross**. The console pauses play. **Esc** or **B / Circle** cancels.
+
+Light the hearth first. The command resumes play and adds three attackers after 10 game seconds. A staffed Watchtower can spot them during that time. The regular waves stay scheduled. The extra raid affects the current journey and saves normally. If a raid is already approaching or fewer than 10 seconds remain before dawn, try again afterward.
+
+The console is available in the editor and debug builds. To enable it in a release build, run `./output/godot/Ash-and-Altar.exe -- --dev-console`.
+
 ## Verification and release
 
 Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. The three-night replays use the recorded weather times and defer extra travelers to preserve the order of random draws. The scripted journey uses the current 15-night campaign throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.

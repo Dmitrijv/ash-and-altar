@@ -23,6 +23,7 @@ static func _campaign() -> String:
 	for day in range(1, 16):
 		s.day = day
 		s.clock = 0.0
+		s.waves.clear()
 		Rules._schedule(s)
 		var scout: bool = day in [4, 7, 11, 14]
 		if s.waves.size() != (3 if scout else 2) or (scout and s.waves.front().time >= Rules.DUSK):
@@ -37,8 +38,8 @@ static func _campaign() -> String:
 	s.nextVisitor = s.elapsed
 	s.nextWeather = s.elapsed
 	Rules.step(s)
-	if not Rules.raid_warning(s) or s.weather != "clear" or s.visitors:
-		return "warning lost priority"
+	if not Rules.raid_imminent(s) or Rules.lookout_report(s) or s.weather != "clear" or s.visitors:
+		return "an unobserved raid should still defer weather and visitors"
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or not s.campaign or not s.waves[0].boss:
 		return "lost final warning"
@@ -70,11 +71,11 @@ static func _warning() -> String:
 	if s.waves.map(func(w): return w.count) != [2, 2]:
 		return "expected two pairs and no scouts on the first day"
 	s.clock = s.waves[0].time - Rules.DUSK_WARNING - Rules.STEP
-	if Rules.raid_warning(s):
+	if Rules.raid_imminent(s):
 		return "daylight warning too early"
 	Rules.step(s)
-	if Rules.raid_warning(s).get("seconds") != Rules.DUSK_WARNING:
-		return "missing dusk warning"
+	if not Rules.raid_imminent(s) or Rules.lookout_report(s):
+		return "a raid without a lookout should be prepared silently"
 	var positions: Array = s.waves[0].positions
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or s.waves[0].get("positions") != positions:
@@ -86,11 +87,10 @@ static func _warning() -> String:
 	if Saves.decode_run(Saves.encode_run(invalid)):
 		return "accepted a raid on water"
 	s.clock = s.waves[0].time - 0.01
-	if Rules.raid_warning(s).get("seconds") != 1:
-		return "warning ended before raid"
+	var message: String = s.message
 	Rules.step(s)
-	if Rules.raid_warning(s) or s.enemies.size() != 2 or not s.enemies[0].moving:
-		return "the first pair must start walking as the warning ends"
+	if Rules.raid_imminent(s) or s.enemies.size() != 2 or not s.enemies[0].moving or s.message != message:
+		return "the first pair must start walking without a global announcement"
 	if Rules.distance(s.enemies[0], positions[0]) > Rules.TILE:
 		return "first raider missed the saved warning"
 	return ""
@@ -104,21 +104,21 @@ static func _approach() -> String:
 		s.day = 2
 		s.clock = Rules.SECOND_WAVE - 10
 		s.waves = [{"time": Rules.SECOND_WAVE, "count": 4}]
-		var forecast := Rules.raid_warning(s)
-		if forecast.get("count") != 4 or forecast.positions.size() != 4 or s.rng != seed:
+		var forecast := Rules.raid_positions(s)
+		if forecast.size() != 4 or s.rng != seed:
 			return "forecast must be complete and leave RNG unchanged"
 		if not shore:
-			s.waves[0].positions = forecast.positions
+			s.waves[0].positions = forecast
 		# Stand at a clamped corner or walk into the forecast before it spawns.
-		var vantage: Dictionary = s.hearth if shore else forecast.positions[0]
+		var vantage: Dictionary = s.hearth if shore else forecast[0]
 		s.hero.x = vantage.x
 		s.hero.y = vantage.y
-		var positions: Array = Rules.raid_warning(s).positions
-		if not shore and positions == forecast.positions:
+		var positions := Rules.raid_positions(s)
+		if not shore and positions == forecast:
 			return "forecast stayed under the hero"
 		Rules.random(s)
 		s = Saves.decode_run(Saves.encode_run(s))
-		if not s or Rules.raid_warning(s).positions != positions:
+		if not s or Rules.raid_positions(s) != positions:
 			return "weather or reload changed the forecast"
 		var before: int = s.rng
 		s.clock = Rules.SECOND_WAVE

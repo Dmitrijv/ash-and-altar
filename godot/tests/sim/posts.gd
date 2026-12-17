@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_placement, _orders, _rally, _perimeter, _shore, _deck, _archer, _priest, _confidence, _casualties, _volley]:
+	for check in [_placement, _orders, _warning, _migrants, _rally, _perimeter, _shore, _deck, _archer, _priest, _confidence, _casualties, _volley]:
 		var issue: Variant = check.call()
 		if issue == null:
 			issues.append("Aborted Watchtower check: " + check.get_method())
@@ -116,6 +116,107 @@ static func _orders() -> String:
 		return "recall should preserve training, health and resources"
 	Rules.release(s, s.people[1])
 	return "demoted guard kept a post" if Rules.posted_troop(s, s.buildings[3], "guard") or s.people[1].has("post") else ""
+
+
+static func _warning() -> String:
+	var s := _camp()
+	var east: Dictionary = s.buildings[1]
+	var west: Dictionary = s.buildings[3]
+	if Rules.train(s, "archer") or Rules.train(s, "guard"):
+		return "could not train lookouts"
+	var archer: Dictionary = s.people[0]
+	var guard: Dictionary = s.people[1]
+	s.day = 3
+	Rules.step(s)
+	s.clock = Rules.DUSK - Rules.DUSK_WARNING
+	if Rules.lookout_report(s):
+		return "an empty tower gave a warning"
+
+	Rules.post_troop(s, east, archer)
+	s.hero.x = west.x
+	Rules.post_troop(s, west, guard)
+	guard.x = west.x + Rules.POST_RADIUS + 1
+	guard.y = west.y
+	if Rules.lookout_report(s):
+		return "troops still walking to their posts gave a warning"
+	guard.x = west.x
+	if not is_same(Rules.lookout_report(s).get("lookout"), guard):
+		return "a guard on patrol should warn without a deck crew"
+
+	archer.x = east.x
+	archer.y = east.y
+	s.clock -= Rules.STEP
+	if Rules.lookout_report(s):
+		return "lookouts called too early"
+	Rules.step(s)
+	var front: Dictionary = s.waves[0].positions[0]
+	var closest := archer if Rules.distance(front, archer) < Rules.distance(front, guard) else guard
+	var warning := Rules.lookout_report(s)
+	if not is_same(warning.get("lookout"), closest) or not warning.raid or not warning.text.begins_with("Raiders "):
+		return "the nearest lookout should report the first wave"
+
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "could not reload the tower posts"
+	var resumed := Rules.lookout_report(s)
+	if not resumed or resumed.lookout.id != closest.id or resumed.text != warning.text:
+		return "reload changed the lookout or raid direction"
+	Rules.recall_troop(s, s.buildings[3], "guard")
+	s.people[0].hp = 0
+	if Rules.lookout_report(s):
+		return "a recalled guard or fallen archer gave a warning"
+	s.people[0].hp = 1
+	s.sounds.clear()
+	s.clock = Rules.DUSK - 0.01
+	if not is_same(Rules.lookout_report(s).get("lookout"), s.people[0]):
+		return "the deck crew should warn until the wave arrives"
+	Rules.step(s)
+	if Rules.lookout_report(s) or s.sounds != ["herald"]:
+		return "the lookout should sound the Herald horn as the warning ends"
+	return ""
+
+
+static func _migrants() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	Rules.train(s, "archer")
+	var archer: Dictionary = s.people[0]
+	archer.x = tower.x
+	archer.y = tower.y
+	Rules.post_troop(s, tower, archer)
+	s.clock = Rules.FIRST_VISITOR
+	s.elapsed = s.clock
+	Rules.step(s)
+	if s.sounds.count("arrival") != 1 or s.visitors.size() != 1:
+		return "the lookout should signal the first migrant once"
+
+	var guest: Dictionary = s.visitors[0]
+	guest.x = s.hearth.x
+	guest.y = s.hearth.y + 400
+	var report := Rules.lookout_report(s)
+	if not report or report.raid or report.text != "Migrant S!" or not is_same(report.lookout, archer):
+		return "the deck crew should report the incoming migrant"
+	s.visitors.append(guest.duplicate())
+	if Rules.lookout_report(s).get("text") != "Migrants S!":
+		return "the lookout should report the group together"
+	s.clock = Rules.DUSK - 1
+	var front := {"x": s.hearth.x + 450, "y": s.hearth.y - 450}
+	var flank := {"x": front.x + 48, "y": front.y + 48}
+	s.waves = [{"time": Rules.DUSK, "count": 2, "positions": [front, flank]}]
+	if Rules.lookout_report(s).get("text") != "Raiders NE!":
+		return "an approaching raid should take priority over migrants"
+
+	s.waves.clear()
+	Rules.recall_troop(s, tower, "deck")
+	if Rules.lookout_report(s):
+		return "an empty tower spotted migrants"
+	Rules.post_troop(s, tower, archer)
+	guest.y = s.hearth.y + 40
+	if Rules.lookout_report(s):
+		return "kept calling directions as the group entered the hearth light"
+	for visitor in s.visitors:
+		visitor.waiting = true
+	return "reported migrants already at the hearth" if Rules.lookout_report(s) else ""
 
 
 static func _rally() -> String:
