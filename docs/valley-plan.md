@@ -12,6 +12,8 @@ The earlier 120 × 80 generator made 256 distinct terrain maps in a 256-seed sam
 
 The generator scores sheltered positions and open plots within one scouting view. It checks room for a hearth, two large buildings and a tower, then chooses a site for the Old Altar. A four-way flood fill removes isolated ground. Starter resources go down before wild patches and forest. [Work](../godot/sim/colony.gd) chooses by direct distance, so a nearby deposit across a barrier can cause a long detour. The placement check screens for that case.
 
+New valleys keep ponds of at least nine water tiles connected along their edges. [Fish schools](../godot/sim/state.gd) need at least 25 connected tiles. Smaller ponds still allow ordinary catches. Loading a journey preserves the shoreline and removes schools from undersized ponds.
+
 [Raids](../godot/sim/combat.gd) consider offscreen formations around the chosen hearth. A path search estimates the lead raider’s march and direction on entering a circle the size of Watchtower sight. A ten-second warning keeps its positions through a save. Moving into the spawn area forces a new forecast. The [Rain Bell](../godot/sim/bell.gd) favors a seeded direction and the [Mason’s Cart](../godot/sim/cart.gd) favors the opposite direction, subject to walking distance and clearance.
 
 [New journeys](../godot/sim/state.gd) use generator 3 and a private random stream. After six failed candidates the generator falls back to the [earlier 120 × 80 layout](../godot/sim/map.gd). Continue reads stored terrain. Retry uses the stored version, or the dimensions for unversioned saves. The original 80 × 60 pond maps and the later 120 × 80 center starts remain reproducible.

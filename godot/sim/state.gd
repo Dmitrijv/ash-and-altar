@@ -11,7 +11,7 @@ static func generate_map(seed: int, size := VALLEY_SIZE, version := VALLEY_VERSI
 	else:
 		map = Valley.new().generate(seed, size)
 	index_resources(map)
-	index_water(map)
+	index_water(map, version == VALLEY_VERSION)
 	spawn_schools(map, 0)
 	return map
 
@@ -45,7 +45,39 @@ static func resources_in(map: Dictionary, area: Rect2) -> Array[Dictionary]:
 	return nodes
 
 
-static func index_water(map: Dictionary) -> void:
+static func _water_areas(map: Dictionary, fill_puddles: bool) -> PackedInt32Array:
+	var areas := PackedInt32Array()
+	areas.resize(map.tiles.size())
+	for first in map.tiles.size():
+		if areas[first] or map.tiles[first] != "water":
+			continue
+		var pond: Array[int] = [first]
+		areas[first] = -1
+		var head := 0
+		while head < pond.size():
+			for next in neighbors(map, pond[head]):
+				if not areas[next] and map.tiles[next] == "water":
+					areas[next] = -1
+					pond.append(next)
+			head += 1
+
+		var area := pond.size()
+		if fill_puddles and area < MIN_POND_TILES:
+			# A pocket surrounded by mountains must not become unreachable land.
+			var bank := pond.any(func(cell: int) -> bool: return near_shore(map, cell))
+			for cell in pond:
+				map.tiles[cell] = "grass" if bank else "mountain"
+			area = 0
+		for cell in pond:
+			areas[cell] = area
+	return areas
+
+
+static func index_water(map: Dictionary, fill_puddles := false) -> void:
+	var areas := _water_areas(map, fill_puddles)
+	if map.has("schools"):
+		map.schools = map.schools.filter(func(cell: int) -> bool: return areas[cell] >= MIN_SCHOOL_TILES)
+
 	# Shorelines stay fixed. Preserve cell order for the seeded school draws.
 	var shallows := PackedInt32Array()
 	var deep := PackedInt32Array()
@@ -53,7 +85,7 @@ static func index_water(map: Dictionary) -> void:
 	var draw_fin := random_stream(map.seed ^ 0x46494e)
 	map.finCells = PackedInt32Array()
 	for cell in map.tiles.size():
-		if map.tiles[cell] != "water":
+		if areas[cell] < MIN_SCHOOL_TILES:
 			continue
 		if near_shore(map, cell):
 			shallows.append(cell)

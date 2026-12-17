@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_unlocks, _schools, _bank, _boat, _legacy]:
+	for check in [_unlocks, _ponds, _schools, _bank, _boat, _legacy]:
 		var error: String = check.call()
 		if error:
 			errors.append("Fishing " + check.get_method() + "  " + error)
@@ -74,6 +74,38 @@ static func _unlocks() -> String:
 	s.stock.wood = Rules.BOAT_COST.wood * 2
 	if Rules.improve_hut(s, hut, true) or not Rules.improve_hut(s, hut, true) or s.stock.wood != Rules.BOAT_COST.wood:
 		return "duplicate boat charge"
+	return ""
+
+
+static func _ponds() -> String:
+	var map := {"seed": 42, "cols": 19, "rows": 9, "tiles": []}
+	map.tiles.resize(map.cols * map.rows)
+	map.tiles.fill("grass")
+	# Each pair touches at a corner. The top two ponds also straddle the row break.
+	var lake := Rect2i(8, 4, 5, 5)
+	for rect: Rect2i in [Rect2i(0, 0, 4, 2), Rect2i(4, 2, 3, 3), Rect2i(13, 0, 6, 4), lake]:
+		for y in range(rect.position.y, rect.end.y):
+			for x in range(rect.position.x, rect.end.x):
+				map.tiles[y * map.cols + x] = "water"
+	Rules.index_water(map, true)
+	if map.tiles[0] != "grass" or map.tiles.count("water") != 9 + 24 + 25:
+		return "expected only the eight-tile puddle to dry up"
+	var spots := 0
+	for pool: PackedInt32Array in map.schoolPools:
+		for cell in pool:
+			if not lake.has_point(Vector2i(cell % map.cols, cell / map.cols)):
+				return "school can move into a small pond"
+			spots += 1
+	if spots != 25:
+		return "expected all 25 lake tiles to support schools"
+
+	var s := _camp()
+	var puddle := Rules._index(s.map, s.hero.x, s.hero.y) + 1
+	s.map.tiles[puddle] = "water"
+	s.map.schools.append(puddle)
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed or resumed.map.tiles != s.map.tiles or puddle in resumed.map.schools:
+		return "reload should preserve an old puddle but remove its school"
 	return ""
 
 
