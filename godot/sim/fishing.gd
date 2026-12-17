@@ -2,6 +2,7 @@ extends "res://sim/state.gd"
 
 const BANK_RADIUS = 4
 const ROW_SPEED = 56.0
+const SNAP_PAUSE = 0.75
 
 
 static func berth(map: Dictionary, hut: Dictionary) -> int:
@@ -127,6 +128,8 @@ static func _launch(s: Dictionary, p: Dictionary, dock: int, lake: PackedInt32Ar
 
 
 static func _row(map: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> bool:
+	if p.has("brokenRod") and p.cooldown > 0:
+		return false
 	var goal := cell_center(map, p.voyage[p.leg])
 	var delta := Vector2(goal.x - p.x, goal.y - p.y)
 	var move := delta.limit_length(ROW_SPEED * dt)
@@ -139,7 +142,7 @@ static func _row(map: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> 
 		return false
 	p.x = goal.x
 	p.y = goal.y
-	if p.carrying or p.has("recall"):
+	if p.carrying or p.has("recall") or p.has("brokenRod"):
 		p.leg += 1
 		if p.leg == p.voyage.size():
 			p.x = hut.x
@@ -147,6 +150,7 @@ static func _row(map: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> 
 			p.erase("voyage")
 			p.erase("leg")
 			p.erase("spot")
+			p.erase("brokenRod")
 			if p.erase("recall"):
 				p.job = null
 		return false
@@ -189,6 +193,12 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 	var school: bool = p.spot in s.map.schools
 	if school:
 		s.map.schools.erase(p.spot)
+		if p.spot in s.map.finCells and random(s) < BIG_FISH_ESCAPE:
+			p.brokenRod = true
+			p.cooldown = SNAP_PAUSE
+			effect(s, "ring", spot, spot, "#c6fffa", 0.6)
+			announce(s, "Rod snapped  ·  Rowing back for a new one", "")
+			return
 	if not p.has("voyage"):
 		p.erase("spot")
 	if not school and random(s) >= CATCH_CHANCE:

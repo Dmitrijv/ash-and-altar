@@ -32,6 +32,14 @@ The [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/) p
 
 The [GitHub game development collection](https://github.com/sickn33/antigravity-awesome-skills/tree/7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc/skills/game-development) supplied [2d-games](../.agents/skills/2d-games/SKILL.md) and [game-design](../.agents/skills/game-design/SKILL.md) at revision `7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc` under the [MIT license](../.agents/skills/LICENSE). These are optional reference material for agents. The game loads neither.
 
+## Fishing net prompt
+
+OpenAI's built-in image generation tool used the original [fishing hut strip](../godot/art/fishing-hut.png) as a style reference. The generated net was sampled onto a 9 × 10 grid in the hut's palette and packed into each frame at (26, 42).
+
+```text
+Make a tiny replacement detail for this game's pixel-art fishing hut. The uploaded sprite strip is for palette and style reference only. I will insert your square tile in place of the two little cyan fish at the doorway. Output ONLY the replacement detail at full bleed, an opaque 8 by 8 pixel sprite tile enlarged by nearest neighbor to fill the whole square image. Use exactly 8 columns and 8 rows of large square blocks. Each block contains a single flat color. It must read as a small rustic fishing net suspended between two top corners. Against a solid near-black brown doorway #1e141a, show a chunky woven net of warm pale flax rope with a sagging hem, a few pale golden rope highlights, and dark diamond-shaped holes. Clear simple diagonal crisscross pattern, about two diamond holes across and two down. Anchor at both upper corners; the lowest point is the middle bottom, with the bottom corners dark. Entire tile should be a simple mosaic of individual big square pixels filling the image, no gridlines or thin details. Only the net against the dark brown shadow. No building, no fish, no frame, no text, no canvas margin.
+```
+
 ## Research icons prompt
 
 ```text

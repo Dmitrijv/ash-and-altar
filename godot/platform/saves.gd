@@ -29,6 +29,7 @@ static func encode_run(run: Dictionary) -> String:
 	data.map.erase("nodeByCell")
 	data.map.erase("schoolPools")
 	data.map.erase("schoolChange")
+	data.map.erase("finCells")
 	data.effects = []
 	data.sounds = []
 	return JSON.stringify(data, "", false, true)
@@ -278,6 +279,8 @@ static func _fisherman(s: Dictionary, p: Dictionary) -> bool:
 		return false
 	if p.has("driftwood") and (p.driftwood != true or p.load != Rules.SCHOOL_FOOD):
 		return false
+	if p.has("brokenRod") and (p.brokenRod != true or not p.has("voyage") or p.carrying or p.work != 0):
+		return false
 	if p.has("spot") and (not _fields(p, ["spot"]) or not _water_cells(map, [p.spot])):
 		return false
 	if p.has("bank"):
@@ -363,7 +366,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			if s.buildings[p.mill].kind != "mill":
 				return false
 		if jobs.get(p.job) != "fishery":
-			for field in ["spot", "bank", "voyage", "leg", "recall", "driftwood"]:
+			for field in ["spot", "bank", "voyage", "leg", "recall", "brokenRod", "driftwood"]:
 				if p.has(field):
 					return false
 		if p.job != null:

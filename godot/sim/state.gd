@@ -49,6 +49,9 @@ static func index_water(map: Dictionary) -> void:
 	# Shorelines stay fixed. Preserve cell order for the seeded school draws.
 	var shallows := PackedInt32Array()
 	var deep := PackedInt32Array()
+	# A spot keeps its type through school moves, fades and reloads.
+	var draw_fin := random_stream(map.seed ^ 0x46494e)
+	map.finCells = PackedInt32Array()
 	for cell in map.tiles.size():
 		if map.tiles[cell] != "water":
 			continue
@@ -56,10 +59,26 @@ static func index_water(map: Dictionary) -> void:
 			shallows.append(cell)
 		else:
 			deep.append(cell)
+			if draw_fin.call() < BIG_FISH_CHANCE and _open_water(map, cell):
+				map.finCells.append(cell)
 	map.schoolChange = {}
 	map.schoolPools = []
-	_school_pools(map.schoolPools, shallows, 24.0)
+	_school_pools(map.schoolPools, shallows, 30.0)
 	_school_pools(map.schoolPools, deep, 44.0)
+
+
+static func _open_water(map: Dictionary, cell: int) -> bool:
+	var cols: int = map.cols
+	var x := cell % cols
+	var y := cell / cols
+	var r := BIG_FISH_RADIUS
+	if x < r or x >= cols - r or y < r or y >= map.rows - r:
+		return false
+	for dy in range(-r, r + 1):
+		for dx in range(-r, r + 1):
+			if dx * dx + dy * dy <= r * r and map.tiles[cell + dy * cols + dx] != "water":
+				return false
+	return true
 
 
 # Keep one school per group without overlapping the neighboring draw.

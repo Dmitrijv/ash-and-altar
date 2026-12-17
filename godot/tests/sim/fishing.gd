@@ -82,13 +82,29 @@ static func _schools() -> String:
 	var first: Array = s.map.schools.duplicate()
 	if not first or first != _camp().map.schools or s.rng != s.seed:
 		return "unseeded schools or changed event rolls"
+	var shore := 0
+	for cell in s.map.tiles.size():
+		if s.map.tiles[cell] == "water" and Fish.near_shore(s.map, cell):
+			shore += 1
 	var coastal := 0
+	var fins := 0
 	for cell: int in first:
 		if s.map.tiles[cell] != "water":
 			return "school on land"
 		coastal += int(Fish.near_shore(s.map, cell))
-	if coastal == 0 or coastal == first.size():
-		return "expected both shore and offshore schools"
+		fins += int(cell in s.map.finCells)
+	if coastal != ceili(shore / 30.0) or not fins or coastal + fins >= first.size():
+		return "expected shore schools, offshore schools and big fish"
+	for cell: int in s.map.finCells:
+		if cell % s.map.cols < 3 or cell % s.map.cols >= s.map.cols - 3:
+			return "fin too close to the map edge"
+		for y in range(-3, 4):
+			for x in range(-3, 4):
+				if x * x + y * y > 9:
+					continue
+				var i: int = cell + y * s.map.cols + x
+				if i < 0 or i >= s.map.tiles.size() or s.map.tiles[i] != "water":
+					return "fin without room to circle"
 
 	s.elapsed = Rules.SCHOOL_INTERVAL
 	Fish.update_schools(s)
@@ -104,10 +120,10 @@ static func _schools() -> String:
 		return "changed the number of shore or offshore schools"
 
 	var saved := Saves.encode_run(s)
-	if "schoolPools" in saved or "schoolChange" in saved or "nodeByCell" in saved:
+	if "schoolPools" in saved or "schoolChange" in saved or "finCells" in saved or "nodeByCell" in saved:
 		return "derived map indexes leaked into the save"
 	var resumed := Saves.decode_run(saved)
-	if not resumed or resumed.map.schools != s.map.schools:
+	if not resumed or resumed.map.schools != s.map.schools or resumed.map.finCells != s.map.finCells:
 		return "lost current schools on reload"
 	var changes := 0
 	for i in roundi(Rules.SCHOOL_INTERVAL / Rules.STEP):
@@ -160,6 +176,15 @@ static func _bank() -> String:
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or saved.people[0].bank != p.bank or saved.people[0].spot != p.spot:
 		return "lost cast on reload"
+
+	var fisher: Dictionary = saved.people[0]
+	saved.map.schools = [fisher.spot]
+	saved.rng = 0
+	fisher.work = Rules.CAST_TIME
+	Rules.step(saved)
+	if fisher.load != Rules.SCHOOL_FOOD or not fisher.get("driftwood") or saved.map.schools:
+		return "ordinary school should guarantee a catch and still roll for timber"
+
 	var bank: int = p.bank
 	p.work = Rules.CAST_TIME
 	s.rng = 1500 # Next draw exceeds the base catch chance.
@@ -199,12 +224,12 @@ static func _boat() -> String:
 	var dock := Fish.berth(s.map, hut)
 	var lake := Rules._paths(s.map, dock, -1, true)
 	var pool := -1
-	for cell: int in s.map.schools:
-		if lake[cell] >= 0 and not Fish.near_shore(s.map, cell) and Rules.distance(hut, Rules.cell_center(s.map, cell)) > 96:
+	for cell: int in s.map.finCells:
+		if lake[cell] >= 0 and Rules.distance(hut, Rules.cell_center(s.map, cell)) > 96:
 			pool = cell
 			break
 	if pool < 0:
-		return "no offshore destination"
+		return "no big fish offshore"
 	s.map.schools = [pool]
 	for i in 300:
 		Rules.step(s)
@@ -239,8 +264,44 @@ static func _boat() -> String:
 			break
 	if not p.work:
 		return "never cast from boat"
-	s.rng = 0
-	p.work = Rules.CAST_TIME
+	p.work = Rules.CAST_TIME - Rules.STEP
+	s.rng = 0 # The big fish escapes.
+	var miss := Saves.decode_run(Saves.encode_run(s))
+	if not miss:
+		return "lost cast at a big fish on reload"
+	var empty: Dictionary = miss.people[0]
+	Rules.step(miss)
+	if pool in miss.map.schools or empty.carrying or empty.load or empty.has("driftwood") or miss.stock != s.stock:
+		return "escaped fish left a school or gave a reward"
+	if not empty.get("brokenRod") or empty.work:
+		return "escape should break the rod"
+	var stop := Rules.cell_center(miss.map, empty.voyage[0])
+	for tick in floori(Fish.SNAP_PAUSE / Rules.STEP):
+		if tick == 5:
+			miss = Saves.decode_run(Saves.encode_run(miss))
+			if not miss or not miss.people[0].get("brokenRod"):
+				return "lost broken rod during the pause"
+			empty = miss.people[0]
+		Rules.step(miss)
+		if empty.moving or empty.work or Rules.distance(empty, stop):
+			return "moved or recast during the pause after a snap"
+	for i in 3:
+		Rules.step(miss)
+	if not empty.moving or not Rules.distance(empty, stop):
+		return "did not start rowing home after the pause"
+	for i in 1200:
+		Rules.step(miss)
+		if empty.work or empty.carrying:
+			return "cast again before replacing the rod"
+		if not empty.has("voyage"):
+			break
+	if Rules.distance(empty, hut) or empty.has("brokenRod") or empty.has("spot") or empty.job != hut.id:
+		return "failed to replace the rod at the hut"
+	Rules.step(miss)
+	if not empty.has("voyage"):
+		return "did not resume fishing with the new rod"
+
+	s.rng = 42 # Land the fish, then find driftwood.
 	Rules.step(s)
 	if not p.get("driftwood") or p.load != Rules.SCHOOL_FOOD or pool in s.map.schools or s.stock.food != 20:
 		return "school catch or bonus"

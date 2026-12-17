@@ -37,7 +37,7 @@ The [Briar](../godot/art/briar-altar.png), [Cinder](../godot/art/cinder-altar.pn
 
 ## Fisherman's Hut and boat
 
-The [thatched shelter](../godot/art/fishing-hut.png) and [level 2 boathouse](../godot/art/boathouse.png) each use a 512 × 72 strip with the same ground pivot. Keep the entrance on the center tile. The [slipway](../godot/art/slipway.png) uses four cells facing west, east, north and south in that order. Its pivot sits on the adjacent water tile. Keep the north ramp angled past the roof.
+The [thatched shelter](../godot/art/fishing-hut.png) and [level 2 boathouse](../godot/art/boathouse.png) each use a 512 × 72 strip with the same ground pivot. Repeat the static shelter and hanging net in all eight frames. Only the boathouse animates. Keep the entrance on the center tile. The [slipway](../godot/art/slipway.png) uses four cells facing west, east, north and south in that order. Its pivot sits on the adjacent water tile. Keep the north ramp angled past the roof.
 
 The [rowboat](../godot/art/rowboat.png) uses two rows of eight frames. Draw the back of the hull in the top row and the near side and oar in the bottom row. The blades sweep left on the pull. The [renderer](../godot/world/fishing.gd) mirrors both layers for westbound trips and uses the first frame at the dock and while casting.
 

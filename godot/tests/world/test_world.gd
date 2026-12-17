@@ -60,6 +60,8 @@ static func run() -> Array[String]:
 		var strip: Image = Sprites.BUILDING_STRIPS[kind].get_image()
 		for frame in 8:
 			var cell := strip.get_region(Rect2i(frame * 64, 0, 64, 72))
+			if kind == "fishery" and cell.get_data() != strip.get_region(Rect2i(0, 0, 64, 72)).get_data():
+				errors.append("The basic fishing hut must stay still")
 			if kind == "mill":
 				var base := cell.get_region(Rect2i(0, 49, 64, 23)).get_used_rect()
 				if base.position.x != 8 or base.end.x != 56 or base.end.y > 17:

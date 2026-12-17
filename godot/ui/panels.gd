@@ -85,7 +85,7 @@ static func modal(c: Paint) -> void:
 			if choice.action == "upgrade_hut":
 				body = "Level 2 lets you build a boat here."
 			elif choice.action == "boat":
-				body = "Row out to schools beyond the shore."
+				body = "Fish offshore. Big fish can snap the rod."
 			elif person:
 				body = "%s will bring fish to the hearth." % person.name
 			elif choice.action == "release":
