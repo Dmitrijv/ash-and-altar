@@ -2,6 +2,7 @@ extends Node2D
 
 const Rules = preload("res://sim/rules.gd")
 const Sprites = preload("sprites.gd")
+const Carts = preload("carts.gd")
 const Terrain = preload("terrain.gd")
 const BASE_SIZE := Vector2(640, 360)
 
@@ -52,6 +53,9 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 		for building in run.buildings:
 			if building.kind == "quarry" and jobs.has(building.id):
 				_assigned_nodes.append(building)
+		for cart in run.map.get("carts", {}).values():
+			if cart.amount and jobs.has(cart.id):
+				_assigned_nodes.append(cart)
 
 	queue_redraw()
 
@@ -153,6 +157,8 @@ func _effects() -> void:
 		var start := Vector2(fx.x, fx.y)
 		var end := Vector2(fx.endX, fx.endY)
 		match fx.kind:
+			"salvage":
+				Carts.unload(self, start, end, f, c)
 			"catch":
 				Sprites.Fishing.landed(self, start, end, f, c)
 			"heal":
@@ -255,7 +261,7 @@ func _markers() -> void:
 		_bar(enemy, height, Color("ff795e"), enemy.hp / float(enemy.maxHp))
 	for unit in [_run.hero] + _run.people:
 		if unit.carrying == "cart":
-			_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color(Rules.Cart.COLOR))
+			_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color(Rules.Cart.LOADS[unit.job].color))
 		var height := 26 if unit.kind == "settler" else 32 + Rules.deck_height(_run, unit)
 		if unit.kind == "priest":
 			height += 2 # Clear the mitre.

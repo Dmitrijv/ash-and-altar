@@ -41,8 +41,11 @@ static func run() -> Array[String]:
 		errors.append("Plants need two fruiting crops and three bare plants")
 	if Terrain.BELL.get_size() != Terrain.CELL:
 		errors.append("Rain Bell must use one terrain cell")
-	if Terrain.CART.get_size() != Vector2(128, 80):
-		errors.append("Mason's Cart needs a loaded and an empty terrain cell")
+	for strip in [World.Carts.SHEET, World.Carts.LOADS, World.Carts.ENDS]:
+		if strip.get_size() != Vector2(128, 80):
+			errors.append("Expected two cart frames in " + strip.resource_path)
+	if World.Carts.HAULERS.get_size() != Vector2(320, 288):
+		errors.append("Cart haulers need two body views and three harnesses for four settlers")
 	if Sprites.PERCH.get_size() != Sprites.CELL:
 		errors.append("Watchtower perch must use one building cell")
 	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
@@ -69,7 +72,7 @@ static func run() -> Array[String]:
 	for strip in strips:
 		if strip.get_size() != Vector2(512, 72):
 			errors.append("Expected eight frames in " + strip.resource_path)
-	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, Terrain.CART, Sprites.PERCH] + strips:
+	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, World.Carts.SHEET, World.Carts.LOADS, Sprites.PERCH] + strips:
 		if sheet.get_image().detect_alpha() == Image.ALPHA_NONE:
 			errors.append("Lost sheet transparency in " + sheet.resource_path)
 	var settler: Dictionary = s.people[1]
@@ -109,9 +112,43 @@ static func run() -> Array[String]:
 	if shore.water_mask.get_pixel(36, 27).r or not shore.water_mask.get_pixel(36, 36).r:
 		errors.append("Fish must be hidden behind the bank and visible in open water")
 
+	_hauling(errors)
 	_rowing(errors)
 	_night_sight(errors)
 	return errors
+
+
+static func _hauling(errors: Array[String]) -> void:
+	var sheet := World.Carts.SHEET.get_image()
+	var ends := World.Carts.ENDS.get_image()
+	var haulers := World.Carts.HAULERS.get_image()
+	var cart := {"kind": "cart", "id": "cart", "pusher": 2, "x": 100, "y": 100}
+	for dir: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var offset := dir * (Rules.Cart.SOUTH_HITCH if dir.y > 0 else Rules.Cart.HITCH)
+		var worker := {"kind": "settler", "id": 1, "job": cart.id, "x": cart.x + offset.x, "y": cart.y + offset.y}
+		if World.Carts.heading(cart, worker) != dir:
+			errors.append("Cart must face the settler pulling it")
+		var rear := -dir * Rules.Cart.PUSH_DISTANCE
+		var helper := {"kind": "settler", "id": 2, "job": cart.id, "x": cart.x + rear.x, "y": cart.y + rear.y}
+		if World._obscures(cart, [worker, helper]):
+			errors.append("A cart at full extension must not fade behind its crew")
+		for side: int in [-1, 1]:
+			var shoulder := Sprites.PIVOT + World.Carts.shoulder(dir, side)
+			for variant in 4:
+				var frame := World.Carts.harness_frame(dir, variant)
+				if haulers.get_pixelv(Vector2i(frame.position + shoulder)).a < 0.9:
+					errors.append("Cart rope misses settler %d's shoulder facing %s" % [variant, dir])
+			var pin := World.Carts.socket(dir, side)
+			if dir.x:
+				# Both side views use the same left-facing art.
+				pin.x *= -dir.x
+				var pos := Vector2i(World.Carts.PIVOT + pin)
+				if sheet.get_pixelv(pos).a < 0.9 or sheet.get_pixelv(pos + Vector2i(64, 0)).a < 0.9:
+					errors.append("Cart shaft misses the side rail at %s" % pos)
+			else:
+				var pos := Vector2i(World.Carts.PIVOT + pin) + Vector2i(64 if dir.y > 0 else 0, 0)
+				if ends.get_pixelv(pos).a < 0.9:
+					errors.append("Cart shaft misses the crossbar at %s" % pos)
 
 
 static func _rowing(errors: Array[String]) -> void:

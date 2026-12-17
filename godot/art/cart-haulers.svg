@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="288" viewBox="0 0 320 288">
+  <defs>
+    <!-- Each pair shares a tunic and the straps of the harness. -->
+    <g id="coats">
+      <path fill="#1c171d" d="M29 39h6v1h2v2h1v4h-2v3h-8v-3h-2v-4h1v-2h2zM93 39h6v1h2v2h1v4h-2v3h-8v-3h-2v-4h1v-2h2z"/>
+      <path d="M29 40h6v1h1v2h1v2h-2v3h-6v-3h-2v-2h1v-2h1zM93 40h6v1h1v2h1v2h-2v3h-6v-3h-2v-2h1v-2h1z"/>
+      <path fill="#1f101b" opacity=".45" d="M32 41h3v7h-3zM96 41h3v7h-3zM28 43h2v2h-2zM92 43h2v2h-2z"/>
+      <path fill="#ffc685" opacity=".5" d="M28 41h3v1h-3zM92 41h3v1h-3zM29 46h1v2h-1zM93 46h1v2h-1z"/>
+      <path fill="#4a2b21" d="M28 44h8v2h-8zM92 44h8v2h-8zM29 40h2v4h-2zM33 40h2v4h-2zM93 40h2v4h-2zM97 40h2v4h-2z"/>
+      <path fill="#bf8147" d="M29 40h1v3h-1zM34 40h1v3h-1zM94 41h1v3h-1zM97 41h1v3h-1zM30 43h4v1h-4zM93 45h6v1h-6z"/>
+      <path fill="#ffce80" d="M31 43h2v1h-2zM95 44h2v2h-2z"/>
+    </g>
+    <g id="heads">
+      <path fill="#1b151a" d="M29 33h6v1h1v6h-2v1h-4v-1h-2v-6h1zM93 33h6v1h1v6h-2v1h-4v-1h-2v-6h1z"/>
+      <path d="M29 34h6v5h-1v1h-4v-1h-1zM93 34h6v5h-1v1h-4v-1h-1z"/>
+      <path fill="#ffddb6" opacity=".38" d="M30 34h4v1h-4zM29 35h2v1h-2zM94 34h4v1h-4zM93 35h2v1h-2z"/>
+      <path fill="#21181b" opacity=".55" d="M34 36h1v3h-1zM30 38h4v2h-4zM98 35h1v4h-1z"/>
+      <path fill="#aa6240" d="M94 36h4v4h-4z"/>
+      <path fill="#ecaa76" d="M94 36h3v1h-3zM95 37h1v2h-1z"/>
+      <path fill="#371e21" d="M94 37h1v1h-1zM97 37h1v1h-1zM95 39h2v1h-2z"/>
+    </g>
+    <!-- The three harness overlays are drawn at the same pivot as the tunic. -->
+    <g id="sleeve">
+      <path fill="#21191c" d="M4 -15h2v1h1v6h-1v1H4v-1H3v-6h1z"/>
+      <path d="M4 -14h1v1h1v5H4z"/>
+      <path fill="#21151b" opacity=".42" d="M5 -11h1v3H4v-1h1z"/>
+    </g>
+    <g id="back">
+      <use href="#sleeve"/>
+      <path fill="#41241d" d="M2 -14h3v3h1v5H3v-5H2z"/>
+      <path fill="#dda560" d="M3 -14h1v3h1v5H4v-5H3z"/>
+      <path fill="#ffe1a0" d="M3 -14h1v1H3z"/>
+    </g>
+    <g id="front">
+      <use href="#sleeve"/>
+      <path fill="#40221d" d="M3 -14h2v4H4v1H1v-4h2zM0 -10h1v2H0z"/>
+      <path fill="#e0a560" d="M4 -15h1v2H4v2H3v-3h1z"/>
+      <path fill="#ffe1a0" d="M4 -14h1v1H4z"/>
+      <path fill="#713e2b" d="M3 -10h2v2H3z"/>
+      <path fill="#ca7741" d="M4 -10h1v1H4z"/>
+      <path fill="#e79962" d="M2 -12h2v2H2z"/>
+      <path fill="#ffcf96" d="M2 -12h2v1H2z"/>
+      <path fill="#c18a48" d="M0 -9h1v1H0z"/>
+    </g>
+    <g id="profile">
+      <path fill="#21191c" d="M-2 -14h4v1h2v1h2v3H4v1H2v1h-5v-4h1z"/>
+      <path d="M-1 -13h2v1h1v3H1v1h-3v-2h1z"/>
+      <path fill="#4a2b21" d="M-2 -14h4v1h1v1h1v2H2v-2H1v-1h-3zM-1 -9h2v1h-2z"/>
+      <path fill="#e1a25b" d="M-2 -14h3v1h1v1h1v1H2v-1H1v-1h-3v1h-1v-1h1z"/>
+      <path fill="#ffdc8a" d="M-1 -14h2v1h-2z"/>
+      <path fill="#713e2b" d="M0 -9h1v-1h2v-1h2v2H3v1H0z"/>
+      <path fill="#c87a48" d="M0 -9h1v-1h2v1H1v1H0z"/>
+      <path fill="#ee9c62" d="M3 -11h2v2H3z"/>
+      <path fill="#ffcf96" d="M3 -11h2v1H3z"/>
+    </g>
+    <g id="clothes">
+      <use href="#coats"/>
+      <g transform="translate(160 54)">
+        <use href="#back"/><use href="#back" transform="scale(-1 1)"/>
+      </g>
+      <g transform="translate(224 54)">
+        <use href="#front"/><use href="#front" transform="scale(-1 1)"/>
+      </g>
+      <use href="#profile" x="288" y="54"/>
+    </g>
+  </defs>
+  <use href="#clothes" fill="#aa7445"/><use href="#heads" fill="#85432b"/>
+  <use href="#clothes" y="72" fill="#668598"/><use href="#heads" y="72" fill="#49312b"/>
+  <use href="#clothes" y="144" fill="#7e8a4e"/><use href="#heads" y="144" fill="#e2c89b"/>
+  <use href="#clothes" y="216" fill="#975144"/><use href="#heads" y="216" fill="#63342c"/>
+</svg>

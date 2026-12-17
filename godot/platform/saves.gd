@@ -86,6 +86,45 @@ static func _landmark(s: Dictionary, site: Variant, jobs: Dictionary) -> bool:
 	return Rules.walkable(s.map.tiles[cell]) and not jobs.has("n" + str(cell))
 
 
+static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
+	var map: Dictionary = s.map
+	if map.has("cart"):
+		if map.has("carts"):
+			return false
+		map.carts = {"cart": map.cart}
+	if not map.has("carts"):
+		return not has_perch
+	if not s.hearth or s.day < 2 or not map.carts is Dictionary or not map.carts.has("cart"):
+		return false
+	for id: String in map.carts:
+		var cart: Variant = map.carts[id]
+		if id not in Rules.Cart.LOADS or not _position(cart, map) or cart.get("id") != id or cart.get("kind") != "cart":
+			return false
+		if not _fields(cart, ["amount"]) or cart.amount not in [0, 1]:
+			return false
+		if cart.has("pusher") and (not _fields(cart, ["pusher"]) or cart.pusher < 1):
+			return false
+		if cart.has("rolled"):
+			if not _fields(cart, [], ["rolled"]) or cart.rolled < 0 or not Rules.land(map, cart.x, cart.y):
+				return false
+		else:
+			if not _landmark(s, cart, jobs) or Rules.distance(s.hearth, cart) < Rules.Cart.CLEARANCE:
+				return false
+			if Rules.distance(s.altar, cart) < Rules.Cart.SEPARATION or (map.has("bell") and Rules.distance(map.bell, cart) < Rules.Cart.SEPARATION):
+				return false
+		if cart.has("trail"):
+			if cart.amount or not cart.has("rolled") or not cart.trail is Array or cart.trail.size() > Rules.Cart.MAX_TRAIL:
+				return false
+			var last: Dictionary = cart
+			for point: Variant in cart.trail:
+				if not _position(point, map) or not Rules.land(map, point.x, point.y) or Rules.distance(last, point) > 3:
+					return false
+				last = point
+		if cart.amount or cart.has("trail") or (map.has("cart") and not has_perch):
+			jobs[id] = "cart"
+	return not has_perch or Rules.cart_delivered(s)
+
+
 static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Dictionary = s.map
 	if not valley.get("tiles") is Array or valley.tiles.size() != valley.cols * valley.rows or not valley.get("nodes") is Array:
@@ -193,20 +232,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if bell.get("status") not in ["available", "armed", "spent"] or Rules.distance(s.hearth, bell) <= Rules.Bell.CLEARANCE:
 			return false
-	if valley.has("cart"):
-		var cart: Variant = valley.cart
-		if s.day < 2 or not _landmark(s, cart, jobs) or cart.get("kind") != "cart" or cart.get("id") != "cart":
-			return false
-		if not _fields(cart, ["amount"]) or cart.amount not in [0, 1]:
-			return false
-		if Rules.distance(s.hearth, cart) < Rules.Cart.CLEARANCE or Rules.distance(s.altar, cart) < Rules.Cart.SEPARATION:
-			return false
-		if valley.has("bell") and Rules.distance(valley.bell, cart) < Rules.Cart.SEPARATION:
-			return false
-		# A built perch proves delivery. No carrier may still have the job.
-		if not has_perch:
-			jobs[cart.id] = "cart"
-	if has_perch and (not valley.has("cart") or valley.cart.amount != 0):
+	if not _carts(s, jobs, has_perch):
 		return false
 	if valley.has("schools"):
 		if not valley.schools is Array or not _water_cells(valley, valley.schools):
@@ -303,6 +329,8 @@ static func _priest(p: Dictionary, chapel: Dictionary, occupied: Array[int]) -> 
 
 static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	var ids := {}
+	var pushers := {}
+	var carts: Dictionary = s.map.get("carts", {})
 	var towers := {}
 	var chapel := {}
 	var occupied: Array[int] = []
@@ -339,11 +367,31 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if p.has(field):
 					return false
 		if p.job != null:
+			if carts.has(p.job) and p.id == carts[p.job].get("pusher"):
+				if p.kind != "settler" or p.carrying != null:
+					return false
+				if not Rules.land(s.map, p.x, p.y):
+					return false
+				pushers[p.job] = true
+				continue
 			if p.kind != "settler" or not jobs.has(p.job):
 				return false
 			var kind: String = jobs[p.job]
-			if kind == "cart" and (s.map.cart.amount == 0) != (p.carrying == "cart"):
-				return false
+			if kind == "cart":
+				var cart: Dictionary = s.map.carts[p.job]
+				if (cart.amount == 0) != (p.carrying == "cart"):
+					return false
+				if p.carrying:
+					# Older journeys stored the wreck at its original site throughout delivery.
+					if s.map.has("cart"):
+						cart.x = p.x
+						cart.y = p.y
+						Rules.Cart.hitch(cart)
+					if not cart.has("trail"):
+						return false
+					var end: Dictionary = cart.trail.back() if cart.trail else cart
+					if Rules.distance(end, p) > 1:
+						return false
 			if kind == "quarry":
 				var quarry: Dictionary = Rules.employed_at(s, p)
 				if (not quarry.amount and not p.carrying) or quarry.amount + p.load > Rules.bonus(s, Rules.Tech.QUARRYING):
@@ -366,6 +414,16 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 					Rules.start_growth(s, plant)
 			jobs.erase(p.job)
 		elif p.carrying != null:
+			return false
+	for cart in carts.values():
+		var puller: Variant = Rules.worker(s, cart)
+		if cart.has("pusher"):
+			if not puller or not pushers.has(cart.id):
+				return false
+		elif puller:
+			# Solo expeditions from older journeys leave a loaded cart where it stopped.
+			Rules.Cart.disband(s, cart)
+		elif cart.has("trail"):
 			return false
 	for e: Variant in s.enemies:
 		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute"], s.map):
@@ -494,6 +552,8 @@ static func _restore(s: Variant) -> bool:
 static func _resume(run: Variant) -> Dictionary:
 	if not _restore(run) or run.status == "lost" or run.people.is_empty():
 		return {}
+	if run.map.erase("cart"):
+		Rules.Cart.reveal(run)
 	Rules.index_water(run.map)
 	if not run.map.has("schools"):
 		Rules.spawn_schools(run.map, floori(run.elapsed / Rules.SCHOOL_INTERVAL))

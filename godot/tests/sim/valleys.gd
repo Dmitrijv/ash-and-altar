@@ -81,9 +81,9 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 	Rules.Bell.reveal(s)
 	s.day = 2
 	Rules.Cart.reveal(s)
-	if not s.map.has("bell") or not s.map.has("cart"):
+	if not s.map.has("bell") or s.map.get("carts", {}).size() != Rules.Cart.LOADS.size():
 		return "missing expedition"
-	for p: Dictionary in [s.map.bell, s.map.cart]:
+	for p: Dictionary in [s.map.bell] + s.map.carts.values():
 		if not Rules.land(s.map, p.x, p.y) or Rules.distance(site, p) <= Rules.BUILD_RADIUS:
 			return "blocked or misplaced " + p.kind
 

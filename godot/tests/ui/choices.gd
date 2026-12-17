@@ -296,25 +296,37 @@ static func _cart() -> String:
 	var s := ui.game
 	s.day = 2
 	Rules.Cart.reveal(s)
-	s.hero.x = s.map.cart.x
-	s.hero.y = s.map.cart.y
+	s.hero.x = s.map.carts.cart.x
+	s.hero.y = s.map.carts.cart.y
 	s.clock = Rules.DUSK
 	Test.actions(ui, ["accept", "down", "accept"])
 	if ui.panel != "cart" or ui.error_text != "Return in daylight":
 		return "cart must explain daylight requirement"
 	s.clock = 0
 	Test.actions(ui, ["back", "accept", "accept", "accept"])
-	if ui.panel != "cart" or ui.index != 0 or ui.rows[1].name != "Send Nell" or Rules.worker(s, s.map.cart):
-		return "cart must default to leaving and name the carrier"
+	if ui.panel != "cart" or ui.index != 0 or ui.rows[1].name != "Send Nell & Finn" or Rules.worker(s, s.map.carts.cart):
+		return "cart must default to leaving and name the pair"
 	Test.actions(ui, ["build", "down"])
-	if ui.candidate() != s.people[0]:
+	if ui.rows[1].puller != s.people[0]:
 		return "cycling on Leave must have no effect"
 	ui.action("build")
-	if ui.candidate() != s.people[1] or ui.rows[1].name != "Send Finn":
-		return "cart must show the selected carrier"
+	if ui.rows[1].name != "Send Finn & Aster":
+		return "cart must show the selected pair"
 	Test.actions(ui, ["accept", "accept", "down", "accept"])
-	if s.people[1].job != "cart" or Rules.idle(s).size() != 3 or ui.error_text != "Already staffed":
-		return "cart should dispatch exactly one carrier"
+	if s.people[1].job != "cart" or s.people[2].job != "cart" or Rules.idle(s).size() != 2 or ui.error_text != "Already staffed":
+		return "cart should dispatch the chosen pair once"
+	ui.action("back")
+	var other: Dictionary = s.map.carts.provisions
+	s.hero.x = other.x
+	s.hero.y = other.y
+	Test.actions(ui, ["accept", "down", "build", "accept"])
+	if ui.panel or Rules.worker(s, other) != s.people[3] or "Provision Cart" not in Menus.roster(s)[0].name:
+		return "cycling workers at another cart changed the target"
+	s.hero.x = s.map.carts.reliquary.x
+	s.hero.y = s.map.carts.reliquary.y
+	Test.actions(ui, ["accept", "down", "build", "accept"])
+	if ui.panel != "cart" or ui.error_text != "Need two idle settlers":
+		return "failed to explain the missing crew"
 	return ""
 
 
@@ -335,8 +347,8 @@ static func _perch() -> String:
 		return "a journey without a cart should keep its old towers"
 	ui.action("back")
 	Rules.Cart.reveal(s)
-	s.hero.x = s.map.cart.x
-	s.hero.y = s.map.cart.y
+	s.hero.x = s.map.carts.cart.x
+	s.hero.y = s.map.carts.cart.y
 	Test.actions(ui, ["accept", "down", "accept"])
 	s.hero.x = tower.x
 	s.hero.y = tower.y
@@ -349,7 +361,7 @@ static func _perch() -> String:
 	if not carrier.carrying or ui.panel != "tower" or ui.rows.size() != 4:
 		return "a load in transit must not unlock an upgrade"
 	ui.action("back")
-	for tick in 450:
+	for tick in 720:
 		Rules.step(s)
 		if not carrier.job:
 			break

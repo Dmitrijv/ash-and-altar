@@ -142,9 +142,11 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 		for b in s.buildings:
 			if b.kind == "quarry" and quarry_face(s.map, b) == face:
 				return "Mountain face already worked"
-		for key in ["bell", "cart"]:
-			if s.map.has(key) and distance(pos, s.map[key]) < TILE:
-				return "Site occupied"
+		if s.map.has("bell") and distance(pos, s.map.bell) < TILE:
+			return "Site occupied"
+	for cart in s.map.get("carts", {}).values():
+		if cart.amount and base.grow(6).has_point(Vector2(cart.x, cart.y)):
+			return "Site occupied"
 	for n in resources_in(s.map, base.grow(6)):
 		if not base.intersects(Rect2(n.x - 6, n.y - 6, 12, 12)):
 			continue
@@ -335,8 +337,8 @@ static func tower_error(s: Dictionary, tower: Dictionary) -> String:
 
 
 static func cart_delivered(s: Dictionary) -> bool:
-	var cart: Dictionary = s.map.get("cart", {})
-	return cart and cart.amount == 0 and not worker(s, cart)
+	var cart: Dictionary = s.map.get("carts", {}).get("cart", {})
+	return cart and cart.amount == 0 and not cart.has("trail")
 
 
 static func perch_available(s: Dictionary) -> bool:
@@ -355,7 +357,7 @@ static func add_perch(s: Dictionary, tower: Dictionary) -> String:
 	if issue:
 		return issue
 	tower.level = 2
-	effect(s, "ring", tower, tower, Cart.COLOR, 0.6)
+	effect(s, "ring", tower, tower, Cart.LOADS.cart.color, 0.6)
 	announce(s, "Second perch built  ·  A posted archer can hit two foes", "build")
 	return ""
 
@@ -420,11 +422,7 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 	if target.kind == "quarry" and not s.buildings.any(func(b): return is_same(b, target)):
 		return "Choose a Quarry"
 	if target.kind == "cart":
-		if not is_same(target, s.map.get("cart")):
-			return "Cart unavailable"
-		var issue := Cart.issue(s)
-		if issue:
-			return issue
+		return Cart.dispatch(s, target, person_id)
 	if worker(s, target):
 		return "Already staffed"
 	if target.has("ripeAt"):
@@ -442,6 +440,13 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 
 
 static func release(s: Dictionary, p: Dictionary) -> String:
+	if p.job in Cart.LOADS:
+		var cart: Dictionary = s.map.carts[p.job]
+		if cart.has("trail"):
+			return "Wait for delivery"
+		Cart.disband(s, cart)
+		announce(s, "Cart crew recalled")
+		return ""
 	if p.carrying:
 		return "Wait for delivery"
 	if p.has("voyage"):
@@ -713,17 +718,14 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		var destination: Dictionary = s.buildings[p.mill] if p.has("mill") else s.hearth
 		if not walk(s.map, p, destination, speed * dt, 19):
 			return
-		if p.carrying == "cart":
-			Cart.deliver(s)
+		if p.has("mill"):
+			p.load = roundi(p.load * multiplier(s, Tech.MILLING))
+			p.erase("mill")
+		s.stock[p.carrying] += p.load
+		if p.carrying == "relic":
+			announce(s, "Relic delivered to the hearth", "research")
 		else:
-			if p.has("mill"):
-				p.load = roundi(p.load * multiplier(s, Tech.MILLING))
-				p.erase("mill")
-			s.stock[p.carrying] += p.load
-			if p.carrying == "relic":
-				announce(s, "Relic delivered to the hearth", "research")
-			else:
-				s.sounds.append("gather")
+			s.sounds.append("gather")
 		effect(s, "ring", p, p, "#ffda80")
 		if node.kind == "fishery":
 			Fishing.delivered(s, p, node)
@@ -775,7 +777,7 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
 		_farm(s, p, target, dt)
 	elif target.kind == "fishery" and (not p.carrying or p.has("voyage")):
 		Fishing.work(s, p, target, dt)
-	else:
+	elif target.kind != "cart":
 		_haul(s, p, target, dt)
 
 

@@ -8,9 +8,13 @@ static func nearby(s: Dictionary) -> Dictionary:
 	if not s.hearth:
 		return {"label": "Light the hearth"}
 	var target: Variant
-	if s.map.get("cart") and s.map.cart.amount and Rules.distance(s.hero, s.map.cart) <= Rules.Cart.REACH:
-		target = s.map.cart
-	else:
+	var cart_reach: float = Rules.Cart.REACH
+	for cart in s.map.get("carts", {}).values():
+		var distance := Rules.distance(s.hero, cart)
+		if cart.amount and distance <= cart_reach:
+			target = cart
+			cart_reach = distance
+	if not target:
 		var sites: Array = [s.altar] + s.buildings
 		for b in s.buildings:
 			if b.kind == "mill":
@@ -41,7 +45,7 @@ static func nearby(s: Dictionary) -> Dictionary:
 	if target.kind == "visitor":
 		label = "Speak to traveler"
 	elif target.kind == "cart":
-		label = Rules.RESOURCES.cart.name
+		label = Rules.Cart.LOADS[target.id].name
 	elif target.kind == "bell":
 		label = "Rain Bell"
 	elif target.kind == "mill":
@@ -256,11 +260,14 @@ static func roster(s: Dictionary) -> Array:
 			match job.kind:
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman"
+				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
 				"wood": role = "Timber to mill" if person.has("mill") else "Timber"
 				_: role = Rules.RESOURCES[job.kind].name
 		var issue := ""
-		if person.carrying:
+		if job and job.kind == "cart" and job.has("trail"):
+			issue = "Pushing cart home" if person.id == job.pusher else "Pulling cart home"
+		elif person.carrying:
 			issue = "Returning with cargo"
 		elif person.has("recall"):
 			issue = "Rowing back to shore"
@@ -268,8 +275,8 @@ static func roster(s: Dictionary) -> Array:
 			issue = "Awaiting work"
 		var hunger := "Starving" if person.hunger >= Rules.MEAL else "Fed"
 		var detail := "%s  ·  %s  ·  %d/%d health." % [Rules.trade_name(person), hunger, ceili(person.hp), person.maxHp]
-		if job and not person.carrying:
-			detail += " Select to recall this worker."
+		if job and not issue:
+			detail += " Select to recall both settlers." if job.kind == "cart" else " Select to recall this worker."
 		if person.kind == "priest":
 			detail += " Manage spells or return to work."
 		elif soldier:
@@ -514,13 +521,17 @@ static func menu(ui: RefCounted) -> Array:
 				choices.append(row("Offer 1 relic", "offer", {"issue": Rules.Bell.issue(s)}))
 			return choices
 		"cart":
-			var person := Rules.idle_person(s, ui.candidate_id)
-			return [
-				row("Leave the cart", ""),
-				row("Send " + (person.name if person else "a settler"), "assign", {
-					"target": s.map.cart, "issue": Rules.Cart.issue(s)
-				})
-			]
+			var send := row("Send two settlers", "dispatch", {"issue": Rules.Cart.issue(s, ui.cart)})
+			if not send.issue:
+				var available := Rules.idle(s)
+				var count := available.size()
+				# Cycle the lead first, then change partners so every pairing is available.
+				var lead: int = ui.tab % count
+				var offset := 1 + floori(float(ui.tab) / count)
+				send.puller = available[lead]
+				send.pusher = available[(lead + offset) % count]
+				send.name = "Send %s & %s" % [send.puller.name, send.pusher.name]
+			return [row("Leave the cart", ""), send]
 		"tower": return tower_choices(s, ui.tower)
 		"altar":
 			var idle := Rules.idle(s)

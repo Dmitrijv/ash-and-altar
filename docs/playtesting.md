@@ -8,6 +8,8 @@ The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the 
 
 The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing on Lakeside Meadow. On Two Passes it reaches the Rain Bell through the southern pass, sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
 
+On Day 2 in Two Passes, check all three carts on the map. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Follow them west. Check the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. The orange cart should show its rear gate heading north. Follow the blue cart south and check the puller grips both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
+
 ## Reproducible valleys
 
 Run `& $godot --path godot -- --seed=471064` and choose **New Journey**. X on hero selection rerolls the map. Continue always uses the saved valley.

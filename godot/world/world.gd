@@ -2,6 +2,7 @@ extends Node2D
 
 const Rules = preload("res://sim/rules.gd")
 const Terrain = preload("terrain.gd")
+const Carts = preload("carts.gd")
 const Sprites = preload("sprites.gd")
 const Fishing = preload("fishing.gd")
 const Lighting = preload("lighting.gd")
@@ -112,6 +113,11 @@ static func _obscures(object: Dictionary, targets: Array) -> bool:
 	for p in targets:
 		if object.y < p.y or object.y - p.y >= 45:
 			continue
+		if object.kind == "cart" and p.get("job") == object.id:
+			# The rear worker leans over the load when travelling south.
+			var clearance := 22 if object.get("pusher") == p.id else 34
+			if object.y - p.y >= clearance:
+				continue
 		var target_x: float = Rules.site_rect(p).get_center().x if p.kind == "mill" else p.x
 		var width := 28 if p.kind == "quarry" else reach
 		if p.kind == "mill":
@@ -158,17 +164,21 @@ func _draw() -> void:
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
 	for person in _run.people:
-		if person.carrying == "cart" or person.has("spot") or person.has("bank"):
+		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank"):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
 	for building in _run.buildings:
 		if building.kind in ["mill", "quarry"]:
 			visible_through_trees.append(building)
-	for kind in ["bell", "cart"]:
-		var landmark: Dictionary = _run.map.get(kind, {})
-		if landmark:
-			objects.append(landmark)
-			visible_through_trees.append(landmark)
+	if _run.map.has("bell"):
+		objects.append(_run.map.bell)
+		visible_through_trees.append(_run.map.bell)
+	for cart in _run.map.get("carts", {}).values():
+		if cart.amount or cart.has("trail"):
+			objects.append(cart)
+			visible_through_trees.append(cart)
+		if cart.has("trail"):
+			Carts.shafts(self, cart, Rules.worker(_run, cart), _run.elapsed)
 	objects.append_array(_run.visitors)
 	for node in _terrain.nodes:
 		if Rules.node_present(node) and _in_view(node):
@@ -189,7 +199,8 @@ func _draw() -> void:
 		if object.kind == "bell":
 			Terrain.draw_bell(self, object, _time, opacity)
 		elif object.kind == "cart":
-			Terrain.draw_cart(self, object, _time, opacity)
+			var worker: Variant = Rules.worker(_run, object) if object.has("trail") else null
+			Carts.draw(self, object, worker, view.position, _time, opacity)
 		elif object.has("level"):
 			Sprites.draw_building(self, object, _time, opacity, _run.map)
 		elif object.has("amount"):

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="80" viewBox="0 0 128 80">
+  <defs>
+    <g id="tyre">
+      <path fill="#161218" d="M15 52h4v2h1v14h-1v2h-4v-2h-1V54h1z"/>
+      <path fill="#49302a" d="M15 54h4v14h-4z"/>
+      <path fill="#935232" d="M15 54h2v13h-2z"/>
+      <path fill="#d49855" d="M16 53h2v2h-2zM15 55h1v5h-1z"/>
+      <path fill="#2c1e1b" d="M17 56h1v10h-1z"/>
+    </g>
+    <g id="bed">
+      <path fill="#171119" d="M18 57h28v6H18zM18 49h28v11H18z"/>
+      <path fill="#593022" d="M19 50h26v9H19zM20 60h24v2H20z"/>
+      <path fill="#9c5531" d="M19 50h26v3H19zM19 55h26v3H19z"/>
+      <path fill="#ce8247" d="M19 50h24v1H19zM19 55h19v1H19zM20 60h8v1h-8z"/>
+      <path fill="#532f26" d="M24 52h5v1h-5zM35 57h7v1h-7zM39 51h2v1h-2z"/>
+      <path fill="#25181b" d="M18 47h4v16h-4zM42 47h4v16h-4z"/>
+      <path fill="#965932" d="M19 48h2v14h-2zM43 48h2v14h-2z"/>
+      <path fill="#f3bf75" d="M19 48h2v1h-2zM43 48h2v1h-2z"/>
+      <path fill="#867774" d="M18 51h4v2h-4zM42 51h4v2h-4zM18 57h4v2h-4zM42 57h4v2h-4z"/>
+      <path fill="#d6c9ac" d="M19 51h2v1h-2zM43 51h2v1h-2zM19 57h2v1h-2zM43 57h2v1h-2z"/>
+      <use href="#tyre"/>
+      <use href="#tyre" x="30"/>
+    </g>
+  </defs>
+  <!-- Rear gate and iron latch. -->
+  <use href="#bed"/>
+  <path fill="#2e201f" d="M29 49h6v4h-1v6h-4v-6h-1z"/>
+  <path fill="#877c73" d="M30 50h4v2h-4zM31 52h2v6h-2z"/>
+  <path fill="#e1c28a" d="M30 50h3v1h-3zM31 55h2v2h-2z"/>
+  <!-- Front crossbar and the two shaft sockets. -->
+  <g transform="translate(64)">
+    <use href="#bed"/>
+    <path fill="#21171c" d="M21 57h22v5h-1v2h-5v-2H27v2h-5v-2h-1z"/>
+    <path fill="#8e4a2d" d="M22 58h20v3H22z"/>
+    <path fill="#de9954" d="M22 58h20v1H22z"/>
+    <path fill="#514341" d="M23 56h3v7h-3zM38 56h3v7h-3z"/>
+    <path fill="#e1c28a" d="M23 57h2v2h-2zM38 57h2v2h-2z"/>
+  </g>
+</svg>

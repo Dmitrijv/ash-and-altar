@@ -196,7 +196,7 @@ static func idle(s: Dictionary) -> Array:
 
 static func worker(s: Dictionary, target: Dictionary) -> Variant:
 	for p in s.people:
-		if p.job == target.id:
+		if p.job == target.id and p.id != target.get("pusher"):
 			return p
 	return null
 
@@ -204,8 +204,8 @@ static func worker(s: Dictionary, target: Dictionary) -> Variant:
 static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 	if not p.job:
 		return null
-	if p.job == "cart":
-		return s.map.cart
+	if s.map.has("carts") and s.map.carts.has(p.job):
+		return s.map.carts[p.job]
 	for b in s.buildings:
 		if b.id == p.job:
 			return b

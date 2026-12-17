@@ -6,12 +6,11 @@ const Menus = preload("res://ui/menus.gd")
 const Hud = preload("res://ui/hud.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const BELL_COLOR = Color(Rules.Bell.COLOR)
-const CART_COLOR = Color(Rules.Cart.COLOR)
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
 	"import": "Import journey", "discard": "Save failed", "visitor": "At the hearth",
 	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
-	"cart": "Mason's Cart", "tower": "Watchtower", "fishery": "Fisherman's Hut", "quarry": "Quarry",
+	"tower": "Watchtower", "fishery": "Fisherman's Hut", "quarry": "Quarry",
 	"lost": "Ashes remain", "won": "A new dawn"
 }
 
@@ -97,7 +96,15 @@ static func modal(c: Paint) -> void:
 				body = "Schools give larger catches and may yield timber."
 		"cart":
 			kind = "cart"
-			body = "Send a worker by day for %d timber, %d stone and plans for a second perch at one Watchtower." % [Rules.Cart.TIMBER, Rules.Cart.STONE]
+			title = Rules.Cart.LOADS[ui.cart.id].name
+			body = Rules.Cart.cargo_label(ui.cart.id)
+			if ui.cart.id == "cart":
+				body += "  ·  Second perch plans"
+			var send: Dictionary = ui.rows[1]
+			var roles := "One pulls, one pushes"
+			if not send.issue:
+				roles = "%s pulls, %s pushes" % [send.puller.name, send.pusher.name]
+			totals = "%s  ·  +%d timber from frame" % [roles, Rules.Cart.FRAME_TIMBER]
 		"tower":
 			kind = "tower"
 			var guard := Rules.posted_troop(s, ui.tower, "guard")
@@ -188,7 +195,9 @@ static func modal(c: Paint) -> void:
 		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
 	if ui.panel == "settings":
 		c.hint("move" if ui.pad else "A/D", "Adjust", 582, y + h + 32)
-	if ui.panel in ["farm", "fishery", "quarry", "plant", "cart"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
+	if ui.panel == "cart" and ui.rows[ui.index].action == "dispatch" and not issue:
+		c.hint("build", "Next pair", 568, y + h + 43, true)
+	if ui.panel in ["farm", "fishery", "quarry", "plant"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
 		c.hint("build", "Next settler", 553, y + h + 43, true)
 	if group:
 		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
@@ -233,7 +242,7 @@ static func guide(c: Paint) -> void:
 			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "A red marker shows raid size and direction. Slay the Herald to slow wolves. Block the crowned King with your hero or a guard."],
-			["Explore the valley", "Offer a life at the Old Altar for a tower. Give the Rain Bell a relic to save a life. On Day 2, visit the Mason's Cart and escort its carrier home."]
+			["Explore the valley", "Offer a life at the Old Altar for a tower. Give the Rain Bell a relic to save a life. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
@@ -366,6 +375,17 @@ static func marker(c: Paint, actor: Dictionary, radius: int, color: Color) -> vo
 	c.diamond(actor.x * scale, actor.y * scale, radius, color)
 
 
+static func cart_marker(c: Paint, x: float, y: float, cart: Dictionary) -> void:
+	var color := Color(Rules.Cart.LOADS[cart.id].color)
+	c.box(x - 11, y - 7, 22, 14, Paint.INK)
+	c.box(x - 9, y - 5, 18, 9, color)
+	for wheel: int in [-6, 6]:
+		c.box(x + wheel - 4, y + 4, 8, 7, Paint.INK)
+		c.box(x + wheel - 2, y + 5, 4, 4, color)
+	if cart.has("trail"):
+		c.box(x - 6, y - 3, 12, 4, Paint.INK)
+
+
 static func valley(c: Paint) -> void:
 	var s: Dictionary = c.ui.game
 	var map: Dictionary = s.map
@@ -403,12 +423,12 @@ static func valley(c: Paint) -> void:
 	if map.get("bell"):
 		marker(c, map.bell, 12, Paint.INK)
 		marker(c, map.bell, 10, BELL_COLOR)
-	var salvage: Variant = null
-	if map.has("cart"):
-		salvage = map.cart if map.cart.amount else Rules.worker(s, map.cart)
-	if salvage:
-		marker(c, salvage, 13, Paint.INK)
-		marker(c, salvage, 10, CART_COLOR)
+	var carts: Array = []
+	for cart in map.get("carts", {}).values():
+		if not cart.amount and not cart.has("trail"):
+			continue
+		carts.append(cart)
+		cart_marker(c, roundf(cart.x * cell / Rules.TILE), roundf(cart.y * cell / Rules.TILE), cart)
 	for enemy: Dictionary in s.enemies:
 		if Rules.in_sight(s, enemy):
 			marker(c, enemy, 7, Color("ec3239"))
@@ -425,15 +445,18 @@ static func valley(c: Paint) -> void:
 	]
 	if map.get("bell"):
 		labels.append(["Rain Bell · " + map.bell.status.capitalize(), BELL_COLOR])
-	if salvage:
-		labels.append(["Mason's Cart" if map.cart.amount else "Returning cargo", CART_COLOR])
+	var first_cart := labels.size()
+	for cart in carts:
+		labels.append([Rules.Cart.LOADS[cart.id].name, Color(Rules.Cart.LOADS[cart.id].color)])
 	var markers := labels.size()
 	if map.cols == Rules.VALLEY_SIZE.x:
 		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
 	var spacing := mini(47, floori(374.0 / (labels.size() - 1)))
 	for i in labels.size():
 		var y := 219 + i * spacing
-		if i < markers:
+		if i >= first_cart and i < markers:
+			cart_marker(c, legend - 86, y, carts[i - first_cart])
+		elif i < markers:
 			c.diamond(legend - 86, y, 8, labels[i][1])
 			if labels[i][0] == "Clearing":
 				c.diamond(legend - 86, y, 5, Paint.INK)

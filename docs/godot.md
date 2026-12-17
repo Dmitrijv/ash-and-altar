@@ -48,7 +48,11 @@ Older journeys keep the role of a traveler already approaching or waiting at the
 
 Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
 
-Trades follow settler IDs, including in browser imports. A missing Mason's Cart appears on the next step from Day 2 onward. The cart holds one load. While a worker carries it, the plans remain unavailable. After delivery, one level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
+From Day 2, `map.carts` holds the Mason's Cart, Provision Cart and Relic Cart. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
+
+Older journeys keep completed deliveries. A solo expedition stops on load and the settler becomes idle. Send a pair to the cart at its last position. No restart is required.
+
+Trades follow settler IDs, including in browser imports. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 
 ## Maintaining the native game
 

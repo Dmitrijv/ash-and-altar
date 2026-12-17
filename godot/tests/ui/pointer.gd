@@ -560,7 +560,7 @@ func _expedition() -> void:
 			ui.action("power")
 		if s.day == 2:
 			break
-	_expect(s.map.has("cart") and not ui.panel and not s.losses, "reach second dawn with five settlers")
+	_expect(s.map.has("carts") and not ui.panel and not s.losses, "reach second dawn with five settlers")
 	if failed:
 		return
 	_key(KEY_M)
@@ -572,23 +572,25 @@ func _expedition() -> void:
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("dispatch")
-	_expect(ui.panel == "cart" and ui.rows[ui.index].name == "Send Aster", "walk to wreck")
+	_expect(ui.panel == "cart" and ui.rows[ui.index].name == "Send Aster & Moss", "walk to cart")
 	if failed:
 		return
 	_click(Vector2(600, 625))
-	_expect(ui.rows[ui.index].name == "Send Moss", "change carrier by pointer")
+	_expect(ui.rows[ui.index].name == "Send Moss & Aster", "swap roles by pointer")
 	_click(Vector2(640, 514))
 	for tick in 155:
 		app.frame(0.1)
 		if s.people[4].carrying:
 			break
-	_expect(s.people[4].carrying == "cart", "carrier reached cart")
+	_expect(s.people[4].carrying == "cart" and s.people[2].job == "cart", "crew reached cart")
+	for tick in 25:
+		app.frame(0.1)
 	await _capture("carrier")
 	_key(KEY_M)
 	await _capture("cargo-map")
 	_key(KEY_M)
 	_key(KEY_A, 36)
-	for tick in 100:
+	for tick in 160:
 		app.frame(0.1)
 		if Rules.perch_available(s):
 			break

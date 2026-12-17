@@ -25,6 +25,7 @@ var cursor: Dictionary = {}
 var tower: Dictionary = {}
 var hut: Dictionary = {}
 var quarry: Dictionary = {}
+var cart: Dictionary = {}
 var plant: Dictionary = {}
 var priest: Dictionary = {}
 var priest_origin: Dictionary = {}
@@ -83,6 +84,8 @@ func open(destination: String, visitor: Dictionary = {}) -> void:
 		hut = {}
 	if panel != "quarry":
 		quarry = {}
+	if panel != "cart":
+		cart = {}
 	if panel != "plant":
 		plant = {}
 	if panel != "priest":
@@ -176,12 +179,16 @@ func focus(next: int) -> void:
 func candidate() -> Dictionary:
 	if not rows or rows[index].action not in ["assign", "recruit"]:
 		return {}
-	if panel == "cart" and rows[index].issue:
-		return {}
 	return Rules.idle_person(game, candidate_id)
 
 
 func cycle_candidate() -> void:
+	if panel == "cart" and rows[index].action == "dispatch" and not rows[index].issue:
+		var count := Rules.idle(game).size()
+		tab = (tab + 1) % (count * (count - 1))
+		rows = Menus.menu(self)
+		cues.append("move")
+		return
 	if panel == "tower" and rows[index].get("troops", []).size() > 1:
 		var row: Dictionary = rows[index]
 		var next: int = (row.troops.find(row.target) + 1) % row.troops.size()
@@ -196,8 +203,6 @@ func cycle_candidate() -> void:
 	if available.size() > 1:
 		var next := (available.find(current) + 1) % available.size()
 		candidate_id = available[next].id
-		if panel == "cart":
-			rows = Menus.menu(self)
 		error_time = 0
 		cues.append("move")
 
@@ -344,7 +349,9 @@ func interact() -> void:
 		return
 	match target.kind:
 		"visitor": open("visitor", target)
-		"cart": open("cart")
+		"cart":
+			cart = target
+			open("cart")
 		"tower":
 			tower = target
 			open("tower")
@@ -518,6 +525,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			cursor.kind = row.kind
 			open("place")
 		"assign": resolve(Rules.assign(game, row.target, candidate_id))
+		"dispatch": resolve(Rules.Cart.dispatch(game, cart, row.puller.id, row.pusher.id))
 		"uproot": resolve(Rules.uproot(game, plant))
 		"release": resolve(Rules.release(game, row.target))
 		"repair": resolve(Rules.repair(game))

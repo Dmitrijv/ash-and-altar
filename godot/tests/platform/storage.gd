@@ -252,11 +252,11 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	s.nextWeather = 180.0
 	s.nextVisitor = 180.0
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.map.has("cart"):
+	if not s or s.map.has("carts"):
 		errors.append("Could not resume a pre-cart valley")
 		return
 	Rules.step(s)
-	if not s.map.has("cart") or not s.map.has("bell"):
+	if not s.map.has("carts") or not s.map.has("bell"):
 		errors.append("Missing Day 2 landmarks on resume")
 		return
 	var tower: Dictionary = s.buildings[1]
@@ -265,9 +265,9 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	if Rules.post_troop(s, tower, s.people[0]) or not Rules.add_perch(s, tower):
 		errors.append("Guard or upgrade before salvage")
 		return
-	s.hero.x = s.map.cart.x
-	s.hero.y = s.map.cart.y
-	Rules.assign(s, s.map.cart)
+	s.hero.x = s.map.carts.cart.x
+	s.hero.y = s.map.carts.cart.y
+	Rules.assign(s, s.map.carts.cart)
 	for tick in 450:
 		Rules.step(s)
 		if s.people[2].carrying:
@@ -279,23 +279,29 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	if not s or not is_same(Rules.posted_troop(s, s.buildings[1], "guard"), s.people[0]) or Rules.perch_available(s):
 		errors.append("Lost post or unlocked the plans in transit")
 		return
-	for fault in ["two guards", "unknown post", "worker post", "duplicate cargo", "early upgrade", "missing cart", "bad site"]:
+	for fault in ["two guards", "unknown post", "worker post", "duplicate cargo", "early upgrade",
+			"missing cart", "bad site", "missing hauler", "missing pusher", "extra worker", "broken trail", "wrong cart"]:
 		var bad := s.duplicate(true)
 		match fault:
 			"two guards": bad.people[1].post = tower.id
 			"unknown post": bad.people[0].post = "b0"
 			"worker post": bad.people[2].post = bad.people[0].post
-			"duplicate cargo": bad.map.cart.amount = 1
+			"duplicate cargo": bad.map.carts.cart.amount = 1
 			"early upgrade": bad.buildings[1].level = 2
-			"missing cart": bad.map.erase("cart")
-			"bad site": bad.map.cart.x += 1
+			"missing cart": bad.map.carts.erase("cart")
+			"bad site": bad.map.carts.provisions.x += 1
+			"missing hauler": bad.people.remove_at(2)
+			"missing pusher": bad.people.remove_at(3)
+			"extra worker": Rules.add_settler(bad, bad.hearth).job = "cart"
+			"broken trail": bad.map.carts.cart.trail.append({"x": s.hearth.x, "y": s.hearth.y})
+			"wrong cart": bad.people[2].job = "provisions"
 		if Saves.decode_run(Saves.encode_run(bad)):
 			errors.append("Invalid expedition save accepted: " + fault)
 
 	var stock: Dictionary = s.stock.duplicate()
-	for tick in 450:
+	for tick in 720:
 		Rules.step(s)
-	if not Rules.perch_available(s) or s.stock.wood != stock.wood + 8 or s.stock.stone != stock.stone + 4:
+	if not Rules.perch_available(s) or s.stock.wood != stock.wood + 11 or s.stock.stone != stock.stone + 4:
 		errors.append("Reload did not deliver the plans and supplies")
 		return
 	tower = s.buildings[1]
@@ -308,7 +314,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 		errors.append("Could not save second perch and new tower")
 		return
 	s = saves.load_game()
-	if not s or s.buildings[1].level != 2 or Rules.perch_available(s) or s.map.cart.amount:
+	if not s or s.buildings[1].level != 2 or Rules.perch_available(s) or s.map.carts.cart.amount:
 		errors.append("Lost perch or restored the cart after delivery")
 		return
 	s.buildings.back().level = 2

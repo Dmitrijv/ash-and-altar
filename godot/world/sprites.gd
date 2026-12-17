@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Fishing = preload("res://world/fishing.gd")
+const Carts = preload("res://world/carts.gd")
 const Rules = preload("res://sim/rules.gd")
 const SHEET := preload("res://art/actors.png")
 const CANTOR := preload("res://art/cantor-actor.png")
@@ -33,6 +34,7 @@ var _flashes := {}
 
 
 func _init() -> void:
+	_flashes[Carts.HAULERS] = _highlight(Carts.HAULERS.get_image())
 	_flashes[SHEET] = _highlight(SHEET.get_image().get_region(Rect2i(0, 0, 512, 16 * 72)))
 	for strip in ACTOR_STRIPS.values():
 		_flashes[strip] = _highlight(strip.get_image())
@@ -134,20 +136,24 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		canvas.draw_set_transform(-origin)
 		return
 
-	var frame := actor_frame(actor, time)
 	var r := 14 if kind == "brute" else (10 if kind == "wolf" else 7)
 	const SHADE := Color("100f12a0")
 	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
 	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
 	canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
 
-	# Mirror both layers about the exact same foot pivot.
-	canvas.draw_set_transform(pos - origin, 0, Vector2(-1 if actor.facing < 0 else 1, 1))
+	if actor.get("job") in Rules.Cart.LOADS and run.map.carts[actor.job].has("trail"):
+		var cart: Dictionary = run.map.carts[actor.job]
+		var step := Carts.stride(actor, run.elapsed)
+		var haulers: Texture2D = _flashes[Carts.HAULERS] if actor.hit > 0 else Carts.HAULERS
+		Carts.hauler(canvas, pos - origin, actor, cart, step, sheet, _cell(row, 2 + step), haulers)
+		canvas.draw_set_transform(-origin)
+		return
+
+	var frame := actor_frame(actor, time)
 	var dest := Rect2(-PIVOT, CELL)
+	canvas.draw_set_transform(pos - origin, 0, Vector2(-1 if actor.facing < 0 else 1, 1))
 	canvas.draw_texture_rect_region(sheet, dest, _cell(row, frame))
-	if actor.carrying == "cart":
-		canvas.draw_texture_rect_region(SHEET, dest, _cell("wood", frame))
-		canvas.draw_texture_rect_region(SHEET, Rect2(dest.position + Vector2(0, -4), CELL), _cell("stone", frame))
-	elif actor.carrying:
+	if actor.carrying:
 		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)

@@ -10,7 +10,7 @@ const CANTOR = preload("res://art/cantor.png")
 const Sprites = preload("res://world/sprites.gd")
 const Terrain = preload("res://world/terrain.gd")
 const BELL = preload("res://art/bell.png")
-const CART = preload("res://art/cart.png")
+const Carts = preload("res://world/carts.gd")
 const PERCH = preload("res://art/perch.png")
 
 const INK = Color("141415")
@@ -237,7 +237,7 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		if ui.hut.level == 2 or ui.rows[ui.index].action == "upgrade_hut":
 			kind = "boathouse"
 	if kind == "cart":
-		draw_texture_rect_region(CART, Rect2(x - 56, y - 51, 112, 108), Rect2(4, 20, 56, 54))
+		Carts.preview(self, ui.cart.id, Vector2(x, y))
 		return
 	if kind == "bell":
 		draw_texture_rect(BELL, Rect2(x - 48, y - 65, 96, 120), false)

@@ -175,7 +175,7 @@ static func _trace(name: String) -> String:
 		elif int(expected.front) % 6 == 3:
 			expected.previousWeather = "cloudy"
 		if expected.message == "Dawn  ·  Day 2  ·  Hearth level 2":
-			expected.message += "  ·  Mason's Cart on map"
+			expected.message += "  ·  Supply carts on map"
 		var actual := s.duplicate()
 		actual.erase("map")
 		actual.erase("hearth")

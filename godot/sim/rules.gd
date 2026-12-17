@@ -42,7 +42,7 @@ static func _start_day(s: Dictionary) -> void:
 		s.stock.food += food
 		message += "  ·  +%d food" % food
 	if s.day == 2:
-		message += "  ·  Mason's Cart on map"
+		message += "  ·  Supply carts on map"
 	announce(s, message, "dawn", 4)
 
 
@@ -133,11 +133,18 @@ static func _check_outcome(s: Dictionary) -> void:
 	for p in s.people:
 		if p.hp:
 			continue
-		return_cargo(s, p)
+		var hauling: bool = p.job in Cart.LOADS and s.map.carts[p.job].has("trail")
+		if p.job in Cart.LOADS:
+			Cart.disband(s, s.map.carts[p.job])
+		else:
+			return_cargo(s, p)
 		if s.rally and not mobile_troops(s):
 			s.rally = false
 		s.losses += 1
-		announce(s, p.name + (" died of hunger" if p.hunger >= 2 * MEAL else " fell in battle"), "hurt")
+		var message: String = p.name + (" died of hunger" if p.hunger >= 2 * MEAL else " fell in battle")
+		if hauling:
+			message += "  ·  Cart left on the road"
+		announce(s, message, "hurt")
 	s.people = s.people.filter(func(p): return p.hp > 0)
 	if not s.hearth.hp or not s.hero.hp or not s.people:
 		s.status = "lost"
@@ -165,12 +172,15 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		feed_and_work(s, p, STEP)
 	if not s.hearth:
 		return
+	# Move each crew once, after both settlers have eaten.
+	for cart in s.map.get("carts", {}).values():
+		if cart.has("pusher"):
+			Cart.work(s, cart, STEP)
 	_schedule(s)
 	ripen_plants(s)
 	Fishing.update_schools(s)
 	_update_weather(s)
-	# Also place the cart for journeys saved after the second dawn.
-	if s.day >= 2 and not s.map.has("cart"):
+	if s.day >= 2 and not s.map.has("carts"):
 		Cart.reveal(s)
 	_travelers(s)
 	fight(s, STEP)

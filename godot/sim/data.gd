@@ -185,7 +185,7 @@ const RESOURCES = {
 	"bilberries": {"name": "Bilberries", "verb": "Pick", "load": 4},
 	"hazel": {"name": "Hazelnuts", "verb": "Gather", "load": 4},
 	"relic": {"name": "Relic", "verb": "Haul", "load": 1},
-	"cart": {"name": "Mason's Cart", "verb": "Salvage", "load": 1},
+	"cart": {"name": "Cart", "verb": "Haul", "load": 1},
 	"food": {"name": "Food"},
 }
 

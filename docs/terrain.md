@@ -27,9 +27,11 @@ Light comes from the upper left. Draw the object and its own shading. The game c
 
 Edit [bell.png](../godot/art/bell.png) directly as a single transparent 64 × 80 cell with pivot (32, 70). Include its ground shadow. Keep the bronze crack visible against dark trees. The renderer adds pale blue motes, dims the spent bell and fades trees in front of it. Check after the first rain settles. Keep the main sheet at 32 cells.
 
-## Mason's Cart in Godot
+## Supply carts in Godot
 
-Edit [cart.png](../godot/art/cart.png) as two transparent 64 × 80 cells side by side, both with pivot (32, 70) and a ground shadow. Keep the green pennant on the loaded cart at left. The empty frame at right appears on pickup. The carrier combines the timber and stone rows of the actor sheet. Check both states on Day 2 with trees in front of the cart.
+Edit [cart.png](../godot/art/cart.png) as two transparent 64 × 80 cells side by side, both with pivot (32, 70) and a ground shadow. Keep the green pennant on the loaded Mason's Cart at left. The empty frame at right takes the provision and relic overlays from [cart-loads.svg](../godot/art/cart-loads.svg), in that order on the same grid. [The renderer](../godot/world/carts.gd) crops out the resting shafts and draws the harness and moving spokes. Keep the wheel hub at (39.5, 61.5) and the side rail solid at (20, 54) and (20, 58) in both cells.
+
+[Cart ends](../godot/art/cart-ends.svg) use the same grid and pivot. The rear gate at left faces the viewer on northbound trips. The front crossbar at right takes the shafts on southbound trips. Check both grips and the join to the frame in all four directions.
 
 ## Where to change things
 
