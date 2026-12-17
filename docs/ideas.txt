@@ -1,0 +1,111 @@
+this is a collection of ideas I have for the game
+in no particular order or priority.
+
+-- wild game, archers in watchtowers shoot automatically,
+idle workers loot the corpses to bring back food
+
+-- build a notification feed, port my Echo addon from warhammer
+
+-- Buildings
+- buildings should take time and labor to build
+- buildings should be destroyable
+- walls and gates (wood and stone)
+- tunnels through mountains (think Banished (was a mod I think))
+- forest regrowth building
+- herbalist, growing herbs for medicine
+
+-- smaller campfire outposts to extend buildiable area and to be able to assign fighters to posts
+
+-- tavern to attract more & better migrants
+  - better food variety leads to better and more frequent migrants
+  - grow rye to produce beer for tavern
+  - chance for tavern brawl (?)
+  - migrants who are not accepted for too long get bored and leave
+  - bad actor migrants who steal food and leave
+
+  - visitors with small story arcs
+  main idea is branching possiblities, but never a hardoded outcome
+  dont want players to memorize one optimal outcome but to keep players
+  on their toes and keep every playtrough fresh
+
+    some encounters are resource gambles, others are moral dilemas, some might be both
+    denying help might cause some settlers to have bad concience and work slower (rare worst case - leave)
+    doing "the right thing" might boost morale and make them work faster 
+    but "doing the right thing" does not neccesarily should lead to a "happy ending"
+
+    -- idea 1
+    imagine a girl comes to outpost asking for help
+    she wants to join but she says shes in a bad way and 
+    people will come looking for her, asks for help
+    if you accept she joins ya, some time later armed group comes looking for her
+    they pose an ultimatum - hand over girl or get in a fight
+    if you hand over the girl at this point armed men give you a small payment
+    but some of your settlers might dislike it so much they leave your settlement
+    OR maybe the guys who looked for her were right and she stole something
+    or killed someone and 
+
+    -- idea 2
+    shady guy comes to the camp and offers to sell a treasure map for some food (or some random res)
+    accepting has a chance to reveal a real treasure on the map that must be dug up
+    and moved home with a cart, but also there is a chance there is no treasure ~
+    (only way to know for sure is to do the work either way)
+
+    -- idea 3
+    a bard comes and offers to play to your settlers for some food
+    a resident bard always makes non-accepted migrants stay longer instead of leaving
+    but maybe someone in the audience gets inspired and gets a long lasting buff to their profession
+    or maybe a woman (will need explicit genders for settlers) falls in love
+    with the bard and sneaks off from your settlement in the night
+
+    -- idea 4
+    in a time of great need for some resource some shady guys comes
+    with a cart full of resources, they say they want to help for a small favor later
+    but maybe they come asking for some menial stuff like a basic resource
+    or maybe they come back with armed guards and demand a valuable settler to be taken as slave
+
+    -- idea 5
+    a child in rough shape comes and begs for help (their village was attacked)
+    asks for a cart with basic resources to be sent off to a place of his description
+    maybe later they come back with double of what you sent as a thank you (after a while)
+    or maybe cart and people you send off with it just gets lost
+
+    -- idea 6
+    a sick stranger asks for shelter and medicine right around when migrants hit the tavern
+    helping costs herbalist medicine and risks spreading illness to your workers
+    if they recover compassionate settlers get a morale boost
+    and maybe you unlock a temporary medical/survival tech
+    refusing keeps your workers safe and saves medicine
+    but settlers feel bad and work slower
+    OR maybe they're faking it to scope out your food stores
+
+    -- idea 7
+    a wounded hunter staggers out of the dark woods with a massive beast chasing
+    if you open the gates or send fighters out to cover them they might survive 
+    beast might smash a wooden gate or cause general damage
+    if the beast is killed idle workers haul huge meat and hide piles back
+    if you have medicine or priests healing hunter makes them join as exp archer
+    leaving them outside is cold and might lower morale or cause a settler to quit
+    failing to save hunter might make some people feel bad
+
+    -- idea 8
+    a smug noble or tax-collector type shows up claiming your settlement owes old dues
+    paying up in goods or coin might buy peace or a useful trade opportunities later
+    refusing could spark a skirmish, draw armed muscle later, or rally loyal settlers
+    maybe they have no real authority at all and just bluff until someone calls them on it
+
+-- farm plots should have a variety of optional boosting building in the middle
+    (think Anno 1404 optimal farming layut patterns)
+ - irrigator: converts barren land to meadow (lets you grow in harsh envirment)
+ - wind mill: boost wheat production
+
+-- carts should be a collectable item and should be able to be dispatched to bring 
+heavy loads or stashes of resources
+ - carts should have a chance to break down and be repaired with wood
+
+- some migrants are very skilled in something and unlock (temporarily?) tech trees for you
+
+- workers should get lost in the dark
+- workers should panic and run around if hit
+
+- add seasons to the game
+- water should freeze over in winter
