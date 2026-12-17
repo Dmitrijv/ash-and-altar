@@ -18,7 +18,7 @@ On valley 100071, light the hearth at spawn. Watch a worker and a guard walk in 
 
 On valley 9, enable **Auto-accept workers** in Council → Work before the first group arrives. Two workers should take the last beds. Save, continue and build a cottage. The third worker should join when play resumes.
 
-On **471064** (Two Passes), check both gaps in the western ridge. The second clearing lies northeast. On **42** (Lakeside Meadow), walk southeast to the second clearing. Check the rings and map markers with M or RB. Confirm the day clock stays still and both markers disappear when you settle.
+On **471064** (Two Passes), check both gaps in the western ridge. The second clearing lies northeast. On **42** (Lakeside Meadow), walk southeast to the second clearing. Confirm the day clock stays still and no banner or rings suggest where to settle. Open the map with M or RB before and after settlement. Only the lit hearth should get a marker and legend entry.
 
 On valley 121010, send a worker for a relic and check that its site stays reserved until delivery. The [colony tests](../godot/tests/sim/colony.gd) also cover the northwest lake building site on the original 80 × 60 valley 100001.
 

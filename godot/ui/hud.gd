@@ -273,7 +273,7 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 	var alert: bool = Menus.hungry(s) or not s.enemies.is_empty()
 	if s.messageTime and not ui.error_time:
 		c.notice(s.message, notice_y, Paint.GOLD)
-	elif ui.options.hints or alert:
+	elif s.hearth and (ui.options.hints or alert):
 		c.notice(Menus.objective(s), notice_y, Paint.CORAL if alert else Paint.CREAM)
 	if ui.error_time:
 		return

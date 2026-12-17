@@ -227,7 +227,7 @@ static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
 	var sections := [
 		[
-			["Found a settlement", "Scout with %s. Compare marked clearings or press %s on any open ground to light the hearth. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
+			["Found a settlement", "Move with %s. Press %s to light the hearth. Survive three nights." % [c.key_name("move"), c.key_name("accept")]],
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
 			["Forage", "Gather berries and nuts in Work. They grow back. After Farming, press %s beside a bush to uproot it for a chance at a sapling. Replant in Build." % c.key_name("accept")],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
@@ -412,11 +412,6 @@ static func valley(c: Paint) -> void:
 		marker(c, building, 5, Color("d08b52"))
 	if s.hearth:
 		marker(c, s.hearth, 11, Color("ff943e"))
-	elif map.has("sites"):
-		for site: Dictionary in map.sites:
-			marker(c, site, 15, Paint.INK)
-			marker(c, site, 13, Color("ff943e"))
-			marker(c, site, 10, Paint.INK)
 	marker(c, s.altar, 10, Color("dd98ff"))
 	if map.get("bell"):
 		marker(c, map.bell, 12, Paint.INK)
@@ -438,9 +433,11 @@ static func valley(c: Paint) -> void:
 	c.text("Seed   %d" % s.seed, legend, 160, 26, Paint.MUTED, CENTER)
 	c.rule(legend - 104, 187, 208)
 	var labels := [
-		["Hero", Paint.CREAM], ["Clearing" if not s.hearth and map.has("sites") else "Hearth", Color("ff943e")], ["Old Altar", Color("dd98ff")],
+		["Hero", Paint.CREAM], ["Old Altar", Color("dd98ff")],
 		["Relic", Paint.GOLD], ["Stone", colors.stone], ["Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
 	]
+	if s.hearth:
+		labels.insert(1, ["Hearth", Color("ff943e")])
 	if map.get("bell"):
 		labels.append(["Rain Bell · " + map.bell.status.capitalize(), BELL_COLOR])
 	var first_cart := labels.size()
@@ -456,8 +453,6 @@ static func valley(c: Paint) -> void:
 			cart_marker(c, legend - 86, y, carts[i - first_cart])
 		elif i < markers:
 			c.diamond(legend - 86, y, 8, labels[i][1])
-			if labels[i][0] == "Clearing":
-				c.diamond(legend - 86, y, 5, Paint.INK)
 		else:
 			c.box(legend - 94, y - 8, 16, 16, labels[i][1])
 		c.text(labels[i][0], legend - 57, y + 2, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 214)

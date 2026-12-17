@@ -381,10 +381,6 @@ func _draw() -> void:
 
 	var hero: Dictionary = _run.hero
 	if not _run.hearth:
-		for site: Dictionary in _run.map.get("sites", []):
-			var center := Vector2(site.x, site.y)
-			draw_arc(center, 30, 0, TAU, 48, Color("201b18ba"), 4, true)
-			draw_arc(center, 30, 0, TAU, 48, Color("ffbd69"), 2, true)
 		# The prompt and interaction use the current tick's site, even mid-stride.
 		var target: Dictionary = _ui.get("hero", hero)
 		var pos := {"x": Rules.center(target.x), "y": Rules.center(target.y)}
