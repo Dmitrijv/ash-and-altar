@@ -20,7 +20,6 @@ idle workers loot the corpses to bring back food
   - better food variety leads to better and more frequent migrants
   - grow rye to produce beer for tavern
   - chance for tavern brawl (?)
-  - migrants who are not accepted for too long get bored and leave
   - bad actor migrants who steal food and leave
 
   - visitors with small story arcs
