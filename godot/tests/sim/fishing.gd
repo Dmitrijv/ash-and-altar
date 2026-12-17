@@ -79,7 +79,7 @@ static func _unlocks() -> String:
 
 static func _schools() -> String:
 	var s := _camp()
-	var first: Array = s.map.schools
+	var first: Array = s.map.schools.duplicate()
 	if not first or first != _camp().map.schools or s.rng != s.seed:
 		return "unseeded schools or changed event rolls"
 	var coastal := 0
@@ -89,20 +89,55 @@ static func _schools() -> String:
 		coastal += int(Fish.near_shore(s.map, cell))
 	if coastal == 0 or coastal == first.size():
 		return "expected both shore and offshore schools"
-	var saved := Saves.encode_run(s)
-	if "shallows" in saved or "deepWater" in saved or "nodeByCell" in saved:
-		return "derived map indexes leaked into the save"
-	var resumed := Saves.decode_run(saved)
-	if not resumed or resumed.map.schools != first:
-		return "lost current schools on reload"
+
 	s.elapsed = Rules.SCHOOL_INTERVAL
 	Fish.update_schools(s)
-	resumed.elapsed = s.elapsed
-	Fish.update_schools(resumed)
-	if resumed.map.schools != s.map.schools or resumed.rng != s.seed:
+	var moved: Dictionary = s.map.schoolChange
+	if not moved or moved.from not in first or moved.to in first:
+		return "missing school transition"
+	var expected := first.duplicate()
+	expected.erase(moved.from)
+	expected.append(moved.to)
+	if s.map.schools != expected:
+		return "expected exactly one school to move"
+	if s.map.schools.size() != first.size() or Fish.near_shore(s.map, moved.from) != Fish.near_shore(s.map, moved.to):
+		return "changed the number of shore or offshore schools"
+
+	var saved := Saves.encode_run(s)
+	if "schoolPools" in saved or "schoolChange" in saved or "nodeByCell" in saved:
+		return "derived map indexes leaked into the save"
+	var resumed := Saves.decode_run(saved)
+	if not resumed or resumed.map.schools != s.map.schools:
+		return "lost current schools on reload"
+	var changes := 0
+	for i in roundi(Rules.SCHOOL_INTERVAL / Rules.STEP):
+		s.elapsed += Rules.STEP
+		resumed.elapsed = s.elapsed
+		Fish.update_schools(s)
+		Fish.update_schools(resumed)
+		if s.map.schoolChange.at == s.elapsed:
+			changes += 1
+	if resumed.map.schools != s.map.schools or resumed.rng != s.seed or s.rng != s.seed:
 		return "reloading changed the next schools or event rolls"
-	if first == s.map.schools:
-		return "schools never move"
+	if changes < 2:
+		return "schools did not move at separate times"
+
+	s = _camp()
+	s.elapsed = Rules.SCHOOL_INTERVAL
+	s.people[0].spot = moved.from
+	Fish.update_schools(s)
+	if s.map.schools != first:
+		return "moved a reserved school"
+	s.people[0].erase("spot")
+	s.map.schools.erase(moved.from)
+	Fish.update_schools(s)
+	if s.map.schools.size() != first.size() or moved.to not in s.map.schools:
+		return "depleted water never refilled"
+	s.map.schools.append(moved.from)
+	Fish.update_schools(s)
+	if s.map.schools.size() != first.size() or s.map.schoolChange.to != -1:
+		return "failed to retire an extra school from an old save"
+
 	s.map.schools.append(Rules._index(s.map, s.hero.x, s.hero.y))
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "accepted school on land"
@@ -207,7 +242,7 @@ static func _boat() -> String:
 	s.rng = 0
 	p.work = Rules.CAST_TIME
 	Rules.step(s)
-	if not p.get("driftwood") or p.load != Rules.SCHOOL_FOOD or s.map.schools or s.stock.food != 20:
+	if not p.get("driftwood") or p.load != Rules.SCHOOL_FOOD or pool in s.map.schools or s.stock.food != 20:
 		return "school catch or bonus"
 	var wood: int = s.stock.wood
 	var lost := Saves.decode_run(Saves.encode_run(s))

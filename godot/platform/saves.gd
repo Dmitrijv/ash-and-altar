@@ -27,8 +27,8 @@ static func encode_run(run: Dictionary) -> String:
 	data.erase("raidPaths")
 	data.map = run.map.duplicate()
 	data.map.erase("nodeByCell")
-	data.map.erase("shallows")
-	data.map.erase("deepWater")
+	data.map.erase("schoolPools")
+	data.map.erase("schoolChange")
 	data.effects = []
 	data.sounds = []
 	return JSON.stringify(data, "", false, true)

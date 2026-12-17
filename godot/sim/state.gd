@@ -56,23 +56,28 @@ static func index_water(map: Dictionary) -> void:
 			shallows.append(cell)
 		else:
 			deep.append(cell)
-	map.shallows = shallows
-	map.deepWater = deep
+	map.schoolChange = {}
+	map.schoolPools = []
+	_school_pools(map.schoolPools, shallows, 24.0)
+	_school_pools(map.schoolPools, deep, 44.0)
+
+
+# Keep one school per group without overlapping the neighboring draw.
+static func _school_pools(pools: Array, cells: PackedInt32Array, spacing: float) -> void:
+	var count := ceili(cells.size() / spacing)
+	for i in count:
+		pools.append(cells.slice(i * cells.size() / count, (i + 1) * cells.size() / count))
+
+
+static func school_stream(map: Dictionary, turn: int) -> Callable:
+	return random_stream(map.seed ^ 0x46495348 ^ (turn * 7919))
 
 
 static func spawn_schools(map: Dictionary, period: int) -> void:
-	var draw := random_stream(map.seed ^ 0x46495348 ^ (period * 7919))
+	var draw := school_stream(map, period)
 	map.schools = []
-	_spawn(map.schools, map.shallows, 24.0, draw)
-	_spawn(map.schools, map.deepWater, 44.0, draw)
-
-
-# Spread the draws over the valley without changing weather or raid rolls.
-static func _spawn(schools: Array, cells: PackedInt32Array, spacing: float, draw: Callable) -> void:
-	var count := ceili(cells.size() / spacing)
-	for i in count:
-		var index := floori((i + draw.call()) * cells.size() / count)
-		schools.append(cells[index])
+	for pool: PackedInt32Array in map.schoolPools:
+		map.schools.append(pool[floori(draw.call() * pool.size())])
 
 
 static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:

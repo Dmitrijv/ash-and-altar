@@ -7,51 +7,68 @@ const SLIPWAY = preload("res://art/slipway.png")
 const SLIPWAY_FRAME = {Vector2.LEFT: 0, Vector2.RIGHT: 1, Vector2.UP: 2, Vector2.DOWN: 3}
 const FOAM = Color("d7fff1")
 const SILVER = Color("87d9d4")
+const SCHOOL_FADE = 1.0
 
 
-static func _fish(c: CanvasItem, at: Vector2, facing: int, color: Color) -> void:
+static func _fish(c: CanvasItem, at: Vector2, facing: int, color: Color, alpha := 1.0) -> void:
 	var p := at.round()
-	var dark := Color("14364a")
+	var dark := Color("14364a", alpha)
+	color.a = alpha
 	c.draw_rect(Rect2(p - Vector2(3, 1), Vector2(7, 4)), dark)
 	c.draw_rect(Rect2(p - Vector2(3, 0), Vector2(7, 1)), color)
 	c.draw_rect(Rect2(p - Vector2(2, 1), Vector2(5, 3)), color)
-	c.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 1)), FOAM)
+	c.draw_rect(Rect2(p - Vector2(1, 1), Vector2(3, 1)), Color(FOAM, alpha))
 	c.draw_rect(Rect2(p + Vector2(2 * facing, 0), Vector2.ONE), dark)
 	c.draw_rect(Rect2(p + Vector2(-5 * facing, -2), Vector2(1, 5)), color)
 	c.draw_rect(Rect2(p + Vector2(-4 * facing, -1), Vector2(1, 3)), color)
 
 
-static func schools(c: CanvasItem, map: Dictionary, view: Rect2, time: float) -> void:
+static func schools(c: CanvasItem, run: Dictionary, view: Rect2, time: float) -> void:
+	var map: Dictionary = run.map
 	var bounds := view.grow(Rules.TILE)
+	var change: Dictionary = map.schoolChange
+	var fade := 1.0
+	var incoming := -1
+	if change:
+		incoming = change.to
+		fade = smoothstep(0, minf(SCHOOL_FADE, change.interval), run.elapsed - change.at)
+		if fade < 1 and change.from >= 0:
+			_school(c, map, change.from, bounds, view.position, time, 1 - fade)
 	for cell: int in map.schools:
-		var point := Rules.cell_center(map, cell)
-		var center := Vector2(point.x, point.y)
-		if not bounds.has_point(center):
-			continue
+		_school(c, map, cell, bounds, view.position, time, fade if cell == incoming else 1.0)
 
-		# Bias the animation toward open water without moving the fishing spot.
-		var offset := Vector2.ZERO
-		for next in Rules.neighbors(map, cell):
-			if map.tiles[next] == "water":
-				var water := Rules.cell_center(map, next)
-				offset += Vector2(water.x, water.y) - center
-		center += offset * 0.25
 
-		var t := time * 1.65 + cell
-		c.draw_set_transform(center - view.position, 0, Vector2(1, 0.53))
-		for i in 3:
-			var start := t * 0.65 + i * TAU / 3
-			var radius := 13.0 + 1.5 * sin(t * 2 + i)
-			c.draw_arc(Vector2.ZERO, radius, start, start + 1.4, 12, Color("9ae6e2b9"), 1.6, true)
-			c.draw_arc(Vector2.ZERO, radius + 3, start + 0.4, start + 1.2, 8, Color("d0fff695"), 1, true)
-		c.draw_set_transform(-view.position)
-		for i in 3:
-			var angle := t + i * TAU / 3
-			var leap := maxf(0.0, sin(t * 1.7 + i * 4) - 0.75) * 24
-			var at := center + Vector2(8 * cos(angle), 5 * sin(angle) - leap)
-			_fish(c, at, -1 if sin(angle) > 0 else 1, Color("ffe198") if leap else SILVER)
-			var bubble := center + Vector2(10 * sin(angle * 2), 5 * cos(angle * 2))
-			c.draw_rect(Rect2(bubble.round(), Vector2.ONE * (2 if leap else 1)), FOAM)
+static func _school(c: CanvasItem, map: Dictionary, cell: int, bounds: Rect2,
+		origin: Vector2, time: float, alpha: float) -> void:
+	var cols: int = map.cols
+	var center := (Vector2(cell % cols, cell / cols) + Vector2(0.5, 0.5)) * Rules.TILE
+	if not bounds.has_point(center) or alpha <= 0:
+		return
+
+	# Bias the animation toward open water without moving the fishing spot.
+	var offset := Vector2.ZERO
+	for next in Rules.neighbors(map, cell):
+		if map.tiles[next] == "water":
+			var water := Rules.cell_center(map, next)
+			offset += Vector2(water.x, water.y) - center
+	center += offset * 0.25
+
+	var t := time * 1.65 + cell
+	var tint := Color(1, 1, 1, alpha)
+	c.draw_set_transform(center - origin, 0, Vector2(1, 0.53))
+	for i in 3:
+		var start := t * 0.65 + i * TAU / 3
+		var radius := 13.0 + 1.5 * sin(t * 2 + i)
+		c.draw_arc(Vector2.ZERO, radius, start, start + 1.4, 12, Color("9ae6e2b9") * tint, 1.6, true)
+		c.draw_arc(Vector2.ZERO, radius + 3, start + 0.4, start + 1.2, 8, Color("d0fff695") * tint, 1, true)
+	c.draw_set_transform(-origin)
+	for i in 3:
+		var angle := t + i * TAU / 3
+		var leap := maxf(0.0, sin(t * 1.7 + i * 4) - 0.75) * 24
+		var at := center + Vector2(8 * cos(angle), 5 * sin(angle) - leap)
+		_fish(c, at, -1 if sin(angle) > 0 else 1, Color("ffe198") if leap else SILVER, alpha)
+		var bubble := center + Vector2(10 * sin(angle * 2), 5 * cos(angle * 2))
+		c.draw_rect(Rect2(bubble.round(), Vector2.ONE * (2 if leap else 1)), Color(FOAM, alpha))
 
 
 static func boat(c: CanvasItem, pos: Vector2, frame: int, front: bool) -> void:

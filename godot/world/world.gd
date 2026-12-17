@@ -171,7 +171,7 @@ func _draw_schools() -> void:
 	if _run:
 		_school_shader.set_shader_parameter("water_mask", _terrain.water_mask)
 		_school_shader.set_shader_parameter("origin", view.position)
-		Fishing.schools(_schools, _run.map, view, _time)
+		Fishing.schools(_schools, _run, view, _time)
 
 
 func _draw() -> void:

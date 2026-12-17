@@ -12,9 +12,40 @@ static func berth(map: Dictionary, hut: Dictionary) -> int:
 
 
 static func update_schools(s: Dictionary) -> void:
-	var period := floori(s.elapsed / SCHOOL_INTERVAL)
-	if period != floori((s.elapsed - STEP) / SCHOOL_INTERVAL):
-		spawn_schools(s.map, period)
+	var map: Dictionary = s.map
+	var count: int = map.schoolPools.size()
+	# Let the opening schools settle for one cast.
+	if not count or s.elapsed < CAST_TIME:
+		return
+
+	# Keep the old average turnover without a valley-wide refresh.
+	var interval := SCHOOL_INTERVAL / count
+	var turn := floori(s.elapsed / interval)
+	if turn == floori((s.elapsed - STEP) / interval):
+		return
+
+	var draw := school_stream(map, turn)
+	var pool: PackedInt32Array = map.schoolPools[floori(draw.call() * count)]
+	var next: int = pool[floori(draw.call() * pool.size())]
+	var previous := -1
+	for cell: int in map.schools:
+		if not pool.has(cell):
+			continue
+		if previous >= 0:
+			# Old saves can have two schools in one pool. Retire the extra.
+			next = -1
+			break
+		previous = cell
+
+	if previous == next or (previous >= 0 and _reserved(s, previous)):
+		return
+	if previous < 0 and map.schools.size() >= count:
+		return
+	if previous >= 0:
+		map.schools.erase(previous)
+	if next >= 0:
+		map.schools.append(next)
+	map.schoolChange = {"from": previous, "to": next, "at": s.elapsed, "interval": interval}
 
 
 static func _reserved(s: Dictionary, spot: int) -> bool:
