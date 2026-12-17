@@ -165,10 +165,17 @@ static func construction(s: Dictionary) -> Array:
 	return result
 
 
+static func departure(s: Dictionary) -> String:
+	if not s.has("visitorsLeaveAt"):
+		return ""
+	var left := ceili(s.visitorsLeaveAt - s.elapsed - 0.000001)
+	return "Leaving in %d:%02d" % [floori(left / 60.0), left % 60]
+
+
 static func _auto_welcome(s: Dictionary) -> Dictionary:
 	return row("Auto-accept workers", "toggle_welcome", {
 		"kind": "visitor", "value": "On" if s.autoWelcome else "Off",
-		"detail": "Workers join at the hearth when a bed is free. Veterans wait for your decision."
+		"detail": "Workers join at the hearth when a bed is free. You decide whether to enlist veterans."
 	})
 
 
@@ -238,7 +245,9 @@ static func work(s: Dictionary) -> Array:
 	var guests := Rules.waiting(s)
 	if guests:
 		var title := "Meet traveler" if guests.size() == 1 else "Meet %d travelers" % guests.size()
-		result.append(row(title, "visitor", {"kind": "visitor", "detail": "Review the travelers waiting at the hearth."}))
+		result.append(row(title, "visitor", {
+			"kind": "visitor", "value": departure(s), "detail": "Review the travelers waiting at the hearth."
+		}))
 	return result
 
 
@@ -503,7 +512,7 @@ static func menu(ui: RefCounted) -> Array:
 				row("Welcome as a " + Rules.trade_name(visitor).to_lower(), "welcome", {
 					"issue": "No beds. Build a cottage." if s.people.size() >= Rules.capacity(s) else ""
 				}),
-				row("Turn away", "refuse"), row("Resume" if automatic else "Decide later", "")
+				row("Turn away", "refuse"), row("Resume" if automatic else "Decide later", "", {"value": departure(s)})
 			]
 			if visitor.role:
 				choices.append(row("Enlist " + visitor.role, "enlist", {

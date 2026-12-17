@@ -446,6 +446,13 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		ids[v.id] = true
 		spots[v.variant] = true
+	if s.has("visitorsLeaveAt"):
+		if not s.campaign or not s.visitors or not _number(s.visitorsLeaveAt):
+			return false
+		if s.visitorsLeaveAt <= s.elapsed or s.visitorsLeaveAt > s.elapsed + Rules.CYCLE:
+			return false
+	elif s.campaign and Rules.waiting(s):
+		s.visitorsLeaveAt = s.elapsed + Rules.CYCLE
 	return true
 
 

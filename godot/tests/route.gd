@@ -338,6 +338,8 @@ func _campaign() -> void:
 	var encounters := {}
 	var weather := {}
 	var dawn := 1
+	var leaving := false
+	var departed := false
 	for i in 3700:
 		# Keep every 30 Hz step and autosave, drawing only the last frame of each interval.
 		for frame in 9:
@@ -345,6 +347,12 @@ func _campaign() -> void:
 		_tick()
 		if s.status != "playing" or failed:
 			break
+		if not leaving and s.has("visitorsLeaveAt") and s.visitorsLeaveAt - s.elapsed <= 30:
+			leaving = true
+			await _shot("last-call")
+		if leaving and not departed and not s.visitors:
+			departed = true
+			await _shot("departure")
 		if s.day != dawn:
 			dawn = s.day
 			print("Day ", dawn, " hearth ", s.hearth.hp, " settlers ", s.people.size())
@@ -378,6 +386,7 @@ func _campaign() -> void:
 		if i % 40 == 0:
 			await tree.process_frame
 	await _shot("outcome", "won")
+	_expect(departed and s.visitorsResolved >= 4, "unanswered travelers leave and later groups arrive")
 	_expect(encounters.size() == 5 and weather.size() == Rules.FORECASTS.size() - 1 and s.day == 16,
 			"see every forecast, survive 15 nights and defeat the King")
 

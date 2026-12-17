@@ -56,6 +56,8 @@ New journeys save `campaign: true`. Journeys without that flag retain the origin
 
 Older journeys keep the role of a traveler already approaching or waiting at the hearth, including the former second-traveler veteran offer. New arrivals reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads.
 
+In the campaign, a group waits one full day and night (eight minutes at 1×) from the first traveler's arrival at the hearth. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing one traveler leaves the other's deadline unchanged. Older campaign saves give waiting travelers a full day on first load. Three-night journeys keep unlimited waiting.
+
 Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
 
 In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Earlier journeys reveal all three on Day 2. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.

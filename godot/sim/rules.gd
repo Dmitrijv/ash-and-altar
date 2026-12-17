@@ -206,11 +206,19 @@ static func _travelers(s: Dictionary) -> void:
 		var spot: Vector2i = VISITOR_SPOTS[visitor.variant]
 		var goal := {"x": s.hearth.x + spot.x, "y": s.hearth.y + spot.y}
 		visitor.waiting = walk(s.map, visitor, goal, 60 * STEP, 0)
+		if visitor.waiting and s.campaign and not s.has("visitorsLeaveAt"):
+			s.visitorsLeaveAt = s.elapsed + CYCLE
 
 	if s.autoWelcome and s.visitors and s.people.size() < capacity(s):
 		for visitor in waiting(s):
 			if not visitor.role:
 				welcome(s, visitor, true)
+
+	if s.has("visitorsLeaveAt") and s.elapsed + 0.000001 >= s.visitorsLeaveAt:
+		var who := settler_name(s.visitors[0].id) if s.visitors.size() == 1 else "The travelers"
+		announce(s, who + " moved on after waiting a day", "back")
+		while s.visitors:
+			_resolve_visit(s, s.visitors.back())
 
 
 static func _check_outcome(s: Dictionary) -> void:

@@ -10,7 +10,7 @@ static func run() -> Array[String]:
 		var issue := _visit(seed, "guard" if seed == 100071 else "archer")
 		if issue:
 			errors.append("Veteran on seed %d: %s" % [seed, issue])
-	for check in [_campaign, _approach, _waves, _auto_welcome]:
+	for check in [_campaign, _departure, _approach, _waves, _auto_welcome]:
 		var issue: String = check.call()
 		if issue:
 			errors.append(issue)
@@ -26,16 +26,22 @@ static func _campaign() -> String:
 	s.clock = 120.0
 	s.elapsed = s.clock
 	Rules.step(s)
-	if s.visitors.size() != 1 or s.visitors[0].role or s.visitors[0].waiting:
+	if s.visitors.size() != 1 or s.visitors[0].role or s.visitors[0].waiting or s.has("visitorsLeaveAt"):
 		return "start with one ordinary traveler on the road"
 	for tick in 600:
 		Rules.step(s)
-	s.elapsed += Rules.CYCLE * 2
+		if s.visitors[0].waiting:
+			break
+	if s.get("visitorsLeaveAt") != s.elapsed + Rules.CYCLE:
+		return "the day of waiting must start at the hearth"
+	s.elapsed = s.visitorsLeaveAt - 2 * Rules.STEP
 	Rules.step(s)
 	if Rules.waiting(s).size() != 1 or s.visitors.size() != 1:
 		return "new group queued behind a pending offer"
 	if Rules.welcome(s, s.visitors[0], false) or s.nextVisitor - s.elapsed < 480 or s.nextVisitor - s.elapsed > 960:
 		return "next group must wait one to two days after resolution"
+	if s.has("visitorsLeaveAt"):
+		return "refusal left a deadline for the next party"
 	s.nextWeather = s.nextVisitor
 	s.elapsed = s.nextVisitor
 	Rules.step(s)
@@ -51,6 +57,59 @@ static func _campaign() -> String:
 	Rules.step(saved)
 	if saved.visitors.size() not in [1, 2]:
 		return "deferred party failed to arrive"
+	return ""
+
+
+static func _departure() -> String:
+	var s := Rules.create_game(100071)
+	Rules.build(s, "fire", s.hero)
+	s.clock = Rules.FIRST_VISITOR
+	s.elapsed = s.clock
+	for tick in 600:
+		Rules.step(s)
+	if Rules.welcome(s, s.visitors[0], true):
+		return "could not welcome the first worker"
+	s.elapsed = s.nextVisitor
+	s.nextWeather = s.elapsed + 2 * Rules.CYCLE
+	for tick in 600:
+		Rules.step(s)
+	if Rules.waiting(s).size() != 2 or s.visitors[1].role != "guard":
+		return "expected a worker and a guard by the fire"
+
+	var deadline: float = s.visitorsLeaveAt
+	s.elapsed = deadline - 2 * Rules.STEP
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not is_equal_approx(saved.visitorsLeaveAt, deadline):
+		return "reloading reset the travelers' wait"
+	s.erase("visitorsLeaveAt")
+	var older := Saves.decode_run(Saves.encode_run(s))
+	if not older or older.get("visitorsLeaveAt") != older.elapsed + Rules.CYCLE:
+		return "existing campaign travelers should get a full day on upgrade"
+	for invalid in ["later", s.elapsed, s.elapsed + Rules.CYCLE + 1]:
+		s.visitorsLeaveAt = invalid
+		if Saves.decode_run(Saves.encode_run(s)):
+			return "accepted invalid departure time"
+
+	var full := saved.duplicate(true)
+	Rules.add_settler(full, full.hearth)
+	full.autoWelcome = true
+	var stock: Dictionary = full.stock.duplicate()
+	Rules.step(full)
+	if full.visitors.size() != 2:
+		return "full beds should not end a visit early"
+	Rules.step(full)
+	if full.visitors or full.visitorsResolved != 3 or full.stock != stock or full.has("visitorsLeaveAt"):
+		return "the whole party should leave together without charging the colony"
+	if full.nextVisitor - full.elapsed < Rules.CYCLE or full.nextVisitor - full.elapsed > 2 * Rules.CYCLE:
+		return "departure did not schedule the next visit"
+
+	saved.autoWelcome = true
+	Rules.step(saved)
+	if saved.visitors.size() != 1 or saved.visitors[0].role != "guard" or saved.people.size() != 6:
+		return "auto-accept should take the worker before departure"
+	Rules.step(saved)
+	if saved.visitors or saved.visitorsResolved != 3 or saved.nextVisitor != full.nextVisitor:
+		return "accepting one guest changed the party deadline or next visit"
 	return ""
 
 

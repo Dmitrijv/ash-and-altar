@@ -511,6 +511,8 @@ static func traveler(errors: Array) -> void:
 	Controls.new(ui).handle(key)
 	if ui.panel != "visitor" or ui.rows.back().action != "toggle_welcome" or ui.rows.back().value != "Off":
 		errors.append("Ordinary traveler choices")
+	if ui.rows[2].get("value") != "Leaving in 8:00":
+		errors.append("Show the full wait beside Decide later")
 	actions(ui, ["down", "down", "accept", "speed", "pause"])
 	ui = Controller.new(memory)
 	ui.action("accept")
@@ -525,6 +527,8 @@ static func traveler(errors: Array) -> void:
 	Controls.new(ui).handle(wheel)
 	if ui.rows[ui.index].action != "visitor":
 		errors.append("Scroll to deferred traveler")
+	if ui.rows[ui.index].get("value") != "Leaving in 8:00":
+		errors.append("Show the same wait in Work after deferring and reloading")
 	actions(ui, ["accept", "accept"])
 	if ui.panel != "visitor" or not ui.error_text.begins_with("No beds"):
 		errors.append("Full beds or Work access to deferred traveler")

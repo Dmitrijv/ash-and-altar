@@ -156,7 +156,7 @@ static func modal(c: Paint) -> void:
 			if visitor.role:
 				body = "%s is a veteran %s, ready to serve." % [name, visitor.role]
 			elif s.autoWelcome:
-				body = "%s will join when a bed is free." % name
+				body = "%s can join when a bed is free." % name
 			else:
 				body = "%s the %s seeks shelter." % [name, Rules.trade_name(visitor).to_lower()]
 			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
@@ -247,13 +247,14 @@ static func tabs(c: Paint, labels: Array) -> void:
 static func guide(c: Paint) -> void:
 	var s: Dictionary = c.ui.game if c.ui.game else {"campaign": true}
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
+	var wait := "Guests wait one day. " if s.campaign else ""
 	var sections := [
 		[
 			["Found a settlement", "Move with %s. Press %s to light the hearth. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.nights(s)]],
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.meal(s)],
 			["Forage", "Gather berries and nuts in Work. They grow back. After Farming, press %s beside a bush to uproot it for a chance at a sapling. Replant in Build." % c.key_name("accept")],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Press %s to meet guests. %s cycles them. Toggle Auto-accept workers in Work. Enlist veterans for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
+			["Welcome travelers", wait + "%s to meet guests, %s to cycle. Auto-accept workers in Work. Enlist veterans for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[

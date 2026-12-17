@@ -599,6 +599,7 @@ static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
 	s.visitors.erase(visitor)
 	s.visitorsResolved += 1
 	if s.campaign and not s.visitors:
+		s.erase("visitorsLeaveAt")
 		s.nextVisitor = s.elapsed + CYCLE * (1.0 + random(s))
 
 
