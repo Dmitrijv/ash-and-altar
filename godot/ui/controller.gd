@@ -65,7 +65,7 @@ func world_scale() -> float:
 	return 1.0 if options.wide else 2.0
 
 
-func open(destination: String, visitor: Dictionary = {}) -> void:
+func open(destination: String, target: Dictionary = {}) -> void:
 	if destination == "visitor":
 		guests = Rules.waiting(game)
 		if not guests:
@@ -75,8 +75,11 @@ func open(destination: String, visitor: Dictionary = {}) -> void:
 	panel = destination
 	targets.clear()
 	context = {}
-	index = 0
-	tab = guests.find(visitor) if visitor else 0
+	tab = 0
+	if panel == "visitor" and target:
+		tab = guests.find(target)
+	elif panel == "council":
+		tab = Menus.Tab.RESEARCH if target.get("kind") == "fire" else Menus.Tab.WORK
 	candidate_id = 0
 	if panel != "tower":
 		tower = {}
@@ -97,7 +100,16 @@ func open(destination: String, visitor: Dictionary = {}) -> void:
 		seed = initial_seed if initial_seed != null else randi_range(100000, 999999)
 	if panel in ["pause", "won", "lost"]:
 		persist()
+	_reset_selection()
+
+
+func _reset_selection() -> void:
+	index = 0
 	rows = Menus.menu(self)
+	if on_research_tab():
+		var last: int = game.tech.back() if game.tech else Rules.Tech.ORIGIN
+		var active: int = game.hearth.get("research", {}).get("id", last)
+		index = rows.find_custom(func(row): return row.tech == active)
 
 
 func autosave_ready() -> bool:
@@ -377,7 +389,7 @@ func interact() -> void:
 				var person: Variant = Rules.worker(game, target)
 				resolve(Rules.release(game, person) if person else Rules.assign(game, target))
 			else:
-				open("council")
+				open("council", target)
 
 
 func play(name: String) -> void:
@@ -428,7 +440,7 @@ func place(name: String, direction: Vector2i) -> void:
 
 
 func on_research_tab() -> bool:
-	return panel == "council" and tab == 2
+	return panel == "council" and tab == Menus.Tab.RESEARCH
 
 
 func action(name: String, pointer := Vector2.INF) -> void:
@@ -468,14 +480,9 @@ func action(name: String, pointer := Vector2.INF) -> void:
 			delta = 1 if name == "map" else -1
 		tab = posmod(tab + delta, Menus.TABS.size())
 		candidate_id = 0
-		index = 0
 		targets.clear()
 		error_time = 0
-		rows = Menus.menu(self)
-		if on_research_tab():
-			var last: int = game.tech.back() if game.tech else Rules.Tech.ORIGIN
-			var active: int = game.hearth.get("research", {}).get("id", last)
-			index = rows.find_custom(func(row): return row.tech == active)
+		_reset_selection()
 		cues.append("move")
 	elif panel == "settings" and direction.x:
 		adjust(delta)

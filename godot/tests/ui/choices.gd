@@ -26,9 +26,9 @@ static func _settle() -> Controller:
 
 static func _research() -> String:
 	var ui := _settle()
-	Test.actions(ui, ["council", "left"])
-	if not ui.on_research_tab() or ui.rows.size() != Rules.Tech.NODES.size():
-		return "missing research choices"
+	ui.action("accept")
+	if not ui.on_research_tab() or ui.tab != 0 or ui.rows.size() != Rules.Tech.NODES.size():
+		return "the hearth should open Research as the first tab"
 	var areas: Array[Rect2] = []
 	for row in ui.rows:
 		if row.tech not in Controller.ResearchMap.NODES or "{" in row.detail:
@@ -72,7 +72,7 @@ static func _research() -> String:
 	Test.actions(ui, ["council", "left", "right", "accept"])
 	for tick in 180:
 		Rules.step(ui.game)
-	Test.actions(ui, ["council", "left", "right", "accept", "council", "left"])
+	Test.actions(ui, ["council", "left", "right", "accept", "accept"])
 	if not ui.on_research_tab() or ui.rows[ui.index].tech != Rules.Tech.SOWING or ui.game.hearth.research.id != Rules.Tech.SOWING:
 		return "lost the active branch on reopening"
 	ui.action("right")
@@ -82,7 +82,7 @@ static func _research() -> String:
 	if ui.rows[ui.index].tech != Rules.Tech.SOWING:
 		return "did not return to the prerequisite"
 	ui.action("map")
-	return "next tab did not return to Work" if ui.tab != 0 else ""
+	return "next tab did not return to Work" if ui.tab != Menus.Tab.WORK else ""
 
 
 static func _industry() -> String:
@@ -219,7 +219,7 @@ static func _chapel() -> String:
 	if not ui.error_time or s.people[1].autocast.has("hymn"):
 		return "selecting a locked spell should explain the upgrade"
 	ui.action("back")
-	if ui.panel != "council" or ui.tab != 1 or ui.index != 1:
+	if ui.panel != "council" or ui.tab != Menus.Tab.PEOPLE or ui.index != 1:
 		return "Back should restore the selected priest in People"
 	Test.actions(ui, ["back", "rally", "accept", "down", "accept", "accept", "down", "down", "accept"])
 	if chapel.level != 2 or not s.rally or ui.panel != "priest" or not ui.rows[1].enabled or ui.rows[0].enabled:

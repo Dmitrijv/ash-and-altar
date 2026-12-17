@@ -3,6 +3,7 @@ extends SceneTree
 # Use real window coordinates so the native stretch and letterbox transforms are exercised.
 const Main = preload("res://main.tscn")
 const Desktop = preload("res://platform/desktop.gd")
+const Menus = preload("res://ui/menus.gd")
 const Rules = preload("res://sim/rules.gd")
 
 var app: Node
@@ -114,6 +115,12 @@ func _route() -> void:
 	await _capture("wide")
 	_click(Vector2(640, 626) * ratio + offset)
 	_expect(ui.game.hearth != null, "wide interaction lights the hearth")
+	_key(KEY_E)
+	_expect(ui.on_research_tab(), "E at the hearth opens Research")
+	await _capture("hearth-research")
+	_click(Vector2(394, 32) * ratio + offset)
+	_expect(ui.panel == "council" and ui.tab == Menus.Tab.PEOPLE, "click People from Research")
+	_key(KEY_ESCAPE)
 	await _capture("settled")
 	ui.game.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	_click(Vector2(1190, 45) * ratio + offset)
@@ -218,8 +225,8 @@ func _route() -> void:
 	_key(KEY_C)
 	_key(KEY_A)
 	await _capture("research-active")
-	_click(Vector2(128, 32) * ratio + offset)
-	_expect(ui.panel == "council" and ui.tab == 0, "click Work from Research")
+	_click(Vector2(282, 32) * ratio + offset)
+	_expect(ui.panel == "council" and ui.tab == Menus.Tab.WORK, "click Work from Research")
 	for action in ["back", "pause", "down", "accept", "left"]:
 		ui.action(action)
 	await _capture("controls")

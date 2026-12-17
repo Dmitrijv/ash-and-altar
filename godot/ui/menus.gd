@@ -1,7 +1,8 @@
 extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
-const TABS = ["Work", "People", "Research"]
+enum Tab { RESEARCH, WORK, PEOPLE }
+const TABS = ["Research", "Work", "People"]
 
 
 static func nearby(s: Dictionary) -> Dictionary:
@@ -482,9 +483,9 @@ static func menu(ui: RefCounted) -> Array:
 			return construction(s)
 		"council":
 			match ui.tab:
-				0: return work(s)
-				1: return roster(s)
-				2: return research(s)
+				Tab.RESEARCH: return research(s)
+				Tab.WORK: return work(s)
+				Tab.PEOPLE: return roster(s)
 		"train":
 			return training(s)
 		"priest":

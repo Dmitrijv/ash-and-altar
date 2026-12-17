@@ -38,10 +38,6 @@ static func draw(c: Paint) -> void:
 	_trace(selected.tech, route)
 	c.draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
 	c.box(0, 0, 1280, 720, Color("0a1c308c"))
-	for x in range(0, 1280, 32):
-		c.box(x, 0, 1, 720, Color("aac9e510"))
-	for y in range(0, 720, 32):
-		c.box(0, y, 1280, 1, Color("aac9e510"))
 
 	# Shared stretches of a path should keep the selected color.
 	for id: int in Tech.NODES:
@@ -164,12 +160,12 @@ static func _header(c: Paint, s: Dictionary) -> void:
 	c.box(0, 59, 1280, 1, Color("38546b"))
 	c.hint("council", "", 33, 30, true)
 	c.hint("map", "", 465, 30, true)
-	c.text("Work", 128, 31, 22, Paint.MUTED, CENTER, true)
-	c.text("People", 242, 31, 22, Paint.MUTED, CENTER, true)
-	c.text("Research", 382, 31, 26, GOLD, CENTER, true)
-	c.action_target(Rect2(78, 7, 102, 48), "map")
-	c.action_target(Rect2(182, 7, 120, 48), "council")
-	c.box(310, 57, 144, 3, GOLD)
+	c.text("Research", 156, 31, 26, GOLD, CENTER, true)
+	c.text("Work", 282, 31, 22, Paint.MUTED, CENTER, true)
+	c.text("People", 394, 31, 22, Paint.MUTED, CENTER, true)
+	c.action_target(Rect2(231, 7, 102, 48), "map")
+	c.action_target(Rect2(334, 7, 120, 48), "council")
+	c.box(84, 57, 144, 3, GOLD)
 	c.text("%d / %d learned" % [s.tech.size(), Tech.NODES.size()], 640, 31, 26, PEARL, CENTER)
 	var x := 860
 	for kind: String in ["wood", "stone", "food", "relic"]:

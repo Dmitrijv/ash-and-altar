@@ -246,7 +246,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
-			["Settlement", "%s opens Build.%s %s opens Work, People and Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
+			["Settlement", "%s opens Build.%s %s opens Work. Interact with the hearth to open Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
 			["Research", "Follow links to the right. Learn both parents where paths meet. After Boatbuilding, visit a hut to upgrade it and build a boat for offshore schools."],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
@@ -279,7 +279,7 @@ static func detail(c: Paint) -> void:
 			title = ui.priest.name + "  ·  Autocast"
 		c.text(title, 640, 154, 36, Paint.GOLD, CENTER, true, 760)
 		c.rule(259, 185, 762)
-	var fit := ui.panel == "build" or (ui.panel == "council" and ui.tab == 0)
+	var fit := ui.panel == "build" or (ui.panel == "council" and ui.tab == Menus.Tab.WORK)
 	var visible_rows := ui.rows.size() if fit else 7
 	var first := maxi(0, ui.index - visible_rows + 1)
 	var spacing := 54 if ui.rows.size() > 6 else 62

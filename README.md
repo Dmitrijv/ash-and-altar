@@ -38,7 +38,7 @@ The orange **Provision Cart** holds 12 food. The blue **Relic Cart** holds 1 rel
 
 **Break the charge.** On Night 3, listen for a low horn and look for the red banner. The Hollow Herald speeds up nearby wolves until you bring it down or draw them away. The King follows in the second wave with another Herald.
 
-**Research at the hearth.** Open Council and go left to Research. From your hero's first upgrade, move up to **Sustainable living** or down to **Toolcraft**. Move up and down a column, follow links left and right or hover over an upgrade to see its cost and effect. Where two paths meet, learn both first. Use LB and RB or C and M to change tabs.
+**Research at the hearth.** Interact with the hearth to open Research. The Council shortcut opens Work, one tab to the right of Research. From your hero's first upgrade, move up to **Sustainable living** or down to **Toolcraft**. Move up and down a column, follow links left and right or hover over an upgrade to see its cost and effect. Where two paths meet, learn both first. Use LB and RB or C and M to change tabs.
 
 The hearth takes payment when you start a project. Its two pillars burn until the project finishes. Only one project runs at a time. Menus stop the timer and Continue resumes it.
 
