@@ -286,7 +286,7 @@ static func detail(c: Paint) -> void:
 	for i in range(first, mini(first + visible_rows, ui.rows.size())):
 		var y := 211 + (i - first) * spacing
 		if ui.panel == "build" and ui.rows[i].kind in Rules.ALTARS:
-			if ui.rows[i].kind in Rules.HERO_ALTARS:
+			if i == first or ui.rows[i - 1].kind not in Rules.ALTARS:
 				c.box(193, y + 1, 405, 1, Color("95744e"))
 			y += 8
 		c.ribbon(i, 187, y, 417, spacing - (4 if ui.panel == "build" else 6), mini(30, spacing - 1))

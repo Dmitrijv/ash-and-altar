@@ -292,7 +292,7 @@ func _survive() -> void:
 			await _shot(s.weather)
 		if not forged and s.day == 2:
 			await _shot("dawn")
-			_pad([X, DOWN, DOWN, DOWN, DOWN, DOWN, A, A])
+			_pad([X, DOWN, DOWN, DOWN, DOWN, A, A])
 			forged = s.buildings.back().kind == "forge"
 			_expect(forged, "Sun Forge")
 			await _shot("forge")

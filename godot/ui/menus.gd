@@ -139,12 +139,11 @@ static func construction(s: Dictionary) -> Array:
 	kinds.append_array(["mill", "quarry", "shrine", "chapel", hero.altar])
 	kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
+		if Rules.research_lock(s, kind):
+			continue
+
 		var definition: Dictionary = Rules.BUILDINGS[kind]
 		var issue := Rules.locked(s, kind)
-		if kind in ["farm", "fishery"] and Rules.Tech.SUSTAINABLE_LIVING not in s.tech:
-			issue = "Research Sustainable living first"
-		if kind in ["mill", "quarry"] and Rules.Tech.TOOLCRAFT not in s.tech:
-			issue = "Research Toolcraft first"
 		if issue.is_empty():
 			issue = Rules.missing(s, definition.cost)
 		var detail: String = definition.text

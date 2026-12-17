@@ -228,11 +228,12 @@ static func cantor(errors: Array) -> void:
 		if ui.pad != pad or not ui.game or ui.game.hero.kind != "cantor":
 			errors.append("Select the Cantor with keyboard or gamepad")
 			return
-		actions(ui, ["accept", "build", "up", "up", "up", "accept"])
-		if ui.panel != "build" or ui.error_text != "Research Call to arms":
-			errors.append("Bell Altar must require research")
+		actions(ui, ["accept", "council", "left", "accept", "build"])
+		var initial := ["tower", "barracks", "house", "shrine", "chapel"] + Rules.COMMON_ALTARS
+		if ui.panel != "build" or ui.rows.map(func(row): return row.kind) != initial:
+			errors.append("Only starter buildings should appear while Call to arms is in progress")
 			return
-		actions(ui, ["back", "council", "left", "accept"])
+		ui.action("back")
 		for tick in 180:
 			Rules.step(ui.game)
 		actions(ui, ["build", "up", "up", "up", "accept", "accept"])

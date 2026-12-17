@@ -318,7 +318,7 @@ func _plants() -> void:
 	_key(KEY_B)
 	_key(KEY_DOWN)
 	await _capture("sapling")
-	_click(Vector2(320, 248))
+	_click(Vector2(320, 260))
 	var site := Rules.suggested_site(s, "berries")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
 	_hover(point)
@@ -368,7 +368,7 @@ func _fishing() -> void:
 		return
 	_key(KEY_B)
 	await _capture("fishing-build")
-	_click(Vector2(327, 340))
+	_click(Vector2(327, 377))
 	var site := Rules.suggested_site(s, "fishery")
 	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
 	_expect(ui.panel == "fishery", "place a hut on the bank")
@@ -417,10 +417,10 @@ func _industry() -> void:
 	if failed:
 		return
 	_key(KEY_B)
-	for row in 6:
+	for row in 3:
 		_key(KEY_DOWN)
 	await _capture("mill")
-	_click(Vector2(327, 398))
+	_click(Vector2(327, 356))
 	var tree: Dictionary = Rules.find_work(s, "wood")
 	var site := Rules.suggested_site(s, "mill")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
@@ -435,10 +435,10 @@ func _industry() -> void:
 	await _capture("mill-work")
 	_key(KEY_ENTER)
 	_key(KEY_B)
-	for row in 7:
+	for row in 4:
 		_key(KEY_DOWN)
 	await _capture("quarry")
-	_click(Vector2(327, 426))
+	_click(Vector2(327, 398))
 	await _capture("quarry-preview")
 	_click((Vector2(ui.cursor.x, ui.cursor.y) - ui.camera) * ui.world_scale())
 	_expect(ui.panel == "quarry", "place the quarry against a mountain")
@@ -467,7 +467,7 @@ func _chapel() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("warden", 471064)
 	var s: Dictionary = ui.game
-	for key in [KEY_E, KEY_B, KEY_UP, KEY_UP, KEY_UP, KEY_UP, KEY_ENTER, KEY_ENTER]:
+	for key in [KEY_E, KEY_B, KEY_UP, KEY_UP, KEY_UP, KEY_ENTER, KEY_ENTER]:
 		_key(key)
 	var chapel := Rules.chapel(s)
 	_expect(not chapel.is_empty(), "build the Chapel")
@@ -662,15 +662,16 @@ func _altars() -> void:
 	_key(KEY_E)
 	_key(KEY_B)
 	await _capture("altar-list")
-	_hover(Vector2(327, 520))
-	_expect(ui.rows[ui.index].kind == "cinder_altar" and ui.rows[ui.index].issue == "Research Fire craft", "locked Cinder Altar")
-	await _capture("cinder-altar")
+	_expect(not ui.rows.any(func(row): return row.kind in ["forge", "cinder_altar"]), "hide buildings until Fire craft is complete")
 	for i in 2:
 		if i == 1:
 			_key(KEY_B)
 			await _capture("mercy-built")
 		var kind: String = Rules.COMMON_ALTARS[i]
-		_click(Vector2(327, 550 + i * 29))
+		var point := Vector2(327, 514 + i * 54)
+		_hover(point)
+		_expect(ui.rows[ui.index].kind == kind, "hover " + kind)
+		_click(point)
 		_expect(ui.panel == "place" and ui.cursor.kind == kind, "select " + kind)
 		if failed:
 			return

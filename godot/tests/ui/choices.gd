@@ -95,7 +95,7 @@ static func _industry() -> String:
 	if ui.rows[ui.index].tech != Rules.Tech.QUARRYING or not ui.rows[ui.index].issue:
 		return "missing locked quarry research"
 	s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.QUARRYING, Rules.Tech.MILLING]
-	Test.actions(ui, ["back", "build", "up", "up", "up", "up", "up", "up", "accept"])
+	Test.actions(ui, ["back", "build", "up", "up", "up", "up", "up", "accept"])
 	if ui.panel != "place" or ui.cursor.kind != "quarry" or Rules.site_error(s, ui.cursor):
 		return "quarry suggestion"
 	Test.actions(ui, ["right", "left", "accept", "build", "build", "accept"])
@@ -107,7 +107,7 @@ static func _industry() -> String:
 	Test.actions(ui, ["accept", "accept", "council", "down", "down", "down", "down", "down", "accept"])
 	if s.people[0].job != quarry.id or s.people[2].job:
 		return "recall at quarry or reassignment from Work"
-	Test.actions(ui, ["build", "down", "down", "down", "down", "down", "down", "accept", "accept"])
+	Test.actions(ui, ["build", "down", "down", "down", "accept", "accept"])
 	var mill: Dictionary = s.buildings.back()
 	s.hero.x = mill.x + Rules.TILE
 	s.hero.y = mill.y
@@ -126,7 +126,7 @@ static func _fishery() -> String:
 	Test.actions(ui, ["council", "left", "right", "down", "accept"])
 	for i in 180:
 		Rules.step(s)
-	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept", "build"])
+	Test.actions(ui, ["build", "down", "down", "down", "accept", "accept", "build"])
 	if ui.panel != "fishery" or ui.candidate() != s.people[1] or not ui.rows[1].issue:
 		return "hut placement, candidate or locked upgrade"
 	var hut := ui.hut
@@ -195,7 +195,7 @@ static func _people() -> String:
 static func _chapel() -> String:
 	var ui := _settle()
 	var s := ui.game
-	Test.actions(ui, ["build", "up", "up", "up", "up", "accept", "accept", "council", "up", "up", "up", "accept"])
+	Test.actions(ui, ["build", "up", "up", "up", "accept", "accept", "council", "up", "up", "up", "accept"])
 	if ui.panel != "train" or ui.rows[ui.index].kind != "priest" or ui.rows[0].issue != "Build a Barracks first":
 		return "Work must offer priest training with only a Chapel"
 	ui.action("back")
