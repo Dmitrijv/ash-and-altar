@@ -45,6 +45,8 @@ func _init() -> void:
 	add_child(_rain)
 	add_child(_snow)
 	add_child(_overlay)
+	# After the weather tint and vignette, below markers and prompts.
+	_overlay.add_child(_lights.firelight)
 
 
 # Shared by the viewport, HUD and pointer. Keep scalar precision until the

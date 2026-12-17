@@ -3,11 +3,12 @@ extends ColorRect
 const Rules = preload("res://sim/rules.gd")
 const Wind = preload("wind.gd")
 const LIGHTING := preload("lighting.gdshader")
-# Noise threshold and shadow opacity. Higher thresholds leave smaller islands of shade.
+# Noise threshold, shadow opacity and firelight boost under each sky.
 const CLOUDS := {
-	"clear": Vector2(0.83, 0.0), "scattered": Vector2(0.64, 0.72), "cloudy": Vector2(0.49, 1.0),
-	"rain": Vector2(0.46, 0.6), "storm": Vector2(0.41, 0.7), "snow": Vector2(0.48, 0.4),
+	"clear": Vector3(0.83, 0.0, 0.0), "scattered": Vector3(0.64, 0.72, 0.15), "cloudy": Vector3(0.49, 1.0, 0.32),
+	"rain": Vector3(0.46, 0.6, 0.38), "storm": Vector3(0.41, 0.7, 0.7), "snow": Vector3(0.48, 0.4, 0.15),
 }
+var firelight := ColorRect.new()
 var _shader := ShaderMaterial.new()
 
 
@@ -25,12 +26,18 @@ func _init() -> void:
 	material = _shader
 	visible = false
 
+	firelight.show_behind_parent = true
+	firelight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	firelight.material = ShaderMaterial.new()
+	firelight.material.shader = preload("firelight.gdshader")
+	firelight.visible = false
 
-static func _cloud_cover(s: Dictionary) -> Vector2:
+
+static func _cloud_cover(s: Dictionary) -> Vector3:
 	var blend := Rules.weather_blend(s)
 	if blend == 1.0:
 		return CLOUDS[s.weather]
-	var previous: Vector2 = CLOUDS[s.previousWeather]
+	var previous: Vector3 = CLOUDS[s.previousWeather]
 	return previous.lerp(CLOUDS[s.weather], blend)
 
 
@@ -46,7 +53,8 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 			var pos := Vector2(person.x, person.y)
 			if lights.size() < 128 and view.grow(sight).has_point(pos):
 				lights.append(Vector4(pos.x - origin.x, pos.y - origin.y, sight, 0.0))
-	var flicker := sin(time * 8)
+	var flicker := sin(time * 8) * 2 + sin(time * 19) * 1.2
+	var glow := Rect2()
 	for b in s.buildings + [s.altar]:
 		var fire: bool = b.kind == "fire"
 		var magic: bool = b.kind in ["shrine", "altar"]
@@ -57,11 +65,11 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 			continue
 		if dark and b.kind != "altar" and lights.size() < 128:
 			lights.append(Vector4(x, y, radius, 1.0 if fire else (0.45 if b.kind == "tower" else 0.63)))
-		if halos.size() < 96 and (fire or magic or (dark and b.kind != "farm")):
-			var halo: float = (69 + 6 * b.level if fire else 29) + flicker * 2 + sin(time * 19) * 1.2
-			var strength := 0.42 + dark * 0.58 if fire else dark * 0.66 + 0.12
-			strength *= (-122.0 if magic else 172.0) / 255.0
-			halos.append(Vector4(x, y - 12, halo, strength))
+		if fire:
+			glow = Rect2(x, y - 12, 0, 0).grow(69 + 6 * b.level + 24 * dark + flicker)
+		elif halos.size() < 96 and (magic or (dark and b.kind != "farm")):
+			var strength := (dark * 0.66 + 0.12) * (-122.0 if magic else 172.0) / 255.0
+			halos.append(Vector4(x, y - 12, 29 + flicker, strength))
 	_shader.set_shader_parameter("sight_count", lights.size())
 	if dark:
 		var bell: Dictionary = s.map.get("bell", {})
@@ -78,13 +86,20 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 				lights.append(Vector4(x, y, reach, 0.96 if herald else 140.0 / 255.0))
 
 	var cover := _cloud_cover(s)
+	firelight.visible = glow.has_area()
+	if firelight.visible:
+		firelight.position = glow.position
+		firelight.size = glow.size
+		var strength := lerpf(0.32 + cover.z, 1.1 + 0.5 * cover.z, dark)
+		firelight.material.set_shader_parameter("strength", strength)
+
 	if cover.y > 0:
 		var drift := Wind.drift(s.seed, time)
 		_shader.set_shader_parameter("cloud_origin", origin - drift)
 		_shader.set_shader_parameter("detail_origin", origin - drift * Vector2(1.13, 0.76))
-	_shader.set_shader_parameter("cover", cover)
+	_shader.set_shader_parameter("cover", Vector2(cover.x, cover.y))
 	var dusk := clampf(1 - absf(s.clock - Rules.dusk(s) + 7) / 12, 0, 1)
-	visible = cover.y > 0 or dark > 0 or dusk > 0 or not halos.is_empty()
+	visible = cover.y > 0 or dark > 0 or dusk > 0 or firelight.visible or not halos.is_empty()
 	_shader.set_shader_parameter("dusk", dusk)
 	_shader.set_shader_parameter("darkness", dark)
 	_shader.set_shader_parameter("light_count", lights.size())

@@ -120,7 +120,34 @@ static func run() -> Array[String]:
 	_rowing(errors)
 	_night_sight(errors)
 	_weather(errors)
+	_firelight(errors)
 	return errors
+
+
+static func _firelight(errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	var view := Rect2(World.camera(s), Vector2(640, 360))
+	var lighting := World.Lighting.new()
+	var glow := lighting.firelight
+	lighting.illuminate(s, view, 0.0, 0.0)
+	var daylight: float = glow.material.get_shader_parameter("strength")
+	s.weather = "storm"
+	s.elapsed = 6.0
+	lighting.illuminate(s, view, 0.0, 0.0)
+	var storm: float = glow.material.get_shader_parameter("strength")
+	var width := glow.size.x
+	if not glow.visible or storm <= daylight:
+		errors.append("Firelight should strengthen under a storm")
+	lighting.illuminate(s, view, 0.0, 1.0)
+	if glow.size.x <= width or glow.material.get_shader_parameter("strength") <= storm:
+		errors.append("Night should make the hearth brighter and light more ground")
+	view.position.x += view.size.x
+	lighting.illuminate(s, view, 0.0, 1.0)
+	if glow.visible:
+		errors.append("Panning away left a glow on screen")
+	glow.free()
+	lighting.free()
 
 
 static func _weather(errors: Array[String]) -> void:
