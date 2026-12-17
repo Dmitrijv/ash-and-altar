@@ -93,6 +93,12 @@ idle workers loot the corpses to bring back food
     refusing could spark a skirmish, draw armed muscle later, or rally loyal settlers
     maybe they have no real authority at all and just bluff until someone calls them on it
 
+    -- idea 25
+    during winter a weary traveler asks to rest at any campfire in the outpost
+    letting them stay costs a bit of food and might earn a helpful tip or favor
+    could also mean they start a fire, turn settlers against one another or rob the outpost before morning
+    turning them away in harsh weather might weigh on settlers who care about fairness
+
 -- farm plots should have a variety of optional boosting building in the middle
     (think Anno 1404 optimal farming layut patterns)
  - irrigator: converts barren land to meadow (lets you grow in harsh envirment)
