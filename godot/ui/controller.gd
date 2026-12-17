@@ -4,17 +4,19 @@ const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
 const ResearchMap = preload("res://ui/research_map.gd")
 const Saves = preload("res://platform/saves.gd")
+const VISIBLE_JOURNEYS := 7
 const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
 var platform: Object
 var initial_seed: Variant
 var seed: int
-var hero: String
 var game: Dictionary = {}
-var save: Dictionary
+var slot := 1
+var journeys: Array[Dictionary]
+var first_journey := 0
+var delete_index := 0
 var options: Dictionary
 var first_windowed := true
-var pending_import: Dictionary = {}
 var exiting := false
 
 var panel: String
@@ -45,14 +47,10 @@ var cues: Array[String] = []
 func _init(storage: Object, fixed_seed: Variant = null) -> void:
 	platform = storage
 	initial_seed = fixed_seed
-	_load_profile()
-
-
-func _load_profile() -> void:
 	options = platform.load_settings()
 	_set_fullscreen(options.fullscreen)
 	_apply_frame_rate()
-	save = platform.load_game()
+	journeys = platform.list_games()
 	open("title")
 
 
@@ -95,7 +93,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 		priest = {}
 	error_time = 0
 	if panel == "title":
-		pending_import = {}
+		first_journey = 0
 	if panel == "select":
 		seed = initial_seed if initial_seed != null else randi_range(100000, 999999)
 	if panel in ["pause", "won", "lost"]:
@@ -121,7 +119,7 @@ func autosave_ready() -> bool:
 
 
 func persist(background := false) -> bool:
-	if not game or platform.save_game(game, background):
+	if not game or platform.save_game(game, background, slot):
 		return true
 	error("Could not save your journey to disk.")
 	return false
@@ -152,38 +150,45 @@ func leave() -> void:
 		platform.quit()
 	else:
 		game = {}
-		save = platform.load_game()
+		journeys = platform.list_games()
 		open("title")
 
 
 func start_fresh(kind: String, valley: int) -> void:
+	slot = platform.new_slot()
 	start(Rules.create_game(valley, kind))
 
 
 func start(run: Dictionary) -> void:
 	game = run
 	speed = 1
-	save = {}
 	open("")
 	cues.append("settle")
 	persist()
 
 
-func confirm_import(run: Dictionary, settings: Dictionary) -> void:
-	pending_import = {"run": run, "settings": settings}
-	open("import")
-
-
-func commit_import() -> void:
-	if not platform.import_save(pending_import.run, pending_import.settings):
-		error("Import failed. Check your save folder.")
+func load_journey(selected: int) -> void:
+	var run: Dictionary = platform.load_game(selected)
+	if not run:
+		error("Could not load this journey.")
 		return
-	_load_profile()
+	slot = selected
+	start(run)
+
+
+func delete_journey() -> void:
+	if not platform.delete_game(journeys[delete_index].slot):
+		error("Could not delete this journey.")
+		return
+	journeys.remove_at(delete_index)
+	back()
 
 
 func focus(next: int) -> void:
 	if next != index:
 		index = next
+		if panel == "journeys":
+			first_journey = clampi(first_journey, index - VISIBLE_JOURNEYS + 1, index)
 		error_time = 0
 		cues.append("move")
 
@@ -321,6 +326,13 @@ func back() -> void:
 	cues.append("back")
 	match panel:
 		"place": open("build")
+		"delete":
+			open("journeys")
+			index = mini(delete_index, maxi(0, journeys.size() - 1))
+			first_journey = mini(first_journey, maxi(0, journeys.size() - VISIBLE_JOURNEYS))
+		"journeys":
+			open("title")
+			index = rows.find_custom(func(row): return row.action == "journeys")
 		"priest":
 			open(priest_origin.panel)
 			tab = priest_origin.tab
@@ -461,6 +473,9 @@ func action(name: String, pointer := Vector2.INF) -> void:
 		back()
 	elif panel == "guide" and name == "accept":
 		back()
+	elif panel == "journeys" and name == "build" and rows:
+		delete_index = index
+		open("delete")
 	elif panel == "select" and name == "build":
 		seed = randi_range(100000, 999999)
 		cues.append("move")
@@ -498,14 +513,9 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		return
 	cues.append("confirm")
 	match row.action:
-		"continue": start(save)
-		"begin":
-			hero = row.kind
-			if save:
-				open("replace")
-			else:
-				start_fresh(hero, seed)
-		"start": start_fresh(hero, seed)
+		"load": load_journey(row.slot)
+		"delete": delete_journey()
+		"begin": start_fresh(row.kind, seed)
 		"retry":
 			var size := Vector2i(game.map.cols, game.map.rows)
 			start(Rules.create_game(game.seed, game.hero.kind, size, game.map.get("generator", 2)))
@@ -516,8 +526,6 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"title": to_title()
 		"quit": quit()
 		"discard": leave()
-		"import": platform.request_import()
-		"commit_import": commit_import()
 		"back": back()
 		"volume":
 			options.volume = (int(options.volume) + 1) % 11

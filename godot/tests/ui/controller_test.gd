@@ -10,7 +10,7 @@ const World = preload("res://world/world.gd")
 
 
 class Memory:
-	var saved := ""
+	var saved := {}
 	var settings := Saves.DEFAULTS.duplicate()
 	var writable := true
 	var closed := false
@@ -28,16 +28,30 @@ class Memory:
 	func finish_autosave() -> bool:
 		return true
 
-	func save_game(s: Dictionary, _background := false) -> bool:
+	func new_slot() -> int:
+		var slot := 1
+		while saved.has(slot):
+			slot += 1
+		return slot
+
+	func save_game(s: Dictionary, _background := false, slot := 1) -> bool:
 		if writable:
-			saved = Saves.encode_run(s)
+			saved.erase(slot)
+			if s.status != "lost":
+				saved[slot] = Saves.encode_run(s)
 		return writable
 
-	func load_game() -> Dictionary:
-		return Saves.decode_run(saved) if saved else {}
+	func load_game(slot := 1) -> Dictionary:
+		return Saves.decode_run(saved.get(slot, ""))
 
-	func import_save(run: Dictionary, options: Dictionary) -> bool:
-		return save_game(run) and save_settings(options)
+	func list_games() -> Array[Dictionary]:
+		var games: Array[Dictionary] = []
+		for slot: int in saved:
+			games.push_front(Saves.summary(load_game(slot), slot, 0))
+		return games
+
+	func delete_game(slot: int) -> bool:
+		return writable and saved.erase(slot)
 
 	func quit() -> void:
 		closed = true
@@ -48,7 +62,7 @@ static func run() -> Array:
 	input_test(errors)
 	motion(errors)
 	cantor(errors)
-	replacement(errors)
+	journeys(errors)
 	placement(errors)
 	resource_targets(errors)
 	choices(errors)
@@ -96,7 +110,7 @@ static func input_test(errors: Array) -> void:
 		errors.append("Analog navigation below threshold")
 	axis.axis_value = 0.56
 	input.handle(axis)
-	if ui.index != 4:
+	if ui.index != 0:
 		errors.append("Analog navigation above threshold")
 	input.clear()
 	ui.start_fresh("warden", 42)
@@ -233,30 +247,41 @@ static func cantor(errors: Array) -> void:
 			errors.append("Bell Altar must be exclusive to the Cantor")
 
 
-static func replacement(errors: Array) -> void:
+static func journeys(errors: Array) -> void:
 	var memory := Memory.new()
 	memory.settings.shapes = false
-	memory.save_game(Rules.create_game(1337))
 	var ui := Controller.new(memory, 42)
-	actions(ui, ["down", "accept", "right", "accept"])
-	if ui.panel != "replace" or ui.index != 0:
-		errors.append("Replacement default")
-	actions(ui, ["back", "accept"])
-	if ui.panel or ui.game.seed != 1337 or ui.game.hero.kind != "warden":
-		errors.append("Cancel replacement")
+	if ui.rows.map(func(row): return row.name) != ["New Journey", "Load Journey", "Settings", "Quit"]:
+		errors.append("Fresh title choices")
+	actions(ui, ["down", "accept", "build", "accept"])
+	if ui.panel != "journeys" or ui.rows or ui.game:
+		errors.append("Empty journey list")
+	actions(ui, ["back", "up", "accept", "accept"])
 	ui.to_title()
-	var settings := ui.options.duplicate()
-	settings.shapes = true
-	ui.confirm_import(Rules.create_game(42, "ember"), settings)
+	actions(ui, ["down", "accept", "right", "accept"])
+	ui.to_title()
+	actions(ui, ["down", "down", "accept", "down", "build"])
+	if ui.panel != "delete" or ui.rows[ui.index].name != "Cancel":
+		errors.append("Delete defaults to Cancel")
+		return
+	actions(ui, ["accept", "build", "back"])
+	if ui.panel != "journeys" or ui.index != 1 or ui.rows.size() != 2:
+		errors.append("Cancelling deletion should preserve both journeys and focus")
 	ui.action("accept")
-	if ui.save.seed != 1337 or ui.options.shapes:
-		errors.append("Import default changed existing save")
-	ui.confirm_import(Rules.create_game(42, "ember"), settings)
-	actions(ui, ["down", "accept"])
-	if ui.save.seed != 42 or not ui.options.shapes:
-		errors.append("Explicit import did not replace both files")
+	if not ui.game or ui.game.hero.kind != "warden":
+		errors.append("Load the older journey in the same valley")
+		return
+	ui.to_title()
+	actions(ui, ["down", "down", "accept", "down", "build", "down"])
+	memory.writable = false
 	ui.action("accept")
+	if ui.panel != "delete" or not ui.error_time or memory.saved.size() != 2:
+		errors.append("A failed deletion should keep both journeys")
+	memory.writable = true
 	ui.action("accept")
+	if ui.panel != "journeys" or ui.index or ui.rows.size() != 1 or ui.rows[0].hero != "warden" or ui.options.shapes:
+		errors.append("Delete only the selected journey and preserve settings")
+	actions(ui, ["accept", "accept"])
 	memory.writable = false
 	ui.pause()
 	ui.to_title()
@@ -533,8 +558,8 @@ static func lose_and_retry(errors: Array) -> void:
 	Rules.step(ui.game)
 	ui.open("lost")
 	actions(ui, ["down", "accept"])
-	if ui.panel != "title" or ui.save:
-		errors.append("Defeat should close journey")
+	if ui.panel != "title" or ui.journeys.size() != 1 or ui.journeys[0].seed != 42:
+		errors.append("Defeat should close only the active journey")
 	actions(ui, ["up", "accept"])
 	if not ui.platform.closed:
 		errors.append("Quit from title")

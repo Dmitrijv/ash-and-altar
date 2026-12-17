@@ -19,7 +19,7 @@ func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> v
 	_scene = scene
 	time = elapsed
 	lettering.visible = ui.panel == "title"
-	if ui.on_research_tab():
+	if ui.on_research_tab() or ui.panel == "journeys":
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	else:
 		texture_filter = TEXTURE_FILTER_LINEAR if not ui.game else TEXTURE_FILTER_NEAREST
@@ -34,6 +34,7 @@ func _draw() -> void:
 		Title.landscape(self)
 	match ui.panel:
 		"title": Title.title(self)
+		"journeys": Title.journeys(self)
 		"select": Title.select(self)
 		"", "place":
 			Hud.draw(self, _scene)

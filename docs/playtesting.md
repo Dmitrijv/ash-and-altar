@@ -4,7 +4,7 @@ Follow the [Godot setup and test commands](godot.md#verification-and-release). R
 
 ## Scripted journey
 
-The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the main scene and advances a manual clock. It plays the Ember on valley 471064 with an isolated save, disconnects, resumes, survives three nights and enters endless play. It then imports a [legacy save](../godot/tests/sim/fixtures/pickup.json) from valley 42.
+The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the main scene and advances a manual clock. It plays the Ember on valley 471064 with an isolated save, disconnects, resumes, survives three nights and enters endless play. It starts a second journey in the same valley, loads the Ember again, cancels and then confirms deletion of the second journey, and checks the surviving save after relaunch.
 
 The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing on Lakeside Meadow. On Two Passes it reaches the Rain Bell through the southern pass, sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
 

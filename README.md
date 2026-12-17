@@ -10,7 +10,7 @@ After cloning, double-click **Play.cmd** in the repository root. The first launc
 
 If you have the Windows package, keep its files together and launch `Ash-and-Altar.exe`. To edit the game, open [project.godot](godot/project.godot) in Godot 4.8 Standard and press F5. See [building and testing on Windows](docs/godot.md) for export instructions.
 
-To load a save exported by the old browser demo, choose **Import journey** on the title screen and select the JSON file. Confirm the valley before replacing your journey and settings. See [save transfer](docs/godot.md#saves) if you still need to export it.
+**New Journey** keeps your other settlements. **Continue** resumes the most recent save. Choose **Load Journey** to pick another run. To delete a journey, highlight it and press X or Square on the controller, press B on the keyboard, or click **Delete**. Confirm to erase that journey permanently. The **Field Guide** is in the pause menu.
 
 ### Settlement and defense
 

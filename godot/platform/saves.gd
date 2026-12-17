@@ -595,28 +595,79 @@ static func read_file(path: String) -> String:
 	return file.get_as_text()
 
 
-static func read_transfer(path: String) -> Dictionary:
-	var data: Variant = _parse(read_file(path))
-	if not data is Dictionary or data.get("version") != 1:
-		return {}
-	var options := _settings(data.get("settings"))
-	var run := _resume(data.get("run"))
-	return {"settings": options, "run": run} if options and run else {}
+static func _run_name(slot: int) -> String:
+	# Keep the original single journey in place as slot 1.
+	return RUN if slot == 1 else "ash-altar.run.%d.v1.json" % slot
 
 
-func _read(name: String) -> String:
+func _read_path(name: String) -> String:
 	var path := directory.path_join(name)
-	return read_file(path if FileAccess.file_exists(path) else path + ".bak")
+	return path if FileAccess.file_exists(path) else path + ".bak"
 
 
 func load_settings() -> Dictionary:
-	var settings := _settings(_parse(_read(SETTINGS)))
+	var settings := _settings(_parse(read_file(_read_path(SETTINGS))))
 	return settings if settings else DEFAULTS.duplicate()
 
 
-func load_game() -> Dictionary:
+func _slots() -> Dictionary:
 	finish_autosave()
-	return decode_run(_read(RUN))
+	var slots := {}
+	var folder := DirAccess.open(directory)
+	if not folder:
+		return slots
+	for file: String in folder.get_files():
+		var name := file.trim_suffix(".bak")
+		var slot := 1 if name == RUN else name.trim_prefix("ash-altar.run.").trim_suffix(".v1.json").to_int()
+		if slot > 0 and name == _run_name(slot):
+			slots[slot] = name
+	return slots
+
+
+func new_slot() -> int:
+	var taken := _slots()
+	var slot := 1
+	while taken.has(slot):
+		slot += 1
+	return slot
+
+
+static func summary(run: Dictionary, slot: int, saved_at: float) -> Dictionary:
+	var local := int(saved_at) + int(Time.get_time_zone_from_system().bias) * 60
+	return {
+		"slot": slot, "hero": run.hero.kind, "seed": run.seed, "day": run.day,
+		"endless": run.endless, "saved_at": saved_at,
+		"date": Time.get_datetime_string_from_unix_time(local, true).left(16)
+	}
+
+
+func list_games() -> Array[Dictionary]:
+	var games: Array[Dictionary] = []
+	var slots := _slots()
+	for slot: int in slots:
+		var path := _read_path(slots[slot])
+		var run := decode_run(read_file(path))
+		if run:
+			var stamp: Variant = run.get("savedAt")
+			games.append(summary(run, slot, stamp if _number(stamp) else FileAccess.get_modified_time(path)))
+	games.sort_custom(func(a, b): return a.saved_at > b.saved_at)
+	return games
+
+
+func load_game(slot := 1) -> Dictionary:
+	finish_autosave()
+	var run := decode_run(read_file(_read_path(_run_name(slot))))
+	run.erase("savedAt")
+	return run
+
+
+func delete_game(slot: int) -> bool:
+	finish_autosave()
+	var path := directory.path_join(_run_name(slot))
+	for suffix: String in [".tmp", ".bak", ""]:
+		if FileAccess.file_exists(path + suffix) and DirAccess.remove_absolute(path + suffix) != OK:
+			return false
+	return true
 
 
 func autosaving() -> bool:
@@ -627,63 +678,47 @@ func finish_autosave() -> bool:
 	return not _writer.is_started() or _writer.wait_to_finish() == true
 
 
-func save_game(run: Dictionary, background := false) -> bool:
+func save_game(run: Dictionary, background := false, slot := 1) -> bool:
+	if run.get("status") == "lost":
+		return delete_game(slot)
 	# Only one writer may own the temporary file. A newer save supersedes its result.
 	finish_autosave()
-	if background and _writer.start(_save_run.bind(run.duplicate(true))) == OK:
+	if background and _writer.start(_save_run.bind(run.duplicate(true), slot)) == OK:
 		return true
-	return _save_run(run)
+	return _save_run(run, slot)
 
 
-func _save_run(run: Dictionary) -> bool:
-	return _write({RUN: encode_run(run)})
+func _save_run(run: Dictionary, slot: int) -> bool:
+	# File timestamps have only second precision when switching journeys.
+	var data := run.merged({"savedAt": Time.get_unix_time_from_system()}, true)
+	return _write(_run_name(slot), encode_run(data))
 
 
 func save_settings(settings: Dictionary) -> bool:
-	return _write({SETTINGS: JSON.stringify(settings)})
+	return _write(SETTINGS, JSON.stringify(settings))
 
 
-func import_save(run: Dictionary, settings: Dictionary) -> bool:
-	finish_autosave()
-	return _write({SETTINGS: JSON.stringify(settings), RUN: encode_run(run)})
-
-
-# Close and read back every temporary file before touching either live file.
-func _write(files: Dictionary) -> bool:
+func _write(name: String, data: String) -> bool:
 	if DirAccess.make_dir_recursive_absolute(directory) != OK:
 		return false
-	for name: String in files:
-		var path := directory.path_join(name) + ".tmp"
-		var file := FileAccess.open(path, FileAccess.WRITE)
-		if not file or not file.store_string(files[name]):
-			return false
-		file.close()
-		var data := read_file(path)
-		if data.is_empty() or data != files[name]:
-			return false
-		var parsed: Variant = _parse(data)
-		if not (_restore(parsed) if name == RUN else not _settings(parsed).is_empty()):
-			return false
+	var path := directory.path_join(name)
+	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	if not file or not file.store_string(data):
+		return false
+	file.close()
+	if read_file(path + ".tmp") != data:
+		return false
+	var parsed: Variant = _parse(data)
+	var valid := _restore(parsed) if name != SETTINGS else not _settings(parsed).is_empty()
+	if not valid:
+		return false
 
-	var replaced: Array[String] = []
-	for name: String in files:
-		var path := directory.path_join(name)
-		if FileAccess.file_exists(path) and DirAccess.rename_absolute(path, path + ".bak") != OK:
-			_rollback(replaced)
-			return false
-		replaced.append(path)
-		if DirAccess.rename_absolute(path + ".tmp", path) != OK:
-			_rollback(replaced)
-			return false
-	for path in replaced:
-		if FileAccess.file_exists(path + ".bak"):
-			DirAccess.remove_absolute(path + ".bak")
-	return true
-
-
-func _rollback(replaced: Array[String]) -> void:
-	for path in replaced:
+	if FileAccess.file_exists(path) and DirAccess.rename_absolute(path, path + ".bak") != OK:
+		return false
+	if DirAccess.rename_absolute(path + ".tmp", path) != OK:
 		if FileAccess.file_exists(path + ".bak"):
 			DirAccess.rename_absolute(path + ".bak", path)
-		elif FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
+		return false
+	if FileAccess.file_exists(path + ".bak"):
+		DirAccess.remove_absolute(path + ".bak")
+	return true

@@ -62,10 +62,8 @@ static func title(c: Paint) -> void:
 		c.diamond(x + sign_x * 138, 189, 4, Color("8e4924"))
 		c.diamond(x + sign_x * 161, 189, 3, Paint.GOLD)
 	var ui := c.ui
-	var top := 338 if ui.save else 361
-	var spacing := 53 if ui.save else 56
 	for i in ui.rows.size():
-		var y: int = top + i * spacing
+		var y := 361 + i * 56
 		var active: bool = ui.index == i
 		if active:
 			selection(c, x, y)
@@ -90,6 +88,50 @@ static func selection(c: Paint, x: int, y: int) -> void:
 		c.diamond(tip, y, 9, Paint.GOLD)
 		c.diamond(tip, y, 5, Color("914a21"))
 		c.diamond(tip + direction * 18, y, 3, Paint.GOLD)
+
+
+static func journeys(c: Paint) -> void:
+	var ui := c.ui
+	var count := ui.rows.size()
+	var shown := clampi(count, 1, ui.VISIBLE_JOURNEYS)
+	var h := 184 + shown * 68
+	var top := 360 - h / 2
+	c.box(0, 0, 1280, 720, Color("090707ae"))
+	c.frame(190, top, 900, h, true)
+	c.text("Load Journey", 640, top + 48, 36, Paint.CREAM, CENTER, true)
+	c.rule(242, top + 82, 796)
+	c.hint("back", "Back", 233, top + h - 43, true)
+	if not count:
+		c.text("No saved journeys yet", 640, top + 130, 30, Paint.MUTED, CENTER)
+		return
+	c.text("%d / %d" % [ui.index + 1, count], 640, top + h - 41, 26, Paint.MUTED, CENTER)
+	c.hint("choose", "Load", 900, top + h - 43, true)
+	if count > shown:
+		c.box(1067, top + 104, 4, 468, Color("504641"))
+		c.box(1067, top + 104 + 438.0 * ui.index / (count - 1), 4, 30, Paint.GOLD)
+	for i in range(ui.first_journey, ui.first_journey + shown):
+		var row: Dictionary = ui.rows[i]
+		var active := i == ui.index
+		var y := top + 104 + (i - ui.first_journey) * 68
+		if active:
+			c.frame(222, y, 836, 60, true, Color("532820"))
+			c.diamond(242, y + 30, 7, Paint.GOLD)
+		else:
+			c.box(228, y + 2, 824, 57, Color("292727"))
+		c.portrait(row.hero, Rect2(260, y + 6, 48, 48))
+		c.text(row.name, 324, y + 18, 30, Paint.GOLD if active else Paint.CREAM)
+		c.text("Journey %d  ·  Valley %d" % [row.slot, row.seed], 324, y + 43, 24, Paint.MUTED)
+		var day := "Day %d" % row.day
+		if row.endless:
+			day += "  ·  Endless"
+		c.text(day, 875, y + 18, 28, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		c.text(row.date, 875, y + 43, 24, Paint.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+		if active:
+			c.hint("build", "Delete", 925, y + 30)
+		else:
+			c.text("Delete", 964, y + 32, 26, Paint.MUTED)
+		ui.targets.append({"index": i, "rect": Rect2(222, y, 680, 60)})
+		ui.targets.append({"index": i, "rect": Rect2(902, y, 156, 60), "action": "build"})
 
 
 static func select(c: Paint) -> void:

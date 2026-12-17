@@ -444,21 +444,24 @@ static func menu(ui: RefCounted) -> Array:
 	match ui.panel:
 		"title":
 			var choices := [
-				row("New Journey", "select"), row("Field Guide", "guide"), row("Settings", "settings"),
-				row("Import journey", "import"), row("Quit", "quit")
+				row("New Journey", "select"), row("Load Journey", "journeys"),
+				row("Settings", "settings"), row("Quit", "quit")
 			]
-			if ui.save:
-				choices.push_front(row("Continue", "continue"))
+			if ui.journeys:
+				choices.push_front(row("Continue", "load", {"slot": ui.journeys[0].slot}))
 			return choices
+		"journeys":
+			var choices := []
+			for journey: Dictionary in ui.journeys:
+				choices.append(row(Rules.HEROES[journey.hero].name, "load", journey))
+			return choices
+		"delete":
+			return [row("Cancel", "back"), row("Delete journey", "delete")]
 		"select":
 			var choices := []
 			for kind: String in Rules.HEROES:
 				choices.append(row(Rules.HEROES[kind].name, "begin", {"kind": kind}))
 			return choices
-		"replace":
-			return [row("Keep current journey", "title"), row("Begin anew", "start")]
-		"import":
-			return [row("Cancel", "title"), row("Import journey and settings", "commit_import")]
 		"discard":
 			return [row("Resume", ""), row("Quit without saving" if ui.exiting else "Leave without saving", "discard")]
 		"pause":

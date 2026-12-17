@@ -15,7 +15,7 @@ To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471
 
 Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. Replays check the new weather and traveler intervals, then use the recorded weather times and defer additional travelers to preserve the order of random draws. The scripted journey plays with the current forecast and arrivals throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.
 
-The [scripted journey](playtesting.md) also tests save import. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
+The [scripted journey](playtesting.md) also tests selecting and deleting saves. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 
 The suite checks both clearings on 16 seeds. For the [full valley survey](valley-plan.md#checks-and-playtesting), run `& $godot --headless --path godot --script res://tests/sim/valleys.gd -- --survey`. It covers 1,256 seeds, times the first deliveries and checks night raid formations.
 
@@ -36,11 +36,11 @@ The install test copies this package to a new temporary directory. An external d
 
 ## Saves
 
-The game keeps one journey and its settings in `%APPDATA%\Godot\app_userdata\Ash and Altar\` as `ash-altar.run.v1.json` and `ash-altar.settings.v1.json`. It saves during play every six seconds, on pause and on exit.
+The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and Altar\`. The original `ash-altar.run.v1.json` stays in place as journey 1. Additional journeys use `ash-altar.run.<number>.v1.json`. All journeys share `ash-altar.settings.v1.json`. The game saves during play every six seconds, on pause and on exit.
 
-For an older browser save, open the [archived demo](https://github.com/Dmitrijv/ash-and-altar/blob/3baab007d5a4d07c23ecc3a73933dda8e32b32ea/README.md#play-in-a-browser) in the original browser profile at its original address. Choose **Settings → Export journey**. On the Windows title screen select **Import journey**, choose the JSON file and check the hero and valley. Cancel is selected first. Import replaces both local files and leaves browser storage untouched.
+**Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Browser JSON import has been removed. Previously imported journeys remain playable.
 
-New 120 × 80 valleys store the generator version, landscape, two clearings and Old Altar position. Continue and import retain the saved map and any announced raid positions. Retry reproduces the same valley, including older unversioned 120 × 80 and 80 × 60 layouts.
+New 120 × 80 valleys store the generator version, landscape, two clearings and Old Altar position. Loading retains the saved map and any announced raid positions. Retry reproduces the same valley, including older unversioned 120 × 80 and 80 × 60 layouts.
 
 An existing Muster Hall becomes a one-tile Bell Altar in the same spot. It keeps the saved `hall` kind, the Cantor's research and any active Toll.
 
@@ -52,7 +52,7 @@ From Day 2, `map.carts` holds the Mason's Cart, Provision Cart and Relic Cart. T
 
 Older journeys keep completed deliveries. A solo expedition stops on load and the settler becomes idle. Send a pair to the cart at its last position. No restart is required.
 
-Trades follow settler IDs, including in browser imports. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
+Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 
 ## Maintaining the native game
 

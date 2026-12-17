@@ -15,7 +15,6 @@ var controls: Controls
 var world := World.new()
 var overlay := Overlay.new()
 var sound := Sound.new()
-var picker := FileDialog.new()
 var elapsed := 0.0
 var manual_clock := false
 var initial_seed: Variant
@@ -26,21 +25,12 @@ var closing := false
 func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	platform.exit_requested.connect(_shutdown)
-	platform.choose_file.connect(_choose_file)
 	ui = Controller.new(platform, initial_seed if initial_seed != null else platform.valley_seed())
 	controls = Controls.new(ui)
 	Input.joy_connection_changed.connect(controller_changed)
 	$Valley/World.add_child(world)
 	add_child(overlay)
 	add_child(sound)
-	picker.access = FileDialog.ACCESS_FILESYSTEM
-	picker.file_mode = FileDialog.FILE_MODE_OPEN_FILE
-	picker.filters = PackedStringArray(["*.json ; Ash and Altar journey"])
-	picker.title = "Import a browser journey"
-	picker.current_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOWNLOADS)
-	picker.use_native_dialog = false
-	picker.file_selected.connect(import_file)
-	add_child(picker)
 	set_process(not manual_clock)
 	frame(0)
 
@@ -56,20 +46,6 @@ func _shutdown() -> void:
 	set_process_input(false)
 	await sound.stop_playback()
 	get_tree().quit()
-
-
-func _choose_file() -> void:
-	controls.clear()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	picker.popup_centered_ratio(0.75)
-
-
-func import_file(path: String) -> void:
-	var transfer := Desktop.read_transfer(path)
-	if transfer.is_empty():
-		ui.error("Choose a valid Ash and Altar journey.")
-		return
-	ui.confirm_import(transfer.run, transfer.settings)
 
 
 func _notification(what: int) -> void:
@@ -100,7 +76,7 @@ func controller_changed(device: int, connected: bool) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if suspended or picker.visible:
+	if suspended:
 		return
 	controls.handle(event)
 	if ui.panel:
@@ -117,7 +93,7 @@ func frame(delta: float) -> void:
 	var dt := minf(0.1, delta)
 	elapsed += dt
 	ui.error_time = maxf(0.0, ui.error_time - dt)
-	if not suspended and not picker.visible:
+	if not suspended:
 		controls.poll(dt)
 		clock.advance(ui, delta)
 	$Valley.visible = not ui.game.is_empty()

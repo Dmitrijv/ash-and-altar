@@ -7,8 +7,8 @@ const Hud = preload("res://ui/hud.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const BELL_COLOR = Color(Rules.Bell.COLOR)
 const TITLES = {
-	"settings": "Settings", "pause": "Journey paused", "replace": "New journey",
-	"import": "Import journey", "discard": "Save failed", "visitor": "At the hearth",
+	"settings": "Settings", "pause": "Journey paused", "delete": "Delete journey?",
+	"discard": "Save failed", "visitor": "At the hearth",
 	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
 	"tower": "Watchtower", "fishery": "Fisherman's Hut", "quarry": "Quarry",
 	"lost": "Ashes remain", "won": "A new dawn"
@@ -51,12 +51,10 @@ static func modal(c: Paint) -> void:
 					var cargo := mini(ui.plant.amount, Rules.load_limit(person, kind))
 					body += "  ·  %s carries %d this trip" % [person.name, cargo]
 				totals = "Ready again in %ds after harvest" % plant.seconds
-		"replace":
-			body = "Starting a new journey replaces your saved settlement."
-		"import":
-			var run: Dictionary = ui.pending_import.run
-			body = "Import %s in valley %d? This replaces your local journey and settings." % [
-				Rules.hero_data(run).name, run.seed
+		"delete":
+			var journey: Dictionary = ui.journeys[ui.delete_index]
+			body = "Permanently delete journey %d with %s in valley %d on day %d?" % [
+				journey.slot, Rules.HEROES[journey.hero].name, journey.seed, journey.day
 			]
 		"discard":
 			body = "Your journey could not be saved. Leaving will lose your latest progress."

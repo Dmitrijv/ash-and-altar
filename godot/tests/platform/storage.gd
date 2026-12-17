@@ -37,10 +37,10 @@ static func run() -> Array[String]:
 	_rescue_in_transit(errors)
 	_expedition(saves, errors)
 	_mid_toll(errors)
-	_transfer(saves, errors)
+	_journeys(saves, errors)
 	_autosave(saves, errors)
 	_clock(saves, errors)
-	for name in [Saves.RUN, Saves.SETTINGS, "transfer.json"]:
+	for name in [Saves.RUN, Saves.SETTINGS]:
 		for suffix in ["", ".tmp", ".bak"]:
 			var path := saves.directory.path_join(name + suffix)
 			if FileAccess.file_exists(path):
@@ -341,26 +341,38 @@ static func _mid_toll(errors: Array[String]) -> void:
 		errors.append("Toll duration or cooldown restarted on reload")
 
 
-static func _transfer(saves: Saves, errors: Array[String]) -> void:
-	var path := saves.directory.path_join("transfer.json")
-	var settings := {"hints": false, "flashes": false, "volume": 0, "shapes": true}
-	var packet := {"version": 1, "settings": settings, "run": Rules.create_game(471064, "ember")}
-	_store(path, JSON.stringify(packet))
-	var transfer := Saves.read_transfer(path)
-	if not transfer or not saves.import_save(transfer.run, transfer.settings):
-		errors.append("Browser transfer")
+static func _journeys(saves: Saves, errors: Array[String]) -> void:
+	var settings := saves.load_settings()
+	var path := saves.directory.path_join(Saves.RUN)
+	_store(path, Saves.encode_run(Rules.create_game(42)))
+	DirAccess.rename_absolute(path, path + ".bak")
+	var ui := Controller.new(saves, 42)
+	if ui.journeys.size() != 1 or ui.journeys[0].seed != 42:
+		errors.append("Discover the original journey after an interrupted rename")
 		return
-	if saves.load_game().seed != 471064 or saves.load_settings().volume != 0:
-		errors.append("Browser settings or game did not persist")
-	settings.volume = 11
-	_store(path, JSON.stringify(packet))
-	if Saves.read_transfer(path):
-		errors.append("Out of range settings accepted")
-	settings.volume = 6
-	packet.run.map.tiles.pop_back()
-	_store(path, JSON.stringify(packet))
-	if Saves.read_transfer(path) or saves.import_save(packet.run, settings) or saves.load_settings().volume != 0:
-		errors.append("Partial transfer changed settings")
+	ui.start_fresh("ember", 42)
+	var second := ui.slot
+	ui.game.stock.wood = 51
+	ui.persist(true)
+	var games := saves.list_games()
+	if games.size() != 2 or games[0].slot != second or saves.load_game(second).stock.wood != 51:
+		errors.append("A new journey should autosave separately and appear first")
+	ui.load_journey(1)
+	ui.game.stock.wood = 92
+	ui.to_title()
+	var relaunched := Controller.new(Saves.new(saves.directory))
+	relaunched.action("accept")
+	if relaunched.game.get("stock", {}).get("wood") != 92 or saves.load_game(second).stock.wood != 51:
+		errors.append("Continue should resume the last saved journey after relaunch")
+	_store(path + ".bak", Saves.read_file(path))
+	_store(path + ".tmp", "partial")
+	if not saves.delete_game(1) or saves.load_game() or FileAccess.file_exists(path + ".tmp"):
+		errors.append("A deleted journey must not reappear from a backup")
+	if saves.list_games().size() != 1 or saves.load_settings() != settings:
+		errors.append("Deleting one journey affected another journey or settings")
+	saves.save_game(saves.load_game(second), true, second)
+	if not saves.delete_game(second) or saves.list_games() or saves.new_slot() != 1:
+		errors.append("Deleting the last journey must wait for pending writes")
 
 
 static func _autosave(saves: Saves, errors: Array[String]) -> void:
@@ -391,17 +403,10 @@ static func _autosave(saves: Saves, errors: Array[String]) -> void:
 	if not ui.error_time or saves.load_game().stock.wood != 43:
 		errors.append("A failed autosave must report the error and keep the last good save")
 
-	ui.persist(true)
-	ui.confirm_import(Rules.create_game(471064, "ember"), ui.options)
-	ui.commit_import()
-	if saves.load_game().seed != 471064 or ui.save.seed != 471064:
-		errors.append("An older autosave replaced the imported journey")
-
 
 static func _clock(saves: Saves, errors: Array[String]) -> void:
 	var ui := Controller.new(saves)
 	var clock := Clock.new()
-	ui.action("accept")
 	ui.action("accept")
 	ui.action("speed")
 	clock.advance(ui, 0.6)

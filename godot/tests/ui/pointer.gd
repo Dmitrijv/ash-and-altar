@@ -97,7 +97,6 @@ func _route() -> void:
 	var ui: RefCounted = app.ui
 	var ratio := root.size.x / 1280.0
 	var offset := Vector2(0, (root.size.y - 720 * ratio) * 0.5)
-	ui.save = {}
 	ui.open("title")
 	await _capture("title")
 	_hover(Vector2(248, 473) * ratio + offset)
@@ -233,6 +232,24 @@ func _route() -> void:
 	ui.to_title()
 	_expect(ui.rows[ui.index].name == "Continue", "save and return")
 	await _capture("continue")
+	_click(Vector2(248, 473) * ratio + offset)
+	await _capture("journeys")
+	_click(Vector2(430, 365) * ratio + offset)
+	_expect(ui.game and ui.game.hero.kind == "ember" and ui.game.hearth, "click to load the settlement")
+	if failed:
+		return
+	ui.to_title()
+	await _capture("reloaded")
+	_click(Vector2(248, 473) * ratio + offset)
+	await _capture("journeys-reloaded")
+	_click(Vector2(985, 365) * ratio + offset)
+	_expect(ui.panel == "delete" and ui.index == 0, "click Delete opens confirmation")
+	await _capture("delete")
+	_click(Vector2(640, 474) * ratio + offset)
+	_expect(ui.panel == "journeys" and not ui.rows, "confirm deletion of the last journey")
+	await _capture("journeys-empty")
+	_click(Vector2(270, 443) * ratio + offset)
+	_expect(ui.panel == "title" and ui.rows[0].name == "New Journey", "back to a title without Continue")
 	if root.size == Vector2i(1280, 720):
 		await _clearings()
 		await _plants()
@@ -244,6 +261,17 @@ func _route() -> void:
 		await _cantor()
 		if not failed:
 			await _expedition()
+		if not failed:
+			ui.open("journeys")
+			await _capture("journeys-full")
+			_click(Vector2(550, 170), MOUSE_BUTTON_WHEEL_UP)
+			_expect(ui.index == ui.rows.size() - 1 and ui.index >= 7, "scroll to older journeys")
+			await _capture("journeys-older")
+			_hover(Vector2(550, 170))
+			_expect(ui.index == ui.rows.size() - 7 and ui.index == ui.first_journey, "hover keeps scrolled rows in place")
+			for journey: Dictionary in ui.journeys:
+				app.platform.delete_game(journey.slot)
+			ui.to_title()
 
 
 func _clearings() -> void:
@@ -659,7 +687,6 @@ func _altars() -> void:
 
 func _cantor() -> void:
 	var ui: RefCounted = app.ui
-	ui.save = {}
 	ui.open("select")
 	await _capture("heroes")
 	_hover(Vector2(1036, 200))
