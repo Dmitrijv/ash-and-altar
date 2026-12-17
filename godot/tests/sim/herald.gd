@@ -31,7 +31,7 @@ static func _waves() -> String:
 		if s.enemies.any(func(e): return e.kind == "herald"):
 			return "daylight raids should have no Herald"
 		for boss in [false, true]:
-			s.clock = Rules.DUSK + (18 if boss else 0)
+			s.clock = Rules.SECOND_WAVE if boss else Rules.DUSK
 			s.enemies.clear()
 			s.sounds.clear()
 			var count: int = day * 2 if boss else day + 1
@@ -46,7 +46,7 @@ static func _waves() -> String:
 					return "the Herald arrived before Night 3"
 				continue
 			var herald: Dictionary = s.enemies[1]
-			if herald.kind != "herald" or herald.hp != 54 + 7 * (day - 1):
+			if herald.kind != "herald" or herald.hp != Rules.UNITS.herald.health:
 				return "wrong Herald position or health"
 			if s.enemies[0].kind != ("brute" if boss else "wolf") or s.enemies[2].kind != ("husk" if boss else "wolf"):
 				return "the Herald displaced a King or its escort"
@@ -54,11 +54,7 @@ static func _waves() -> String:
 				return "wolves started outside the banner's reach"
 			if ("Hollow King" if boss else "Hollow Herald") not in s.message:
 				return "missing wave announcement"
-			var control := {"rng": before}
-			var original: int = day * 2 + 1 if boss else day + 2
-			for i in 1 + 2 * original:
-				Rules.random(control)
-			if s.rng != control.rng:
+			if s.rng != before:
 				return "the Herald consumed extra randomness"
 	return ""
 

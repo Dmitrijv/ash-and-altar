@@ -4,11 +4,17 @@ Follow the [Godot setup and test commands](godot.md#verification-and-release). R
 
 ## Scripted journey
 
-The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the main scene and advances a manual clock. It plays the Ember on valley 471064 with an isolated save, disconnects, resumes, survives three nights and enters endless play. It starts a second journey in the same valley, loads the Ember again, cancels and then confirms deletion of the second journey, and checks the surviving save after relaunch.
+The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the main scene and advances a manual clock. It plays the Ember on valley 471064 with an isolated save, disconnects, resumes, survives 15 nights, defeats the Hollow King and enters endless play. Upgrading a three-night save exercises its original schedule. It starts a second journey in the same valley, loads the Ember again, cancels and then confirms deletion of the second journey, and checks the surviving save after relaunch.
 
 The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing on Lakeside Meadow. On Two Passes it reaches the Rain Bell through the southern pass, sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
 
-On Day 2 in Two Passes, check all three carts on the map. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Follow them west. Check the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. The orange cart should show its rear gate heading north. Follow the blue cart south and check the puller grips both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
+In a new campaign check that the Provision Cart appears on Day 2, the Mason’s Cart on Day 4 and the Relic Cart on Day 7. For the following route use the original three-night save on Day 2 in Two Passes. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Follow them west. Check the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. The orange cart should show its rear gate heading north. Follow the blue cart south and check the puller grips both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
+
+## Campaign pacing
+
+Start a **New Journey** at 1×. After settlement, check the first worker sets out at 2:00, rain begins at 4:00 and the first warning appears at 6:00. Defer that worker through the next dawn and check that no new group arrives. Try a farm and a fishing start. Record when you first have a dependable food supply, when you first change your plan, and any stretches spent waiting for dusk. Check that the clock pauses in menus and runs twice as fast at 2×.
+
+Check the first Herald on Night 3, the first scouting party on Day 4, and the King in the second wave of Night 15. Save during the final warning and confirm that the same attackers approach after loading. After victory, keep playing into Day 16 or return to the title.
 
 ## Reproducible valleys
 

@@ -80,7 +80,7 @@ static func _trace(name: String) -> String:
 	var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(FIXTURES + name + ".json"))
 	if not data:
 		return name + " replay fixture missing"
-	var s := Rules.create_game(int(data.seed), data.hero, Rules.LEGACY_SIZE)
+	var s := Rules.create_game(int(data.seed), data.hero, Rules.LEGACY_SIZE, Rules.VALLEY_VERSION, false)
 	# These recordings began with plantations available.
 	if name != "relic":
 		s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
@@ -141,6 +141,7 @@ static func _trace(name: String) -> String:
 				expected.stock.food += 1
 		elif name == "warden" and tick >= 10981:
 			expected.losses = 1
+		expected.campaign = false
 		expected.autoWelcome = false
 		expected.visitorsResolved = 0
 		expected.visitors = []

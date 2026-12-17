@@ -518,7 +518,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"begin": start_fresh(row.kind, seed)
 		"retry":
 			var size := Vector2i(game.map.cols, game.map.rows)
-			start(Rules.create_game(game.seed, game.hero.kind, size, game.map.get("generator", 2)))
+			start(Rules.create_game(game.seed, game.hero.kind, size, game.map.get("generator", 2), game.campaign))
 		"endless":
 			game.endless = true
 			game.status = "playing"

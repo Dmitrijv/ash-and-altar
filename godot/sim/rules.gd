@@ -9,19 +9,32 @@ const FORECASTS = {
 const STILL = {"x": 0.0, "y": 0.0}
 
 
+static func _event_due(s: Dictionary, deadline: float) -> bool:
+	if not s.campaign:
+		return s.elapsed >= deadline
+	if s.elapsed + 0.000001 < maxf(deadline, s.get("quietUntil", 0.0)):
+		return false
+	return s.enemies.is_empty() and not raid_imminent(s)
+
+
 static func _update_weather(s: Dictionary) -> void:
-	if s.elapsed >= s.nextWeather:
+	if _event_due(s, s.nextWeather):
 		s.previousWeather = s.weather
 		s.weatherSince = s.elapsed
 		s.weather = SEASONS[s.front % SEASONS.size()]
 		s.front += 1
-		var duration := 60 if s.weather in ["clear", "cloudy"] else 48
-		s.nextWeather = s.elapsed + duration + floori(random(s) * 25)
+		if s.campaign:
+			var span := WEATHER_DURATION.y - WEATHER_DURATION.x + 1
+			s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)
+			s.quietUntil = s.elapsed + QUIET_TIME
+		else:
+			var duration := 60 if s.weather in ["clear", "cloudy"] else 48
+			s.nextWeather = s.elapsed + duration + floori(random(s) * 25)
 		announce(s, FORECASTS[s.weather], "move")
 	# Older journeys can resume after the first rain has passed.
 	if not s.map.has("bell") and (s.front > 1 or (s.front == 1 and weather_blend(s) == 1)):
 		Bell.reveal(s)
-	if s.weather == "storm" and weather_blend(s) == 1 and random(s) < STEP / 6:
+	if s.weather == "storm" and weather_blend(s) == 1 and random(s) < STEP / (THUNDER_INTERVAL if s.campaign else 6):
 		s.lightning = 0.32
 		s.sounds.append("thunder")
 	s.lightning = maxf(0, s.lightning - STEP)
@@ -31,7 +44,7 @@ static func _start_day(s: Dictionary) -> void:
 	s.day += 1
 	s.clock = 0.0
 	var fire: Dictionary = s.hearth
-	if fire.level < 3:
+	if fire.level < 3 and (not s.campaign or s.day in HEARTH_UPGRADES):
 		fire.level += 1
 		fire.maxHp += 45
 		heal(fire, 70)
@@ -41,31 +54,56 @@ static func _start_day(s: Dictionary) -> void:
 	if food:
 		s.stock.food += food
 		message += "  ·  +%d food" % food
-	if s.day == 2:
+	if s.campaign:
+		for id: String in Cart.DAYS:
+			if s.day == Cart.DAYS[id]:
+				message += "  ·  " + Cart.LOADS[id].name + " on map"
+	elif s.day == 2:
 		message += "  ·  Supply carts on map"
 	announce(s, message, "dawn", 4)
 
 
-static func _schedule(s: Dictionary) -> void:
-	if not s.clock:
-		s.waves = [
-			{"time": DUSK, "count": s.day + 1},
-			{"time": SECOND_WAVE, "count": s.day * 2, "boss": s.day >= NIGHTS},
+static func _day_waves(s: Dictionary) -> Array:
+	if not s.campaign:
+		var demo := [
+			{"time": dusk(s), "count": s.day + 1},
+			{"time": second_wave(s), "count": s.day * 2, "boss": s.day >= nights(s)},
 		]
 		if random(s) < 0.62 or s.day == 2:
-			s.waves.push_front({"time": 37 + random(s) * 24, "count": mini(3, s.day)})
+			demo.push_front({"time": 37 + random(s) * 24, "count": mini(3, s.day)})
+		return demo
+
+	var total: int = RAID_SIZES[mini(s.day, NIGHTS) - 1] + maxi(0, s.day - NIGHTS)
+	var first := floori(total * 0.5)
+	var boss: bool = s.day >= NIGHTS and (s.day - NIGHTS) % 5 == 0
+	var waves := [
+		{"time": DUSK, "count": first},
+		{"time": SECOND_WAVE, "count": total - first, "boss": boss},
+	]
+	if s.day >= 4 and (s.day - 4) % 7 in [0, 3]:
+		waves.push_front({"time": DUSK * (0.45 + random(s) * 0.1), "count": 3})
+	return waves
+
+
+static func _schedule(s: Dictionary) -> void:
+	if not s.clock:
+		s.waves = _day_waves(s)
 	s.clock += STEP
 	s.elapsed += STEP
-	if s.clock >= CYCLE:
-		_start_day(s)
+	if s.clock >= cycle(s) - (0.000001 if s.campaign else 0.0):
+		# Let the final fight finish before offering the first endless dawn.
+		if s.campaign and s.day == NIGHTS and s.enemies:
+			s.clock = CYCLE
+		else:
+			_start_day(s)
 	# Keep the announced route unless the hero walks into the spawn area.
-	if s.map.has("generator") and s.waves and s.waves[0].count and s.waves[0].time - s.clock <= 10:
+	if s.map.has("generator") and raid_imminent(s):
 		s.waves[0].positions = raid_warning(s).positions
 		_prepare_march(s, s.waves[0].positions)
 	if s.waves and s.clock >= s.waves[0].time:
 		var wave: Dictionary = s.waves.pop_front()
 		spawn_raid(s, wave.count, wave.get("boss", false), wave.get("positions", []))
-	if s.day == 2 and s.clock >= 10 and s.clock - STEP < 10:
+	if not s.campaign and s.day == 2 and s.clock >= 10 and s.clock - STEP < 10:
 		if random(s) < 0.5:
 			s.stock.wood += 6
 			announce(s, "A fallen cedar yields 6 timber", "gather", 4)
@@ -83,6 +121,8 @@ static func _arrive(s: Dictionary) -> void:
 	var draw := random_stream(s.rng ^ s.seed)
 	var roll: float = draw.call()
 	var count := mini(slots.size(), 1 + int(roll >= 0.7) + int(roll >= 0.9))
+	if s.campaign:
+		count = 1 if not s.visitorsResolved else mini(count, 2)
 	var toward := Vector2.from_angle(random(s) * TAU)
 	var view := _spawn_view(s)
 	# Search outward from the hearth so the entire group has a route home.
@@ -96,7 +136,10 @@ static func _arrive(s: Dictionary) -> void:
 				return false
 		return true
 	var origin := landmark_site(s.map, s.hearth, accepts, 0, toward)
-	s.nextVisitor = s.elapsed + VISIT_INTERVAL
+	if s.campaign:
+		s.quietUntil = s.elapsed + QUIET_TIME
+	else:
+		s.nextVisitor = s.elapsed + DEMO_VISIT_INTERVAL
 	if not origin:
 		return
 
@@ -108,14 +151,15 @@ static func _arrive(s: Dictionary) -> void:
 		visitor.variant = slots[i]
 		visitor.waiting = false
 		visitor.role = ""
-		if draw.call() < VETERAN_CHANCE:
+		if (not s.campaign or s.visitorsResolved) and draw.call() < VETERAN_CHANCE:
 			visitor.role = "guard" if draw.call() < 0.5 else "archer"
 		s.visitors.append(visitor)
 	s.sounds.append("arrival")
 
 
 static func _travelers(s: Dictionary) -> void:
-	if s.visitors.size() < VISITOR_SPOTS.size() and not night(s) and s.clock >= 5 and s.elapsed >= s.nextVisitor:
+	var available: bool = s.visitors.is_empty() if s.campaign else s.visitors.size() < VISITOR_SPOTS.size()
+	if available and not night(s) and s.clock >= 5 and _event_due(s, s.nextVisitor):
 		_arrive(s)
 	for visitor in s.visitors:
 		if visitor.waiting:
@@ -142,7 +186,7 @@ static func _check_outcome(s: Dictionary) -> void:
 		if s.rally and not mobile_troops(s):
 			s.rally = false
 		s.losses += 1
-		var message: String = p.name + (" died of hunger" if p.hunger >= 2 * MEAL else " fell in battle")
+		var message: String = p.name + (" died of hunger" if p.hunger >= 2 * meal(s) else " fell in battle")
 		if hauling:
 			message += "  ·  Cart left on the road"
 		announce(s, message, "hurt")
@@ -150,7 +194,7 @@ static func _check_outcome(s: Dictionary) -> void:
 	if not s.hearth.hp or not s.hero.hp or not s.people:
 		s.status = "lost"
 		s.sounds.append("lose")
-	elif s.day > NIGHTS and not s.endless and not s.enemies:
+	elif s.day > nights(s) and not s.endless and not s.enemies:
 		s.status = "won"
 		s.sounds.append("win")
 
@@ -181,9 +225,12 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	ripen_plants(s)
 	Fishing.update_schools(s)
 	_update_weather(s)
-	if s.day >= 2 and not s.map.has("carts"):
+	if s.day >= 2 and (not s.map.has("carts") or not s.clock):
 		Cart.reveal(s)
 	_travelers(s)
+	var fighting: bool = not s.enemies.is_empty()
 	fight(s, STEP)
+	if s.campaign and fighting and not s.enemies:
+		s.quietUntil = s.elapsed + QUIET_TIME
 	advance_research(s)
 	_check_outcome(s)

@@ -9,6 +9,7 @@ const HITCH = 42.0
 const SOUTH_HITCH = 23.0
 const PUSH_DISTANCE = 31.0
 const MAX_TRAIL = 55 # Accept journeys saved with the original 50-pixel hitch.
+const DAYS = {"provisions": 2, "cart": 4, "reliquary": 7}
 const LOADS = {
 	"cart": {"name": "Mason's Cart", "color": "#a6e4a0", "cargo": {"wood": 8, "stone": 4}},
 	"provisions": {"name": "Provision Cart", "color": "#ffae85", "cargo": {"food": 12}},
@@ -40,7 +41,7 @@ static func reveal(s: Dictionary) -> void:
 	if not s.map.has("carts"):
 		s.map.carts = {}
 	for id: String in LOADS:
-		if s.map.carts.has(id):
+		if s.map.carts.has(id) or (s.campaign and s.day < DAYS[id]):
 			continue
 		var site := _site(s, s.map.carts.size())
 		if site:

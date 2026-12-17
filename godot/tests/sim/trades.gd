@@ -17,7 +17,7 @@ static func run() -> Array[String]:
 
 
 static func _settle() -> Dictionary:
-	var s := Rules.create_game(42)
+	var s := Rules.create_game(42, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	return s
 
@@ -32,7 +32,7 @@ static func _haul(kind: String) -> String:
 	var amount: int = site.amount
 	if Rules.trade(p) != kind or Rules.assign(s, site, p.id):
 		return "wrong specialty or failed assignment"
-	if Rules.load_limit(s.people[(index + 1) % 4], kind) != Rules.RESOURCES[kind].load:
+	if Rules.load_limit(s, s.people[(index + 1) % 4], kind) != Rules.RESOURCES[kind].load:
 		return "wrong trade gained a larger load"
 	for tick in 450:
 		Rules.step(s)

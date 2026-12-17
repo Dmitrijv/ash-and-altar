@@ -95,10 +95,14 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 		map.carts = {"cart": map.cart}
 	if not map.has("carts"):
 		return not has_perch
-	if not s.hearth or s.day < 2 or not map.carts is Dictionary or not map.carts.has("cart"):
+	if not s.hearth or s.day < 2 or not map.carts is Dictionary:
+		return false
+	if not map.carts.has("cart") and (not s.campaign or has_perch or not map.carts.has("provisions")):
 		return false
 	for id: String in map.carts:
 		var cart: Variant = map.carts[id]
+		if s.campaign and (id not in Rules.Cart.DAYS or s.day < Rules.Cart.DAYS[id]):
+			return false
 		if id not in Rules.Cart.LOADS or not _position(cart, map) or cart.get("id") != id or cart.get("kind") != "cart":
 			return false
 		if not _fields(cart, ["amount"]) or cart.amount not in [0, 1]:
@@ -207,6 +211,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 			jobs[b.id] = b.kind
 		elif b.kind in ["mill", "quarry"]:
+			if b.has("offcuts") and (b.kind != "mill" or not _fields(b, ["offcuts"]) or b.offcuts < 0 or b.offcuts >= 100):
+				return false
 			if b.level != 1 or Rules.research_lock(s, b.kind) or not Rules.land(valley, b.x, b.y):
 				return false
 			if Rules.center(b.x) != b.x or Rules.center(b.y) != b.y:
@@ -406,7 +412,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			elif p.carrying != null:
 				if kind == "farm" or p.carrying != ("food" if kind in Rules.PLANTS else kind):
 					return false
-				if p.load < 1 or p.load > Rules.load_limit(p, kind):
+				if p.load < 1 or p.load > Rules.load_limit(s, p, kind):
 					return false
 			if kind in Rules.PLANTS:
 				var plant: Dictionary = Rules.employed_at(s, p)
@@ -465,7 +471,7 @@ static func _restore_visitors(s: Dictionary) -> bool:
 	if s.visitorsResolved == 1:
 		v.role = "guard" if s.seed % 2 == 0 else "archer"
 	s.visitors.append(v)
-	s.nextVisitor = s.elapsed + Rules.VISIT_INTERVAL
+	s.nextVisitor = s.elapsed + Rules.DEMO_VISIT_INTERVAL
 	return true
 
 
@@ -501,7 +507,7 @@ static func _project(s: Dictionary, project: Variant) -> bool:
 		return false
 	# The cost was paid at the start. Only the unfinished work travels with the save.
 	return project.id not in s.tech and not Rules.prerequisites(s, project.id) \
-		and project.remaining > 0 and project.remaining <= Rules.Tech.NODES[project.id].seconds
+		and project.remaining > 0 and project.remaining <= Rules.research_time(s, project.id)
 
 
 static func _restore(s: Variant) -> bool:
@@ -509,6 +515,10 @@ static func _restore(s: Variant) -> bool:
 			["elapsed", "clock", "nextWeather", "lightning", "nextVisitor", "messageTime"]):
 		return false
 	s.erase("raidPaths")
+	if not s.has("campaign"):
+		s.campaign = false
+	if not s.campaign is bool or (s.has("quietUntil") and (not _number(s.quietUntil) or s.quietUntil < 0)):
+		return false
 	if s.day < 1 or s.rng < 0 or s.rng > 0xffffffff or s.front < 0 or s.get("status") not in ["playing", "won", "lost"]:
 		return false
 	if not s.has("visitorsResolved"):

@@ -17,21 +17,39 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_site, _orders, _crew, _delivery, _loss, _convoy, _old_journey]:
+	for check in [_campaign, _site, _orders, _crew, _delivery, _loss, _convoy, _old_journey]:
 		var error: String = check.call()
 		if error:
 			errors.append("Carts: " + error)
 	return errors
 
 
+static func _campaign() -> String:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	Rules.Bell.reveal(s)
+	for day in range(2, 10):
+		s.clock = Rules.CYCLE - 0.01
+		Rules.step(s)
+		var expected := 1 + int(day >= 4) + int(day >= 7)
+		if s.map.carts.size() != expected or not s.map.carts.has("provisions") or s.map.carts.has("cart") != (day >= 4):
+			return "expeditions revealed out of order on day %d" % day
+		if s.hearth.level != 1 + int(day >= 4) + int(day >= 9):
+			return "hearth upgrade on wrong day"
+		s = Saves.decode_run(Saves.encode_run(s))
+		if not s or not is_same(s.hearth, s.buildings[0]) or s.map.carts.size() != expected:
+			return "lost active carts on day %d" % day
+	return ""
+
+
 static func _site() -> String:
-	var s := Rules.create_game(4, "warden", Rules.LEGACY_SIZE)
+	var s := Rules.create_game(4, "warden", Rules.LEGACY_SIZE, Rules.VALLEY_VERSION, false)
 	if Rules.build(s, "fire", {"x": 1620, "y": 228}):
 		return "could not settle at the shore"
 	Cart.reveal(s)
 	if s.map.has("carts"):
 		return "revealed on day one"
-	s.clock = Rules.CYCLE - Rules.STEP / 2
+	s.clock = Rules.cycle(s) - Rules.STEP / 2
 	s.elapsed = s.clock
 	s.front = 2
 	s.nextWeather = 180.0
@@ -51,7 +69,7 @@ static func _visit() -> Dictionary:
 	var s := Rules.create_game(471064)
 	Rules.build(s, "fire", s.hero)
 	Rules.Bell.reveal(s)
-	s.day = 2
+	s.day = Rules.Cart.DAYS.reliquary
 	Cart.reveal(s)
 	s.hero.x = s.map.carts.cart.x
 	s.hero.y = s.map.carts.cart.y

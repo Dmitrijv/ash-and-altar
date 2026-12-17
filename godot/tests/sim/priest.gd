@@ -31,7 +31,7 @@ static func _training() -> String:
 	if Rules.train(s, "priest") != "Build a Chapel first" or s.stock != stock:
 		return "the Barracks must not unlock priests"
 	for hero: String in Rules.HEROES:
-		s = Rules.create_game(42, hero)
+		s = Rules.create_game(42, hero, Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 		Rules.build(s, "fire", s.hero)
 		if Rules.build(s, "chapel", Rules.suggested_site(s)):
 			return "Chapel unavailable to " + hero
@@ -49,7 +49,7 @@ static func _training() -> String:
 
 
 static func _camp() -> Dictionary:
-	var s := Rules.create_game(42, "ember")
+	var s := Rules.create_game(42, "ember", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")

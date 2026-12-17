@@ -58,7 +58,7 @@ func _camp(working: bool) -> Dictionary:
 	s.hero.y = s.hearth.y + 16.0
 	s.day = 3
 	s.endless = true
-	s.clock = 85.0
+	s.clock = Rules.DUSK + 5.0
 	s.elapsed = (s.day - 1) * Rules.CYCLE + s.clock
 	s.weather = "storm"
 	s.previousWeather = "storm"

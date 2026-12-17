@@ -20,6 +20,8 @@ static func run() -> Array[String]:
 static func _settle() -> Controller:
 	var ui := Controller.new(Test.Memory.new())
 	ui.start_fresh("warden", 42)
+	ui.game.stock.wood = 24
+	ui.game.stock.stone = 7
 	ui.action("accept")
 	return ui
 
@@ -64,7 +66,7 @@ static func _research() -> String:
 	ui.action("accept")
 	if ui.panel or not ui.game.hearth.has("research"):
 		return "could not start research"
-	for tick in 180:
+	for tick in Rules.research_time(ui.game, 0) * 30:
 		Rules.step(ui.game)
 	Test.actions(ui, ["council", "left", "up", "accept"])
 	for tick in 120:
@@ -133,7 +135,7 @@ static func _fishery() -> String:
 	Test.actions(ui, ["accept", "council", "left", "right", "accept"])
 	if s.people[1].job != hut.id or s.hearth.research.id != Rules.Tech.BOATBUILDING:
 		return "assign or start Boatbuilding"
-	for i in 360:
+	for i in Rules.research_time(s, Rules.Tech.BOATBUILDING) * 30:
 		Rules.step(s)
 	for i in 300:
 		if not s.people[1].carrying:
@@ -294,7 +296,7 @@ static func _deck() -> String:
 static func _cart() -> String:
 	var ui := _settle()
 	var s := ui.game
-	s.day = 2
+	s.day = Rules.Cart.DAYS.reliquary
 	Rules.Cart.reveal(s)
 	s.hero.x = s.map.carts.cart.x
 	s.hero.y = s.map.carts.cart.y
@@ -336,7 +338,7 @@ static func _perch() -> String:
 	s.stock.stone = 8
 	for i in 2:
 		Rules.build(s, "tower", Rules.suggested_site(s))
-	s.day = 2
+	s.day = Rules.Cart.DAYS.reliquary
 	ui.start(Saves.decode_run(Saves.encode_run(s)))
 	s = ui.game
 	var tower: Dictionary = s.buildings.back()

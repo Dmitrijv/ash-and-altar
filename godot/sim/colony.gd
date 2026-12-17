@@ -19,8 +19,8 @@ static func matches_trade(p: Dictionary, kind: String) -> bool:
 	return trade(p) == ("berries" if kind in PLANTS else kind)
 
 
-static func load_limit(p: Dictionary, kind: String) -> int:
-	var amount: int = RESOURCES[kind].load
+static func load_limit(s: Dictionary, p: Dictionary, kind: String) -> int:
+	var amount: int = 1 if s.campaign and kind in ["wood", "stone"] else RESOURCES[kind].load
 	return amount * 2 if kind != "relic" and matches_trade(p, kind) else amount
 
 
@@ -551,12 +551,19 @@ static func tech_error(s: Dictionary, id: int) -> String:
 	return missing(s, tech_data(s, id).cost)
 
 
+static func research_time(s: Dictionary, id: int) -> int:
+	var seconds: int = Tech.NODES[id].seconds
+	if not s.campaign or id in [Tech.SUSTAINABLE_LIVING, Tech.FARMING, Tech.FISHING]:
+		return seconds
+	return seconds * RESEARCH_SCALE
+
+
 static func research(s: Dictionary, id: int) -> String:
 	var issue := tech_error(s, id)
 	if issue:
 		return issue
 	_pay(s, tech_data(s, id).cost)
-	s.hearth.research = {"id": id, "remaining": float(Tech.NODES[id].seconds)}
+	s.hearth.research = {"id": id, "remaining": float(research_time(s, id))}
 	return ""
 
 
@@ -591,6 +598,8 @@ static func repair(s: Dictionary) -> String:
 static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
 	s.visitors.erase(visitor)
 	s.visitorsResolved += 1
+	if s.campaign and not s.visitors:
+		s.nextVisitor = s.elapsed + CYCLE * (1.0 + random(s))
 
 
 static func enlist_error(s: Dictionary, visitor: Dictionary) -> String:
@@ -650,7 +659,9 @@ static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionar
 
 static func _growth_rate(s: Dictionary, plot: Dictionary) -> float:
 	var growth := multiplier(s, Tech.IRRIGATION)
-	return growth * (2.0 if plot.boost > 0 else 1.0) * (1.5 if s.weather == "rain" else 1.0)
+	if s.weather == "rain":
+		growth *= RAIN_GROWTH if s.campaign else 1.5
+	return growth * (2.0 if plot.boost > 0 else 1.0)
 
 
 static func harvest(s: Dictionary) -> float:
@@ -665,10 +676,10 @@ static func food_balance(s: Dictionary) -> float:
 	var balance: float = -s.people.size()
 	for plot: Dictionary in s.buildings:
 		if plot.kind == "farm" and worker(s, plot):
-			balance += MEAL * _growth_rate(s, plot) / HARVEST_TIME * harvest(s)
+			balance += meal(s) * _growth_rate(s, plot) / harvest_time(s) * harvest(s)
 		elif plot.kind == "fishery":
 			for catch_data: Dictionary in plot.get("catches", []):
-				if s.elapsed - catch_data.time < MEAL:
+				if s.elapsed - catch_data.time < meal(s):
 					balance += catch_data.food
 	return balance
 
@@ -677,9 +688,10 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 	if not walk(s.map, p, {"x": plot.x + 12, "y": plot.y + 10}, 48 * dt):
 		return
 	p.work += dt * _growth_rate(s, plot)
-	if p.work < HARVEST_TIME:
+	var duration := harvest_time(s)
+	if p.work < duration:
 		return
-	p.work -= HARVEST_TIME
+	p.work -= duration
 	s.stock.food += harvest(s)
 	effect(s, "ring", plot, plot, "#c6f684")
 	s.sounds.append("gather")
@@ -719,7 +731,11 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		if not walk(s.map, p, destination, speed * dt, 19):
 			return
 		if p.has("mill"):
-			p.load = roundi(p.load * multiplier(s, Tech.MILLING))
+			# Small loads earn the mill bonus over multiple deliveries.
+			var mill: Dictionary = s.buildings[p.mill]
+			var extra: int = mill.get("offcuts", 0) + p.load * bonus(s, Tech.MILLING)
+			p.load += floori(extra / 100.0)
+			mill.offcuts = extra % 100
 			p.erase("mill")
 		s.stock[p.carrying] += p.load
 		if p.carrying == "relic":
@@ -742,11 +758,13 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 	var resource: String = "stone" if node.kind == "quarry" else node.kind
 	p.work += dt * multiplier(s, Tech.TOOLCRAFT) if resource in ["wood", "stone"] else dt
 	var duration: float = Tech.NODES[Tech.TOOLS].gather if Tech.TOOLS in s.tech else 2.3
-	if p.work < duration:
+	if s.campaign and resource in GATHER_SCALE:
+		duration *= GATHER_SCALE[resource]
+	if p.work + 0.000001 < duration:
 		return
 	p.work = 0.0
 	p.carrying = "food" if resource in PLANTS else resource
-	p.load = mini(node.amount, load_limit(p, resource))
+	p.load = mini(node.amount, load_limit(s, p, resource))
 	node.amount -= p.load
 	if resource == "wood" and Tech.MILLING in s.tech:
 		var destination := timber_destination(s, p)
@@ -760,12 +778,13 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
 	if not s.hearth:
 		fall_back(s, p, dt, s.hero)
 		return
+	var interval := meal(s)
 	p.hunger += dt
-	if p.hunger >= MEAL and s.stock.food >= 1:
+	if p.hunger >= interval and s.stock.food >= 1:
 		s.stock.food -= 1
-		p.hunger -= MEAL
+		p.hunger -= interval
 		heal(p, 8 + bonus(s, Tech.STEW))
-	elif p.hunger >= MEAL * 2:
+	elif p.hunger >= interval * 2:
 		p.hp = 0
 	if not p.hp or p.kind != "settler":
 		return

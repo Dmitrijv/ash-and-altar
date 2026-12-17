@@ -4,9 +4,25 @@ const Tech = preload("res://sim/research.gd")
 
 const STEP = 1.0 / 30.0
 const TILE = 24
-const DUSK = 80
-const CYCLE = 125
-const NIGHTS = 3
+const DUSK = 390
+const CYCLE = 480
+const FIRST_VISITOR = 120
+const FIRST_RAIN = 240
+const QUIET_TIME = 60
+const DUSK_WARNING = 30
+const RAID_WARNING = 10
+const HERALD_NIGHT = 3
+const RAID_SIZES = [4, 6, 7, 6, 9, 8, 10, 8, 11, 12, 12, 14, 12, 16, 20]
+const NIGHTS = 15
+const HEARTH_UPGRADES = [4, 9]
+const WEATHER_DURATION = Vector2i(480, 720)
+const THUNDER_INTERVAL = 30
+const RAIN_GROWTH = 1.15
+const RESEARCH_SCALE = 15
+const GATHER_SCALE = {"wood": 6, "stone": 8}
+const STARTING_STOCK = {"wood": 12, "stone": 3, "food": 20.0, "relic": 0}
+const DEMO_STOCK = {"wood": 24, "stone": 7, "food": 20.0, "relic": 0}
+
 const POWER_RADIUS = 128
 const COMMON_ALTAR_RADIUS = 96
 const TOLL_DURATION = 4
@@ -200,14 +216,14 @@ const VISITOR_SPOTS = [
 	Vector2i(24, 30), Vector2i(-24, 30), Vector2i(24, 3),
 	Vector2i(-24, 3), Vector2i(24, -24), Vector2i(-24, -24),
 ]
-const VISIT_INTERVAL = 43
+const DEMO_VISIT_INTERVAL = 43
 const VETERAN_CHANCE = 0.125
 const REPAIR = {"wood": 3}
-const MEAL = 24
-const HARVEST_TIME = 12.0
+const MEAL = 60
+const HARVEST_TIME = 30.0
 const HUT_UPGRADE = {"wood": 4, "stone": 2}
 const BOAT_COST = {"wood": 5}
-const CAST_TIME = 6.0
+const CAST_TIME = 15.0
 const CATCH_CHANCE = 0.75
 const CATCH_FOOD = 3
 const SCHOOL_FOOD = 5
@@ -229,6 +245,27 @@ const LEGACY_ALTAR = {"x": 1164, "y": 636}
 
 static func walkable(tile: String) -> bool:
 	return tile == "grass" or tile == "meadow"
+
+
+# Journeys saved before the campaign keep their original clock and economy.
+static func dusk(s: Dictionary) -> int:
+	return DUSK if s.campaign else 80
+
+
+static func cycle(s: Dictionary) -> int:
+	return CYCLE if s.campaign else 125
+
+
+static func nights(s: Dictionary) -> int:
+	return NIGHTS if s.campaign else 3
+
+
+static func meal(s: Dictionary) -> int:
+	return MEAL if s.campaign else 24
+
+
+static func harvest_time(s: Dictionary) -> float:
+	return HARVEST_TIME if s.campaign else 12.0
 
 
 static func node_present(node: Dictionary) -> bool:

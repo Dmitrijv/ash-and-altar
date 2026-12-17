@@ -3,7 +3,7 @@ extends "res://sim/colony.gd"
 const Bell = preload("res://sim/bell.gd")
 const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
-const SECOND_WAVE = DUSK + 18
+const SECOND_WAVE = DUSK + 35
 
 # Unit, lateral offset and distance behind the lead rank, in world pixels.
 const SCOUTS = [["wolf", 0, 0], ["wraith", 0, 48], ["wolf", 0, 144]]
@@ -16,16 +16,20 @@ const ESCORT = [
 ]
 
 
-static func _formation(day: int, time: float, boss: bool, count: int) -> Array:
+static func second_wave(s: Dictionary) -> int:
+	return SECOND_WAVE if s.campaign else dusk(s) + 18
+
+
+static func _formation(s: Dictionary, time: float, boss: bool, count: int) -> Array:
 	var pattern := PACK
 	if boss:
 		pattern = ESCORT
-	elif time < DUSK:
+	elif time < dusk(s):
 		pattern = SCOUTS
-	elif day >= NIGHTS:
+	elif s.day >= HERALD_NIGHT and (not s.campaign or time < second_wave(s)):
 		pattern = CHARGE
-	elif time >= SECOND_WAVE:
-		pattern = SCOUTS if day == 1 else PAIRS
+	elif time >= second_wave(s):
+		pattern = SCOUTS if s.day == 1 else PAIRS
 	var group := pattern.slice(0, count)
 	# Older saves and endless journeys can have additional ranks.
 	for i in count - pattern.size():
@@ -64,7 +68,7 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 	var visible := _spawn_view(s)
 	var hearth := Vector2(s.hearth.x, s.hearth.y)
 	# Forecasts use a private bearing so weather and travelers cannot shift them.
-	var phase := int(time >= DUSK) + int(time >= SECOND_WAVE)
+	var phase := int(time >= dusk(s)) + int(time >= second_wave(s))
 	var start := random({"rng": s.seed ^ (20855 * s.day + 873 * phase)}) * TAU
 	var preferred := Vector2.from_angle(start)
 	var paths := PackedInt32Array()
@@ -121,17 +125,23 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 	return best
 
 
+static func raid_imminent(s: Dictionary) -> bool:
+	if not s.waves or not s.waves[0].count:
+		return false
+	var wave: Dictionary = s.waves[0]
+	var seconds := DUSK_WARNING if s.campaign and wave.time == DUSK else RAID_WARNING
+	return wave.time - s.clock <= seconds
+
+
 static func raid_warning(s: Dictionary) -> Dictionary:
-	if not s.hearth or not s.waves:
+	if not s.hearth or not raid_imminent(s):
 		return {}
 	var wave: Dictionary = s.waves[0]
 	var left: float = wave.time - s.clock
-	if left > 10 or not wave.count:
-		return {}
 	var positions: Array = wave.get("positions", [])
 	var view := _spawn_view(s)
 	if not positions or positions.any(func(p: Dictionary) -> bool: return view.has_point(Vector2(p.x, p.y))):
-		var formation := _formation(s.day, wave.time, wave.get("boss", false), wave.count)
+		var formation := _formation(s, wave.time, wave.get("boss", false), wave.count)
 		positions = _approach(s, formation, wave.time)
 	return {"seconds": ceili(left), "positions": positions, "count": wave.count}
 
@@ -139,25 +149,25 @@ static func raid_warning(s: Dictionary) -> Dictionary:
 static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions: Array = []) -> void:
 	if count <= 0:
 		return
-	var formation := _formation(s.day, s.clock, boss, count)
+	var formation := _formation(s, s.clock, boss, count)
 	if not positions:
 		positions = _approach(s, formation, s.clock)
-	# Keep the former bearing and two draws per original attacker so later
-	# weather, travelers and gifts stay stable, even with an older save's queue.
-	var original_count := mini(4, s.day + 1)
-	if night(s):
-		original_count = s.day * 2 + 1 if s.clock >= SECOND_WAVE else s.day + 2
-	for i in 1 + 2 * original_count:
-		random(s)
+	if not s.campaign:
+		# Preserve the original raid draws for three-night journeys.
+		var original_count := mini(4, s.day + 1)
+		if night(s):
+			original_count = s.day * 2 + 1 if s.clock >= second_wave(s) else s.day + 2
+		for i in 1 + 2 * original_count:
+			random(s)
 	for i in positions.size():
 		var kind: String = formation[i][0]
-		var health: int = UNITS[kind].health + 7 * (s.day - 1)
+		var health: int = UNITS[kind].health + (0 if s.campaign else 7 * (s.day - 1))
 		s.enemies.append(actor(kind, positions[i], health))
 	var message := "Raiders in the woods"
 	var sound := ""
 	if boss:
 		message = "The Hollow King approaches"
-	elif s.day >= NIGHTS and night(s) and count >= 2:
+	elif formation.size() >= 2 and formation[1][0] == "herald":
 		message = "Hollow Herald  ·  Its banner quickens nearby wolves"
 		sound = "herald"
 	announce(s, message, sound)

@@ -73,7 +73,7 @@ const NODES = {
 	},
 	TOOLS: {
 		"name": "Fine tools", "needs": [BOOTS], "seconds": 14, "cost": {"stone": 4},
-		"gather": 1.5, "text": "Gather a load in {gather} seconds instead of 2.3 before Toolcraft.",
+		"gather": 1.5, "text": "Cut gathering time by about a third, including at quarries.",
 	},
 	PACKS: {
 		"name": "Pack frames", "needs": [TOOLS], "seconds": 18, "cost": {"wood": 6, "food": 4},

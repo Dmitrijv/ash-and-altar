@@ -10,15 +10,52 @@ static func run() -> Array[String]:
 		var issue := _visit(seed, "guard" if seed == 100071 else "archer")
 		if issue:
 			errors.append("Veteran on seed %d: %s" % [seed, issue])
-	for check in [_approach, _waves, _auto_welcome]:
+	for check in [_campaign, _approach, _waves, _auto_welcome]:
 		var issue: String = check.call()
 		if issue:
 			errors.append(issue)
 	return errors
 
 
-static func _approach() -> String:
+static func _campaign() -> String:
 	var s := Rules.create_game(9)
+	Rules.build(s, "fire", s.hero)
+	Rules.step(s)
+	if s.nextVisitor != 120 or s.nextWeather != 240:
+		return "unexpected first visitor or rain"
+	s.clock = 120.0
+	s.elapsed = s.clock
+	Rules.step(s)
+	if s.visitors.size() != 1 or s.visitors[0].role or s.visitors[0].waiting:
+		return "start with one ordinary traveler on the road"
+	for tick in 600:
+		Rules.step(s)
+	s.elapsed += Rules.CYCLE * 2
+	Rules.step(s)
+	if Rules.waiting(s).size() != 1 or s.visitors.size() != 1:
+		return "new group queued behind a pending offer"
+	if Rules.welcome(s, s.visitors[0], false) or s.nextVisitor - s.elapsed < 480 or s.nextVisitor - s.elapsed > 960:
+		return "next group must wait one to two days after resolution"
+	s.nextWeather = s.nextVisitor
+	s.elapsed = s.nextVisitor
+	Rules.step(s)
+	if s.visitors or s.quietUntil < s.elapsed + Rules.QUIET_TIME:
+		return "weather and travelers interrupted together"
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not is_equal_approx(saved.quietUntil, s.quietUntil):
+		return "lost the quiet interval on reload"
+	Rules.step(saved)
+	if saved.visitors:
+		return "visitor arrived during recovery"
+	saved.elapsed = saved.quietUntil
+	Rules.step(saved)
+	if saved.visitors.size() not in [1, 2]:
+		return "deferred party failed to arrive"
+	return ""
+
+
+static func _approach() -> String:
+	var s := Rules.create_game(9, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
 	var preview := s.duplicate(true)
@@ -41,7 +78,7 @@ static func _approach() -> String:
 
 
 static func _waves() -> String:
-	var s := Rules.create_game(9, "ember")
+	var s := Rules.create_game(9, "ember", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	for tick in 900:
 		Rules.step(s)
@@ -69,7 +106,7 @@ static func _waves() -> String:
 
 
 static func _auto_welcome() -> String:
-	var s := Rules.create_game(9)
+	var s := Rules.create_game(9, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	for tick in 900:
 		Rules.step(s)
@@ -92,7 +129,7 @@ static func _auto_welcome() -> String:
 
 
 static func _visit(seed: int, role: String) -> String:
-	var s := Rules.create_game(seed)
+	var s := Rules.create_game(seed, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	for tick in 580:
 		Rules.step(s)

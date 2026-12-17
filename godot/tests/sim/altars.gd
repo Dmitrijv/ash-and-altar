@@ -27,6 +27,7 @@ static func run() -> Array[String]:
 static func _camp(hero: String) -> Dictionary:
 	var s := Rules.create_game(42, hero)
 	Rules.build(s, "fire", s.hero)
+	s.stock.wood = 24
 	s.stock.stone = 20
 	return s
 
@@ -43,7 +44,7 @@ static func _building(hero: String) -> String:
 		return "built before research or charged for a locked altar"
 	if Rules.research(s, 0):
 		return "research failed"
-	for tick in 180:
+	for tick in Rules.research_time(s, 0) * 30:
 		Rules.step(s)
 	for kind in Rules.HERO_ALTARS:
 		if kind != own and Rules.locked(s, kind) != "Unavailable to this hero":

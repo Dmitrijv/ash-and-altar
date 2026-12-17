@@ -6,25 +6,75 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_warning, _approach, _detours, _endless, _large_wave, _king]:
+	for check in [_campaign, _warning, _approach, _detours, _endless, _large_wave, _king]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
 	return issues
 
 
+static func _campaign() -> String:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	if Rules.RAID_SIZES.size() != Rules.NIGHTS:
+		return "missing raid sizes"
+	if Rules.CYCLE != 480 or Rules.DUSK != 390 or Rules.SECOND_WAVE != 425 or Rules.nights(s) != 15:
+		return "unexpected campaign clock"
+	for day in range(1, 16):
+		s.day = day
+		s.clock = 0.0
+		Rules._schedule(s)
+		var scout: bool = day in [4, 7, 11, 14]
+		if s.waves.size() != (3 if scout else 2) or (scout and s.waves.front().time >= Rules.DUSK):
+			return "daylight pressure on day %d" % day
+		if s.waves[-2].time != Rules.DUSK or s.waves[-1].time != Rules.SECOND_WAVE:
+			return "incorrect night schedule"
+		if s.waves[-1].boss != (day == 15) or s.waves[-2].count + s.waves[-1].count != Rules.RAID_SIZES[day - 1]:
+			return "unexpected raid on night %d" % day
+	s.waves = [s.waves.back()]
+	s.clock = Rules.SECOND_WAVE - Rules.RAID_WARNING
+	s.elapsed = 14 * Rules.CYCLE + s.clock
+	s.nextVisitor = s.elapsed
+	s.nextWeather = s.elapsed
+	Rules.step(s)
+	if not Rules.raid_warning(s) or s.weather != "clear" or s.visitors:
+		return "warning lost priority"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not s.campaign or not s.waves[0].boss:
+		return "lost final warning"
+	s.clock = Rules.SECOND_WAVE - 0.01
+	Rules.step(s)
+	if s.enemies.filter(func(e): return e.kind == "brute").size() != 1:
+		return "missing King or duplicate boss"
+	s.clock = Rules.CYCLE - 0.01
+	Rules.step(s)
+	if s.day != 15 or s.status != "playing":
+		return "dawn interrupted the final battle"
+	s.enemies.clear()
+	Rules.step(s)
+	if s.status != "won" or s.day != 16:
+		return "clearing Night 15 should win"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not s.endless or s.status != "playing":
+		return "campaign did not continue into endless"
+	Rules.step(s)
+	if s.waves.size() != 2 or s.waves.back().boss:
+		return "first endless dawn repeated the King or lost its waves"
+	return ""
+
+
 static func _warning() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
-	if s.waves.map(func(w): return w.count) != [1, 2, 2]:
-		return "expected a lone scout, then two pairs on the first night"
-	s.clock = s.waves[0].time - 10 - Rules.STEP
+	if s.waves.map(func(w): return w.count) != [2, 2]:
+		return "expected two pairs and no scouts on the first day"
+	s.clock = s.waves[0].time - Rules.DUSK_WARNING - Rules.STEP
 	if Rules.raid_warning(s):
 		return "daylight warning too early"
 	Rules.step(s)
-	if Rules.raid_warning(s).get("seconds") != 10:
-		return "missing ten second warning"
+	if Rules.raid_warning(s).get("seconds") != Rules.DUSK_WARNING:
+		return "missing dusk warning"
 	var positions: Array = s.waves[0].positions
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or s.waves[0].get("positions") != positions:
@@ -39,10 +89,10 @@ static func _warning() -> String:
 	if Rules.raid_warning(s).get("seconds") != 1:
 		return "warning ended before raid"
 	Rules.step(s)
-	if Rules.raid_warning(s) or s.enemies.size() != 1 or not s.enemies[0].moving:
-		return "the scout must start walking as the warning ends"
+	if Rules.raid_warning(s) or s.enemies.size() != 2 or not s.enemies[0].moving:
+		return "the first pair must start walking as the warning ends"
 	if Rules.distance(s.enemies[0], positions[0]) > Rules.TILE:
-		return "scout missed the saved warning"
+		return "first raider missed the saved warning"
 	return ""
 
 
@@ -70,12 +120,10 @@ static func _approach() -> String:
 		s = Saves.decode_run(Saves.encode_run(s))
 		if not s or Rules.raid_warning(s).positions != positions:
 			return "weather or reload changed the forecast"
-		var control := {"rng": s.rng}
-		for i in 11:
-			Rules.random(control)
+		var before: int = s.rng
 		s.clock = Rules.SECOND_WAVE
 		Rules.spawn_raid(s, 4)
-		if s.rng != control.rng or s.enemies.size() != 4:
+		if s.rng != before or s.enemies.size() != 4:
 			return "raid changed ambient random draws or enemy count"
 		var left := clampf(s.hero.x - 640, -48, s.map.cols * Rules.TILE - 1232)
 		var top := clampf(s.hero.y - 370, -135, s.map.rows * Rules.TILE - 620)

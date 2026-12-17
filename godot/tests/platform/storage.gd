@@ -147,7 +147,7 @@ static func _valley_size(saves: Saves, errors: Array[String]) -> void:
 
 
 static func _arrivals_and_bell(errors: Array[String]) -> void:
-	var s := Rules.create_game(471064)
+	var s := Rules.create_game(471064, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	for tick in 1110:
 		Rules.step(s)
@@ -237,7 +237,7 @@ static func _rescue_in_transit(errors: Array[String]) -> void:
 
 
 static func _expedition(saves: Saves, errors: Array[String]) -> void:
-	var s := Rules.create_game(471064)
+	var s := Rules.create_game(471064, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "tower", Rules.suggested_site(s))
 	Rules.build(s, "barracks", Rules.suggested_site(s))
@@ -325,6 +325,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 static func _mid_toll(errors: Array[String]) -> void:
 	var s := Rules.create_game(42, "cantor")
 	Rules.build(s, "fire", s.hero)
+	s.stock.stone = 4
 	s.tech = [Rules.Tech.ORIGIN]
 	if Rules.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
 		errors.append("Could not start Toll with a Bell Altar")

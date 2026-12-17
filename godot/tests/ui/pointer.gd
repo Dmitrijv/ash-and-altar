@@ -185,10 +185,10 @@ func _route() -> void:
 	_click(Vector2(700, 120) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	_expect(ui.panel == "build" and ui.game.stock == stock and ui.game.buildings.size() == 2, "right-click cancels without building or charging")
 	ui.action("back")
-	for tick in 310:
+	for tick in (Rules.FIRST_VISITOR + 15) * 10:
 		app.frame(0.1)
 	await _capture("arrival-close")
-	_expect(not ui.panel and ui.game.elapsed > 30, "arrival does not stop the clock")
+	_expect(not ui.panel and ui.game.elapsed > Rules.FIRST_VISITOR, "arrival does not stop the clock")
 	_click(Vector2(98, 212) * ratio + offset)
 	_expect(ui.panel == "visitor", "click Close notice below FPS")
 	for action in ["back", "pause", "down", "down", "accept", "up", "up", "accept", "up", "up", "right", "back", "back"]:
@@ -211,7 +211,7 @@ func _route() -> void:
 	_expect(not ui.panel and ui.game.hearth.has("research"), "start Fire craft from the icon")
 	if failed:
 		return
-	for tick in 60:
+	for tick in Rules.research_time(ui.game, 0) * 10:
 		app.frame(0.1)
 	_key(KEY_C)
 	_key(KEY_A)
@@ -354,6 +354,8 @@ func _plants() -> void:
 func _fishing() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("ember", 235)
+	ui.game.stock.wood = 24
+	ui.game.stock.stone = 7
 	var s: Dictionary = ui.game
 	_key(KEY_E)
 	for project in [Vector2(128, 118), Vector2(384, 144)]:
@@ -383,7 +385,7 @@ func _fishing() -> void:
 	_key(KEY_A)
 	await _capture("boatbuilding")
 	_click(Vector2(640, 144))
-	for tick in 120:
+	for tick in Rules.research_time(s, Rules.Tech.BOATBUILDING) * 10:
 		app.frame(0.1)
 	s.hero.x = hut.x
 	s.hero.y = hut.y
@@ -400,9 +402,15 @@ func _fishing() -> void:
 	ui.to_title()
 
 
+func _start_demo(hero: String, seed_value: int) -> void:
+	var ui: RefCounted = app.ui
+	ui.slot = app.platform.new_slot()
+	ui.start(Rules.create_game(seed_value, hero, Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false))
+
+
 func _industry() -> void:
 	var ui: RefCounted = app.ui
-	ui.start_fresh("ember", 471064)
+	_start_demo("ember", 471064)
 	var s: Dictionary = ui.game
 	_key(KEY_E)
 	for project in [Vector2(128, 530), Vector2(384, 505), Vector2(384, 555)]:
@@ -466,6 +474,8 @@ func _industry() -> void:
 func _chapel() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("warden", 471064)
+	ui.game.stock.wood = 24
+	ui.game.stock.stone = 7
 	var s: Dictionary = ui.game
 	for key in [KEY_E, KEY_B, KEY_UP, KEY_UP, KEY_UP, KEY_ENTER, KEY_ENTER]:
 		_key(key)
@@ -515,7 +525,7 @@ func _chapel() -> void:
 
 func _travelers() -> void:
 	var ui: RefCounted = app.ui
-	ui.start_fresh("warden", 100071)
+	_start_demo("warden", 100071)
 	_key(KEY_E)
 	for tick in 320:
 		app.frame(0.1)
@@ -550,7 +560,7 @@ func _travelers() -> void:
 
 func _expedition() -> void:
 	var ui: RefCounted = app.ui
-	ui.start_fresh("ember", 471064)
+	_start_demo("ember", 471064)
 	var s: Dictionary = ui.game
 	_key(KEY_E)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
@@ -659,6 +669,7 @@ func _expedition() -> void:
 func _altars() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("ember", 471064)
+	ui.game.stock.stone = 7
 	_key(KEY_E)
 	_key(KEY_B)
 	await _capture("altar-list")
@@ -698,9 +709,10 @@ func _cantor() -> void:
 	if failed:
 		return
 
+	ui.game.stock.stone = 7
 	for action in ["accept", "council", "left", "accept"]:
 		ui.action(action)
-	for tick in 60:
+	for tick in Rules.research_time(ui.game, 0) * 10:
 		app.frame(0.1)
 	for action in ["build", "up", "up", "up"]:
 		ui.action(action)
@@ -708,7 +720,7 @@ func _cantor() -> void:
 	for action in ["accept", "accept", "council", "down", "down", "down", "down", "accept"]:
 		ui.action(action)
 	var s: Dictionary = ui.game
-	for tick in 380:
+	for tick in Rules.FIRST_RAIN * 10:
 		app.frame(0.1)
 		if s.map.get("bell"):
 			break

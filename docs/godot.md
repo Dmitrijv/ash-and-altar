@@ -13,7 +13,7 @@ To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471
 
 ## Verification and release
 
-Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. Replays check the new weather and traveler intervals, then use the recorded weather times and defer additional travelers to preserve the order of random draws. The scripted journey plays with the current forecast and arrivals throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.
+Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. The three-night replays use the recorded weather times and defer extra travelers to preserve the order of random draws. The scripted journey uses the current 15-night campaign throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.
 
 The [scripted journey](playtesting.md) also tests selecting and deleting saves. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 
@@ -32,7 +32,7 @@ New-Item -ItemType Directory -Force -Path output/godot
 
 Distribute the whole `output/godot/` folder. Keep the executable, matching PCK, `Godot.txt`, `cinzel.txt` and `jersey10.txt` together. The game runs offline without the editor.
 
-The install test copies this package to a new temporary directory. An external driver and an override in that copy allow the unmodified executable to run the journey in two processes with an isolated save. It exits after disconnect, reinstalls the package and continues through day four. Pass `-PreviousBuild <directory>` to start with an earlier native package or `-Headless` on CI. Tests and fixtures stay out of the release PCK.
+The install test copies this package to a new temporary directory. An external driver and an override in that copy allow the unmodified executable to run the journey in two processes with an isolated save. It exits after disconnect, reinstalls the package and continues through victory and into endless play. Pass `-PreviousBuild <directory>` to start with an earlier native package or `-Headless` on CI. Tests and fixtures stay out of the release PCK.
 
 ## Saves
 
@@ -44,11 +44,13 @@ New 120 × 80 valleys store the generator version, landscape, two clearings and 
 
 An existing Muster Hall becomes a one-tile Bell Altar in the same spot. It keeps the saved `hall` kind, the Cantor's research and any active Toll.
 
+New journeys save `campaign: true`. Journeys without that flag retain the original three-night schedule, gathering rates, research and victory on both resume and retry. The campaign saves its next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber).
+
 Older journeys keep the role of a traveler already approaching or waiting at the hearth, including the former second-traveler veteran offer. New arrivals reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads.
 
 Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
 
-From Day 2, `map.carts` holds the Mason's Cart, Provision Cart and Relic Cart. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
+In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Earlier journeys reveal all three on Day 2. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
 
 Older journeys keep completed deliveries. A solo expedition stops on load and the settler becomes idle. Send a pair to the cart at its last position. No restart is required.
 
@@ -66,7 +68,7 @@ Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place
 
 Reproduce the slow action before changing it. Keep the seed, hero, route, worker assignments, raid size and speed fixed. Time one change at a time. Compare median and p95 milliseconds across repeated runs and record which events coincide with the longest frames. Measure first use separately. Precomputing hearth paths, for example, moves work from the first raid warning to settlement.
 
-For simulation costs, time `Rules.step` with `Time.get_ticks_usec()`. A useful first-day check runs the Ember on seeds 471064, 42 and 2048. Light the hearth at spawn, assign two woodcutters, a miner and a forager, build a tower at its suggested site and step 3,750 times without moving. Check the first raid warning and ticks when `map.schoolChange.at` matches `elapsed`. Time `Menus.nearby` and placement separately since they run outside the simulation.
+For simulation costs, time `Rules.step` with `Time.get_ticks_usec()`. A useful first-day check runs the Ember on seeds 471064, 42 and 2048. Light the hearth at spawn, assign two woodcutters, a miner and a forager, build a tower at its suggested site and step 14,400 times without moving. Provide enough food for all eight meals to avoid ending the run early. Check the first raid warning and ticks when `map.schoolChange.at` matches `elapsed`. Time `Menus.nearby` and placement separately since they run outside the simulation.
 
 For rendering, use the [world profile](../godot/tests/world/profile.gd). It covers a 1280 × 720 storm raid at 2× and omits the HUD, input and saves. Match the renderer, hardware, viewport, frame cap and VSync. For camera hitches, compare the same moving route and stationary views. Hide one drawing layer at a time while keeping simulation and camera behavior intact. Headless timings measure CPU work only.
 
@@ -86,6 +88,6 @@ Keep derived indexes out of saves. [Resource queries](../godot/sim/state.gd) nar
 
 Give each new node a permanent integer ID in [sim/research.gd](../godot/sim/research.gd). List its parents in `needs` and place it after them in the catalog. IDs 0–3 use the current hero's entries in [data.gd](../godot/sim/data.gd). The hearth stores only the active ID and seconds remaining. Older saves without a project start idle.
 
-For a shared upgrade, put the cost, duration, effect value and description together. Use `{bonus}` in the description and read it with `bonus(s, id)` for a flat increase or `multiplier(s, id)` for a percentage in the affected rule.
+For a shared upgrade, put the cost, base duration, effect value and description together. Use `Rules.research_time(s, id)` for the duration in the current journey. Use `{bonus}` in the description and read it with `bonus(s, id)` for a flat increase or `multiplier(s, id)` for a percentage in the affected rule.
 
 Set the column, center y, branch and icon in [ui/research_map.gd](../godot/ui/research_map.gd). Place every parent to the left of its children. For links that skip a column, use `via_y` to route through a gap. Up and down stay in the column. Left and right favor connected nodes. Check `res://tests/sim/research.gd`, then the full suite and the pointer captures.

@@ -38,7 +38,7 @@ func _ready() -> void:
 		folder = "user://journey-test-" + args[1]
 		captures = OS.get_executable_path().get_base_dir().path_join("../captures")
 		_configure(root.get_node("AshAndAltar"))
-	tree.create_timer(100).timeout.connect(func(): printerr("Journey timed out"); tree.quit(1))
+	tree.create_timer(300).timeout.connect(func(): printerr("Journey timed out"); tree.quit(1))
 	call_deferred("_run")
 
 
@@ -228,6 +228,15 @@ func _survive() -> void:
 	_pad([A])
 	await _shot("resumed")
 	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
+	if ui.game.get("campaign", false):
+		await _campaign()
+	else:
+		await _demo()
+	if not failed:
+		await _finish()
+
+
+func _demo() -> void:
 	_tick(144)
 	_expect(ui.game.tech == [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING, 0] and not ui.game.hearth.has("research"), "Fire craft completed after reload")
 	await _shot("approach")
@@ -301,9 +310,82 @@ func _survive() -> void:
 	await _shot("outcome", "won")
 	_expect(encounters.size() == 4, "daylight warning, night raid, Herald and King")
 	_expect(weather.size() == 3 and forged and s.day == 4, "clouds, storm and snow through day four")
+
+
+func _campaign() -> void:
+	var s: Dictionary = ui.game
+	_pad([LB, DOWN, A, LB, DOWN, A, VIEW])
+	_expect(ui.speed == 2 and Rules.idle(s).is_empty(), "staff two timber jobs and speed up")
+	_tick(570)
+	await _shot("approach")
+	_tick(40)
+	await _shot("arrival")
+	_expect(s.visitors.size() == 1 and s.visitors[0].waiting and 0 in s.tech, "first worker after Fire craft")
+	_pad([LT, UP, A])
+	await _shot("auto-accept", "visitor")
+	_pad([UP, A])
+	_tick(580)
+	_expect(s.people.size() == 5 and s.weather == "rain", "first rain and welcome")
+	await _shot("rain")
+	_pad([LB, UP, A, B])
+	_pad([X, DOWN, DOWN, A, A, LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, DOWN, A, RT])
+	_expect(s.rally and s.people.any(func(p): return p.kind == "archer"), "rally archer")
+	await _shot("rally")
+	_pad([RT, LB, DOWN, DOWN, A, LB, DOWN, A])
+	if failed:
+		return
+
+	var encounters := {}
+	var weather := {}
+	var dawn := 1
+	for i in 3700:
+		# Keep every 30 Hz step and autosave, drawing only the last frame of each interval.
+		for frame in 9:
+			app.clock.advance(ui, 0.1)
+		_tick()
+		if s.status != "playing" or failed:
+			break
+		if s.day != dawn:
+			dawn = s.day
+			print("Day ", dawn, " hearth ", s.hearth.hp, " settlers ", s.people.size())
+			if dawn == 2:
+				await _shot("dawn")
+			if dawn in [2, 3, 5]:
+				_pad([X, DOWN, DOWN, DOWN, DOWN, A, A])
+				_expect(s.buildings.back().kind == "forge" and not ui.panel, "Sun Forge")
+				if dawn == 2:
+					await _shot("forge")
+				if dawn < 5:
+					_pad([LB, DOWN, DOWN, A, LB, DOWN, A])
+		if Rules.raid_warning(s):
+			var label := "day-raid" if s.waves[0].time < Rules.DUSK else "night-raid"
+			if not encounters.has(label):
+				encounters[label] = true
+				await _shot(label)
+		if not encounters.has("night") and Rules.night(s):
+			encounters.night = true
+			await _shot("night")
+		for kind: String in ["herald", "brute"]:
+			if not encounters.has(kind) and s.enemies.any(func(e): return e.kind == kind):
+				_expect(s.day == (15 if kind == "brute" else 3), "first " + kind)
+				encounters[kind] = true
+				await _shot("king" if kind == "brute" else kind)
+		if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
+			_pad([Y])
+		if s.weather in ["cloudy", "storm", "snow"] and not weather.has(s.weather) and Rules.weather_blend(s) == 1:
+			weather[s.weather] = true
+			await _shot(s.weather)
+		if i % 40 == 0:
+			await tree.process_frame
+	await _shot("outcome", "won")
+	_expect(encounters.size() == 5 and weather.size() == 3 and s.day == 16, "survive 15 nights and defeat the King")
+
+
+func _finish() -> void:
+	var day: int = ui.game.day
 	_pad([A, MENU])
 	var endless: Dictionary = app.platform.load_game()
-	_expect(endless.endless and endless.status == "playing" and endless.day == 4, "endless save")
+	_expect(endless.endless and endless.status == "playing" and endless.day == day, "endless save")
 	_keys([KEY_DOWN, KEY_ENTER])
 	await _shot("guide", "guide")
 	_keys([KEY_ESCAPE, KEY_UP, KEY_UP, KEY_ENTER])
@@ -331,5 +413,5 @@ func _survive() -> void:
 	_pad([UP])
 	_expect(ui.rows[ui.index].name == "Quit", "controller quit")
 	if not failed:
-		print("Native journey passed, Ember 471064 through three nights and endless.")
+		print("Native journey passed, Ember 471064 through ", day - 1, " nights and endless.")
 		_pad([A])

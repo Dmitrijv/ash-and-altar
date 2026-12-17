@@ -89,8 +89,8 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	view = Rect2(camera(run, ui, size), size)
 	_time = ui.time
 	_terrain.prepare(run.map, view)
-	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
-	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
+	var dusk: float = (run.clock - Rules.dusk(run) + 12) / 13.0
+	var dawn: float = (Rules.cycle(run) - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
 	_lights.illuminate(run, view, _time, dark)
 	_precipitation.update_view(run, view, _time)

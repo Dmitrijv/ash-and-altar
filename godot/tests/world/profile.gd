@@ -35,11 +35,12 @@ func _profile() -> void:
 	Rules.build(s, "tower", Rules.suggested_site(s))
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	Rules.build(s, "farm", Rules.suggested_site(s))
-	s.clock = 90.0
-	s.elapsed = 90.0
+	s.clock = Rules.DUSK + 10.0
+	s.elapsed = s.clock
 	s.weather = "storm"
 	s.previousWeather = "storm"
-	s.nextWeather = 125.0
+	s.nextWeather = s.elapsed + 35.0
+	s.nextVisitor = s.nextWeather
 	Rules.spawn_raid(s, 12, true)
 	var times := PackedFloat64Array()
 	# At 2x, each 1/60 s of input advances one 30 Hz simulation tick.

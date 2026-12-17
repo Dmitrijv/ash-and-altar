@@ -69,6 +69,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 	s.hero.x = site.x - 18
 	s.hero.y = site.y + 16
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	s.stock.wood += Rules.BUILDINGS.tower.cost.wood
 	for kind: String in ["farm", "tower", "barracks"]:
 		if Rules.build(s, kind, Rules.suggested_site(s, kind)):
 			return "no room for " + kind
@@ -79,7 +80,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 		stats.delivery[kind] = maxf(stats.delivery.get(kind, 0), seconds)
 
 	Rules.Bell.reveal(s)
-	s.day = 2
+	s.day = Rules.Cart.DAYS.reliquary
 	Rules.Cart.reveal(s)
 	if not s.map.has("bell") or s.map.get("carts", {}).size() != Rules.Cart.LOADS.size():
 		return "missing expedition"

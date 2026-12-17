@@ -187,7 +187,7 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 	var spot := cell_center(s.map, p.spot)
 	p.facing = -1 if spot.x < p.x else 1
 	p.work += dt
-	if p.work < CAST_TIME:
+	if p.work < (CAST_TIME if s.campaign else 6.0):
 		return
 	p.work = 0.0
 	var school: bool = p.spot in s.map.schools
@@ -214,7 +214,7 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 static func delivered(s: Dictionary, p: Dictionary, hut: Dictionary) -> void:
 	# The food trend counts actual deliveries over the last meal interval.
 	var recent: Array = hut.get("catches", [])
-	hut.catches = recent.filter(func(item): return s.elapsed - item.time < MEAL)
+	hut.catches = recent.filter(func(item): return s.elapsed - item.time < meal(s))
 	hut.catches.append({"food": p.load, "time": s.elapsed})
 	if p.erase("driftwood"):
 		s.stock.wood += 2

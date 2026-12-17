@@ -30,7 +30,8 @@ static func _site() -> String:
 		return "revealed while scouting"
 	if Rules.build(s, "fire", {"x": 1620, "y": 228}):
 		return "could not settle at the shore"
-	for tick in 1079:
+	s.stock.food = 100
+	for tick in (Rules.FIRST_RAIN + 6) * 30 - 1:
 		Rules.step(s)
 	if s.map.has("bell"):
 		return "revealed before the rain settled"

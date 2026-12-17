@@ -18,7 +18,8 @@ function Test-JourneyBoot($phase, $build, $marker) {
     $arguments = @('--log-file',('"' + $log + '"'),'--',$phase,$profileId)
     if ($Headless) { $arguments = @('--headless') + $arguments }
     $game = Start-Process -FilePath (Join-Path $install 'Ash-and-Altar.exe') -ArgumentList $arguments -WindowStyle Hidden -WorkingDirectory $install -PassThru
-    if (!$game.WaitForExit(125000)) {
+    # Allow the 15-night driver its full five minutes plus startup and shutdown.
+    if (!$game.WaitForExit(325000)) {
         $game.Kill()
         throw "$phase timed out, see $log"
     }

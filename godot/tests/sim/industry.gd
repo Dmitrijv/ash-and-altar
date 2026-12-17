@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_toolcraft, _mill_site, _mill, _routes, _quarry, _remote]:
+	for check in [_campaign_mill, _toolcraft, _mill_site, _mill, _routes, _quarry, _remote]:
 		var error: String = check.call()
 		if error:
 			errors.append("Industry %s: %s" % [check.get_method(), error])
@@ -25,9 +25,33 @@ static func run() -> Array[String]:
 
 
 static func _camp(seed: int = 471064) -> Dictionary:
-	var s := Rules.create_game(seed)
+	var s := Rules.create_game(seed, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
 	Rules.build(s, "fire", s.hero)
 	return s
+
+
+static func _campaign_mill() -> String:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	s.tech = [Tech.TOOLCRAFT, Tech.MILLING]
+	var tree: Dictionary = Rules.find_work(s, "wood")
+	if Rules.build(s, "mill", Rules.suggested_site(s, "mill")) or Rules.assign(s, tree):
+		return "mill or assignment"
+	var before: int = s.stock.wood
+	for tick in 900:
+		Rules.step(s)
+		if s.stock.wood != before:
+			break
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.stock.wood != before + 2 or s.buildings.back().get("offcuts") != 40 or not s.people[0].job:
+		return "partial mill bonus or repeated trip lost on reload"
+	for tick in 3000:
+		Rules.step(s)
+		if not s.people[0].job:
+			break
+	if s.people[0].job or s.stock.wood != before + 12 or s.buildings.back().offcuts:
+		return "small loads did not earn the full mill bonus"
+	return ""
 
 
 static func _toolcraft() -> String:

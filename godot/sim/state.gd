@@ -99,7 +99,7 @@ static func spawn_schools(map: Dictionary, period: int) -> void:
 		map.schools.append(pool[floori(draw.call() * pool.size())])
 
 
-static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:
+static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE, version := VALLEY_VERSION, campaign := true) -> Dictionary:
 	var map := generate_map(seed, size, version)
 	var start: Dictionary = map.sites[0] if map.has("sites") else (LEGACY_START if size == LEGACY_SIZE else START)
 	var altar: Dictionary = map.get("altar", LEGACY_ALTAR if size == LEGACY_SIZE else ALTAR)
@@ -108,10 +108,11 @@ static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE,
 		"hero": actor(hero, start, 150), "hearth": null,
 		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0},
 		"buildings": [], "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
-		"stock": {"wood": 24, "stone": 7, "food": 20.0, "relic": 0}, "tech": [], "sacrificed": false,
-		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": 30.0, "lightning": 0.0,
+		"campaign": campaign,
+		"stock": (STARTING_STOCK if campaign else DEMO_STOCK).duplicate(), "tech": [], "sacrificed": false,
+		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": float(FIRST_RAIN) if campaign else 30.0, "lightning": 0.0,
 		"previousWeather": "clear", "weatherSince": 0.0,
-		"nextVisitor": 19.0, "visitors": [], "visitorsResolved": 0, "autoWelcome": false,
+		"nextVisitor": float(FIRST_VISITOR) if campaign else 19.0, "visitors": [], "visitorsResolved": 0, "autoWelcome": false,
 		"waves": [], "kills": 0, "losses": 0,
 		"message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
@@ -162,7 +163,7 @@ static func waiting(s: Dictionary) -> Array:
 
 
 static func night(s: Dictionary) -> bool:
-	return s.clock >= DUSK
+	return s.clock >= dusk(s)
 
 
 static func weather_blend(s: Dictionary) -> float:

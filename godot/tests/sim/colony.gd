@@ -41,12 +41,13 @@ static func _weather() -> String:
 	var s := _settle()
 	for kind in ["rain", "cloudy", "storm", "clear", "snow", "clear"]:
 		var before: String = s.weather
+		s.quietUntil = 0.0
 		s.nextWeather = s.elapsed
 		Rules.step(s)
 		if s.previousWeather != before or s.weather != kind or Rules.weather_blend(s) != 0:
 			return "unexpected weather transition"
-		var minimum := 60 if kind in ["clear", "cloudy"] else 48
-		if s.nextWeather < s.elapsed + minimum or s.nextWeather > s.elapsed + minimum + 24:
+		var duration: float = s.nextWeather - s.elapsed
+		if duration < Rules.WEATHER_DURATION.x or duration > Rules.WEATHER_DURATION.y:
 			return "weather duration"
 		var half := 90 if kind in ["rain", "storm"] else 180
 		for i in half:
@@ -177,10 +178,10 @@ static func _food_balance() -> String:
 		return "troops eat too"
 	s.weather = "rain"
 	s.tech = [0, 1]
-	if Rules.food_balance(s) != 7.5:
+	if not is_equal_approx(Rules.food_balance(s), 4.35):
 		return "rain and Deep soil should stack"
 	plot.boost = 14.0
-	if Rules.food_balance(s) != 21:
+	if not is_equal_approx(Rules.food_balance(s), 14.7):
 		return "Wildheart should double production"
 	Rules.release(s, Rules.worker(s, plot))
 	if Rules.food_balance(s) != -6:
@@ -237,7 +238,8 @@ static func _learn(s: Dictionary, id: int) -> String:
 
 
 static func _research(hero: String) -> String:
-	var s := _settle(9, hero)
+	var s := Rules.create_game(9, hero, Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	Rules.build(s, "fire", s.hero)
 	var site := Rules.suggested_site(s)
 	var building: String = Rules.hero_data(s).building
 	var opposite := "grove" if hero == "ember" else "forge"
@@ -282,6 +284,7 @@ static func _research(hero: String) -> String:
 
 static func _troops() -> String:
 	var s := _settle()
+	s.stock.stone += 2
 	if Rules.build(s, "barracks", Rules.suggested_site(s)) or Rules.train(s, "guard"):
 		return "train"
 	var guard: Dictionary = s.people[0]
@@ -317,25 +320,26 @@ static func _altar() -> String:
 	var site := Rules.suggested_site(s)
 	if not Rules.build(s, "shrine", site) or not Rules.sacrifice(s):
 		return "altar prerequisite"
-	Rules.assign(s, Rules.find_work(s, "stone"))
+	Rules.assign(s, Rules.find_work(s, "stone"), 3)
 	s.hero.x = s.altar.x
 	s.hero.y = s.altar.y
 	if Rules.sacrifice(s) or not Rules.sacrifice(s):
 		return "altar repeat"
-	if s.people.size() != 3 or s.people[0].id != 1 or s.losses != 1:
+	if s.people.size() != 3 or s.people[0].id != 2 or s.losses != 1:
 		return "altar did not take exactly one idle settler"
-	for i in 300:
+	for i in 120 * 30:
 		Rules.step(s)
 	return Rules.build(s, "shrine", site)
 
 
 static func _visitors() -> String:
 	var s := _settle()
-	for i in 900:
+	for i in (Rules.FIRST_VISITOR + 15) * 30:
 		Rules.step(s)
 	if s.visitors.size() != 1 or not s.visitors[0].waiting or Rules.welcome(s, s.visitors[0], true) or s.people.size() != 5:
 		return "welcome"
 	Rules.add_settler(s, s.hearth)
+	s.quietUntil = 0.0
 	s.nextVisitor = s.elapsed
 	for i in 450:
 		Rules.step(s)
@@ -352,11 +356,11 @@ static func _losses() -> String:
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	Rules.train(s, "guard")
 	s.stock.food = 0
-	for i in 721:
+	for i in Rules.MEAL * 30 + 1:
 		Rules.step(s)
 	if s.people.size() != 4 or s.status != "playing":
 		return "one missed meal should be survivable"
-	for i in 720:
+	for i in Rules.MEAL * 30:
 		Rules.step(s)
 	if s.people or s.losses != 4 or s.status != "lost":
 		return "starvation"

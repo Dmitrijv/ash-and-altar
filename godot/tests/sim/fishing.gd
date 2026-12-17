@@ -216,6 +216,7 @@ static func _bank() -> String:
 
 static func _boat() -> String:
 	var s := _camp()
+	s.stock.wood += Rules.BOAT_COST.wood
 	var hut := _hut(s)
 	s.tech.append(Tech.BOATBUILDING)
 	if Rules.improve_hut(s, hut, false) or Rules.improve_hut(s, hut, true):

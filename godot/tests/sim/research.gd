@@ -31,23 +31,23 @@ static func _timer() -> String:
 	Rules.build(s, "fire", s.hero)
 	if not Rules.research(s, -1) or not Rules.research(s, 9999) or Rules.research(s, 0):
 		return "invalid research or start"
-	if s.stock.stone != 4 or s.tech or not Rules.locked(s, "forge"):
+	if s.stock.stone != 0 or s.tech or not Rules.locked(s, "forge"):
 		return "payment or premature unlock"
 	for tick in 60:
 		Rules.step(s)
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or not is_same(saved.hearth, saved.buildings[0]) or saved.hearth.research.id != 0:
 		return "lost the active project"
-	if not is_equal_approx(saved.hearth.research.remaining, 4.0):
+	if not is_equal_approx(saved.hearth.research.remaining, Rules.research_time(s, 0) - 2.0):
 		return "lost time on reload"
-	for tick in 119:
+	for tick in Rules.research_time(s, 0) * 30 - 61:
 		Rules.step(saved)
 	if saved.tech or not Rules.research(saved, 0) or not Rules.locked(saved, "forge"):
 		return "finished early or accepted a duplicate"
 	Rules.step(saved)
-	if saved.tech != [0] or saved.hearth.has("research") or Rules.locked(saved, "forge") or saved.stock.stone != 4:
+	if saved.tech != [0] or saved.hearth.has("research") or Rules.locked(saved, "forge") or saved.stock.stone != 0:
 		return "completion or double charge"
-	if Rules.research(saved, Tech.JOINERY) or not Rules.research(saved, Tech.SOWING) or saved.stock.wood != 19:
+	if Rules.research(saved, Tech.JOINERY) or not Rules.research(saved, Tech.SOWING) or saved.stock.wood != 7:
 		return "concurrent research"
 	saved.hearth.research.remaining = -1
 	if Saves.decode_run(Saves.encode_run(saved)):
@@ -75,7 +75,7 @@ static func _catalog() -> String:
 			var data := Rules.tech_data(s, id)
 			if not data.name or not data.text or not data.cost or Rules.research(s, id):
 				return "unreachable node %d for %s" % [id, hero]
-			for tick in roundi(Tech.NODES[id].seconds / Rules.STEP):
+			for tick in roundi(Rules.research_time(s, id) / Rules.STEP):
 				Rules.advance_research(s)
 			if id not in s.tech or not Rules.research(s, id):
 				return "missing completion or repeatable node %d" % id
@@ -96,6 +96,7 @@ static func _economy() -> String:
 	s.tech = Tech.NODES.keys()
 	if Rules.capacity(s) != Rules.CAPACITY + 4 or not is_equal_approx(Rules.food_balance(s), 10.4):
 		return "cottage or improved harvest missing from HUD totals"
+	s.stock.wood = Rules.REPAIR.wood
 	s.hearth.hp = 80
 	if Rules.repair(s) or s.hearth.hp != 180:
 		return "masonry"
@@ -129,9 +130,9 @@ static func _hauling() -> String:
 		return "trail boots speed %f" % speed
 	worker.x = site.x
 	worker.y = site.y
-	for tick in 45:
+	for tick in roundi(Tech.NODES[Tech.TOOLS].gather * Rules.GATHER_SCALE.wood / Rules.STEP):
 		Rules.step(s)
-	if not worker.carrying or s.stock.wood != 24:
+	if not worker.carrying or s.stock.wood != 12:
 		return "gathering speed or early credit"
 	Rules.step(s)
 	if not is_equal_approx(Rules.distance(worker, site), 35 * 1.3 * Rules.STEP):
@@ -142,6 +143,7 @@ static func _hauling() -> String:
 static func _combat() -> String:
 	var s := Rules.create_game(42, "ember")
 	Rules.build(s, "fire", s.hero)
+	s.stock.stone += 1
 	Rules.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")
 	s.tech = Tech.NODES.keys()
@@ -166,6 +168,7 @@ static func _combat() -> String:
 static func _troops() -> String:
 	var s := Rules.create_game(42, "ember")
 	Rules.build(s, "fire", s.hero)
+	s.stock.stone += 2
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	Rules.train(s, "guard")
 	var guard: Dictionary = s.people[0]

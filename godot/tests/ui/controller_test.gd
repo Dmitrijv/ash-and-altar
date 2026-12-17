@@ -234,7 +234,8 @@ static func cantor(errors: Array) -> void:
 			errors.append("Only starter buildings should appear while Call to arms is in progress")
 			return
 		ui.action("back")
-		for tick in 180:
+		ui.game.stock.stone = 4
+		for tick in Rules.research_time(ui.game, 0) * 30:
 			Rules.step(ui.game)
 		actions(ui, ["build", "up", "up", "up", "accept", "accept"])
 		if ui.panel or not Rules.hero_altar(ui.game):
@@ -416,7 +417,7 @@ static func traveler(errors: Array) -> void:
 	ui.action("visitor")
 	if ui.panel:
 		errors.append("Empty hearth opened a traveler menu")
-	for i in 900:
+	for i in (Rules.FIRST_VISITOR + 20) * 30:
 		Rules.step(s)
 		if Rules.waiting(s):
 			break
@@ -456,7 +457,7 @@ static func traveler(errors: Array) -> void:
 
 static func veteran(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
-	ui.start_fresh("ember", 100071)
+	ui.start(Rules.create_game(100071, "ember", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false))
 	ui.action("accept")
 	var s := ui.game
 	for tick in 960:
@@ -494,7 +495,7 @@ static func bell(errors: Array) -> void:
 	ui.start_fresh("warden", 42)
 	ui.action("accept")
 	var s := ui.game
-	for tick in 1200:
+	for tick in (Rules.FIRST_RAIN + 10) * 30:
 		Rules.step(s)
 	if not s.map.get("bell"):
 		errors.append("Rain Bell missing after first rain")
