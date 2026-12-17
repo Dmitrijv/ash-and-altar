@@ -1,8 +1,13 @@
 extends ColorRect
 
 const Rules = preload("res://sim/rules.gd")
+const Wind = preload("wind.gd")
 const LIGHTING := preload("lighting.gdshader")
-const COVER := {"clear": 0.0, "cloudy": 1.0, "rain": 0.6, "storm": 0.7, "snow": 0.4}
+# Noise threshold and shadow opacity. Higher thresholds leave smaller islands of shade.
+const CLOUDS := {
+	"clear": Vector2(0.83, 0.0), "scattered": Vector2(0.64, 0.72), "cloudy": Vector2(0.49, 1.0),
+	"rain": Vector2(0.46, 0.6), "storm": Vector2(0.41, 0.7), "snow": Vector2(0.48, 0.4),
+}
 var _shader := ShaderMaterial.new()
 
 
@@ -21,14 +26,12 @@ func _init() -> void:
 	visible = false
 
 
-static func _cloud_cover(s: Dictionary) -> float:
-	# Roll in shade for the last 16 seconds of clear skies, before the first drops.
-	var previous: float = COVER.rain if s.previousWeather == "clear" else COVER[s.previousWeather]
-	var cover := lerpf(previous, COVER[s.weather], Rules.weather_blend(s))
-	if s.weather == "clear":
-		var until_front: float = s.nextWeather - s.elapsed
-		cover = maxf(cover, COVER.rain * smoothstep(0, 16, 16 - until_front))
-	return cover
+static func _cloud_cover(s: Dictionary) -> Vector2:
+	var blend := Rules.weather_blend(s)
+	if blend == 1.0:
+		return CLOUDS[s.weather]
+	var previous: Vector2 = CLOUDS[s.previousWeather]
+	return previous.lerp(CLOUDS[s.weather], blend)
 
 
 func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
@@ -75,11 +78,13 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 				lights.append(Vector4(x, y, reach, 0.96 if herald else 140.0 / 255.0))
 
 	var cover := _cloud_cover(s)
-	var drift := Vector2(20 * time + 12 * sin(time * 0.68), 5 * time)
-	_shader.set_shader_parameter("cloud_origin", origin - drift)
+	if cover.y > 0:
+		var drift := Wind.drift(s.seed, time)
+		_shader.set_shader_parameter("cloud_origin", origin - drift)
+		_shader.set_shader_parameter("detail_origin", origin - drift * Vector2(1.13, 0.76))
 	_shader.set_shader_parameter("cover", cover)
 	var dusk := clampf(1 - absf(s.clock - Rules.dusk(s) + 7) / 12, 0, 1)
-	visible = cover > 0 or dark > 0 or dusk > 0 or not halos.is_empty()
+	visible = cover.y > 0 or dark > 0 or dusk > 0 or not halos.is_empty()
 	_shader.set_shader_parameter("dusk", dusk)
 	_shader.set_shader_parameter("darkness", dark)
 	_shader.set_shader_parameter("light_count", lights.size())

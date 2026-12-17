@@ -4,7 +4,8 @@ render_mode unshaded, blend_disabled;
 uniform sampler2D capture : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D clouds : filter_linear, repeat_enable;
 uniform vec2 cloud_origin;
-uniform float cover;
+uniform vec2 detail_origin;
+uniform vec2 cover;
 uniform vec4 lights[128]; // Center, radius, darkness removed.
 uniform vec4 halos[96]; // Center, radius, intensity (negative for spires and altar).
 uniform int light_count;
@@ -20,10 +21,12 @@ float falloff(vec2 point, vec4 light) {
 void fragment() {
 	vec2 point = UV / SCREEN_PIXEL_SIZE;
 	vec3 rgb = texture(capture, SCREEN_UV).rgb;
-	if (cover > 0.0) {
+	if (cover.y > 0.0) {
 		vec2 uv = (point + cloud_origin) / vec2(2560.0, 1664.0);
-		float shadow = smoothstep(0.39, 0.61, texture(clouds, uv).r);
-		rgb *= 1.0 - vec3(0.36, 0.29, 0.2) * shadow * cover * (1.0 - 0.5 * darkness);
+		vec2 detail = (point + detail_origin) / vec2(1430.0, 973.0);
+		float density = mix(texture(clouds, uv).r, texture(clouds, detail).r, 0.25);
+		float shadow = smoothstep(cover.x - 0.09, cover.x + 0.09, density);
+		rgb *= 1.0 - vec3(0.36, 0.29, 0.2) * shadow * cover.y * (1.0 - 0.5 * darkness);
 	}
 	rgb = mix(rgb, vec3(200.0, 76.0, 25.0) / 255.0, dusk * 0.17);
 	float shade = darkness * 0.54;

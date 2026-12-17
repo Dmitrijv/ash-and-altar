@@ -2,7 +2,7 @@
 
 The title opens by a crackling fire. In the valley, birds give way to crickets at dusk and return at dawn. The hearth grows quieter as the hero moves away. Short cues still signal actions, warnings and outcomes. There is no background music.
 
-The valley follows the forecast. Branches creak as the wind rises under cloud. Rain and wildlife crossfade with the weather on screen. Storms add a downpour and stronger gusts, with thunder timed to lightning. Snow brings a quieter, whistling wind.
+Clear skies leave the birds and crickets audible without wind. Under scattered or heavier clouds, breezes and branch creaks rise as the shadows drift faster, then fade to silence in the lulls. Rain and wildlife crossfade with the weather on screen. Storms add a downpour and stronger gusts, with thunder timed to lightning. Snow brings a quieter, whistling wind.
 
 ## Editing
 
@@ -14,4 +14,4 @@ The [audio checks](../godot/tests/audio.gd) cover track loading, hearth distance
 
 ## Listening check
 
-Raise **Settings → Sound** from the default 0%. Start a journey and build the hearth. Walk away and back. The first rain starts to fade in after 30 seconds of settlement time. Pause during a storm and listen for quieter ambience under menu feedback. Mute during thunder, switch away from the game and return. Audio should remain muted until the volume is raised.
+Raise **Settings → Sound** from the default 0%. Start a journey and build the hearth. Walk away and back. The first rain starts to fade in after four minutes of settlement time in a new campaign. During Scattered or Cloudy weather, listen for stretches of wildlife alone away from the hearth. Pause during a storm and listen for quieter ambience under menu feedback. Mute during thunder, switch away from the game and return. Audio should remain muted until the volume is raised.

@@ -43,6 +43,7 @@ func _profile() -> void:
 	s.nextVisitor = s.nextWeather
 	Rules.spawn_raid(s, 12, true)
 	var times := PackedFloat64Array()
+	var expected_time: float = s.elapsed + FRAMES * Rules.STEP
 	# At 2x, each 1/60 s of input advances one 30 Hz simulation tick.
 	for i in FRAMES:
 		var before := Time.get_ticks_usec()
@@ -54,4 +55,4 @@ func _profile() -> void:
 	times.sort()
 	print("Storm raid, 2x world and rules only, %d frames. Median %.2f ms, p95 %.2f ms, max %.2f ms." %
 		[FRAMES, times[FRAMES >> 1], times[floori(FRAMES * 0.95)], times[-1]])
-	quit(0 if s.status == "playing" and is_equal_approx(s.elapsed, 98) else 1)
+	quit(0 if s.status == "playing" and is_equal_approx(s.elapsed, expected_time) else 1)

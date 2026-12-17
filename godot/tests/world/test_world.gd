@@ -119,7 +119,43 @@ static func run() -> Array[String]:
 	_assignment_rings(errors)
 	_rowing(errors)
 	_night_sight(errors)
+	_weather(errors)
 	return errors
+
+
+static func _weather(errors: Array[String]) -> void:
+	var s := Rules.create_game(42)
+	s.nextWeather = 0.0
+	if World.Lighting._cloud_cover(s).y or World.Lighting.CLOUDS.scattered.x <= World.Lighting.CLOUDS.cloudy.x:
+		errors.append("Clear skies should stay clear and scattered clouds should cover less ground")
+	for before: String in Rules.FORECASTS:
+		for after: String in Rules.FORECASTS:
+			s.previousWeather = before
+			s.weather = after
+			s.elapsed = 0.0
+			if World.Lighting._cloud_cover(s) != World.Lighting.CLOUDS[before]:
+				errors.append("Clouds jumped leaving " + before)
+			s.elapsed = 12.0
+			if World.Lighting._cloud_cover(s) != World.Lighting.CLOUDS[after]:
+				errors.append("Clouds did not settle into " + after)
+
+	var rain := World.Precipitation.new()
+	var snow := World.Precipitation.new(true)
+	var view := Rect2(0, 0, 640, 360)
+	s.previousWeather = "rain"
+	s.weather = "storm"
+	s.elapsed = 3.0
+	rain.update_view(s, view, 0.0)
+	if rain.material.get_shader_parameter("strength") != 1.0 or rain.material.get_shader_parameter("storm") != 0.5:
+		errors.append("Rain should keep falling while a storm builds")
+	s.weather = "snow"
+	s.elapsed = 6.0
+	for layer in [rain, snow]:
+		layer.update_view(s, view, 0.0)
+		if not layer.visible or not layer.impacts.visible or layer.material.get_shader_parameter("strength") != 0.5:
+			errors.append("Rain and snow should overlap halfway through a change")
+		layer.impacts.free()
+		layer.free()
 
 
 static func _tree_fades(errors: Array[String]) -> void:

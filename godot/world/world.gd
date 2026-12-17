@@ -18,7 +18,8 @@ var _school_shader := ShaderMaterial.new()
 var _objects := Node2D.new()
 var _sprites := Sprites.new()
 var _lights := Lighting.new()
-var _precipitation := Precipitation.new()
+var _rain := Precipitation.new()
+var _snow := Precipitation.new(true)
 var _overlay := Overlay.new()
 var _run: Dictionary
 var _ui: Dictionary
@@ -31,7 +32,8 @@ func _init() -> void:
 	_ground.show_behind_parent = true
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
-	_ground.add_child(_precipitation.impacts)
+	_ground.add_child(_rain.impacts)
+	_ground.add_child(_snow.impacts)
 	_school_shader.shader = preload("schools.gdshader")
 	_schools.material = _school_shader
 	_schools.draw.connect(_draw_schools)
@@ -40,7 +42,8 @@ func _init() -> void:
 	_objects.draw.connect(_draw_objects)
 	add_child(_objects)
 	add_child(_lights)
-	add_child(_precipitation)
+	add_child(_rain)
+	add_child(_snow)
 	add_child(_overlay)
 
 
@@ -93,7 +96,8 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	var dawn: float = (Rules.cycle(run) - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
 	_lights.illuminate(run, view, _time, dark)
-	_precipitation.update_view(run, view, _time)
+	_rain.update_view(run, view, _time)
+	_snow.update_view(run, view, _time)
 	_overlay.update_view(run, ui, settings, view, dark, _terrain.nodes)
 	_ground.queue_redraw()
 	_schools.queue_redraw()

@@ -6,7 +6,8 @@ uniform vec2 origin;
 uniform float seconds;
 uniform float strength;
 uniform bool snow;
-uniform bool storm;
+uniform float storm;
+uniform float breeze;
 uniform bool ground;
 
 varying float impact;
@@ -27,7 +28,7 @@ void vertex() {
 	float phase = fract(cycle);
 	float landing = snow ? 0.72 : 0.79;
 	impact = (phase - landing) / (1.0 - landing);
-	float density = storm ? 1.0 : 0.56;
+	float density = snow ? 0.56 : mix(0.56, 1.0, storm);
 	float opacity = smoothstep(0.0, 0.14, strength * (density + 0.07) - drop.z);
 	vec2 pos = floor((cell + drop.xy) * 20.0) - origin;
 	vec2 size = vec2(0.0);
@@ -44,13 +45,13 @@ void vertex() {
 			pos.y -= height;
 			opacity *= smoothstep(0.0, 0.09, phase) * (0.55 + 0.45 * rhythm.z);
 			if (snow) {
-				float sway = sin(seconds * 2.1 + rhythm.y * TAU);
-				pos.x -= height * 0.36 + sway * min(10.0, height * 0.38);
+				float sway = sin(seconds * (1.3 + rhythm.x * 0.6) + rhythm.y * TAU);
+				pos.x -= height * (0.25 + 0.04 * breeze) + sway * min(6.0, height * 0.38);
 				size = vec2(rhythm.z < 0.45 ? 1.0 : (rhythm.z < 0.85 ? 2.0 : 3.0));
 				pos = floor(pos) + fract(size * 0.5);
 			} else {
-				float slope = (storm ? 0.36 : 0.16) + 0.04 * cos(seconds * 0.68);
-				size = vec2(1.0, (storm ? 9.0 : 6.0) + rhythm.z * 5.0);
+				float slope = mix(0.15, 0.28, storm) + 0.018 * breeze;
+				size = vec2(1.0, mix(6.0, 9.0, storm) + rhythm.z * 5.0);
 				pos.x -= (height + (1.0 - UV.y) * size.y) * slope;
 				pos.y -= size.y * 0.5;
 			}

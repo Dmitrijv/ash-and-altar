@@ -1,13 +1,15 @@
 extends Node
 
 const Rules = preload("res://sim/rules.gd")
+const Wind = preload("res://world/wind.gd")
 const LOOPS = ["wind", "gusts", "rain", "downpour", "snow", "birds", "crickets", "fire"]
 const WEATHER = {
-	"clear": {"wind": 0.16, "birds": 0.115, "crickets": 0.065},
-	"cloudy": {"wind": 0.21, "gusts": 0.19, "birds": 0.06, "crickets": 0.04},
-	"rain": {"wind": 0.16, "rain": 0.26},
-	"storm": {"gusts": 0.33, "rain": 0.18, "downpour": 0.31},
-	"snow": {"wind": 0.10, "snow": 0.21},
+	"clear": {"birds": 0.115, "crickets": 0.065},
+	"scattered": {"wind": 0.055, "gusts": 0.06, "birds": 0.095, "crickets": 0.055},
+	"cloudy": {"wind": 0.08, "gusts": 0.13, "birds": 0.06, "crickets": 0.04},
+	"rain": {"gusts": 0.08, "rain": 0.26},
+	"storm": {"gusts": 0.20, "rain": 0.18, "downpour": 0.31},
+	"snow": {"snow": 0.16},
 }
 const COOLDOWN = {"gather": 0.28, "hit": 0.14, "shoot": 0.21, "hurt": 0.34, "thunder": 1.6}
 const CUES = [
@@ -64,9 +66,9 @@ func _cue(track: String) -> void:
 	player.play()
 
 
-static func ambience(s: Dictionary) -> Dictionary:
+static func ambience(s: Dictionary, seconds: float = 0.0) -> Dictionary:
 	if not s:
-		return {"wind": 0.14, "fire": 0.28, "crickets": 0.04}
+		return {"fire": 0.28, "crickets": 0.04}
 
 	var previous: Dictionary = WEATHER[s.previousWeather]
 	var current: Dictionary = WEATHER[s.weather]
@@ -74,6 +76,11 @@ static func ambience(s: Dictionary) -> Dictionary:
 	var levels := {}
 	for track: String in LOOPS:
 		levels[track] = lerpf(previous.get(track, 0.0), current.get(track, 0.0), blend)
+
+	var breeze := Wind.breeze(s.seed, seconds)
+	levels.wind *= breeze
+	levels.gusts *= breeze * breeze
+	levels.snow *= breeze
 
 	var dusk := smoothstep(Rules.dusk(s) - 12, Rules.dusk(s), s.clock)
 	var dawn := smoothstep(Rules.cycle(s) - 8, Rules.cycle(s), s.clock)
@@ -123,7 +130,7 @@ func update_mix(ui: RefCounted, dt: float, suspended: bool) -> void:
 		s.sounds.clear()
 
 	var active: bool = not s or not ui.panel
-	var levels := ambience(s)
+	var levels := ambience(s, time)
 	var intensity := 1.0 if active else 0.25
 	for track: String in LOOPS:
 		_fade(track, levels.get(track, 0.0) * intensity, dt)

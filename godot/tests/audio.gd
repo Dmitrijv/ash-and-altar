@@ -15,6 +15,8 @@ static func run() -> Array[String]:
 	var day := Sound.ambience(s)
 	if day.birds <= 0 or day.crickets or day.fire or Sound.ambience({}).fire <= 0:
 		errors.append("The title fire should give way to birds before settlement")
+	if day.wind or day.gusts or Sound.ambience({}).get("wind", 0):
+		errors.append("Clear skies and the title should leave the wind silent")
 	Rules.build(s, "fire", s.hero)
 	var near: float = Sound.ambience(s).fire
 	s.hero.x += 96
@@ -39,14 +41,26 @@ static func run() -> Array[String]:
 		errors.append("Steady rain should quiet wildlife without a downpour")
 
 	s.weather = "storm"
-	var storm := Sound.ambience(s)
-	if storm.downpour <= 0 or storm.gusts <= 0:
-		errors.append("Storms should add gusts and a downpour")
+	if Sound.ambience(s).downpour <= 0:
+		errors.append("Storms should add a downpour")
 
 	s.previousWeather = "storm"
 	s.weather = "snow"
 	s.elapsed = 12.0
 	var snow := Sound.ambience(s)
-	if snow.snow <= 0 or snow.rain or snow.downpour or snow.crickets:
+	if snow.rain or snow.downpour or snow.crickets:
 		errors.append("Snow should leave only the winter wind")
+	for kind in ["scattered", "cloudy", "storm", "snow"]:
+		s.weather = kind
+		var quiet := 0
+		var windy := 0
+		for second in 120:
+			var mix := Sound.ambience(s, second)
+			var wind: float = mix.wind + mix.gusts + mix.snow
+			if wind == 0:
+				quiet += 1
+			elif wind > 0.05:
+				windy += 1
+		if quiet < 30 or windy < 3:
+			errors.append("Expected breezes with quiet intervals during " + kind)
 	return errors

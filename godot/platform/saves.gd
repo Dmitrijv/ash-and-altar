@@ -9,7 +9,6 @@ const DEFAULTS = {
 	"volume": 0, "hints": true, "flashes": false, "shapes": true,
 	"fullscreen": true, "wide": true, "fps": AUTO_FPS, "showFps": false
 }
-const WEATHER = ["clear", "cloudy", "rain", "snow", "storm"]
 const OLD_PLANTS = {"tomatoes": "bilberries", "peppers": "hazel"}
 const MAX_BYTES = 4 * 1024 * 1024
 
@@ -548,13 +547,13 @@ static func _restore(s: Variant) -> bool:
 		return false
 	if not _position(s.get("altar"), s.map) or s.altar.get("kind") != "altar" or not _fields(s.altar, ["level"], ["boost"]):
 		return false
-	if s.get("weather") not in WEATHER:
+	if s.get("weather") not in Rules.FORECASTS:
 		return false
 	if s.get("previousWeather") == null:
 		s.previousWeather = s.weather
 	if s.get("weatherSince") == null:
 		s.weatherSince = s.elapsed
-	if s.previousWeather not in WEATHER or not _number(s.weatherSince) or s.weatherSince < 0 or s.weatherSince > s.elapsed:
+	if s.previousWeather not in Rules.FORECASTS or not _number(s.weatherSince) or s.weatherSince < 0 or s.weatherSince > s.elapsed:
 		return false
 	s.effects = []
 	s.sounds = []

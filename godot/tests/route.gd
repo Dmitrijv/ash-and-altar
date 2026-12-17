@@ -372,13 +372,14 @@ func _campaign() -> void:
 				await _shot("king" if kind == "brute" else kind)
 		if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
 			_pad([Y])
-		if s.weather in ["cloudy", "storm", "snow"] and not weather.has(s.weather) and Rules.weather_blend(s) == 1:
+		if s.weather != "rain" and not weather.has(s.weather) and Rules.weather_blend(s) == 1:
 			weather[s.weather] = true
 			await _shot(s.weather)
 		if i % 40 == 0:
 			await tree.process_frame
 	await _shot("outcome", "won")
-	_expect(encounters.size() == 5 and weather.size() == 3 and s.day == 16, "survive 15 nights and defeat the King")
+	_expect(encounters.size() == 5 and weather.size() == Rules.FORECASTS.size() - 1 and s.day == 16,
+			"see every forecast, survive 15 nights and defeat the King")
 
 
 func _finish() -> void:

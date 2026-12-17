@@ -39,23 +39,32 @@ static func _scouting() -> String:
 
 static func _weather() -> String:
 	var s := _settle()
-	for kind in ["rain", "cloudy", "storm", "clear", "snow", "clear"]:
+	var forecasts: Array[String] = []
+	var count := Rules.FORECASTS.size()
+	for front in count * 2:
 		var before: String = s.weather
 		s.quietUntil = 0.0
 		s.nextWeather = s.elapsed
 		Rules.step(s)
-		if s.previousWeather != before or s.weather != kind or Rules.weather_blend(s) != 0:
+		var kind: String = s.weather
+		if not front and kind != "rain":
+			return "first rain"
+		if s.previousWeather != before or kind == before or Rules.weather_blend(s) != 0:
 			return "unexpected weather transition"
+		if kind in forecasts.slice(0 if front < count else count):
+			return "repeated weather before all forecasts appeared"
+		forecasts.append(kind)
 		var duration: float = s.nextWeather - s.elapsed
 		if duration < Rules.WEATHER_DURATION.x or duration > Rules.WEATHER_DURATION.y:
 			return "weather duration"
 		var half := 90 if kind in ["rain", "storm"] else 180
 		for i in half:
 			Rules.step(s)
-		if kind == "cloudy" or before == "cloudy":
+		if kind == "scattered" or before == "scattered":
+			var next := Rules._next_weather(s)
 			s = Saves.decode_run(Saves.encode_run(s))
-			if not s or s.weather != kind or s.previousWeather != before:
-				return "cloudy transition lost on reload"
+			if not s or s.weather != kind or s.previousWeather != before or Rules._next_weather(s) != next:
+				return "scattered clouds or next forecast lost on reload"
 		if absf(Rules.weather_blend(s) - 0.5) > 0.000001:
 			return "weather midpoint"
 		for i in half - 1:
@@ -67,6 +76,8 @@ static func _weather() -> String:
 		if Rules.weather_blend(s) != 1:
 			return "weather failed to settle"
 		s.sounds.clear()
+	if forecasts.slice(0, count) == forecasts.slice(count):
+		return "weather order repeated"
 	return ""
 
 

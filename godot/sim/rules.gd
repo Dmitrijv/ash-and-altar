@@ -1,8 +1,9 @@
 extends "res://sim/combat.gd"
 
-const SEASONS = ["rain", "cloudy", "storm", "clear", "snow", "clear"]
+const DEMO_WEATHER = ["rain", "cloudy", "storm", "clear", "snow", "clear"]
 const FORECASTS = {
 	"clear": "The clouds part", "rain": "Rain quickens the harvest",
+	"scattered": "A few clouds drift over the valley",
 	"cloudy": "Clouds gather over the valley",
 	"storm": "Thunder rolls over the valley", "snow": "Snow falls on the pines",
 }
@@ -17,18 +18,43 @@ static func _event_due(s: Dictionary, deadline: float) -> bool:
 	return s.enemies.is_empty() and not raid_imminent(s)
 
 
+static func _next_weather(s: Dictionary) -> String:
+	# Preserve the opening of three-night saves and their recorded raid rolls.
+	if not s.campaign and not s.endless:
+		return DEMO_WEATHER[s.front % DEMO_WEATHER.size()]
+
+	# Rebuild the shuffled forecast from the saved front, without consuming gameplay rolls.
+	var order := FORECASTS.keys()
+	var index: int = s.front % order.size()
+	var batch: int = s.front - index
+	var draw := random_stream(hash([s.seed, batch]))
+	if not batch:
+		order.erase("rain")
+	for i in range(order.size() - 1, 0, -1):
+		var j := floori(draw.call() * (i + 1))
+		var swap: String = order[i]
+		order[i] = order[j]
+		order[j] = swap
+	if not batch:
+		order.push_front("rain")
+	# If two batches meet on the same weather, exchange the first two draws.
+	if order[index] == s.weather:
+		return order[1 if index == 0 else index - 1]
+	return order[index]
+
+
 static func _update_weather(s: Dictionary) -> void:
 	if _event_due(s, s.nextWeather):
 		s.previousWeather = s.weather
 		s.weatherSince = s.elapsed
-		s.weather = SEASONS[s.front % SEASONS.size()]
+		s.weather = _next_weather(s)
 		s.front += 1
 		if s.campaign:
 			var span := WEATHER_DURATION.y - WEATHER_DURATION.x + 1
 			s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)
 			s.quietUntil = s.elapsed + QUIET_TIME
 		else:
-			var duration := 60 if s.weather in ["clear", "cloudy"] else 48
+			var duration := 60 if s.weather in ["clear", "scattered", "cloudy"] else 48
 			s.nextWeather = s.elapsed + duration + floori(random(s) * 25)
 		announce(s, FORECASTS[s.weather], "move")
 	# Older journeys can resume after the first rain has passed.
