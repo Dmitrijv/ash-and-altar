@@ -61,6 +61,7 @@ static func _schedule(s: Dictionary) -> void:
 	# Keep the announced route unless the hero walks into the spawn area.
 	if s.map.has("generator") and s.waves and s.waves[0].count and s.waves[0].time - s.clock <= 10:
 		s.waves[0].positions = raid_warning(s).positions
+		_prepare_march(s, s.waves[0].positions)
 	if s.waves and s.clock >= s.waves[0].time:
 		var wave: Dictionary = s.waves.pop_front()
 		spawn_raid(s, wave.count, wave.get("boss", false), wave.get("positions", []))

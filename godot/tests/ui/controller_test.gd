@@ -182,6 +182,17 @@ static func motion(errors: Array) -> void:
 	if clock.render_state(s).people[0].x != rower.x:
 		errors.append("Landing must place the settler on shore immediately")
 
+	var first := Rules.actor("wolf", {"x": 10, "y": 12}, 43)
+	var second := Rules.actor("wolf", {"x": 18, "y": 12}, 43)
+	s.enemies = [first, second]
+	clock._remember(s)
+	clock.remainder = Rules.STEP / 2
+	second.x += 8
+	s.enemies = [second, first.duplicate()]
+	view = clock.render_state(s)
+	if view.enemies[0].x != 22 or view.enemies[1].x != 10 or second.x != 26:
+		errors.append("Deaths and reinforcements must preserve each surviving raider's motion")
+
 
 static func cantor(errors: Array) -> void:
 	for pad in [false, true]:

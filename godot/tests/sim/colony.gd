@@ -88,6 +88,18 @@ static func _routing() -> String:
 			return "walk crossed water"
 	if Rules.distance(a, goal) > 4:
 		return "walk failed to arrive"
+	for from: int in 9:
+		for to: int in 9:
+			var start := Rules.cell_center(map, from)
+			var end := Rules.cell_center(map, to)
+			var steps := ceilf(Rules.distance(start, end) / 5.0)
+			var clear := true
+			for i in range(1, int(steps)):
+				if not Rules.land(map, start.x + (end.x - start.x) * i / steps, start.y + (end.y - start.y) * i / steps):
+					clear = false
+					break
+			if Rules._clear(map, start, end) != clear:
+				return "direct path changed between tiles %d and %d" % [from, to]
 	map.tiles[4] = "mountain"
 	map.tiles[7] = "water"
 	if Rules.land(map, 36, 36) or not Rules.land(map, 36, 12):
@@ -103,6 +115,10 @@ static func _routing() -> String:
 	var right := {"x": 60, "y": 12}
 	if not is_same(Rules.nearest(p, [{"x": 12, "y": 12}, right]), right):
 		return "nearest should prefer the last equal-distance target"
+	var edge := {"x": 36.0, "y": 36.0}
+	var candidates := [right, edge, {"x": 36, "y": 13, "hp": 0}, {"x": 60, "y": 13}]
+	if not is_same(Rules.nearest(p, candidates, 24), edge) or Rules.nearest(p, candidates, 23.999):
+		return "nearest lost the inclusive radius, diagonal distance or living target tie"
 	return ""
 
 

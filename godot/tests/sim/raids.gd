@@ -6,7 +6,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_warning, _approach, _detours, _endless, _king]:
+	for check in [_warning, _approach, _detours, _endless, _large_wave, _king]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -113,6 +113,8 @@ static func _detours() -> String:
 	s.waves = [{"time": Rules.SECOND_WAVE, "count": 16, "boss": true}]
 	Rules.step(s)
 	var positions: Array = s.waves[0].positions
+	for tick in positions.size():
+		Rules.step(s)
 	var saved := Saves.encode_run(s)
 	var resumed := Saves.decode_run(saved)
 	if not resumed or "raidPaths" in saved or not s.has("raidPaths"):
@@ -143,6 +145,31 @@ static func _endless() -> String:
 	for i in s.enemies.size():
 		if Rules.nearest(s.enemies[i], s.enemies.slice(0, i), 16):
 			return "endless ranks overlap"
+	return ""
+
+
+static func _large_wave() -> String:
+	var s := Rules.create_game(471064, "ember")
+	Rules.build(s, "fire", s.hero)
+	s.hero.x -= 18.0
+	s.hero.y += 16.0
+	s.day = 50
+	s.endless = true
+	s.clock = Rules.SECOND_WAVE - 10 - Rules.STEP * 0.5
+	s.waves = [{"time": Rules.SECOND_WAVE, "count": 100, "boss": true}]
+	Rules.step(s)
+	var positions: Array = s.waves[0].positions
+	# The shore breaks this formation. Preserve the last sites of the original search.
+	var last := [{"x": 420.0, "y": 1428.0}, {"x": 444.0, "y": 1404.0}]
+	if positions.size() != 100 or positions.slice(-2) != last:
+		return "fallback ranks changed order"
+	for tick in 299:
+		Rules.step(s)
+	if s.enemies or s.rng != s.seed:
+		return "the warning advanced the wave or RNG"
+	Rules.step(s)
+	if s.enemies.size() != 100:
+		return "the second wave must arrive together"
 	return ""
 
 

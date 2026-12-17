@@ -70,6 +70,14 @@ For simulation costs, time `Rules.step` with `Time.get_ticks_usec()`. A useful f
 
 For rendering, use the [world profile](../godot/tests/world/profile.gd). It covers a 1280 × 720 storm raid at 2× and omits the HUD, input and saves. Match the renderer, hardware, viewport, frame cap and VSync. For camera hitches, compare the same moving route and stationary views. Hide one drawing layer at a time while keeping simulation and camera behavior intact. Headless timings measure CPU work only.
 
+For the large battle target, export a Windows release and run `./tools/godot-battle-test.ps1`. To compare a different build, pass `-Release` with its executable path. The [driver](../godot/tests/world/battle.gd) runs a hidden copy in `output/battle-profile/` with its own profile, the Wide view at 1280 × 720, VSync off and dummy audio. Save the log and captures before the next run.
+
+The target is 60 FPS with 65 colonists and 100 attackers. By default the driver measures 480 uncapped intervals between draws per case with scripted 1/60 s steps. Check the warning, spawn and autosave frames against 16.67 ms as well as the median, p95, p99 and number of late frames. Repeat on the same machine.
+
+Run `./tools/godot-battle-test.ps1 -Realtime` to check frame pacing at the 60 FPS cap with Godot's elapsed time and normal catch-up ticks. These intervals include the limiter's wait. Compare the average FPS and the slowest rolling 60 frames. Neither mode measures physical display timing.
+
+Seed 471064 uses the Ember, a storm, eight buildings, 40 troops and 25 idle settlers. The arrival case follows the day 50 warning and march at 2×. The two sustained fights place all attackers in sight at 1× and 2×. A fourth case repeats the 2× fight with 21 buildings, enough beds and all 25 workers assigned. The driver adds colonists directly and raises health to keep the workload steady. Use it for performance comparisons only.
+
 Check offscreen drawing and overlapping translucent effects even when draw calls are low. Keep repeated scenery in small regions the renderer can skip. Bake static layers once where blending permits and check edges while scrolling. Workers and raiders must keep moving outside the camera.
 
 Keep derived indexes out of saves. [Resource queries](../godot/sim/state.gd) narrow the candidates by tile, then preserve map order and exact distance or footprint checks. Rebuild the resource index when adding, moving or reordering nodes. Changes to amounts alone need no rebuild. Reclassify fishing cells only when terrain changes. Verify equal-distance choices, seeded outcomes and save round trips before accepting a speedup.

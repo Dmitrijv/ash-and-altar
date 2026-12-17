@@ -20,21 +20,27 @@ func _remember(s: Dictionary) -> void:
 		_previous.append({"actor": actor, "x": actor.x, "y": actor.y, "afloat": actor.has("voyage")})
 
 
-func _interpolate(actor: Dictionary) -> Dictionary:
-	# Raids and deaths can change array indices. Enemies have no persistent ID.
+func _previous_pose(actor: Dictionary, index: int) -> Dictionary:
+	if index < _previous.size() and is_same(_previous[index].actor, actor):
+		return _previous[index]
+	# Arrivals and deaths can shift indices. Raiders have no persistent ID.
 	for before in _previous:
-		if not is_same(before.actor, actor):
-			continue
-		if before.x == actor.x and before.y == actor.y:
-			return actor
-		# Boarding and landing swap the sprite and its tile in the same tick.
-		if before.afloat != actor.has("voyage"):
-			return actor
-		var pose := actor.duplicate()
-		pose.x = lerpf(before.x, actor.x, remainder / Rules.STEP)
-		pose.y = lerpf(before.y, actor.y, remainder / Rules.STEP)
-		return pose
-	return actor
+		if is_same(before.actor, actor):
+			return before
+	return {}
+
+
+func _interpolate(actor: Dictionary, index: int) -> Dictionary:
+	var before := _previous_pose(actor, index)
+	if not before or (before.x == actor.x and before.y == actor.y):
+		return actor
+	# Boarding and landing swap the sprite and its tile in the same tick.
+	if before.afloat != actor.has("voyage"):
+		return actor
+	var pose := actor.duplicate()
+	pose.x = lerpf(before.x, actor.x, remainder / Rules.STEP)
+	pose.y = lerpf(before.y, actor.y, remainder / Rules.STEP)
+	return pose
 
 
 func render_state(s: Dictionary) -> Dictionary:
@@ -42,10 +48,14 @@ func render_state(s: Dictionary) -> Dictionary:
 	if s.is_empty() or _previous.is_empty() or _settled != (s.hearth != null):
 		return s
 	var frame := s.duplicate()
-	frame.hero = _interpolate(s.hero)
-	frame.people = s.people.map(_interpolate)
-	frame.enemies = s.enemies.map(_interpolate)
-	frame.visitors = s.visitors.map(_interpolate)
+	frame.hero = _interpolate(s.hero, 0)
+	var index := 1
+	for group: String in ["visitors", "people", "enemies"]:
+		var poses := []
+		for actor: Dictionary in s[group]:
+			poses.append(_interpolate(actor, index))
+			index += 1
+		frame[group] = poses
 	return frame
 
 

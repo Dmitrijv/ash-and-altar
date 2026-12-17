@@ -99,15 +99,25 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 		if not paths and best.size() == formation.size() and radius >= 492:
 			return best
 
-	# Tight shores can break up a formation. Close ranks on reachable ground.
-	while best.size() < formation.size():
-		var origin: Dictionary = best[0] if best else s.hearth
-		var site := landmark_site(s.map, origin, func(px: float, py: float) -> bool:
-			return not visible.has_point(Vector2(px, py)) and not nearest({"x": px, "y": py}, best, 18)
+	if best.size() == formation.size():
+		return best
+
+	# Tight shores can break up a formation. Once the lead site is known,
+	# later ranks only rule out more sites, so one search keeps the same order.
+	if not best:
+		var lead := landmark_site(s.map, s.hearth, func(x: float, y: float) -> bool:
+			return not visible.has_point(Vector2(x, y))
 		)
-		if not site:
-			break
-		best.append(site)
+		if not lead:
+			return best
+		best.append(lead)
+	if best.size() < formation.size():
+		landmark_site(s.map, best[0], func(x: float, y: float) -> bool:
+			var site := {"x": x, "y": y}
+			if not visible.has_point(Vector2(x, y)) and not nearest(site, best, 18):
+				best.append(site)
+			return best.size() == formation.size()
+		)
 	return best
 
 

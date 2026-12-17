@@ -17,8 +17,16 @@ static func distance(a: Dictionary, b: Dictionary) -> float:
 
 static func nearest(origin: Dictionary, list: Array, radius: float = INF) -> Variant:
 	var target: Variant = null
-	for item in list:
-		var d := distance(origin, item)
+	var x: float = origin.x
+	var y: float = origin.y
+	for item: Dictionary in list:
+		var dx: float = x - item.x
+		if absf(dx) > radius:
+			continue
+		var dy: float = y - item.y
+		if absf(dy) > radius:
+			continue
+		var d := _length(dx, dy)
 		if d <= radius and item.get("hp", 1) != 0:
 			radius = d
 			target = item
@@ -56,9 +64,23 @@ static func slide(map: Dictionary, a: Dictionary, dx: float, dy: float) -> void:
 
 static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	var steps := ceilf(distance(a, b) / 5.0)
-	for i in range(1, int(steps)):
-		if not land(map, a.x + (b.x - a.x) * i / steps, a.y + (b.y - a.y) * i / steps):
+	var x: float = a.x
+	var y: float = a.y
+	var dx: float = b.x - x
+	var dy: float = b.y - y
+	var cols: int = map.cols
+	var rows: int = map.rows
+	var tiles: Array = map.tiles
+	var last := -1
+	for i: int in range(1, int(steps)):
+		var col := floori((x + dx * i / steps) / TILE)
+		var row := floori((y + dy * i / steps) / TILE)
+		if col < 0 or col >= cols or row < 0 or row >= rows:
 			return false
+		var cell := row * cols + col
+		if cell != last and not walkable(tiles[cell]):
+			return false
+		last = cell
 	return true
 
 
@@ -192,18 +214,46 @@ static func _hearth_paths(s: Dictionary) -> Dictionary:
 	return s.raidPaths
 
 
+static func _prepare_march(s: Dictionary, positions: Array) -> void:
+	# Check one line per warning tick. Walking still decides the actual target
+	# and handles any unchecked ranks after a late reroute or reload.
+	var paths := _hearth_paths(s)
+	if not is_same(paths.get("formation"), positions):
+		paths.formation = positions
+		paths.checked = 0
+		paths.lines = {}
+	if paths.checked < positions.size():
+		var p: Dictionary = positions[paths.checked]
+		var cell := _index(s.map, p.x, p.y)
+		paths.lines[cell] = {"x": p.x, "y": p.y, "direct": _clear(s.map, p, s.hearth)}
+		paths.checked += 1
+
+
+static func _direct(map: Dictionary, a: Dictionary, goal: Dictionary, raid: Dictionary) -> bool:
+	if raid.has("raidPaths") and is_same(goal, raid.hearth) and raid.raidPaths.has("lines"):
+		var line: Variant = raid.raidPaths.lines.get(_index(map, a.x, a.y))
+		if line and line.x == a.x and line.y == a.y:
+			return line.direct
+	return _clear(map, a, goal)
+
+
 static func _hearth_route(map: Dictionary, cell: int, distances: PackedInt32Array) -> Array:
 	# Walk downhill in the attacker's search order. Reversing the hearth's
 	# parent chain would choose different paths on equal-length detours.
 	if cell < 0 or distances[cell] < 0:
 		return []
 	var path := []
-	for step in range(distances[cell] - 1, -1, -1):
-		for next in neighbors(map, cell):
-			if distances[next] == step:
-				path.append(cell_center(map, next))
-				cell = next
-				break
+	var cols: int = map.cols
+	for step: int in range(distances[cell] - 1, -1, -1):
+		if cell % cols > 0 and distances[cell - 1] == step:
+			cell -= 1
+		elif cell % cols < cols - 1 and distances[cell + 1] == step:
+			cell += 1
+		elif cell >= cols and distances[cell - cols] == step:
+			cell -= cols
+		else:
+			cell += cols
+		path.append(cell_center(map, cell))
 	path.reverse()
 	return path
 
@@ -219,7 +269,7 @@ static func walk(map: Dictionary, a: Dictionary, goal: Dictionary, stride: float
 	var stuck: bool = a.get("stuck", false)
 	if a.get("dest", -1) != end or stuck:
 		a.dest = end
-		if not stuck and _clear(map, a, goal):
+		if not stuck and _direct(map, a, goal, raid):
 			a.path = []
 		elif raid and is_same(goal, raid.hearth) and map.has("generator"):
 			a.path = _hearth_route(map, _index(map, a.x, a.y), _hearth_paths(raid).distances)

@@ -13,9 +13,29 @@ var _origin: Vector2
 var _dark: float
 var _flashes: bool
 var _time: float
-var _assigned_nodes: Array[Dictionary] = []
+var ground_rings := Node2D.new()
+var _sky := Node2D.new()
 var _vignette := _radial(760, Color("0a0c0d00"), Color("0a0c0d82"), 130.0 / 380)
 var _glow := _radial(256, Color.WHITE, Color(0, 0, 0, 0))
+
+
+class AssignmentRing extends Node2D:
+	var radius := 16
+	var foreground := false
+
+	func _draw() -> void:
+		var color := Color("9dffdc", 0.42 if foreground else 1.0)
+		for i in 3:
+			var start := i * TAU / 3
+			if not foreground:
+				draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, Color("122c2a"), 4, true)
+			draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, color, 2, true)
+
+
+func _init() -> void:
+	_sky.show_behind_parent = true
+	_sky.draw.connect(_draw_sky)
+	add_child(_sky)
 
 
 static func _radial(size: int, center: Color, edge: Color, start := 0.0) -> GradientTexture2D:
@@ -41,7 +61,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 	_flashes = settings.flashes
 	_time = ui.time
 
-	_assigned_nodes.clear()
+	var assigned: Array[Dictionary] = []
 	var jobs := {}
 	for person in run.people:
 		if person.job:
@@ -49,32 +69,41 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 	if jobs:
 		for node in nodes:
 			if jobs.has(node.id) and Rules.node_present(node):
-				_assigned_nodes.append(node)
+				assigned.append(node)
 		for building in run.buildings:
 			if building.kind == "quarry" and jobs.has(building.id):
-				_assigned_nodes.append(building)
+				assigned.append(building)
 		for cart in run.map.get("carts", {}).values():
 			if cart.amount and jobs.has(cart.id):
-				_assigned_nodes.append(cart)
+				assigned.append(cart)
 
+	_place_rings(ground_rings, assigned)
+	_place_rings(_sky, assigned)
+	_sky.queue_redraw()
 	queue_redraw()
 
 
-# Keep the ring on the ground, with a faint trace over dense foliage and night shadows.
-func draw_assignment_rings(canvas: CanvasItem) -> void:
-	if not _assigned_nodes:
-		return
-	var foreground := canvas == self
-	var color := Color("9dffdc", 0.42 if foreground else 1.0)
-	for node in _assigned_nodes:
+# Keep the arcs on the ground and a faint trace above the foliage. Rotating
+# cached geometry avoids tessellating nine arcs per assignment on every frame.
+func _place_rings(layer: Node2D, assigned: Array[Dictionary]) -> void:
+	while layer.get_child_count() < assigned.size():
+		var ring := AssignmentRing.new()
+		ring.foreground = layer == _sky
+		layer.add_child(ring)
+
+	var turn := Transform2D(_time * 1.4, Vector2.ZERO)
+	for i in layer.get_child_count():
+		var ring: AssignmentRing = layer.get_child(i)
+		ring.visible = i < assigned.size()
+		if not ring.visible:
+			continue
+		var node := assigned[i]
 		var radius := 21 if is_same(_ui.context.get("target"), node) else 16
-		canvas.draw_set_transform(Vector2(node.x, node.y) - _origin, 0, Vector2(1, 0.6))
-		for i in 3:
-			var start := _time * 1.4 + i * TAU / 3
-			if not foreground:
-				canvas.draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, Color("122c2a"), 4, true)
-			canvas.draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, color, 2, true)
-	canvas.draw_set_transform(-_origin)
+		if ring.radius != radius:
+			ring.radius = radius
+			ring.queue_redraw()
+		var center := Vector2(node.x, node.y) - _origin
+		ring.transform = Transform2D(0.0, Vector2(1, 0.6), 0.0, center) * turn
 
 
 static func ellipse(canvas: CanvasItem, pos: Vector2, radius: float, color: Color, aspect: float) -> void:
@@ -92,16 +121,16 @@ func _weather(kind: String, strength: float) -> void:
 	var area := _screen.get_area() / (BASE_SIZE.x * BASE_SIZE.y)
 	if kind == "rain" or kind == "storm":
 		var tint := Color("0c1a2950") if kind == "storm" else Color("2638422a")
-		draw_rect(_screen, Color(tint, tint.a * strength))
+		_sky.draw_rect(_screen, Color(tint, tint.a * strength))
 	elif kind == "snow":
-		draw_rect(_screen, Color(Color("bfced6"), strength * 36 / 255))
+		_sky.draw_rect(_screen, Color(Color("bfced6"), strength * 36 / 255))
 	elif _dark:
 		for i in ceili(36 * area):
 			var x := fmod(i * 233 + _time * (8 + i % 7), size.x)
 			var y := fmod(i * 79 + _time * 7 + 4 * sin(i + _time), size.y)
 			var a := (0.4 + 0.3 * sin(_time * 1.6 + i)) * _dark * strength
 			var c := Color("aaa9a1") if i % 5 else Color("ff9954")
-			draw_rect(Rect2(floorf(x), floorf(y), 1, 1), Color(c, a))
+			_sky.draw_rect(Rect2(floorf(x), floorf(y), 1, 1), Color(c, a))
 
 
 static func _bolt(start: Vector2, end: Vector2, fraction: float) -> Vector2:
@@ -329,18 +358,22 @@ func _tip(unit: Dictionary, offset: int, color: Color, size := 5) -> void:
 		draw_rect(Rect2(x - i, y - i, i * 2 + 1, 1), color)
 
 
-func _draw() -> void:
+func _draw_sky() -> void:
 	if not _run:
 		return
 	var blend := Rules.weather_blend(_run)
 	_weather(_run.previousWeather, 1 - blend)
 	_weather(_run.weather, blend)
 	if _flashes and _run.lightning:
-		draw_rect(_screen, Color(Color("e6efff"), _run.lightning))
-	draw_set_transform(Vector2.ZERO, 0, _screen.size / BASE_SIZE)
-	draw_texture(_vignette, Vector2(-60, -205))
+		_sky.draw_rect(_screen, Color(Color("e6efff"), _run.lightning))
+	_sky.draw_set_transform(Vector2.ZERO, 0, _screen.size / BASE_SIZE)
+	_sky.draw_texture(_vignette, Vector2(-60, -205))
+
+
+func _draw() -> void:
+	if not _run:
+		return
 	draw_set_transform(-_origin)
-	draw_assignment_rings(self)
 	if _run.hero.kind == "cantor":
 		_toll()
 	_effects()

@@ -8,11 +8,14 @@ const Fishing = preload("fishing.gd")
 const Lighting = preload("lighting.gd")
 const Precipitation = preload("precipitation.gd")
 const Overlay = preload("overlay.gd")
+const FADE_HEIGHT := 45
+const MILL_REACH := 38
 
 var _terrain := Terrain.new()
 var _ground := Node2D.new()
 var _schools := Node2D.new()
 var _school_shader := ShaderMaterial.new()
+var _objects := Node2D.new()
 var _sprites := Sprites.new()
 var _lights := Lighting.new()
 var _precipitation := Precipitation.new()
@@ -33,6 +36,9 @@ func _init() -> void:
 	_schools.material = _school_shader
 	_schools.draw.connect(_draw_schools)
 	_ground.add_child(_schools)
+	add_child(_overlay.ground_rings)
+	_objects.draw.connect(_draw_objects)
+	add_child(_objects)
 	add_child(_lights)
 	add_child(_precipitation)
 	add_child(_overlay)
@@ -59,8 +65,17 @@ static func camera(run: Dictionary, ui: Dictionary = {}, size := Vector2(640, 36
 static func visible_state(run: Dictionary) -> Dictionary:
 	if not Rules.night(run) or not run.enemies:
 		return run
+	# Most of an approaching wave is outside every light. Keep the inclusive
+	# distance check for enemies inside or on the edge of the combined bounds.
+	var bounds := Rect2(Vector2(run.hero.x, run.hero.y), Vector2.ZERO)
+	for source: Dictionary in [run.hero] + run.people + run.buildings:
+		var point := Rect2(Vector2(source.x, source.y), Vector2.ZERO)
+		bounds = bounds.merge(point.grow(Rules.sight_radius(run, source)))
+	bounds = bounds.grow(1)
 	var scene := run.duplicate()
-	scene.enemies = run.enemies.filter(func(e): return Rules.in_sight(run, e))
+	scene.enemies = run.enemies.filter(func(e: Dictionary) -> bool:
+		return bounds.has_point(Vector2(e.x, e.y)) and Rules.in_sight(run, e)
+	)
 	return scene
 
 
@@ -82,6 +97,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	_overlay.update_view(run, ui, settings, view, dark, _terrain.nodes)
 	_ground.queue_redraw()
 	_schools.queue_redraw()
+	_objects.queue_redraw()
 	queue_redraw()
 
 
@@ -111,7 +127,7 @@ static func _obscures(object: Dictionary, targets: Array) -> bool:
 	var x: float = Rules.site_rect(object).get_center().x if object.kind == "mill" else object.x
 	var reach := 31 if object.kind == "mill" else 20
 	for p in targets:
-		if object.y < p.y or object.y - p.y >= 45:
+		if object.y < p.y or object.y - p.y >= FADE_HEIGHT:
 			continue
 		if object.kind == "cart" and p.get("job") == object.id:
 			# The rear worker leans over the load when travelling south.
@@ -121,10 +137,22 @@ static func _obscures(object: Dictionary, targets: Array) -> bool:
 		var target_x: float = Rules.site_rect(p).get_center().x if p.kind == "mill" else p.x
 		var width := 28 if p.kind == "quarry" else reach
 		if p.kind == "mill":
-			width = 38
+			width = MILL_REACH
 		if absf(x - target_x) < width:
 			return true
 	return false
+
+
+static func _faded_trees(map: Dictionary, targets: Array) -> Dictionary:
+	var faded := {}
+	for target: Dictionary in targets:
+		var x: float = Rules.site_rect(target).get_center().x if target.kind == "mill" else target.x
+		# Include the widest silhouette (mill) and keep the exact overlap test below.
+		var area := Rect2(x - MILL_REACH, target.y, 2 * MILL_REACH, FADE_HEIGHT).grow(1)
+		for node in Rules.resources_in(map, area):
+			if node.kind == "wood" and _obscures(node, [target]):
+				faded[node.id] = true
+	return faded
 
 
 func _in_view(a: Dictionary) -> bool:
@@ -159,8 +187,12 @@ func _draw() -> void:
 		else:
 			Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
 	Fishing.docks(self, _run, _time)
-	_overlay.draw_assignment_rings(self)
 
+
+func _draw_objects() -> void:
+	if not _run:
+		return
+	_objects.draw_set_transform(-view.position)
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
 	for person in _run.people:
@@ -178,7 +210,8 @@ func _draw() -> void:
 			objects.append(cart)
 			visible_through_trees.append(cart)
 		if cart.has("trail"):
-			Carts.shafts(self, cart, Rules.worker(_run, cart), _run.elapsed)
+			Carts.shafts(_objects, cart, Rules.worker(_run, cart), _run.elapsed)
+	var faded := _faded_trees(_run.map, visible_through_trees)
 	objects.append_array(_run.visitors)
 	for node in _terrain.nodes:
 		if Rules.node_present(node) and _in_view(node):
@@ -193,19 +226,20 @@ func _draw() -> void:
 		if not _in_view(object):
 			continue
 		var opacity := 1.0
-		var targets: Array = visible_through_trees if object.kind == "wood" else priority_actors
-		if (object.kind in ["wood", "bell", "cart"] or object.has("level")) and _obscures(object, targets):
+		if object.kind == "wood" and faded.has(object.id):
+			opacity = 0.47
+		elif (object.kind in ["bell", "cart"] or object.has("level")) and _obscures(object, priority_actors):
 			opacity = 0.47
 		if object.kind == "bell":
-			Terrain.draw_bell(self, object, _time, opacity)
+			Terrain.draw_bell(_objects, object, _time, opacity)
 		elif object.kind == "cart":
 			var worker: Variant = Rules.worker(_run, object) if object.has("trail") else null
-			Carts.draw(self, object, worker, view.position, _time, opacity)
+			Carts.draw(_objects, object, worker, view.position, _time, opacity)
 		elif object.has("level"):
-			Sprites.draw_building(self, object, _time, opacity, _run.map)
+			Sprites.draw_building(_objects, object, _time, opacity, _run.map)
 		elif object.has("amount"):
-			_terrain.draw_node(self, object, _time, opacity)
+			_terrain.draw_node(_objects, object, _time, opacity)
 		else:
-			_sprites.draw_actor(self, object, view.position, _time, _run)
+			_sprites.draw_actor(_objects, object, view.position, _time, _run)
 			if object.has("spot") and object.work > 0:
-				Fishing.cast(self, _run.map, object, _time)
+				Fishing.cast(_objects, _run.map, object, _time)

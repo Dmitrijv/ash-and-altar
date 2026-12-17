@@ -113,9 +113,59 @@ static func run() -> Array[String]:
 		errors.append("Fish must be hidden behind the bank and visible in open water")
 
 	_hauling(errors)
+	_tree_fades(errors)
+	_assignment_rings(errors)
 	_rowing(errors)
 	_night_sight(errors)
 	return errors
+
+
+static func _tree_fades(errors: Array[String]) -> void:
+	var map := {"cols": 9, "rows": 9, "tiles": [], "nodes": []}
+	map.tiles.resize(81)
+	for cell in 81:
+		var tree := Rules.cell_center(map, cell)
+		tree.merge({"kind": "wood", "id": str(cell)})
+		map.nodes.append(tree)
+	Rules.index_resources(map)
+	for kind: String in ["wolf", "mill", "quarry", "cart", "bell"]:
+		for x: float in [0.0, 61.999, 64.0, 88.0, 215.5]:
+			var targets := [{"kind": kind, "x": x, "y": 63.0}]
+			var faded := World._faded_trees(map, targets)
+			for tree: Dictionary in map.nodes:
+				if faded.has(tree.id) != World._obscures(tree, targets):
+					errors.append("Tree fade changed near %s at %s" % [kind, x])
+					return
+
+
+static func _assignment_rings(errors: Array[String]) -> void:
+	var world := World.new()
+	var overlay := world._overlay
+	var site := {"x": 180, "y": 120, "id": "n1", "amount": 1}
+	var nodes: Array[Dictionary] = [site]
+	var worker := {"job": "n1"}
+	var run := {"people": [worker], "buildings": [], "map": {}}
+	var ui := {"time": 0.0, "context": {"target": site}}
+	var view := Rect2(24, 48, 640, 360)
+	overlay.update_view(run, ui, {"flashes": false}, view, 0, nodes)
+	for layer in [overlay.ground_rings, overlay._sky]:
+		if layer.get_child_count() != 1 or layer.get_child(0).radius != 21:
+			errors.append("Focused assignment must enlarge both rings")
+			world.free()
+			return
+	ui.time = PI / 2 / 1.4
+	ui.context = {}
+	overlay.update_view(run, ui, {"flashes": false}, view, 0, nodes)
+	for layer in [overlay.ground_rings, overlay._sky]:
+		var ring: Node2D = layer.get_child(0)
+		var tip := ring.transform * Vector2(16, 0)
+		if ring.radius != 16 or not tip.is_equal_approx(Vector2(156, 81.6)):
+			errors.append("Ring rotation must keep the original ellipse and camera offset")
+	worker.job = null
+	overlay.update_view(run, ui, {"flashes": false}, view, 0, nodes)
+	if overlay.ground_rings.get_child(0).visible or overlay._sky.get_child(0).visible:
+		errors.append("Recalling a worker must hide both assignment rings")
+	world.free()
 
 
 static func _hauling(errors: Array[String]) -> void:
