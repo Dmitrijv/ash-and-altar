@@ -10,11 +10,13 @@ The earlier 120 × 80 generator made 256 distinct terrain maps in a 256-seed sam
 
 [The generator](../godot/sim/valley.gd) blends a curved shoreline or a ridge into seeded elevation and moisture fields. **Lakeside Meadow** favors open ground beside the water. **Two Passes** cuts two gaps through the ridge and keeps a strip behind them open so both lead somewhere. The seed varies the direction, bends, thickness and gaps.
 
-The generator scores sheltered positions and open plots within one scouting view. It checks room for a hearth, two large buildings and a tower, then chooses a site for the Old Altar. A four-way flood fill removes isolated ground. Starter resources go down before wild patches and forest. [Work](../godot/sim/colony.gd) chooses by direct distance, so a nearby deposit across a barrier can cause a long detour. The placement check screens for that case.
+The generator scores sheltered positions and open plots within one scouting view. It checks room for a hearth, two large buildings and a tower. A four-way flood fill removes isolated ground. Starter resources go down before wild patches and forest. [Work](../godot/sim/colony.gd) chooses by direct distance, so a nearby deposit across a barrier can cause a long detour. The placement check screens for that case.
+
+The [Old Altar](../godot/sim/map.gd) goes on a reachable, empty 3 × 3 plot. The seeded search looks for a plot at least 34 tiles from both clearings and falls back to the farthest available plot. There is no trail from camp. Approaching within six tiles adds the altar to the map.
 
 New valleys keep ponds of at least nine water tiles connected along their edges. [Fish schools](../godot/sim/state.gd) need at least 25 connected tiles. Smaller ponds still allow ordinary catches. Loading a journey preserves the shoreline and removes schools from undersized ponds.
 
-[Raids](../godot/sim/combat.gd) consider offscreen formations around the chosen hearth. A path search estimates the lead raider’s march and direction on entering a circle the size of Watchtower sight. A ten-second warning keeps its positions through a save. Moving into the spawn area forces a new forecast. The [Rain Bell](../godot/sim/bell.gd) favors a seeded direction and the [Mason’s Cart](../godot/sim/cart.gd) favors the opposite direction, subject to walking distance and clearance.
+[Raids](../godot/sim/combat.gd) consider offscreen formations around the chosen hearth. A path search estimates the lead raider’s march and direction on entering a circle the size of Watchtower sight. A ten-second warning keeps its positions through a save. Moving into the spawn area forces a new forecast. The [three carts](../godot/sim/cart.gd) favor directions 120° apart from a seeded bearing, subject to walking distance and clearance.
 
 [New journeys](../godot/sim/state.gd) use generator 3 and a private random stream. After six failed candidates the generator falls back to the [earlier 120 × 80 layout](../godot/sim/map.gd). Continue reads stored terrain. Retry uses the same seed and generation rules as the original journey.
 
@@ -22,7 +24,7 @@ New valleys keep ponds of at least nine water tiles connected along their edges.
 
 [Emre Önal and Abdullah Bulbul, *A constructive approach to strategy game map generation*](https://doi.org/10.1016/j.entcom.2024.100886). The authors combine noise and spatial sampling with a search for base locations. In Ash & Altar, score candidate hearth sites for shelter and building space and leave the final choice to the player.
 
-[Age of Empires IV, *Generated Map Basics*](https://support.ageofempires.com/hc/en-us/articles/4865310033684-Generated-Map-Basics). Placement order gives important objects priority. Reserve the clearings, altar and starter supplies before filling in the wilderness.
+[Age of Empires IV, *Generated Map Basics*](https://support.ageofempires.com/hc/en-us/articles/4865310033684-Generated-Map-Basics). Placement order gives important objects priority. Reserve the clearings and starter supplies before filling in the wilderness.
 
 [Red Blob Games, *Making maps with noise functions*](https://www.redblobgames.com/maps/terrain-from-noise/). Combine elevation and moisture for terrain types, then use a shape to influence elevation where the layout needs a specific feature.
 
@@ -36,7 +38,7 @@ New valleys keep ponds of at least nine water tiles connected along their edges.
 
 ## Checks and playtesting
 
-The [survey](../godot/tests/sim/valleys.gd) uses `100000 + ((371064 + i × 104729) mod 900000)` for the first 256 seeds and 1,000 more. It settles both sites, checks connectivity, builds the opening buildings, times four specialist deliveries from the hearth, places both landmarks and checks six night forecasts per site. It closes each pass in turn on seed 471064. See [test commands](godot.md#verification-and-release) and [playable seeds](playtesting.md#reproducible-valleys).
+The [survey](../godot/tests/sim/valleys.gd) uses `100000 + ((371064 + i × 104729) mod 900000)` for the first 256 seeds and 1,000 more. It settles both sites, checks connectivity and altar placement, builds the opening buildings, times four specialist deliveries from the hearth, places the carts and checks all 15 nights per site. It closes each pass in turn on seed 471064. See [test commands](godot.md#verification-and-release) and [playable seeds](playtesting.md#reproducible-valleys).
 
 The first generator 3 survey produced 632 Two Passes and 624 Lakeside Meadow valleys. Both sites worked on all 1,256 seeds. The slowest first deliveries took 8.53 seconds for timber and berries, 14.3 for stone and 13.1 for relics. With the hero beside the hearth, 2,956 of 15,072 lead raiders started beyond the left or right edge of the wide view, including corners. This measures spawn positions. Raiders can turn on the way in.
 

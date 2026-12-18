@@ -72,9 +72,6 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 			halos.append(Vector4(x, y - 12, 29 + flicker, strength))
 	_shader.set_shader_parameter("sight_count", lights.size())
 	if dark:
-		var bell: Dictionary = s.map.get("bell", {})
-		if bell and bell.status != "spent" and lights.size() < 128:
-			lights.append(Vector4(bell.x - origin.x, bell.y - origin.y - 26, 56, 0.82))
 		for enemy in s.enemies:
 			if lights.size() >= 128:
 				break

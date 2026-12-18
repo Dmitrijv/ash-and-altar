@@ -39,8 +39,6 @@ static func run() -> Array[String]:
 		errors.append("Terrain sheet or pivot changed")
 	if Terrain.PLANTS.get_size() != Vector2(320, 80):
 		errors.append("Plants need two fruiting crops and three bare plants")
-	if Terrain.BELL.get_size() != Terrain.CELL:
-		errors.append("Rain Bell must use one terrain cell")
 	for strip in [World.Carts.SHEET, World.Carts.LOADS, World.Carts.ENDS]:
 		if strip.get_size() != Vector2(128, 80):
 			errors.append("Expected two cart frames in " + strip.resource_path)
@@ -74,7 +72,7 @@ static func run() -> Array[String]:
 	for strip in strips:
 		if strip.get_size() != Vector2(512, 72):
 			errors.append("Expected eight frames in " + strip.resource_path)
-	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.BELL, World.Carts.SHEET, World.Carts.LOADS, Sprites.PERCH] + strips:
+	for sheet in [Sprites.SHEET, Terrain.SHEET, World.Carts.SHEET, World.Carts.LOADS, Sprites.PERCH] + strips:
 		if sheet.get_image().detect_alpha() == Image.ALPHA_NONE:
 			errors.append("Lost sheet transparency in " + sheet.resource_path)
 	var settler: Dictionary = s.people[1]
@@ -118,8 +116,8 @@ static func run() -> Array[String]:
 	ground.paint(s.map)
 	if ground.image.get_size() != Vector2i(2880, 1920):
 		errors.append("Ground missed the expanded valley")
-	if ground.motes.size() != 2567 or ground.motes[0] != Vector4(2065, 272, Ground.TUFT, 3) \
-			or ground.motes[-1] != Vector4(2534, 1143, Ground.WAVE, 9):
+	if ground.motes.size() != 2561 or ground.motes[0] != Vector4(1081, 413, Ground.TUFT, 4) \
+			or ground.motes[-1] != Vector4(174, 1349, Ground.TUFT, 3):
 		errors.append("Ground decoration diverged from seed 471064")
 	if s.rng != s.seed:
 		errors.append("Rendering advanced gameplay randomness")
@@ -209,7 +207,7 @@ static func _tree_fades(errors: Array[String]) -> void:
 		tree.merge({"kind": "wood", "id": str(cell)})
 		map.nodes.append(tree)
 	Rules.index_resources(map)
-	for kind: String in ["wolf", "mill", "quarry", "cart", "bell"]:
+	for kind: String in ["wolf", "mill", "quarry", "cart"]:
 		for x: float in [0.0, 61.999, 64.0, 88.0, 215.5]:
 			var targets := [{"kind": kind, "x": x, "y": 63.0}]
 			var faded := World._faded_trees(map, targets)

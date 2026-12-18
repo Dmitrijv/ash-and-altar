@@ -233,7 +233,6 @@ const SETTLER_HEALTH = 55
 const VALLEY_SIZE := Vector2i(120, 80)
 const VALLEY_VERSION = 3
 const START = {"x": 1452, "y": 972}
-const ALTAR = {"x": 1644, "y": 876}
 
 
 static func walkable(tile: String) -> bool:

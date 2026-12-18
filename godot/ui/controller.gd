@@ -391,7 +391,6 @@ func interact() -> void:
 			open("council")
 			index = rows.find_custom(func(row): return row.kind == "wood")
 			rows[index].target = Rules.find_work(game, "wood", target)
-		"bell": open("bell")
 		"altar":
 			if game.sacrificed:
 				error("The altar is silent")
@@ -587,6 +586,5 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			rows = Menus.menu(self)
 		"welcome", "refuse": resolve(Rules.welcome(game, guests[tab], row.action == "welcome"))
 		"enlist": resolve(Rules.enlist(game, guests[tab]))
-		"offer": resolve(Rules.Bell.offer(game))
 		"sacrifice": resolve(Rules.sacrifice(game))
 		_: open(row.action)

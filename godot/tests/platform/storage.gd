@@ -33,8 +33,8 @@ static func run() -> Array[String]:
 		return ["Could not save pickup fixture in test profile"]
 	_disk(saves, errors)
 	_valley_size(saves, errors)
-	_arrivals_and_bell(errors)
-	_rescue_in_transit(errors)
+	_arrivals(errors)
+	_landmarks(errors)
 	_expedition(saves, errors)
 	_mid_toll(errors)
 	_journeys(saves, errors)
@@ -146,7 +146,7 @@ static func _valley_size(saves: Saves, errors: Array[String]) -> void:
 		errors.append("Accepted mixed valley dimensions")
 
 
-static func _arrivals_and_bell(errors: Array[String]) -> void:
+static func _arrivals(errors: Array[String]) -> void:
 	var s := Rules.create_game(471064, "warden")
 	Rules.build(s, "fire", s.hero)
 	s.clock = Rules.FIRST_VISITOR
@@ -166,66 +166,48 @@ static func _arrivals_and_bell(errors: Array[String]) -> void:
 		invalid.visitors[0][field] = {"role": "brute", "id": 1, "variant": 6, "waiting": 1}[field]
 		if Saves.decode_run(Saves.encode_run(invalid)):
 			errors.append("Accepted invalid traveler " + field)
-	s.clock = Rules.FIRST_RAIN
-	s.elapsed = s.clock
-	for tick in 181:
-		Rules.step(s)
-	if not s.map.has("bell") or s.map.bell.status != "available":
-		errors.append("Resumed journey missed the first rain")
-		return
-	for field in ["visitorsResolved", "status", "x", "kind"]:
-		var invalid := s.duplicate(true)
-		if field == "visitorsResolved":
-			invalid.visitorsResolved = -1
-		else:
-			invalid.map.bell[field] = 0 if field == "x" else "unknown"
-		if Saves.decode_run(Saves.encode_run(invalid)):
-			errors.append("Accepted invalid journey field " + field)
+	s.visitorsResolved = -1
+	if Saves.decode_run(Saves.encode_run(s)):
+		errors.append("Accepted a negative traveler count")
 
 
-static func _rescue_in_transit(errors: Array[String]) -> void:
-	var s := Rules.create_game(121010)
-	Rules.build(s, "fire", s.hero)
-	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	Rules.build(s, "farm", Rules.suggested_site(s))
-	Rules.assign(s, s.buildings[1])
-	Rules.assign(s, Rules.find_work(s, "relic"))
-	for i in 200:
-		Rules.step(s)
-		if s.people[1].carrying:
-			break
-	Rules.Bell.reveal(s)
-	s.hero.x = s.map.bell.x
-	s.hero.y = s.map.bell.y
-	if not s.people[1].carrying or not Rules.Bell.offer(s):
-		errors.append("Spent a relic in transit")
+static func _landmarks(errors: Array[String]) -> void:
+	var s := Saves.decode_run(Saves.encode_run(Rules.create_game(471064)))
+	if not s or s.altar.discovered:
+		errors.append("Reload revealed the Old Altar")
 		return
-	s.stock.relic = 1
-	if Rules.Bell.offer(s):
-		errors.append("Could not arm Rain Bell")
-		return
-	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.map.bell.status != "armed":
-		errors.append("Lost bell charge on reload")
-		return
-	# Resolve lethal hits in attack order, opposite the order of the roster.
-	var carrier: Dictionary = s.people[1]
-	for p in [carrier, s.people[0]]:
-		p.hp = 1
-		s.enemies.append(Rules.actor("wolf", p, 43))
+	var start: Dictionary = s.map.sites[0]
+	s.hero.x = s.altar.x
+	s.hero.y = s.altar.y
 	Rules.step(s)
-	if s.losses != 1 or carrier.hp != carrier.maxHp or carrier.carrying != "relic" or s.stock.relic:
-		errors.append("First lethal strike must save just the carrier, with cargo")
-		return
-	s.enemies.clear()
+	s.hero.x = start.x
+	s.hero.y = start.y
+	Rules.step(s)
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.map.bell.status != "spent":
-		errors.append("Spent bell rearmed on reload")
+	if not s or not s.altar.discovered:
+		errors.append("Lost the Old Altar after scouting and reloading")
 		return
-	for tick in 300:
-		Rules.step(s)
-	if s.stock.relic != 1 or s.people[0].job or s.people[0].carrying:
-		errors.append("Rescued carrier must deliver exactly once")
+	s.altar.discovered = "false"
+	if Saves.decode_run(Saves.encode_run(s)):
+		errors.append("Accepted an invalid altar discovery flag")
+
+	var old := Saves.decode_run(Saves.read_file("res://tests/sim/fixtures/pickup.json"))
+	if not old or not old.altar.discovered:
+		errors.append("Lost an existing journey's Old Altar marker")
+		return
+	for status in ["available", "armed", "spent"]:
+		old.map.bell = {"kind": "bell", "status": status, "x": 924, "y": 828}
+		old.message = "A Rain Bell sounds in the woods"
+		var loaded := Saves.decode_run(Saves.encode_run(old))
+		if not loaded or loaded.map.has("bell") or loaded.message or loaded.stock.relic != int(status == "armed"):
+			errors.append("Incorrect retirement of " + status + " Rain Bell")
+			return
+		loaded.front = 2
+		Rules.step(loaded)
+		loaded = Saves.decode_run(Saves.encode_run(loaded))
+		if not loaded or loaded.map.has("bell") or loaded.stock.relic != int(status == "armed"):
+			errors.append("Rain Bell or its refund repeated after loading")
+			return
 
 
 static func _expedition(saves: Saves, errors: Array[String]) -> void:
@@ -236,12 +218,11 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	s.stock.stone = 4
 	Rules.train(s, "guard")
 	Rules.train(s, "guard")
-	Rules.Bell.reveal(s)
 	s.day = Rules.Cart.LOADS.cart.day
 	Rules.Cart.reveal(s)
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or not s.map.has("carts") or not s.map.has("bell"):
-		errors.append("Missing Day 4 landmarks on resume")
+	if not s or not s.map.has("carts"):
+		errors.append("Missing Day 4 carts on resume")
 		return
 	var tower: Dictionary = s.buildings[1]
 	s.hero.x = tower.x

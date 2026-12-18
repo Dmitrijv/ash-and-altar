@@ -69,7 +69,6 @@ static func run() -> Array:
 	choices(errors)
 	traveler(errors)
 	veteran(errors)
-	bell(errors)
 	lose_and_retry(errors)
 	return errors
 
@@ -577,32 +576,6 @@ static func veteran(errors: Array) -> void:
 	actions(ui, ["council", "up", "accept", "up", "accept"])
 	if ui.panel or s.visitors != [worker] or s.people.back().kind != "guard" or s.stock.food != 17:
 		errors.append("Enlist a waiting veteran from Work")
-
-
-static func bell(errors: Array) -> void:
-	var ui := Controller.new(Memory.new())
-	ui.start_fresh("warden", 42)
-	ui.action("accept")
-	var s := ui.game
-	for tick in (Rules.FIRST_RAIN + 10) * 30:
-		Rules.step(s)
-	if not s.map.get("bell"):
-		errors.append("Rain Bell missing after first rain")
-		return
-	s.hero.x = s.map.bell.x
-	s.hero.y = s.map.bell.y
-	actions(ui, ["accept", "down", "accept"])
-	if ui.panel != "bell" or ui.error_text != "Need 1 delivered relic":
-		errors.append("Rain Bell must require a delivered relic")
-		return
-	ui.action("back")
-	s.stock.relic = 1
-	actions(ui, ["accept", "accept"])
-	if ui.panel or s.stock.relic != 1 or s.map.bell.status != "available":
-		errors.append("Rain Bell must default to leaving")
-	actions(ui, ["accept", "down", "accept", "accept"])
-	if ui.panel != "bell" or ui.rows.size() != 1 or s.stock.relic or s.map.bell.status != "armed":
-		errors.append("Rain Bell must take only one offering")
 
 
 static func lose_and_retry(errors: Array) -> void:

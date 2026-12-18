@@ -9,7 +9,6 @@ const HEROES = preload("res://art/heroes.png")
 const CANTOR = preload("res://art/cantor.png")
 const Sprites = preload("res://world/sprites.gd")
 const Terrain = preload("res://world/terrain.gd")
-const BELL = preload("res://art/bell.png")
 const Carts = preload("res://world/carts.gd")
 const PERCH = preload("res://art/perch.png")
 
@@ -239,9 +238,6 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			kind = "boathouse"
 	if kind == "cart":
 		Carts.preview(self, ui.cart.id, Vector2(x, y))
-		return
-	if kind == "bell":
-		draw_texture_rect(BELL, Rect2(x - 48, y - 65, 96, 120), false)
 		return
 	if kind in Sprites.BUILDING_STRIPS:
 		var frame_x := (floori(time * 5) % 8) * 64

@@ -17,20 +17,13 @@ const LOADS = {
 
 
 static func _site(s: Dictionary, index: int) -> Dictionary:
-	var bell: Dictionary = s.map.get("bell", {})
 	var others: Array = s.map.carts.values()
 	var accepts := func(x: float, y: float) -> bool:
 		var pos := {"x": x, "y": y}
 		return distance(pos, s.hearth) >= CLEARANCE + index * 72 and not nearest(pos, others, 240) \
-			and distance(pos, s.altar) >= SEPARATION \
-			and (not bell or distance(pos, bell) >= SEPARATION) and not nearest(pos, s.buildings, 1)
-	var toward := Vector2.ZERO
-	if s.map.has("generator") and bell:
-		toward = Vector2(s.hearth.x - bell.x, s.hearth.y - bell.y).normalized()
-	if index:
-		if toward == Vector2.ZERO:
-			toward = Vector2.RIGHT
-		toward = toward.rotated(index * TAU / 3)
+			and distance(pos, s.altar) >= SEPARATION and not nearest(pos, s.buildings, 1)
+	var angle := random({"rng": s.seed ^ 62591}) * TAU + PI
+	var toward := Vector2.from_angle(angle + index * TAU / LOADS.size())
 	return landmark_site(s.map, s.hearth, accepts, s.seed, toward)
 
 

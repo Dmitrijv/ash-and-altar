@@ -198,49 +198,7 @@ func _flagstone(x: int, y: int, w: int, h: int) -> void:
 	_rect(Color("494946"), x + _roll(w) - 1, y + h - 1, 2)
 
 
-func _road(start: Dictionary, altar: Dictionary) -> void:
-	var length := int(altar.x - start.x) - 24
-	var points: Array[Vector2i] = []
-	for i in range(0, length, 2):
-		var t := float(i) / length
-		var x := int(start.x) + 24 + i
-		var y := roundi(altar.y + (start.y - altar.y - 12) * (1 - t) ** 2 + sin(t * 11) * 8)
-		var r := 7 + _roll(5) + roundi(3 * t)
-		_oval(Color("57443532"), x, y, r + 3, r)
-		_oval(Color("a68b6632"), x, y, r, r - 2)
-		points.append(Vector2i(x, y))
-	_pave(points, altar)
-
-
-func _trail(map: Dictionary) -> void:
-	var start := Vector2(map.sites[0].x, map.sites[0].y)
-	var end := Vector2(map.altar.x, map.altar.y)
-	var direction := start.direction_to(end)
-	var points: Array[Vector2i] = []
-	for i in range(24, int(start.distance_to(end)), 2):
-		var p := start + direction * i + direction.orthogonal() * sin(i * 0.055) * 4
-		var cell := floori(p.y / Data.TILE) * int(map.cols) + floori(p.x / Data.TILE)
-		if not Data.walkable(map.tiles[cell]):
-			continue
-		var r := 6 + _roll(4)
-		_oval(Color("57443532"), roundi(p.x), roundi(p.y), r + 2, r)
-		_oval(Color("a68b6632"), roundi(p.x), roundi(p.y), r, r - 2)
-		points.append(Vector2i(p.round()))
-	_pave(points, map.altar)
-
-
-func _pave(points: Array[Vector2i], altar: Dictionary) -> void:
-	for p in points:
-		for side: int in [-1, 1]:
-			var row := p.y + side * 5 + _roll(2)
-			if _roll(7):
-				_oval(Color("372e2767"), p.x, row, 2, 1)
-				_rect(Color("c2a87766"), p.x - 1, row + 2, 2)
-			if not _roll(8):
-				_flagstone(p.x, row + side * 4, 2 + _roll(4), 2)
-		for n in 6:
-			var c := Color("d4cda149") if _roll(2) else Color("382b2679")
-			_rect(c, p.x + _roll(7) - 3, p.y + _roll(23) - 11, 1 + _roll(3))
+func _altar_base(altar: Dictionary) -> void:
 	_oval(Color("332e2ec2"), altar.x, altar.y, 33, 18)
 	_oval(Color("5f524a"), altar.x, altar.y, 27, 14)
 	for i in 22:
@@ -365,10 +323,8 @@ func paint(map: Dictionary) -> void:
 	_base(map.tiles)
 	if map.cols == Data.VALLEY_SIZE.x:
 		Mountains.paint(image, _indices, map)
-		if map.has("sites"):
-			_trail(map)
-		else:
-			_road(Data.START, Data.ALTAR)
+		if map.has("altar"):
+			_altar_base(map.altar)
 	_details()
 	_depth.clear()
 	_indices.clear()

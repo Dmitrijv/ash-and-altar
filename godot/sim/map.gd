@@ -6,8 +6,6 @@ const ROWS := VALLEY_SIZE.y
 
 var _start_x: int
 var _start_y: int
-var _altar_x: int
-var _altar_y: int
 var _stream: Dictionary
 var _tiles: Array = []
 var _resources: Array = []
@@ -17,6 +15,10 @@ var _moisture := PackedFloat32Array()
 
 func _pick(n: int) -> int:
 	return floori(random(_stream) * n)
+
+
+func _position(p: Vector2i) -> Dictionary:
+	return {"x": p.x * TILE + TILE / 2.0, "y": p.y * TILE + TILE / 2.0}
 
 
 func _perlin(seed: int, frequency: float) -> FastNoiseLite:
@@ -39,12 +41,9 @@ func _landscape(seed: int) -> void:
 	for y in ROWS:
 		for x in COLS:
 			var i := y * COLS + x
-			# Ease the slopes into the starting clearing and the altar road.
 			var home := Vector2(x - _start_x, y - _start_y).length()
-			var altar := Vector2(x - _altar_x, y - _altar_y).length()
 			var edge := mini(mini(x, COLS - x - 1), mini(y, ROWS - y - 1))
-			var relief := minf(smoothstep(7, 13, home), smoothstep(2, 6, altar))
-			_height[i] = elevation.get_noise_2d(x, y) * relief * smoothstep(1, 4, edge)
+			_height[i] = elevation.get_noise_2d(x, y) * smoothstep(7, 13, home) * smoothstep(1, 4, edge)
 			_moisture[i] = moisture.get_noise_2d(x, y)
 			_classify(i)
 	_fill_pockets()
@@ -85,8 +84,6 @@ func _place(x: int, y: int, kind: String) -> void:
 	if x < 0 or y < 0 or x >= COLS or y >= ROWS:
 		return
 	if (x - _start_x) ** 2 + (y - _start_y) ** 2 < 20:
-		return
-	if (x - _altar_x) ** 2 + (y - _altar_y) ** 2 < 6:
 		return
 	var i := y * COLS + x
 	if not walkable(_tiles[i]) or _resources[i]:
@@ -171,15 +168,43 @@ func generate(seed: int) -> Dictionary:
 	_prepare(seed)
 	_start_x = floori(START.x / float(TILE))
 	_start_y = floori(START.y / float(TILE))
-	_altar_x = floori(ALTAR.x / float(TILE))
-	_altar_y = floori(ALTAR.y / float(TILE))
 	_landscape(seed)
 	_starting_supplies()
 	_wilds()
-	return _finish(seed)
+	return _finish(seed, Vector2i(_start_x, _start_y))
 
 
-func _finish(seed: int) -> Dictionary:
+func _altar_site(second_site: Vector2i) -> Dictionary:
+	var start := Vector2i(_start_x, _start_y)
+	var offset := _pick(_tiles.size())
+	var best := -1
+	var site := Vector2i.ZERO
+	# A stride coprime to the map area visits every cell once, even on sparse maps.
+	for i in _tiles.size():
+		var cell := (offset + i * 97) % _tiles.size()
+		var p := Vector2i(cell % COLS, floori(cell / float(COLS)))
+		if p.x < 3 or p.y < 3 or p.x >= COLS - 3 or p.y >= ROWS - 3:
+			continue
+		var d := mini(p.distance_squared_to(start), p.distance_squared_to(second_site))
+		if d <= best or not _altar_plot(cell):
+			continue
+		site = p
+		best = d
+		# Clear both starting views, even in Wide. Keep the farthest plot as a fallback.
+		if d >= 34 * 34:
+			break
+	return _position(site)
+
+
+func _altar_plot(cell: int) -> bool:
+	for row: int in [cell - COLS, cell, cell + COLS]:
+		for i in range(row - 1, row + 2):
+			if _resources[i] or not walkable(_tiles[i]):
+				return false
+	return true
+
+
+func _finish(seed: int, second_site: Vector2i) -> Dictionary:
 	for y in ROWS:
 		for x in COLS:
 			var edge := mini(mini(x, COLS - x - 1), mini(y, ROWS - y - 1))
@@ -190,4 +215,5 @@ func _finish(seed: int) -> Dictionary:
 	for n in _resources:
 		if n:
 			nodes.append(n)
-	return {"seed": seed, "cols": COLS, "rows": ROWS, "tiles": _tiles, "nodes": nodes}
+	return {"seed": seed, "cols": COLS, "rows": ROWS, "tiles": _tiles, "nodes": nodes,
+		"altar": _altar_site(second_site)}

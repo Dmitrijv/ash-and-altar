@@ -27,7 +27,6 @@ static func run() -> Array[String]:
 static func _campaign() -> String:
 	var s := Rules.create_game(471064)
 	Rules.build(s, "fire", s.hero)
-	Rules.Bell.reveal(s)
 	for day in range(2, 10):
 		s.clock = Rules.CYCLE - 0.01
 		Rules.step(s)
@@ -57,8 +56,8 @@ static func _site() -> String:
 	var cart: Dictionary = s.map.carts.get("provisions", {})
 	if not cart or cart.x != 2172 or cart.y != 756 or cart.amount != 1:
 		return "wrong site around the lake at second dawn"
-	if s.rng != s.seed or Rules.distance(cart, s.map.bell) < Cart.SEPARATION:
-		return "placement used gameplay RNG or overlapped the bell"
+	if s.rng != s.seed or Rules.distance(cart, s.altar) < Cart.SEPARATION:
+		return "placement used gameplay RNG or overlapped the altar"
 	s.day = 4
 	Cart.reveal(s)
 	return "" if is_same(cart, s.map.carts.provisions) else "a later dawn replaced the cart"
@@ -67,7 +66,6 @@ static func _site() -> String:
 static func _visit() -> Dictionary:
 	var s := Rules.create_game(471064)
 	Rules.build(s, "fire", s.hero)
-	Rules.Bell.reveal(s)
 	s.day = Rules.Cart.LOADS.reliquary.day
 	Cart.reveal(s)
 	s.hero.x = s.map.carts.cart.x

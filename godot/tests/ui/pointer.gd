@@ -226,8 +226,10 @@ func _route() -> void:
 	await _capture("research-active")
 	_click(Vector2(282, 32) * ratio + offset)
 	_expect(ui.panel == "council" and ui.tab == Menus.Tab.WORK, "click Work from Research")
-	for action in ["back", "pause", "down", "accept", "left"]:
+	for action in ["back", "pause", "down", "accept", "right"]:
 		ui.action(action)
+	await _capture("survival")
+	ui.action("right")
 	await _capture("controls")
 	ui.to_title()
 	_expect(ui.rows[ui.index].name == "Continue", "save and return")
@@ -655,7 +657,6 @@ func _expedition() -> void:
 	_expect(s.people.size() == 5 and not s.people[2].job, "welcome Moss after mining")
 	if failed:
 		return
-	Rules.Bell.reveal(s)
 	s.day = Rules.Cart.LOADS.cart.day
 	Rules.Cart.reveal(s)
 	_key(KEY_M)
@@ -770,11 +771,12 @@ func _cantor() -> void:
 	for action in ["accept", "accept", "council", "down", "down", "down", "down", "accept"]:
 		ui.action(action)
 	var s: Dictionary = ui.game
-	for tick in Rules.FIRST_RAIN * 10:
+	for tick in (Rules.FIRST_RAIN + 6) * 10:
 		app.frame(0.1)
-		if s.map.get("bell"):
+		if s.front and Rules.weather_blend(s) == 1:
 			break
-	_expect(s.map.has("bell") and s.stock.relic == 1, "first rain and relic delivery")
+	_expect(s.weather == "rain" and not s.map.has("bell") and s.stock.relic == 1, "first rain and relic delivery")
+	_expect(not s.altar.discovered, "Old Altar hidden at the hearth")
 	if failed:
 		return
 	ui.action("map")
@@ -789,19 +791,23 @@ func _cantor() -> void:
 	_expect(Rules.toll_active(s) and Rules.hero_altar(s), "Toll at the Cantor and Bell Altar")
 	await _capture("toll")
 
-	# Take the southern pass to the far side of the ridge.
+	# Cross the southern pass, then skirt the mountains to the north.
 	_key(KEY_S, 12)
 	_key(KEY_A, 41)
-	_key(KEY_W, 5)
+	_key(KEY_W, 36)
+	_key(KEY_A, 87)
+	_key(KEY_S, 36)
 	app.frame(0.1)
-	_expect(not ui.panel and ui.context.get("target") == s.map.bell, "walk to the Rain Bell")
+	_expect(s.altar.discovered and ui.context.get("target") == s.altar, "walk to the Old Altar")
 	if failed:
 		return
-	await _capture("rain-bell")
+	await _capture("old-altar")
 	_key(KEY_E)
-	_key(KEY_DOWN)
-	_expect(ui.panel == "bell" and ui.rows[ui.index].action == "offer", "Rain Bell offer")
-	await _capture("bell-offer")
-	_click(Vector2(640, 514))
-	_expect(not ui.panel and s.map.bell.status == "armed" and not s.stock.relic, "click Rain Bell offer")
+	_expect(ui.panel == "altar" and ui.rows[ui.index].name == "Leave in peace", "Old Altar default")
+	await _capture("altar-offer")
+	_key(KEY_ENTER)
+	_key(KEY_W, 20)
+	_key(KEY_M)
+	await _capture("altar-map")
+	_key(KEY_M)
 	ui.to_title()

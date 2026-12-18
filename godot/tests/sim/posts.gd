@@ -418,15 +418,8 @@ static func _casualties() -> String:
 	s.hero.x -= 100
 	guard.x = tower.x
 	guard.y = tower.y
-	Rules.Bell.reveal(s)
-	s.map.bell.status = "armed"
 	var king := Rules.actor("brute", guard, 244)
 	s.enemies = [king]
-	guard.hp = 1
-	Rules.step(s)
-	if guard.hp != guard.maxHp or not is_same(Rules.posted_troop(s, tower, "guard"), guard):
-		return "the King should strike the guard and the Rain Bell should preserve the post"
-	king.cooldown = 0.0
 	guard.hp = 1
 	Rules.step(s)
 	return "fallen guard kept the post" if s.losses != 1 or Rules.posted_troop(s, tower, "guard") else ""

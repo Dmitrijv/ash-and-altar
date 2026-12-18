@@ -3,7 +3,6 @@ extends RefCounted
 const Ground = preload("ground.gd")
 const Data = preload("res://sim/data.gd")
 const SHEET := preload("res://art/terrain.png")
-const BELL := preload("res://art/bell.png")
 const PLANTS := preload("res://art/plants.png")
 const FRAMES := {
 	"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31],
@@ -186,17 +185,3 @@ func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float
 			if t > 7 and t < 11:
 				canvas.draw_rect(Rect2(x - 1, y, 3, 1), Color("fff2c6"))
 				canvas.draw_rect(Rect2(x, y - 1, 1, 3), Color("f6c26c"))
-
-
-static func draw_bell(canvas: CanvasItem, bell: Dictionary, time: float, opacity: float) -> void:
-	var foot := Vector2(bell.x, bell.y)
-	var tint := Color("958b88") if bell.status == "spent" else Color.WHITE
-	canvas.draw_texture(BELL, foot - PIVOT, Color(tint, opacity))
-	if bell.status == "spent":
-		return
-	var armed: bool = bell.status == "armed"
-	for i in (7 if armed else 3):
-		var phase := fmod(time * 0.47 + i * 0.39, 1.0)
-		var offset := Vector2(sin(phase * TAU + i * 2.4) * 11, -4 - phase * 39)
-		var glow := Color("85dfec", sin(phase * PI) * opacity)
-		canvas.draw_rect(Rect2(foot + offset.round(), Vector2.ONE * (2 if armed else 1)), glow)

@@ -10,14 +10,11 @@ var _bank: Dictionary
 var _ridge: bool
 var _shelter: Vector2i
 var _open: Vector2i
+var _glade: Vector2i
 
 
 func _cell(p: Vector2i) -> int:
 	return p.y * COLS + p.x
-
-
-func _position(p: Vector2i) -> Dictionary:
-	return {"x": p.x * TILE + TILE / 2.0, "y": p.y * TILE + TILE / 2.0}
 
 
 func _at(u: int, depth: int) -> Vector2i:
@@ -141,7 +138,8 @@ func _choose_sites() -> bool:
 	return best != -INF
 
 
-func _choose_altar(start: Vector2i) -> bool:
+# Keep the original clearing and its rolls so moving the altar doesn't reshuffle supplies.
+func _choose_glade(start: Vector2i) -> bool:
 	var angle := random(_stream) * TAU
 	for i in 48:
 		var offset := Vector2.from_angle(angle + i * TAU * 13 / 48) * (10 + _pick(7))
@@ -149,14 +147,15 @@ func _choose_altar(start: Vector2i) -> bool:
 		if p.distance_squared_to(_open) < 64 or p.distance_squared_to(_shelter) < 64:
 			continue
 		if _plot(p) and _clear_line(start, p):
-			_altar_x = p.x
-			_altar_y = p.y
+			_glade = p
 			return true
 	return false
 
 
 func _place(x: int, y: int, kind: String) -> void:
 	var p := Vector2i(x, y)
+	if p.distance_squared_to(_glade) < 6:
+		return
 	if kind in WOODLAND_PLANTS and _plant_site_score(p) < 0:
 		return
 	for site: Vector2i in [_shelter, _open]:
@@ -200,7 +199,7 @@ func _supply(site: Vector2i, kind: String) -> bool:
 				continue
 			if p.distance_squared_to(_shelter) < 20 or p.distance_squared_to(_open) < 20:
 				continue
-			if p.distance_squared_to(Vector2i(_altar_x, _altar_y)) < 9 or not _clear_line(site, p):
+			if p.distance_squared_to(_glade) < 9 or not _clear_line(site, p):
 				continue
 			var edge := _plant_site_score(p) if kind in WOODLAND_PLANTS else 0
 			if edge < 0:
@@ -243,15 +242,15 @@ func generate(seed: int) -> Dictionary:
 		_shape(candidate)
 		if not _choose_sites():
 			continue
-		var sites := [_position(_shelter), _position(_open)]
+		var sites: Array[Vector2i] = [_shelter, _open]
 		if _pick(2):
 			sites.reverse()
-		_start_x = floori(sites[0].x / TILE)
-		_start_y = floori(sites[0].y / TILE)
-		if not _choose_altar(Vector2i(_start_x, _start_y)):
+		_start_x = sites[0].x
+		_start_y = sites[0].y
+		if not _choose_glade(sites[0]):
 			continue
 		_fill_pockets()
-		if not _dry(_shelter) or not _dry(_open) or not _dry(Vector2i(_altar_x, _altar_y)):
+		if not _dry(_shelter) or not _dry(_open) or not _dry(_glade):
 			continue
 		var stone := _pick(2) == 1
 		if not _supply(_open, "stone" if stone else "relic"):
@@ -264,11 +263,10 @@ func generate(seed: int) -> Dictionary:
 			continue
 		_wilds()
 		_wild_plants()
-		var map := _finish(seed)
+		var map := _finish(seed, sites[1])
 		map.generator = VALLEY_VERSION
 		map.layout = "Two Passes" if _ridge else "Lakeside Meadow"
-		map.sites = sites
-		map.altar = _position(Vector2i(_altar_x, _altar_y))
+		map.sites = [_position(sites[0]), _position(sites[1])]
 		return map
 	# Use a clean instance so the last candidate's site restrictions cannot affect retries.
 	return preload("res://sim/map.gd").new().generate(seed)

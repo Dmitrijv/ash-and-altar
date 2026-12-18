@@ -1,6 +1,5 @@
 extends "res://sim/colony.gd"
 
-const Bell = preload("res://sim/bell.gd")
 const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
 const SECOND_WAVE = DUSK + 35
@@ -692,6 +691,4 @@ static func fight(s: Dictionary, dt: float) -> void:
 		if altar and Tech.OATH in s.tech and victim.kind in TROOPS and distance(victim, altar) <= toll_radius(s):
 			damage *= 0.75
 		_strike(s, e, victim, stats, damage, "#ff7970")
-		if not victim.hp:
-			Bell.rescue(s, victim)
 	s.enemies = s.enemies.filter(func(e): return e.hp > 0)

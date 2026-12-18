@@ -110,7 +110,7 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 		else:
 			if not _landmark(s, cart, jobs) or Rules.distance(s.hearth, cart) < Rules.Cart.CLEARANCE:
 				return false
-			if Rules.distance(s.altar, cart) < Rules.Cart.SEPARATION or (map.has("bell") and Rules.distance(map.bell, cart) < Rules.Cart.SEPARATION):
+			if Rules.distance(s.altar, cart) < Rules.Cart.SEPARATION:
 				return false
 		if cart.has("trail"):
 			if cart.amount or not cart.has("rolled") or not cart.trail is Array or cart.trail.size() > Rules.Cart.MAX_TRAIL:
@@ -167,12 +167,16 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if valley.get("layout") not in ["Lakeside Meadow", "Two Passes"] or not valley.get("sites") is Array or valley.sites.size() != 2:
 			return false
-		for p: Variant in valley.sites + [valley.get("altar")]:
+		for p: Variant in valley.sites:
 			if not _position(p, valley) or Rules.center(p.x) != p.x or Rules.center(p.y) != p.y or not Rules.land(valley, p.x, p.y):
 				return false
-		if valley.sites[0] == valley.sites[1] or Rules.distance(valley.altar, s.altar) != 0:
+		if valley.sites[0] == valley.sites[1] or not valley.has("altar"):
 			return false
-	elif valley.has("sites") or valley.has("altar") or valley.has("layout"):
+	elif valley.has("sites") or valley.has("layout"):
+		return false
+	if valley.has("altar") and (not _position(valley.altar, valley) or Rules.distance(valley.altar, s.altar) != 0):
+		return false
+	if Rules.center(s.altar.x) != s.altar.x or Rules.center(s.altar.y) != s.altar.y or not Rules.land(valley, s.altar.x, s.altar.y):
 		return false
 	for wave: Dictionary in s.waves:
 		if not wave.has("positions"):
@@ -251,12 +255,6 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.kind in altars or b.level != 1 or Rules.research_lock(s, b.kind):
 				return false
 			altars.append(b.kind)
-	if valley.has("bell"):
-		var bell: Variant = valley.bell
-		if not _landmark(s, bell, jobs) or bell.get("kind") != "bell":
-			return false
-		if bell.get("status") not in ["available", "armed", "spent"] or Rules.distance(s.hearth, bell) <= Rules.Bell.CLEARANCE:
-			return false
 	if not _carts(s, jobs, has_perch):
 		return false
 	if not valley.get("schools") is Array or not _water_cells(valley, valley.schools):
@@ -527,6 +525,11 @@ static func _restore(s: Variant) -> bool:
 		return false
 	if not _position(s.get("altar"), s.map) or s.altar.get("kind") != "altar" or not _fields(s.altar, ["level"], ["boost"]):
 		return false
+	# Older journeys already showed the altar on the map.
+	if not s.altar.has("discovered"):
+		s.altar.discovered = true
+	if not s.altar.discovered is bool:
+		return false
 	if s.get("weather") not in Rules.FORECASTS or s.get("previousWeather") not in Rules.FORECASTS:
 		return false
 	if s.weatherSince < 0 or s.weatherSince > s.elapsed:
@@ -546,6 +549,13 @@ static func decode_run(json: String) -> Dictionary:
 	var run: Variant = _parse(json)
 	if not _restore(run) or run.status == "lost" or run.people.is_empty():
 		return {}
+	if run.map.has("bell"):
+		if run.map.bell is Dictionary and run.map.bell.get("status") == "armed":
+			run.stock.relic += 1
+		run.map.erase("bell")
+		if "Rain Bell" in run.message:
+			run.message = ""
+			run.messageTime = 0.0
 	Rules.index_water(run.map)
 	if run.status == "won":
 		run.status = "playing"

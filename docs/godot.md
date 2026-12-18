@@ -52,7 +52,7 @@ The save format uses `campaign: true` to identify supported journeys. The marker
 
 Travelers reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads. A group waits one full day and night (eight minutes at 1×) from the first traveler's arrival at the hearth. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing one traveler leaves the other's deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
 
-Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
+New journeys mark the Old Altar on the map once the hero comes within six tiles, including while scouting. The save records `altar.discovered`. Older journeys keep their original altar location and marker. Loading removes the retired Rain Bell and returns one relic if the bell was armed.
 
 In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
 

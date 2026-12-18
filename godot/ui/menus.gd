@@ -20,8 +20,6 @@ static func nearby(s: Dictionary) -> Dictionary:
 		for b in s.buildings:
 			if b.kind == "mill":
 				sites.append({"x": b.x + Rules.TILE, "y": b.y, "building": b})
-		if s.map.get("bell"):
-			sites.append(s.map.bell)
 		target = Rules.nearest(s.hero, sites, 37)
 		# Prefer a resource on ties.
 		var reach := minf(Rules.GATHER_REACH, Rules.distance(s.hero, target)) if target else float(Rules.GATHER_REACH)
@@ -47,8 +45,6 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = "Speak to traveler"
 	elif target.kind == "cart":
 		label = Rules.Cart.LOADS[target.id].name
-	elif target.kind == "bell":
-		label = "Rain Bell"
 	elif target.kind == "mill":
 		label = "Lumber Mill  ·  Chop nearby timber"
 	elif target.kind == "quarry":
@@ -525,11 +521,6 @@ static func menu(ui: RefCounted) -> Array:
 				}))
 			else:
 				choices.append(_auto_welcome(s))
-			return choices
-		"bell":
-			var choices := [row("Leave in peace", "")]
-			if s.map.bell.status == "available":
-				choices.append(row("Offer 1 relic", "offer", {"issue": Rules.Bell.issue(s)}))
 			return choices
 		"cart":
 			var send := row("Send two settlers", "dispatch", {"issue": Rules.Cart.issue(s, ui.cart)})

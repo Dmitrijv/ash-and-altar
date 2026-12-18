@@ -143,8 +143,6 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 		for b in s.buildings:
 			if b.kind == "quarry" and quarry_face(s.map, b) == face:
 				return "Mountain face already worked"
-		if s.map.has("bell") and distance(pos, s.map.bell) < TILE:
-			return "Site occupied"
 	for cart in s.map.get("carts", {}).values():
 		if cart.amount and base.grow(6).has_point(Vector2(cart.x, cart.y)):
 			return "Site occupied"

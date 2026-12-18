@@ -5,11 +5,10 @@ const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
 const Hud = preload("res://ui/hud.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
-const BELL_COLOR = Color(Rules.Bell.COLOR)
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "delete": "Delete journey?",
 	"discard": "Save failed", "visitor": "At the hearth",
-	"altar": "The Old Altar", "bell": "The Rain Bell", "farm": "Plantation built",
+	"altar": "The Old Altar", "farm": "Plantation built",
 	"tower": "Watchtower", "fishery": "Fisherman's Hut", "quarry": "Quarry",
 	"lost": "Ashes remain", "won": "A new dawn"
 }
@@ -160,15 +159,6 @@ static func modal(c: Paint) -> void:
 			else:
 				body = "%s the %s seeks shelter." % [name, Rules.trade_name(visitor).to_lower()]
 			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
-		"bell":
-			kind = "bell"
-			match s.map.bell.status:
-				"available":
-					body = "Offer one delivered relic to save the next settler or soldier struck down in battle."
-				"armed":
-					body = "The bell will restore the next settler or soldier struck down in battle to full health."
-				"spent":
-					body = "The bell has saved a life. It will never ring again."
 		"altar":
 			kind = "altar"
 			body = "Sacrifice one idle settler forever to unlock the Night Spire, a tower that calls down lightning."
@@ -262,7 +252,7 @@ static func guide(c: Paint) -> void:
 			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "The nearest Watchtower lookout spots raiders and migrants. Kill the Herald to slow wolves. Block the King on Night %d with your hero or a guard." % Rules.NIGHTS],
-			["Explore the valley", "Offer a life at the Old Altar for a tower. Give the Rain Bell a relic to save a life. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
+			["Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
@@ -436,10 +426,8 @@ static func valley(c: Paint) -> void:
 		marker(c, building, 5, Color("d08b52"))
 	if s.hearth:
 		marker(c, s.hearth, 11, Color("ff943e"))
-	marker(c, s.altar, 10, Color("dd98ff"))
-	if map.get("bell"):
-		marker(c, map.bell, 12, Paint.INK)
-		marker(c, map.bell, 10, BELL_COLOR)
+	if s.altar.discovered:
+		marker(c, s.altar, 10, Color("dd98ff"))
 	var carts: Array = []
 	for cart in map.get("carts", {}).values():
 		if not cart.amount and not cart.has("trail"):
@@ -457,13 +445,13 @@ static func valley(c: Paint) -> void:
 	c.text("Seed   %d" % s.seed, legend, 160, 26, Paint.MUTED, CENTER)
 	c.rule(legend - 104, 187, 208)
 	var labels := [
-		["Hero", Paint.CREAM], ["Old Altar", Color("dd98ff")],
-		["Relic", Paint.GOLD], ["Stone", colors.stone], ["Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
+		["Hero", Paint.CREAM], ["Relic", Paint.GOLD], ["Stone", colors.stone],
+		["Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
 	]
+	if s.altar.discovered:
+		labels.insert(1, ["Old Altar", Color("dd98ff")])
 	if s.hearth:
 		labels.insert(1, ["Hearth", Color("ff943e")])
-	if map.get("bell"):
-		labels.append(["Rain Bell · " + map.bell.status.capitalize(), BELL_COLOR])
 	var first_cart := labels.size()
 	for cart in carts:
 		labels.append([Rules.Cart.LOADS[cart.id].name, Color(Rules.Cart.LOADS[cart.id].color)])

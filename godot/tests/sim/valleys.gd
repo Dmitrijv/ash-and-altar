@@ -34,9 +34,14 @@ static func run(count := 16) -> Array[String]:
 		var paths := Rules._paths(map, Rules._index(map, a.x, a.y))
 		if paths.count(-1) != map.tiles.count("mountain") + map.tiles.count("water") or not Rules.land(map, s.altar.x, s.altar.y):
 			return ["Seed %d isolated part of the valley" % seed]
+		var plot := Rect2(Vector2(s.altar.x, s.altar.y), Vector2.ZERO).grow(Rules.TILE)
+		if Rules.resources_in(map, plot) or s.altar.discovered:
+			return ["Seed %d started with an obstructed or revealed Old Altar" % seed]
 		if seed == 471064 and not _two_passes(map, a):
 			return ["Seed 471064 lost a route through the western ridge"]
 		for site: Dictionary in map.sites:
+			if Rules.distance(site, s.altar) < 34 * Rules.TILE:
+				return ["Seed %d placed the Old Altar too close to a clearing" % seed]
 			var issue := _settle(s.duplicate(true), site, stats)
 			if issue:
 				return ["Seed %d at %s: %s" % [seed, site, issue]]
@@ -79,12 +84,11 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 			return "missing or delayed " + kind
 		stats.delivery[kind] = maxf(stats.delivery.get(kind, 0), seconds)
 
-	Rules.Bell.reveal(s)
 	s.day = Rules.Cart.LOADS.reliquary.day
 	Rules.Cart.reveal(s)
-	if not s.map.has("bell") or s.map.get("carts", {}).size() != Rules.Cart.LOADS.size():
+	if s.map.get("carts", {}).size() != Rules.Cart.LOADS.size():
 		return "missing expedition"
-	for p: Dictionary in [s.map.bell] + s.map.carts.values():
+	for p: Dictionary in s.map.carts.values():
 		if not Rules.land(s.map, p.x, p.y) or Rules.distance(site, p) <= Rules.BUILD_RADIUS:
 			return "blocked or misplaced " + p.kind
 

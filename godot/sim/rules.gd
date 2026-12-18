@@ -46,9 +46,6 @@ static func _update_weather(s: Dictionary) -> void:
 		s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)
 		s.quietUntil = s.elapsed + QUIET_TIME
 		announce(s, FORECASTS[s.weather], "move")
-	# Older journeys can resume after the first rain has passed.
-	if not s.map.has("bell") and (s.front > 1 or (s.front == 1 and weather_blend(s) == 1)):
-		Bell.reveal(s)
 	if s.weather == "storm" and weather_blend(s) == 1 and random(s) < STEP / THUNDER_INTERVAL:
 		s.lightning = 0.32
 		s.sounds.append("thunder")
@@ -220,6 +217,8 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		a.boost = maxf(0, a.boost - STEP)
 
 	move_hero(s, input, STEP)
+	if not s.altar.discovered and distance(s.hero, s.altar) <= sight_radius(s, s.hero):
+		s.altar.discovered = true
 	var trips := Hunting.update(s, s.hearth and hunting_safe(s))
 	for p in s.people:
 		feed_and_work(s, p, STEP, trips)

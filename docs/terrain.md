@@ -23,9 +23,9 @@ Light comes from the upper left. Draw the object and its own shading. The game c
 
 [plants.png](../godot/art/plants.png) adds five 64 × 80 cells in one row using the same pivot. Frames 32–33 show ripe bilberries and hazel. Frames 34–36 show the harvested red berry, bilberry and hazel bushes. The red berry bush keeps its original ripe variants on the main sheet.
 
-## Rain Bell in Godot
+## Retired Rain Bell
 
-Edit [bell.png](../godot/art/bell.png) directly as a single transparent 64 × 80 cell with pivot (32, 70). Include its ground shadow. Keep the bronze crack visible against dark trees. The renderer adds pale blue motes, dims the spent bell and fades trees in front of it. Check after the first rain settles. Keep the main sheet at 32 cells.
+[bell.png](../godot/art/bell.png) is reserved for future use. It remains a single transparent 64 × 80 cell with pivot (32, 70) and a ground shadow.
 
 ## Supply carts in Godot
 
@@ -39,4 +39,4 @@ Edit [cart.png](../godot/art/cart.png) as two transparent 64 × 80 cells side by
 
 [map.gd](../godot/sim/map.gd) samples two seeded Perlin fields across 120 × 80 tiles. Elevation shapes lakes and mountain ranges. Moisture separates woods from wildflower meadows. Stone clusters along the foothills and berries favor meadows. The generator fills disconnected pockets before placing resources. Grass and meadow allow walking and building. Water and mountains block both.
 
-[mountains.gd](../godot/world/mountains.gd) shades rock and snow from the mountain footprint. The peaks and broken road are decorative. Keep changes to passability in the simulation. Run the [Godot suite](godot.md#verification-and-release) after changing the sheets or map generation.
+[mountains.gd](../godot/world/mountains.gd) shades rock and snow from the mountain footprint. The peaks and the Old Altar's stone ring are decorative. Keep changes to passability in the simulation. Run the [Godot suite](godot.md#verification-and-release) after changing the sheets or map generation.

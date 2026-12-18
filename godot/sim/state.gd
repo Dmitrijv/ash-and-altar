@@ -198,11 +198,11 @@ static func spawn_deer(s: Dictionary, avoid := Rect2()) -> void:
 static func create_game(seed: int, hero: String = "warden") -> Dictionary:
 	var map := generate_map(seed)
 	var start: Dictionary = map.sites[0] if map.has("sites") else START
-	var altar: Dictionary = map.get("altar", ALTAR)
+	var altar: Dictionary = map.altar
 	var s := {
 		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
 		"hero": actor(hero, start, 150), "hearth": null,
-		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0},
+		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0, "discovered": false},
 		"buildings": [], "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
 		"stock": STARTING_STOCK.duplicate(), "tech": [], "sacrificed": false,
 		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": float(FIRST_RAIN), "lightning": 0.0,

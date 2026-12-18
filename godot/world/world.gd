@@ -214,9 +214,6 @@ func _draw_objects() -> void:
 	for building in _run.buildings:
 		if building.kind in ["mill", "quarry"]:
 			visible_through_trees.append(building)
-	if _run.map.has("bell"):
-		objects.append(_run.map.bell)
-		visible_through_trees.append(_run.map.bell)
 	for cart in _run.map.get("carts", {}).values():
 		if cart.amount or cart.has("trail"):
 			objects.append(cart)
@@ -240,11 +237,9 @@ func _draw_objects() -> void:
 		var opacity := 1.0
 		if object.kind == "wood" and faded.has(object.id):
 			opacity = 0.47
-		elif (object.kind in ["bell", "cart"] or object.has("level")) and _obscures(object, priority_actors):
+		elif (object.kind == "cart" or object.has("level")) and _obscures(object, priority_actors):
 			opacity = 0.47
-		if object.kind == "bell":
-			Terrain.draw_bell(_objects, object, _time, opacity)
-		elif object.kind == "cart":
+		if object.kind == "cart":
 			var worker: Variant = Rules.worker(_run, object) if object.has("trail") else null
 			Carts.draw(_objects, object, worker, view.position, _time, opacity)
 		elif object.has("level"):

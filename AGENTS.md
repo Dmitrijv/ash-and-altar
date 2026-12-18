@@ -16,7 +16,7 @@ From the repo root, `rg -n -t gdscript '\bplant\(' godot` finds definitions and 
 | `Rules` inheritance in `sim/` | `rules.gd` → `combat.gd` → `colony.gd` → `state.gd` → `movement.gd` → `data.gd` |
 | Balance, RNG, jobs, building | `sim/data.gd`, `sim/colony.gd`, [research catalog and layout](docs/godot.md#research) |
 | Valley generation | `sim/state.gd` calls `sim/valley.gd` with `sim/map.gd` as the fallback |
-| Landmarks and fishing | `sim/bell.gd`, `sim/cart.gd`, `sim/fishing.gd` |
+| Landmarks and fishing | `sim/map.gd`, `sim/cart.gd`, `sim/fishing.gd` |
 | Input and menus | `project.godot`, `input/controls.gd`, `ui/controller.gd`, `ui/menus.gd` |
 | Presentation | `ui/`, `world/`, `art/`, `audio/sound.gd` |
 
