@@ -244,6 +244,8 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
 		if kind == "fishery":
 			dst = Rect2(x - 96, y - 126, 192, 216)
+		elif kind in Rules.CROPS:
+			dst.position.y = y - 84
 		elif kind == "quarry":
 			var spent: bool = ui.panel == "quarry" and not ui.quarry.amount
 			if spent:
@@ -257,9 +259,10 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			Sprites.Fishing.slipway(self, berth, Vector2.LEFT, 2)
 		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], dst, Rect2(frame_x, 0, 64, 72))
 		return
-	if kind == "priest":
+	if kind in ["priest", "bard"]:
 		var frame_x := (floori(time * 2.5) % 2) * 64
-		draw_texture_rect_region(Sprites.PRIEST, Rect2(x - 136, y - 168, 256, 288), Rect2(frame_x, 0, 64, 72))
+		var top := y - 156 if kind == "bard" else y - 168
+		draw_texture_rect_region(Sprites.ACTOR_STRIPS[kind], Rect2(x - 136, top, 256, 288), Rect2(frame_x, 0, 64, 72))
 		return
 	if kind == "fire":
 		Sprites.draw_hearth(self, ui.game.hearth, Rect2(x - 64, y + ui.game.hearth.level * 10 - 108, 128, 144), time)

@@ -16,6 +16,10 @@ Start a **New Journey** at 1×. After settlement, check the first worker sets ou
 
 Check that **Leaving in 8:00** starts at the hearth. Open the traveler menu with **V** or **LT**, choose **Decide later**, save and continue. The countdown should resume where it stopped. Keep playing without answering. Check that the countdown turns coral for the last 30 seconds, the traveler moves on and another group sets out one to two days later when conditions allow.
 
+After Farming, build two Plantations and a Tavern. Interact with a plot to preview wheat, rye and cabbage. Select cabbage before assigning one farmer and switch the other to rye while they work. Confirm the fields match their previews after a save and reload. The first rye harvest fills one keg and the next produces food again. Check the Grain and Greens markers at the Tavern.
+
+The first worker leaves the keg untouched. Meet the next party at the Tavern with **V** or **LT**. The bard should offer a song even with full beds. Pay with another guest waiting and check that their timer gains two minutes. Watch for floating notes above the bard. Save during the song and continue. Check the outcome once and verify that the notes stop when the song ends and the lute fades when you walk away.
+
 Post a guard, archer or priest at a Watchtower before 2:00. Look for a mint callout like “Migrant S!” while the traveler approaches. The welcome prompt should appear at the hearth even without a lookout. At 6:00, look for a red callout like “Raiders NE!” With two staffed towers, only the troop nearest the approaching group should call out. Walk until that tower leaves the screen and check that the callout disappears. Return and recall both troops to silence the warning. The first raid should still arrive at 6:30.
 
 Check the first Herald on Night 3, the first scouting party on Day 4, and the King in the second wave of Night 15. Save during the final warning and confirm that the same attackers approach after loading. After victory, keep playing into Day 16 or return to the title.

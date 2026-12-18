@@ -207,6 +207,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var altars := []
 	var quarry_faces := {}
 	var has_perch := false
+	var has_tavern := false
 	for i in s.buildings.size():
 		var b: Variant = s.buildings[i]
 		if not _position(b, valley) or b.get("id") != "b" + str(i) or b.get("kind") not in Rules.BUILDINGS or b.kind == "altar":
@@ -228,9 +229,24 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.has("research") and not _project(s, b.research):
 				return false
 			s.hearth = b
+		elif b.kind == "tavern":
+			if has_tavern or b.level != 1 or Rules.research_lock(s, b.kind):
+				return false
+			if b.get("brew") not in ["", "rye", "beer"] or not b.get("fare") is Array:
+				return false
+			for dish in b.fare:
+				if dish not in Rules.Tavern.DISHES or b.fare.count(dish) != 1:
+					return false
+			if b.has("song") and (b.song not in Rules.Tavern.SONGS or b.cooldown < 0 or b.cooldown > Rules.Tavern.SONG_LENGTH):
+				return false
+			has_tavern = true
 		elif b.kind in ["farm", "fishery"]:
 			if Rules.research_lock(s, b.kind) or (b.kind == "fishery" and not _hut(s, b)):
 				return false
+			if b.kind == "farm":
+				b.crop = b.get("crop", "wheat")
+				if b.crop not in Rules.CROPS:
+					return false
 			jobs[b.id] = b.kind
 		elif b.kind in ["mill", "quarry"]:
 			if b.has("offcuts") and (b.kind != "mill" or not _fields(b, ["offcuts"]) or b.offcuts < 0 or b.offcuts >= 100):
@@ -447,10 +463,15 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute"], s.map):
 			return false
 	var spots := {}
+	var inn := Rules.Tavern.find(s)
 	for v: Variant in s.visitors:
 		if not _actor(v, ["visitor"], s.map) or not _fields(v, ["id"]) or not v.get("waiting") is bool:
 			return false
-		if ids.has(v.id) or v.id < 1 or v.id >= s.nextId or v.get("role") not in ["", "guard", "archer"]:
+		if ids.has(v.id) or v.id < 1 or v.id >= s.nextId or v.get("role") not in ["", "guard", "archer", "bard"]:
+			return false
+		if (v.role == "bard") != (v.variant == Rules.BARD_SPOT):
+			return false
+		if v.role == "bard" and (not inn or inn.has("song")):
 			return false
 		if v.variant >= Rules.VISITOR_SPOTS.size() or spots.has(v.variant):
 			return false
@@ -459,7 +480,8 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	if s.has("visitorsLeaveAt"):
 		if not s.visitors or not _number(s.visitorsLeaveAt):
 			return false
-		if s.visitorsLeaveAt <= s.elapsed or s.visitorsLeaveAt > s.elapsed + Rules.CYCLE:
+		var extra := Rules.Tavern.EXTRA_STAY if inn and not spots.has(Rules.BARD_SPOT) else 0
+		if s.visitorsLeaveAt <= s.elapsed or s.visitorsLeaveAt > s.elapsed + Rules.CYCLE + extra:
 			return false
 	elif Rules.waiting(s):
 		s.visitorsLeaveAt = s.elapsed + Rules.CYCLE

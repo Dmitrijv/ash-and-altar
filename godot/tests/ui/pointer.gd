@@ -259,6 +259,7 @@ func _route() -> void:
 		await _hunting()
 		await _industry()
 		await _travelers()
+		await _tavern()
 		await _chapel()
 		await _altars()
 		await _cantor()
@@ -620,6 +621,84 @@ func _travelers() -> void:
 	await _capture("auto-accept")
 	_click(Vector2(390, 568))
 	_expect(not ui.game.autoWelcome, "disable auto-accept from Work")
+	ui.to_title()
+
+
+func _tavern() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 471064)
+	var s: Dictionary = ui.game
+	_key(KEY_E)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	for action in ["build", "accept", "accept", "down", "down", "down"]:
+		ui.action(action)
+	var plot: Dictionary = s.buildings.back()
+	await _capture("plantation-cabbage")
+	_key(KEY_ENTER)
+	_expect(ui.panel == "farm" and plot.crop == "cabbage" and ui.candidate(), "select cabbage before assigning a farmer")
+	_key(KEY_ENTER)
+	var farmer: Variant = Rules.worker(s, plot)
+	_key(KEY_B)
+	for i in 5:
+		_key(KEY_DOWN)
+	await _capture("tavern-build")
+	_key(KEY_ENTER)
+	await _capture("tavern-placement")
+	_key(KEY_ENTER)
+	var inn := Rules.Tavern.find(s)
+	_expect(ui.panel == "tavern" and not inn.is_empty(), "place and open the Tavern")
+	if failed:
+		return
+	await _capture("tavern")
+	_key(KEY_ESCAPE)
+	s.hero.x = plot.x
+	s.hero.y = plot.y + 12
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	await _capture("plantation-rye")
+	_click(Vector2(640, 482))
+	_expect(not ui.panel and plot.crop == "rye" and farmer and Rules.worker(s, plot) == farmer, "change the crop on a staffed plot")
+	if failed:
+		return
+	for i in 1450:
+		app.frame(0.1)
+	_expect(inn.brew == "beer" and Rules.waiting(s).size() == 1, "save beer through the first worker")
+	if failed:
+		return
+	_key(KEY_V)
+	_key(KEY_ENTER)
+	s.hero.x = inn.x - 24
+	s.hero.y = inn.y + 12
+	_key(KEY_E)
+	await _capture("tavern-keg")
+	_expect(ui.panel == "tavern", "interact with the Tavern")
+	_key(KEY_ESCAPE)
+	s.nextVisitor = s.elapsed + Rules.Tavern.appeal(inn) * Rules.Tavern.EARLIER
+	ui.options.wide = false
+	for tick in 600:
+		app.frame(0.1)
+	await _capture("tavern-party")
+	_key(KEY_V)
+	_key(KEY_DOWN)
+	await _capture("tavern-bard")
+	_expect(ui.panel == "visitor" and ui.rows[ui.index].action == "song", "bard offer before enlistment")
+	if failed:
+		return
+	var food: float = s.stock.food
+	var deadline: float = s.visitorsLeaveAt
+	app.frame(0.1)
+	_click(Vector2(640, 516))
+	_expect(not ui.panel and inn.has("song") and s.stock.food == food - 3, "pay for the song")
+	_expect(s.visitorsLeaveAt == deadline + Rules.Tavern.EXTRA_STAY, "keep other visitors longer")
+	for tick in 14:
+		app.frame(0.1)
+	await _capture("tavern-song")
+	for tick in 310:
+		app.frame(0.1)
+	await _capture("tavern-outcome")
+	_expect(not inn.has("song"), "resolve the song")
+	ui.options.wide = true
 	ui.to_title()
 
 

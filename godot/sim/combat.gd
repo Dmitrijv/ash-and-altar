@@ -268,7 +268,7 @@ static func _wildheart(s: Dictionary, altar: Dictionary) -> void:
 		if not _in_power(s, altar, b):
 			continue
 		if b.kind == "farm":
-			b.boost = 14.0
+			b.boost = maxf(b.boost, 14.0)
 		if b.kind == "fire" and Tech.LEGACY in s.tech:
 			heal(b, 60)
 

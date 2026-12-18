@@ -62,19 +62,20 @@ static func travelers(c: Paint, s: Dictionary) -> void:
 	var role: String = guests[0].role
 	var title := "1 traveler" if guests.size() == 1 else "%d travelers" % guests.size()
 	var y := 178 if c.ui.options.showFps else 130
-	var detail: String = Rules.UNITS[role].name + " available" if role else "At the hearth"
+	var detail := Menus.departure(s)
 	var color := Paint.GOLD if role else Paint.MINT
 	var width := 234
-	if s.has("visitorsLeaveAt"):
-		detail = Menus.departure(s)
-		if role:
-			detail = Rules.UNITS[role].name + "  ·  " + detail
-			width = 284
-		if s.visitorsLeaveAt - s.elapsed <= 30:
-			color = Paint.CORAL
+	if role:
+		detail = role.capitalize() + "  ·  " + detail
+		width = 284
+	if s.get("visitorsLeaveAt", INF) - s.elapsed <= 30:
+		color = Paint.CORAL
 	c.frame(38, y, width, 68, not role.is_empty())
-	var row: int = Paint.ROWS[role if role else "visitor"]
-	c.draw_texture_rect_region(Paint.ACTORS, Rect2(46, y + 9, 52, 52), Rect2(19, row * 72 + 31, 26, 26))
+	if role == "bard":
+		c.draw_texture_rect_region(Paint.Sprites.BARD, Rect2(42, y + 4, 58, 60), Rect2(20, 24, 29, 30))
+	else:
+		var row: int = Paint.ROWS[role if role else "visitor"]
+		c.draw_texture_rect_region(Paint.ACTORS, Rect2(46, y + 9, 52, 52), Rect2(19, row * 72 + 31, 26, 26))
 	c.hint("visitor", title, 103, y + 22)
 	c.text(detail, 103, y + 50, 24, color)
 	c.action_target(Rect2(38, y, width, 68), "visitor")

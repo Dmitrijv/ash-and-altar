@@ -1,0 +1,57 @@
+extends "res://sim/state.gd"
+
+const DISHES = {"farm": "Grain", "cabbage": "Greens", "forage": "Forage", "fishery": "Fish", "deer": "Venison"}
+const EARLIER = 45
+const CHANCE = 0.05
+const SONG_COST = {"food": 3}
+const SONG_LENGTH = 30
+const EXTRA_STAY = 120
+const SONGS = ["chorus", "brawl", "theft"]
+
+
+static func find(s: Dictionary) -> Dictionary:
+	for b in s.buildings:
+		if b.kind == "tavern":
+			return b
+	return {}
+
+
+static func appeal(inn: Dictionary) -> int:
+	if not inn:
+		return 0
+	return 1 + inn.fare.size() + (2 if inn.brew == "beer" else 0)
+
+
+static func serve(inn: Dictionary, source: String) -> void:
+	var dish := "forage" if source in PLANTS else source
+	if inn and dish in DISHES and dish not in inn.fare:
+		inn.fare.append(dish)
+
+
+static func will_brew(inn: Dictionary, plot: Dictionary) -> bool:
+	# Honor a single harvest already ordered in a pre-crop journey.
+	return inn and (inn.brew == "rye" or (plot.crop == "rye" and not inn.brew))
+
+
+static func finish_song(s: Dictionary, inn: Dictionary) -> void:
+	var message: String
+	match inn.song:
+		"chorus":
+			for plot in s.buildings:
+				if plot.kind == "farm":
+					plot.boost = 60.0
+			message = "The fields ring with the chorus  ·  Double growth for 60s"
+		"brawl":
+			var timber := mini(s.stock.wood, 2)
+			s.stock.wood -= timber
+			message = "A brawl broke out. The benches held."
+			if timber:
+				message = "A brawl broke the benches  ·  Lost %d timber" % timber
+		"theft":
+			var food := mini(floori(s.stock.food), 4)
+			s.stock.food -= food
+			message = "The bard found the pantry bare and left."
+			if food:
+				message = "The bard slipped out with %d food" % food
+	inn.erase("song")
+	announce(s, message, "arrival", 6)

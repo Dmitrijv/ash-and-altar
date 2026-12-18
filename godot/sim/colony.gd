@@ -3,6 +3,7 @@ extends "res://sim/state.gd"
 const Cart = preload("res://sim/cart.gd")
 const Fishing = preload("res://sim/fishing.gd")
 const Hunting = preload("res://sim/hunting.gd")
+const Tavern = preload("res://sim/tavern.gd")
 const ENLIST_COST = {"food": 3}
 const TRADES = ["wood", "berries", "stone", "relic"]
 const TRADE_NAMES = {"wood": "Woodcutter", "berries": "Forager", "stone": "Miner", "relic": "Courier"}
@@ -54,7 +55,7 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 
 
 static func research_lock(s: Dictionary, kind: String) -> String:
-	if kind == "farm" and Tech.FARMING not in s.tech:
+	if kind in ["farm", "tavern"] and Tech.FARMING not in s.tech:
 		return "Research Farming"
 	if kind == "fishery" and Tech.FISHING not in s.tech:
 		return "Research Fishing"
@@ -76,7 +77,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 		return issue
 	if kind == "shrine" and not s.sacrificed:
 		return "Make an offering at the Old Altar"
-	if (kind in ALTARS or kind in ["barracks", "archery", "chapel"]) and s.buildings.any(func(b): return b.kind == kind):
+	if (kind in ALTARS or kind in ["barracks", "archery", "chapel", "tavern"]) and s.buildings.any(func(b): return b.kind == kind):
 		return BUILDINGS[kind].name + " already built"
 	return ""
 
@@ -286,7 +287,12 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 		"level": 1, "boost": 0.0, "cooldown": 0.0,
 	}
 	s.buildings.append(b)
-	if kind == "quarry":
+	if kind == "farm":
+		b.crop = "wheat"
+	elif kind == "tavern":
+		b.fare = []
+		b.brew = ""
+	elif kind == "quarry":
 		b.amount = bonus(s, Tech.QUARRYING)
 	effect(s, "ring", b, b, "#ffdc85", 0.6)
 	if kind == "fire":
@@ -423,6 +429,8 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 		return "Choose a Fisherman's Hut"
 	if target.kind == "mill":
 		return "Assign a worker to a tree"
+	if target.kind == "tavern":
+		return "Grow rye at a plantation"
 	if target.kind == "quarry" and not s.buildings.any(func(b): return is_same(b, target)):
 		return "Choose a Quarry"
 	if target.kind == "cart":
@@ -625,7 +633,7 @@ static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
 
 
 static func enlist_error(s: Dictionary, visitor: Dictionary) -> String:
-	if visitor not in s.visitors or not visitor.waiting or not visitor.role:
+	if visitor not in s.visitors or not visitor.waiting or visitor.role not in ["guard", "archer"]:
 		return "No veteran waiting"
 	if s.people.size() >= capacity(s):
 		return "Build a cottage first"
@@ -648,14 +656,40 @@ static func enlist(s: Dictionary, visitor: Dictionary) -> String:
 static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 	if visitor not in s.visitors or not visitor.waiting:
 		return "No traveler waiting"
+	if visitor.role == "bard" and accept:
+		return "The bard is only visiting"
 	if accept:
 		if s.people.size() >= capacity(s):
 			return "Build a cottage first"
 		var p := add_settler(s, visitor, visitor.id)
 		announce(s, p.name + " joins the settlement", "arrival")
 	else:
-		announce(s, "The traveler heads into the wilds", "back")
+		announce(s, "The bard packs up the lute" if visitor.role == "bard" else "The traveler heads into the wilds", "back")
 	_resolve_visit(s, visitor)
+	return ""
+
+
+static func hire_bard(s: Dictionary, visitor: Dictionary) -> String:
+	var inn := Tavern.find(s)
+	if not inn or visitor not in s.visitors or not visitor.waiting or visitor.role != "bard":
+		return "No bard waiting"
+	var issue := missing(s, Tavern.SONG_COST)
+	if issue:
+		return issue
+	_pay(s, Tavern.SONG_COST)
+	# The song belongs to this visit. Waiting or reloading cannot reroll it.
+	var draw := random_stream(hash([s.seed, visitor.id]))
+	var roll: float = draw.call()
+	inn.song = "chorus"
+	if roll >= 0.6:
+		inn.song = "brawl" if roll < 0.8 else "theft"
+	inn.cooldown = Tavern.SONG_LENGTH
+	_resolve_visit(s, visitor)
+	var message := "The bard strikes up a tune"
+	if s.visitors:
+		s.visitorsLeaveAt += Tavern.EXTRA_STAY
+		message += "  ·  Guests stay %ds longer" % Tavern.EXTRA_STAY
+	announce(s, message, "arrival", 5)
 	return ""
 
 
@@ -680,6 +714,16 @@ static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionar
 	walk(s.map, p, pos, 55 * dt, 7)
 
 
+static func select_crop(s: Dictionary, plot: Dictionary, crop: String) -> String:
+	if plot.get("kind") != "farm" or not s.buildings.any(func(b): return is_same(b, plot)):
+		return "Choose a Plantation"
+	if crop not in CROPS:
+		return "Unknown crop"
+	plot.crop = crop
+	announce(s, "Plantation  ·  " + crop.capitalize())
+	return ""
+
+
 static func _growth_rate(s: Dictionary, plot: Dictionary) -> float:
 	var growth := multiplier(s, Tech.IRRIGATION)
 	if s.weather == "rain":
@@ -697,9 +741,13 @@ static func food_balance(s: Dictionary) -> float:
 		return 0.0
 	# Catches vary, so combine the last meal interval's deliveries with current farm output.
 	var balance: float = -s.people.size()
+	var inn := Tavern.find(s)
 	for plot: Dictionary in s.buildings:
 		if plot.kind == "farm" and worker(s, plot):
 			balance += MEAL * _growth_rate(s, plot) / HARVEST_TIME * harvest(s)
+			if Tavern.will_brew(inn, plot):
+				balance -= harvest(s)
+				inn = {} # Only the first rye delivery fills the keg.
 		elif plot.kind == "fishery":
 			for catch_data: Dictionary in plot.get("catches", []):
 				if s.elapsed - catch_data.time < MEAL:
@@ -714,6 +762,13 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 	if p.work < HARVEST_TIME:
 		return
 	p.work -= HARVEST_TIME
+	var inn := Tavern.find(s)
+	if Tavern.will_brew(inn, plot):
+		inn.brew = "beer"
+		effect(s, "ring", inn, inn, "#ffda80")
+		announce(s, "Rye beer ready  ·  A bard will join the next party", "gather", 5)
+		return
+	Tavern.serve(inn, "cabbage" if plot.crop == "cabbage" else "farm")
 	s.stock.food += harvest(s)
 	effect(s, "ring", plot, plot, "#c6f684")
 	s.sounds.append("gather")
@@ -760,6 +815,8 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			mill.offcuts = extra % 100
 			p.erase("mill")
 		s.stock[p.carrying] += p.load
+		if p.carrying == "food":
+			Tavern.serve(Tavern.find(s), node.kind)
 		if p.carrying == "relic":
 			announce(s, "Relic delivered to the hearth", "research")
 		else:

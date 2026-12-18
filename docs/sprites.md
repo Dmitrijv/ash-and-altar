@@ -53,6 +53,12 @@ The [quarry face](../godot/art/quarry-face.png) is anchored on the adjacent moun
 
 The [Archery Range](../godot/art/archery-range.png) uses eight 64 × 72 frames. Keep the target to the right of the entrance and the green pennant above the eaves. The Barracks, Archery Range and Chapel display troop counts at (32, 21) on the roof.
 
+## Plantations, Tavern and bard
+
+Wheat uses row 20 of the actor sheet. [Rye](../godot/art/rye.png) and [cabbage](../godot/art/cabbage.png) use matching eight-frame strips. Keep the fence and scarecrow aligned so changing crops leaves the plot in place.
+
+The [Tavern](../godot/art/tavern.png) and [bard](../godot/art/bard.png) use eight 64 × 72 frames with the standard pivot. Keep the tankard sign fixed and the door clear for the performance. The bard uses frames 1–2 at rest, 3–6 to walk and 7–8 to strum with his feet planted. Two 12 × 12 [music notes](../godot/art/music-notes.png) rise and fade during a song.
+
 ## Priest and Chapel
 
 The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.

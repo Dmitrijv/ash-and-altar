@@ -42,7 +42,7 @@ static func nearby(s: Dictionary) -> Dictionary:
 	target = target.get("building", target)
 	var label: String
 	if target.kind == "visitor":
-		label = "Speak to traveler"
+		label = "Speak to bard" if target.role == "bard" else "Speak to traveler"
 	elif target.kind == "cart":
 		label = Rules.Cart.LOADS[target.id].name
 	elif target.kind == "mill":
@@ -55,12 +55,12 @@ static func nearby(s: Dictionary) -> Dictionary:
 			label += "  ·  " + growth_label(s, target)
 		else:
 			label += "  ·  %d food" % target.amount
-	elif target.kind == "farm" or target.has("amount"):
+	elif target.kind == "farm":
+		label = "Plantation  ·  " + target.crop.capitalize()
+	elif target.has("amount"):
 		var person: Variant = Rules.worker(s, target)
 		if person:
 			label = "Recall " + person.name
-		elif target.kind == "farm":
-			label = "Assign farmer"
 		else:
 			label = resource_action(target.kind)
 	else:
@@ -130,7 +130,7 @@ static func construction(s: Dictionary) -> Array:
 	var kinds := ["farm", "tower", "barracks", "archery", "house", "fishery"]
 	if hero.has("building"):
 		kinds.append(hero.building)
-	kinds.append_array(["mill", "quarry", "shrine", "chapel", hero.altar])
+	kinds.append_array(["tavern", "mill", "quarry", "shrine", "chapel", hero.altar])
 	kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
 		if Rules.research_lock(s, kind):
@@ -178,7 +178,7 @@ static func departure(s: Dictionary) -> String:
 static func _auto_welcome(s: Dictionary) -> Dictionary:
 	return row("Auto-accept workers", "toggle_welcome", {
 		"kind": "visitor", "value": "On" if s.autoWelcome else "Off",
-		"detail": "Workers join at the hearth when a bed is free. You decide whether to enlist veterans."
+		"detail": "Workers join when a bed is free. You decide whether to enlist veterans or hire a bard."
 	})
 
 
@@ -206,6 +206,8 @@ static func work(s: Dictionary) -> Array:
 			"farm":
 				title = "Tend plantation"
 				detail = "Keep one settler on each plot. Rain and Wildheart speed up growth."
+				if target:
+					detail = "Grow %s on the nearest free plot. Rain and Wildheart speed up growth." % target.crop
 				unavailable = "No free plantations"
 			"fishery":
 				title = "Go fishing"
@@ -252,7 +254,7 @@ static func work(s: Dictionary) -> Array:
 	if guests:
 		var title := "Meet traveler" if guests.size() == 1 else "Meet %d travelers" % guests.size()
 		result.append(row(title, "visitor", {
-			"kind": "visitor", "value": departure(s), "detail": "Review the travelers waiting at the hearth."
+			"kind": "visitor", "value": departure(s), "detail": "Meet the travelers waiting in your settlement."
 		}))
 	return result
 
@@ -426,6 +428,23 @@ static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 	return choices
 
 
+static func farm_choices(s: Dictionary, plot: Dictionary) -> Array:
+	var choices := []
+	var person: Variant = Rules.worker(s, plot)
+	if person:
+		choices.append(row("Recall " + person.name, "release", {"target": person}))
+	else:
+		choices.append(row("Assign a farmer", "assign", {
+			"target": plot, "issue": "" if Rules.idle(s) else "No idle settlers"
+		}))
+	for crop: String in Rules.CROPS:
+		choices.append(row("Grow " + crop, "crop", {
+			"crop": crop, "value": "Planted" if crop == plot.crop else ""
+		}))
+	choices.append(row("Leave the plantation", ""))
+	return choices
+
+
 static func hut_choices(s: Dictionary, hut: Dictionary) -> Array:
 	var choices := []
 	var person: Variant = Rules.worker(s, hut)
@@ -506,17 +525,24 @@ static func menu(ui: RefCounted) -> Array:
 		"priest":
 			return priest_choices(s, ui.priest)
 		"fishery": return hut_choices(s, ui.hut)
+		"tavern":
+			var choices := []
+			if Rules.waiting(s):
+				choices.append(row("Meet travelers", "visitor", {"value": departure(s)}))
+			choices.append(row("Leave the Tavern", ""))
+			return choices
 		"plant": return gather_choices(s, ui.plant)
 		"quarry": return gather_choices(s, ui.quarry)
-		"farm":
-			return [
-				row("Assign a farmer", "assign", {
-					"target": s.buildings.back(), "issue": "" if Rules.idle(s) else "No idle settlers"
-				}),
-				row("Leave vacant", "")
-			]
+		"farm": return farm_choices(s, ui.farm)
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
+			if visitor.role == "bard":
+				var cost := Rules.Tavern.SONG_COST
+				return [
+					row("Decide later", "", {"value": departure(s)}),
+					row("Pay for a song", "song", {"value": "%d food" % cost.food, "issue": Rules.missing(s, cost)}),
+					row("Send the bard away", "refuse")
+				]
 			var automatic: bool = s.autoWelcome and not visitor.role
 			var choices := [
 				row("Welcome as a " + Rules.trade_name(visitor).to_lower(), "welcome", {

@@ -78,7 +78,7 @@ const BUILDINGS = {
 	"fire": {"name": "Hearth", "cost": {}},
 	"farm": {
 		"name": "Plantation", "cost": {"wood": 5},
-		"text": "One worker grows %s food every %ds. Assign after placing.",
+		"text": "One farmer grows %s food every %ds. Choose wheat, rye or cabbage on the plot.",
 	},
 	"fishery": {
 		"name": "Fisherman's Hut", "cost": {"wood": 5},
@@ -111,6 +111,10 @@ const BUILDINGS = {
 	"house": {
 		"name": "Cottage", "cost": {"wood": 5, "stone": 2},
 		"text": "Room for %d more settlers at your hearth.",
+	},
+	"tavern": {
+		"name": "Tavern", "cost": {"wood": 7, "stone": 2},
+		"text": "Varied food and rye beer draw more travelers and veterans. One per valley.",
 	},
 	"grove": {
 		"name": "Healing Grove", "cost": {"wood": 6, "stone": 4},
@@ -213,11 +217,14 @@ const NAMES = [
 ]
 
 const CAPACITY = 6
-# Inside the hearth's dry footprint, clear of a building immediately south.
-const VISITOR_SPOTS = [Vector2i(24, 30), Vector2i(-24, 30)]
+# Both the hearth and Tavern have dry ground just south of the entrance.
+const VISITOR_SPOTS = [Vector2i(24, 30), Vector2i(-24, 30), Vector2i(0, 24)]
+const BARD_SPOT = 2
+const PAIR_CHANCE = 0.3
 const VETERAN_CHANCE = 0.125
 const REPAIR = {"wood": 3}
 const MEAL = 60
+const CROPS = ["wheat", "rye", "cabbage"]
 const HARVEST_TIME = 30.0
 const HUT_UPGRADE = {"wood": 4, "stone": 2}
 const BOAT_COST = {"wood": 5}

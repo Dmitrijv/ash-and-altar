@@ -25,6 +25,21 @@ static func run() -> Array[String]:
 	if near <= middle or middle <= 0 or Sound.ambience(s).fire:
 		errors.append("Hearth should fade with distance")
 
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	Rules.build(s, "tavern", Rules.suggested_site(s, "tavern"))
+	var inn := Rules.Tavern.find(s)
+	s.hero.x = inn.x
+	s.hero.y = inn.y
+	if Sound.ambience(s).lute:
+		errors.append("Tavern played without a bard")
+	inn.song = "chorus"
+	if Sound.ambience(s).lute <= 0:
+		errors.append("Missing lute at the Tavern")
+	s.hero.x += 240
+	if Sound.ambience(s).lute:
+		errors.append("Lute carried beyond the settlement")
+	inn.erase("song")
+
 	s.clock = Rules.DUSK
 	var night := Sound.ambience(s)
 	if night.birds or night.crickets <= 0:

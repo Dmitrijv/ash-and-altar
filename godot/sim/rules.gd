@@ -122,7 +122,11 @@ static func _arrive(s: Dictionary) -> void:
 	# Only the approach direction draws from the shared raid and weather stream.
 	var draw := random_stream(s.rng ^ s.seed)
 	var roll: float = draw.call()
-	var count := 2 if s.visitorsResolved and roll >= 0.7 else 1
+	# Keep the introductory worker and save any fare for the first full party.
+	var inn := Tavern.find(s) if s.visitorsResolved else {}
+	var bonus_chance := Tavern.appeal(inn) * Tavern.CHANCE
+	var migrants := 2 if s.visitorsResolved and roll >= 1.0 - PAIR_CHANCE - bonus_chance else 1
+	var count := migrants + (1 if inn and inn.brew == "beer" else 0)
 	var toward := Vector2.from_angle(random(s) * TAU)
 	var view := _spawn_view(s)
 	# Search outward from the hearth so the entire group has a route home.
@@ -147,21 +151,32 @@ static func _arrive(s: Dictionary) -> void:
 		visitor.variant = i
 		visitor.waiting = false
 		visitor.role = ""
-		if s.visitorsResolved and draw.call() < VETERAN_CHANCE:
+		if i == migrants:
+			visitor.role = "bard"
+			visitor.variant = BARD_SPOT
+			inn.brew = ""
+		elif s.visitorsResolved and draw.call() < VETERAN_CHANCE + bonus_chance:
 			visitor.role = "guard" if draw.call() < 0.5 else "archer"
 		s.visitors.append(visitor)
+	if inn:
+		inn.fare.clear()
 	if not raid_imminent(s) and _lookouts(s):
 		s.sounds.append("arrival")
 
 
 static func _travelers(s: Dictionary) -> void:
-	if s.visitors.is_empty() and not night(s) and s.clock >= 5 and _event_due(s, s.nextVisitor):
+	var inn := Tavern.find(s)
+	if inn and inn.has("song") and inn.cooldown <= 0.000001:
+		Tavern.finish_song(s, inn)
+	var earlier := Tavern.appeal(inn) * Tavern.EARLIER if s.visitorsResolved else 0
+	if s.visitors.is_empty() and not night(s) and s.clock >= 5 and _event_due(s, s.nextVisitor - earlier):
 		_arrive(s)
+	var destination: Dictionary = inn if inn else s.hearth
 	for visitor in s.visitors:
 		if visitor.waiting:
 			continue
 		var spot: Vector2i = VISITOR_SPOTS[visitor.variant]
-		var goal := {"x": s.hearth.x + spot.x, "y": s.hearth.y + spot.y}
+		var goal := {"x": destination.x + spot.x, "y": destination.y + spot.y}
 		visitor.waiting = walk(s.map, visitor, goal, 60 * STEP, 0)
 		if visitor.waiting and not s.has("visitorsLeaveAt"):
 			s.visitorsLeaveAt = s.elapsed + CYCLE
@@ -172,8 +187,10 @@ static func _travelers(s: Dictionary) -> void:
 				welcome(s, visitor, true)
 
 	if s.has("visitorsLeaveAt") and s.elapsed + 0.000001 >= s.visitorsLeaveAt:
-		var who := settler_name(s.visitors[0].id) if s.visitors.size() == 1 else "The travelers"
-		announce(s, who + " moved on after waiting a day", "back")
+		var who := "The travelers"
+		if s.visitors.size() == 1:
+			who = "The bard" if s.visitors[0].role == "bard" else settler_name(s.visitors[0].id)
+		announce(s, who + (" moved on" if inn else " moved on after waiting a day"), "back")
 		while s.visitors:
 			_resolve_visit(s, s.visitors.back())
 

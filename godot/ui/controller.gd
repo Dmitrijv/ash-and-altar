@@ -28,6 +28,7 @@ var tab := 0
 var cursor: Dictionary = {}
 var tower: Dictionary = {}
 var hut: Dictionary = {}
+var farm: Dictionary = {}
 var quarry: Dictionary = {}
 var cart: Dictionary = {}
 var plant: Dictionary = {}
@@ -81,6 +82,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 	elif panel == "council":
 		tab = Menus.Tab.RESEARCH if target.get("kind") == "fire" else Menus.Tab.WORK
 	candidate_id = 0
+	farm = target if panel == "farm" else {}
 	if panel != "tower":
 		tower = {}
 	if panel != "fishery":
@@ -374,6 +376,8 @@ func interact() -> void:
 		return
 	match target.kind:
 		"visitor": open("visitor", target)
+		"tavern": open("tavern")
+		"farm": open("farm", target)
 		"cart":
 			cart = target
 			open("cart")
@@ -397,7 +401,7 @@ func interact() -> void:
 				open("altar")
 		"barracks", "archery", "chapel": open_training(target.kind)
 		_:
-			if target.kind == "farm" or target.has("amount"):
+			if target.has("amount"):
 				var person: Variant = Rules.worker(game, target)
 				resolve(Rules.release(game, person) if person else Rules.assign(game, target))
 			else:
@@ -441,6 +445,10 @@ func place(name: String, direction: Vector2i) -> void:
 		var issue := Rules.build(game, cursor.kind, cursor)
 		if issue:
 			error(issue)
+		elif cursor.kind == "tavern":
+			open("tavern")
+		elif cursor.kind == "farm":
+			open("farm", game.buildings.back())
 		elif cursor.kind == "fishery":
 			hut = game.buildings.back()
 			open("fishery")
@@ -448,7 +456,7 @@ func place(name: String, direction: Vector2i) -> void:
 			quarry = game.buildings.back()
 			open("quarry")
 		else:
-			open("farm" if cursor.kind == "farm" else "")
+			open("")
 
 
 func on_research_tab() -> bool:
@@ -585,5 +593,14 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			rows = Menus.menu(self)
 		"welcome", "refuse": resolve(Rules.welcome(game, guests[tab], row.action == "welcome"))
 		"enlist": resolve(Rules.enlist(game, guests[tab]))
+		"crop":
+			var issue := Rules.select_crop(game, farm, row.crop)
+			if issue:
+				error(issue)
+			elif Rules.worker(game, farm):
+				open("")
+			else:
+				_reset_selection()
+		"song": resolve(Rules.hire_bard(game, guests[tab]))
 		"sacrifice": resolve(Rules.sacrifice(game))
 		_: open(row.action)

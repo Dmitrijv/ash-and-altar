@@ -2,7 +2,7 @@ extends Node
 
 const Rules = preload("res://sim/rules.gd")
 const Wind = preload("res://world/wind.gd")
-const LOOPS = ["wind", "gusts", "rain", "downpour", "snow", "birds", "crickets", "fire"]
+const LOOPS = ["wind", "gusts", "rain", "downpour", "snow", "birds", "crickets", "fire", "lute"]
 const WEATHER = {
 	"clear": {"birds": 0.115, "crickets": 0.065},
 	"scattered": {"wind": 0.055, "gusts": 0.06, "birds": 0.095, "crickets": 0.055},
@@ -89,6 +89,9 @@ static func ambience(s: Dictionary, seconds: float = 0.0) -> Dictionary:
 	levels.crickets *= dark
 	if s.hearth:
 		levels.fire = 0.29 * (1.0 - smoothstep(32, 168, Rules.distance(s.hero, s.hearth)))
+		var inn := Rules.Tavern.find(s)
+		if inn and inn.has("song"):
+			levels.lute = 0.38 * (1.0 - smoothstep(48, 240, Rules.distance(s.hero, inn)))
 	return levels
 
 

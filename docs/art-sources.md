@@ -14,6 +14,8 @@ The original [sound cues](audio.md) were synthesized with Web Audio and encoded 
 
 The wind and snow loops use filtered noise with slowly changing resonances. The owl uses a synthesized call with echoes. The cricket loop blends recorded calls with synthesized trills.
 
+The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune synthesized from plucked string harmonics in JavaScript and encoded with FFmpeg and libvorbis.
+
 ## External files
 
 The [ambient loops](../godot/audio/tracks/) use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from OpenGameArt. They were trimmed, filtered, mixed and crossfaded for looping, then encoded as Ogg Vorbis.

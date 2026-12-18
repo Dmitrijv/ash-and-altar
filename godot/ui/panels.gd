@@ -8,7 +8,7 @@ const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "delete": "Delete journey?",
 	"discard": "Save failed", "visitor": "At the hearth",
-	"altar": "The Old Altar", "farm": "Plantation built",
+	"altar": "The Old Altar", "farm": "Plantation", "tavern": "Tavern",
 	"tower": "Watchtower", "fishery": "Fisherman's Hut", "quarry": "Quarry",
 	"lost": "Ashes remain", "won": "A new dawn"
 }
@@ -40,6 +40,34 @@ static func console(c: Paint) -> void:
 	c.text(description, 264, 628, 24, Paint.MUTED)
 	c.hint("choose", "Run", 744, 626, true)
 	c.hint("back", "Close", 888, 626, true)
+
+
+static func _tavern(c: Paint, y: int) -> void:
+	var s := c.ui.game
+	var inn := Rules.Tavern.find(s)
+	var appeal := Rules.Tavern.appeal(inn)
+	var x := 404
+	for dish: String in Rules.Tavern.DISHES:
+		var served: bool = dish in inn.fare
+		c.diamond(x, y + 230, 6, Paint.MINT if served else Color("695b4a"))
+		if not served:
+			c.diamond(x, y + 230, 4, Paint.INK)
+		c.text(Rules.Tavern.DISHES[dish], x + 12, y + 230, 24, Paint.MINT if served else Paint.MUTED)
+		x += 97
+	var chance := appeal * Rules.Tavern.CHANCE
+	var pair := roundi(100 * (Rules.PAIR_CHANCE + chance))
+	var veteran := 100 * (Rules.VETERAN_CHANCE + chance)
+	var odds := "%d%% chance of a pair   ·   %.1f%% veteran" % [pair, veteran]
+	var group := "Next group" if s.visitorsResolved else "After the first worker"
+	var earlier := appeal * Rules.Tavern.EARLIER
+	c.text("%s   ·   Up to %d:%02d sooner" % [group, floori(earlier / 60.0), earlier % 60], 640, y + 268, 27, Paint.GOLD, CENTER)
+	c.text(odds, 640, y + 301, 26, Paint.MUTED, CENTER)
+	var detail := "Grow rye on a Plantation. One harvest fills a keg and draws a bard."
+	if inn.brew == "rye":
+		detail = "The next harvest will fill the keg."
+	elif inn.brew == "beer":
+		detail = "Rye beer ready. A bard will come with the next group."
+	c.paragraph(detail, 640, y + 343, 500, 26, true)
 
 
 static func modal(c: Paint) -> void:
@@ -77,11 +105,21 @@ static func modal(c: Paint) -> void:
 		"discard":
 			body = "Your journey could not be saved. Leaving will lose your latest progress."
 		"farm":
-			kind = "farm"
+			var crop: String = ui.rows[ui.index].get("crop", ui.farm.crop)
+			kind = "farm" if crop == "wheat" else crop
 			var person := ui.candidate()
-			body = "One worker grows food here."
+			body = "One farmer can tend this plot."
 			if person:
-				body = "%s the %s will tend this plantation. Recall the farmer in People." % [person.name, Rules.trade_name(person).to_lower()]
+				body = "%s the %s will tend the %s." % [person.name, Rules.trade_name(person).to_lower(), crop]
+			elif ui.rows[ui.index].action == "release":
+				body = "Return %s to camp." % ui.rows[ui.index].target.name
+			elif crop == "rye":
+				body = "One rye harvest fills a Tavern keg."
+				totals = "Food when full or without a Tavern."
+			else:
+				var dish := "greens" if crop == "cabbage" else "grain"
+				body = "Each harvest yields %s food." % String.num(Rules.harvest(s)).trim_suffix(".0")
+				totals = "Adds %s to the Tavern menu." % dish
 		"quarry":
 			kind = "quarry"
 			var left: int = ui.quarry.amount
@@ -148,17 +186,27 @@ static func modal(c: Paint) -> void:
 			else:
 				body = "Only a posted archer can shoot."
 				totals = "Night sight  %d  ·  One guard and one on deck" % Rules.sight_radius(s, ui.tower)
+		"tavern": kind = "tavern"
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
 			var name := Rules.settler_name(visitor.id)
 			kind = visitor.role if visitor.role else "visitor"
-			if visitor.role:
+			var spot: Vector2i = Rules.VISITOR_SPOTS[visitor.variant]
+			if visitor.x != s.hearth.x + spot.x or visitor.y != s.hearth.y + spot.y:
+				title = "At the Tavern"
+			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
+			if visitor.role == "bard":
+				title = "The traveling bard"
+				body = "The bard eyes the pantry. “A song for supper? Mind the benches on the chorus.”"
+				totals = "%d food in store" % floori(s.stock.food)
+				if s.visitors.size() > 1:
+					totals = "Guests stay %ds longer   ·   " % Rules.Tavern.EXTRA_STAY + totals
+			elif visitor.role:
 				body = "%s is a veteran %s, ready to serve." % [name, visitor.role]
 			elif s.autoWelcome:
 				body = "%s can join when a bed is free." % name
 			else:
 				body = "%s the %s seeks shelter." % [name, Rules.trade_name(visitor).to_lower()]
-			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
 		"altar":
 			kind = "altar"
 			body = "Sacrifice one idle settler forever to unlock the Night Spire, a tower that calls down lightning."
@@ -176,17 +224,26 @@ static func modal(c: Paint) -> void:
 			var lost := "settler" if s.losses == 1 else "settlers"
 			totals = "Day %d   /   %d %s defeated   /   %d %s lost" % [s.day, s.kills, killed, s.losses, lost]
 	var spacing := 50 if ui.panel == "settings" else 62
-	if ui.panel == "tower" and ui.rows.size() == 5:
+	if ui.panel in ["tower", "farm"] and ui.rows.size() == 5:
 		spacing = 54
 	var h: int = 162 + ui.rows.size() * spacing + (102 if body else 0) + (76 if kind else 0)
+	if kind == "tavern":
+		h += 198
+	elif kind == "bard":
+		h += 62
 	var y := 350 - roundi(h * 0.5)
 	var group := ui.panel == "visitor" and ui.guests.size() > 1
 	c.frame(342, y, 596, h, true)
 	c.text(title, 640, y + 57, 35, Paint.CREAM, CENTER, true)
-	c.rule(403, y + (90 if ui.panel in ["tower", "fishery"] else 98), 474)
+	c.rule(403, y + (90 if kind in ["tower", "fishery", "bard", "tavern"] else 98), 474)
 	if kind:
 		c.preview(kind, 640, y + 155, crew, show_guard)
-	if totals:
+	if kind == "tavern":
+		_tavern(c, y)
+	elif kind == "bard":
+		c.paragraph(body, 640, y + 231, 498, 27, true)
+		c.text(totals, 640, y + 326, 26, Paint.MUTED, CENTER)
+	elif totals:
 		c.text(body, 640, y + 238, 29, Paint.CREAM, CENTER)
 		c.text(totals, 640, y + 271, 26, Paint.MUTED, CENTER)
 	elif body:
@@ -243,7 +300,7 @@ static func guide(c: Paint) -> void:
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
 			["Forage and hunt", forage],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Guests wait one day. %s to meet guests, %s to cycle. Auto-accept workers in Work. Veterans cost 3 food and a bed and use no training slots." % [c.key_name("visitor"), c.key_name("build")]],
+			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans cost 3 food, a bed and no training slot. Tavern fare draws more." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[
@@ -257,7 +314,7 @@ static func guide(c: Paint) -> void:
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
 			["Settlement", "%s opens Build.%s %s opens Work. Interact with the hearth to open Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
-			["Research", "Learn both parents where paths meet. Drill expands the Barracks and Archery Range. After Boatbuilding, upgrade a hut and build a boat for offshore schools."],
+			["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks hut upgrades and boats. Choose rye at a Plantation to draw bards to the Tavern."],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]

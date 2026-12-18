@@ -1,6 +1,6 @@
 # Sound
 
-The title opens by a crackling fire. In the valley, birds give way to crickets at dusk and return at dawn. The hearth grows quieter as the hero moves away. Short cues still signal actions, warnings and outcomes. There is no background music.
+The title opens by a crackling fire. In the valley, birds give way to crickets at dusk and return at dawn. The hearth grows quieter as the hero moves away. A hired bard plays the lute within earshot of the Tavern for 30 seconds of game time. Short cues signal actions, warnings and outcomes.
 
 Clear skies leave the birds and crickets audible without wind. Under scattered or heavier clouds, breezes and branch creaks rise as the shadows drift faster, then fade to silence in the lulls. Rain and wildlife crossfade with the weather on screen. Storms add a downpour and stronger gusts, with thunder timed to lightning. Snow brings a quieter, whistling wind.
 

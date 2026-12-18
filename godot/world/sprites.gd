@@ -7,16 +7,21 @@ const SHEET := preload("res://art/actors.png")
 const CANTOR := preload("res://art/cantor-actor.png")
 const HERALD := preload("res://art/herald.png")
 const PRIEST := preload("res://art/priest.png")
+const BARD := preload("res://art/bard.png")
+const NOTES := preload("res://art/music-notes.png")
 const HUSK := preload("res://art/husk.png")
 const DEER := preload("res://art/deer.png")
 const GRAZING := preload("res://art/deer-graze.png")
-const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "husk": HUSK, "deer": DEER}
+const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK, "deer": DEER}
 const BUILDING_STRIPS := {
 	"mill": preload("res://art/lumber-mill.png"),
 	"quarry": preload("res://art/quarry.png"),
 	"fishery": preload("res://art/fishing-hut.png"),
 	"boathouse": preload("res://art/boathouse.png"),
 	"archery": preload("res://art/archery-range.png"),
+	"tavern": preload("res://art/tavern.png"),
+	"rye": preload("res://art/rye.png"),
+	"cabbage": preload("res://art/cabbage.png"),
 	"chapel": preload("res://art/chapel.png"),
 	"briar_altar": preload("res://art/briar-altar.png"),
 	"cinder_altar": preload("res://art/cinder-altar.png"),
@@ -121,6 +126,8 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	var kind: String = building.kind
 	if kind == "fishery" and building.get("level", 1) == 2:
 		kind = "boathouse"
+	if kind == "farm" and building.get("crop", "wheat") != "wheat":
+		kind = building.crop
 	var pos := Vector2(roundi(building.x), roundi(building.y))
 	if kind == "mill":
 		pos = Rules.site_rect(building).get_center()
@@ -144,8 +151,25 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 			canvas.draw_texture_rect_region(QUARRY_FACE, Rect2(anchor - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
 	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(kind, frame), Color(Color.WHITE, opacity))
+	if building.has("song"):
+		var bard := pos + Vector2(-5, 7)
+		var stage := Rect2(bard - PIVOT, CELL)
+		canvas.draw_texture_rect_region(BARD, stage, _cell("bard", 6 + frame % 2), Color(Color.WHITE, opacity))
+		_music_notes(canvas, bard, Rules.Tavern.SONG_LENGTH - building.cooldown, opacity)
 	if kind == "tower" and building.get("level", 1) == 2:
 		canvas.draw_texture(PERCH, pos - PIVOT, Color(Color.WHITE, opacity))
+
+
+static func _music_notes(canvas: CanvasItem, pos: Vector2, elapsed: float, opacity: float) -> void:
+	for i in 2:
+		var phase := elapsed * 0.55 - i * 0.5
+		if phase < 0:
+			continue
+		var t := fposmod(phase, 1.0)
+		var alpha := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 1.0, t))
+		var drift := Vector2(-12 - 5 * t - 3 * sin(TAU * t) + i * 3, -25 - 38 * t)
+		var dst := Rect2(pos + drift.round() - Vector2(6, 6), Vector2(12, 12))
+		canvas.draw_texture_rect_region(NOTES, dst, Rect2(i * 12, 0, 12, 12), Color(Color.WHITE, alpha * opacity))
 
 
 func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, run: Dictionary) -> void:

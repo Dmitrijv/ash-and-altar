@@ -50,7 +50,13 @@ The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and 
 
 The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). Retry regenerates the valley from its seed.
 
-Travelers reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads. A group waits one full day and night (eight minutes at 1×) from the first traveler's arrival at the hearth. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing one traveler leaves the other's deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
+Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
+
+Each Plantation saves its own crop. New plots and older saves start with wheat. Changing crops keeps the farmer and harvest progress. Wheat serves grain and cabbage serves greens. A rye harvest fills an empty Tavern keg in place of food. With a full keg or no Tavern, rye feeds the camp like wheat.
+
+The [Tavern](../godot/sim/tavern.gd) saves the food types served since the last party set out, the keg and any song in progress. The first worker still sets out alone at 2:00. Later groups start with a 30% chance of a pair and a 12.5% veteran chance per recruit. The Tavern and each distinct food type cut 45 seconds off the wait and add five percentage points to both chances. Beer counts twice. Weather, raids and night can still delay arrivals.
+
+One keg brings a bard alongside the recruits. Paying three food adds two minutes to the other guests' wait. The song ends after 30 seconds. The valley seed and bard's ID determine whether crops grow twice as fast for a minute (60%), a brawl costs up to two timber (20%) or the bard steals up to four food (20%).
 
 New journeys mark the Old Altar on the map once the hero comes within six tiles, including while scouting. The save records `altar.discovered`. Older journeys keep their original altar location and marker. Loading removes the retired Rain Bell and returns one relic if the bell was armed.
 

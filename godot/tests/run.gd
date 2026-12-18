@@ -3,6 +3,7 @@ extends SceneTree
 const Replay = preload("res://tests/sim/replay.gd")
 const Valleys = preload("res://tests/sim/valleys.gd")
 const Veteran = preload("res://tests/sim/veteran.gd")
+const Tavern = preload("res://tests/sim/tavern.gd")
 const Raids = preload("res://tests/sim/raids.gd")
 const Cantor = preload("res://tests/sim/cantor.gd")
 const Altars = preload("res://tests/sim/altars.gd")
@@ -27,7 +28,7 @@ func _initialize() -> void:
 	# Leave a failing exit code if a test aborts before returning its diagnostics.
 	quit(1)
 	var errors: Array = []
-	for suite in [Replay, Valleys, Veteran, Raids, Cantor, Altars, Trades, Cart, Posts, Hunting, Priest, Research, Industry, Fishing, Plants, Herald, Storage, Controller, Choices, World, Audio]:
+	for suite in [Replay, Valleys, Veteran, Tavern, Raids, Cantor, Altars, Trades, Cart, Posts, Hunting, Priest, Research, Industry, Fishing, Plants, Herald, Storage, Controller, Choices, World, Audio]:
 		var result: Variant = suite.run()
 		if not result is Array:
 			printerr("Aborted suite ", suite.resource_path)
