@@ -8,7 +8,9 @@ const CANTOR := preload("res://art/cantor-actor.png")
 const HERALD := preload("res://art/herald.png")
 const PRIEST := preload("res://art/priest.png")
 const HUSK := preload("res://art/husk.png")
-const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "husk": HUSK}
+const DEER := preload("res://art/deer.png")
+const GRAZING := preload("res://art/deer-graze.png")
+const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "husk": HUSK, "deer": DEER}
 const BUILDING_STRIPS := {
 	"mill": preload("res://art/lumber-mill.png"),
 	"quarry": preload("res://art/quarry.png"),
@@ -50,7 +52,32 @@ static func _highlight(image: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
+static func _deer_frame(deer: Dictionary) -> int:
+	if not deer.hp:
+		return 6 if deer.hit > 0 else 7
+	if deer.moving:
+		# Lock hoof contact to distance, including at double speed.
+		return 2 + posmod(-ceili(Rules.distance(deer, deer.goal) / 4.0), 4)
+
+	var stopped: float = deer.rest - deer.graze
+	var head := minf(stopped, deer.graze)
+	if deer.rest < 4.0 or head < 0.8:
+		return 0
+	if head < 1.4:
+		return mini(3, 1 + floori((head - 0.8) * 5))
+	if head < 1.65:
+		return 4
+	# Alternate a long bite and two chews with a quicker nip and a pause.
+	const GRAZE = [
+		4, 5, 6, 6, 5, 4, 7, 4, 4, 7, 4, 4, 4,
+		5, 6, 5, 4, 7, 7, 4, 4, 4, 4, 4,
+	]
+	return GRAZE[floori((stopped - 1.65) * 6) % GRAZE.size()]
+
+
 static func actor_frame(actor: Dictionary, time: float) -> int:
+	if actor.kind == "deer":
+		return _deer_frame(actor)
 	if actor.attack > 0:
 		return 6 if actor.attack > 0.15 else 7
 	var t: float = time + actor.variant * 0.19
@@ -128,6 +155,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	var sheet: Texture2D = ACTOR_STRIPS.get(kind, SHEET)
 	if actor.hit > 0:
 		sheet = _flashes[sheet]
+	elif kind == "deer" and actor.hp and not actor.moving:
+		sheet = GRAZING
 	var pos := Vector2(roundi(actor.x), roundi(actor.y) - Rules.deck_height(run, actor))
 	if actor.has("voyage"):
 		pos.y += roundf(sin(time * 2.5))
@@ -136,7 +165,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		canvas.draw_set_transform(-origin)
 		return
 
-	var r := 14 if kind == "brute" else (10 if kind == "wolf" else 7)
+	var r := 14 if kind == "brute" else (10 if kind in ["wolf", "deer"] else 7)
 	const SHADE := Color("100f12a0")
 	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
 	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)

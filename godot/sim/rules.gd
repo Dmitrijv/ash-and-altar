@@ -81,6 +81,7 @@ static func _start_day(s: Dictionary) -> void:
 		s.stock.food += food
 		message += "  ·  +%d food" % food
 	if s.campaign:
+		spawn_deer(s, _spawn_view(s))
 		for id: String in Cart.DAYS:
 			if s.day == Cart.DAYS[id]:
 				message += "  ·  " + Cart.LOADS[id].name + " on map"
@@ -260,8 +261,9 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		a.boost = maxf(0, a.boost - STEP)
 
 	move_hero(s, input, STEP)
+	var trips := Hunting.update(s, s.hearth and hunting_safe(s)) if s.campaign else {}
 	for p in s.people:
-		feed_and_work(s, p, STEP)
+		feed_and_work(s, p, STEP, trips)
 	if not s.hearth:
 		return
 	# Move each crew once, after both settlers have eaten.

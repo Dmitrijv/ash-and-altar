@@ -141,6 +141,8 @@ static func modal(c: Paint) -> void:
 				crew = choice.kind
 				if crew == "priest":
 					body = "Priests heal allies from the deck."
+				elif s.campaign:
+					body = "Hunts deer by day. Shoots two foes at once." if ui.tower.level == 2 else "Hunts deer by day. Idle settlers fetch the meat."
 				else:
 					body = "Archers shoot two foes at once." if ui.tower.level == 2 else "Archers shoot from the deck."
 				var reach := Rules.post_radius(s, crew)
@@ -248,11 +250,14 @@ static func guide(c: Paint) -> void:
 	var s: Dictionary = c.ui.game if c.ui.game else {"campaign": true}
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
 	var wait := "Guests wait one day. " if s.campaign else ""
+	var forage := "Gather berries and nuts in Work. They grow back. After Farming, press %s beside a bush to uproot it for a chance at a sapling. Replant in Build." % c.key_name("accept")
+	if s.campaign:
+		forage = "Pick berries and nuts in Work. Bushes regrow. After Farming, use %s to uproot and Build to replant. Tower archers hunt by day. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]
 	var sections := [
 		[
 			["Found a settlement", "Move with %s. Press %s to light the hearth. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.nights(s)]],
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.meal(s)],
-			["Forage", "Gather berries and nuts in Work. They grow back. After Farming, press %s beside a bush to uproot it for a chance at a sapling. Replant in Build." % c.key_name("accept")],
+			["Forage and hunt" if s.campaign else "Forage", forage],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
 			["Welcome travelers", wait + "%s to meet guests, %s to cycle. Auto-accept workers in Work. Enlist veterans for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]

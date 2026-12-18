@@ -61,6 +61,12 @@ The [second perch](../godot/art/perch.png) is a transparent 64 × 72 overlay wit
 
 The original [roofed tower strip](art/roofed-tower.png) and [matching perch](art/roofed-perch.png) are reserved for a future defensive building. They use the same 64 × 72 cells and (32, 54) pivot.
 
+## Deer
+
+[deer.png](../godot/art/deer.png) and [deer-graze.png](../godot/art/deer-graze.png) each use eight 64 × 72 cells and the actor pivot at (32, 54). The stag faces right. On the main sheet frames 3–6 advance every four pixels of travel. Frames 7 and 8 show the fall and the resting carcass. The carrier uses the existing food overlay.
+
+Standing deer use the grazing sheet. Frame 1 keeps the head up at the start and end of a stop and during short pauses. Frames 2–4 lower the head and play in reverse to raise it. In frames 5–8 keep the nose, muzzle outline, eye, antlers and grass roots fixed. Bend the grass through frames 5–7 and reverse to release it. Alternate frames 5 and 8 for a slight change in lip shading as the deer chews.
+
 ## Hollow Herald and Husk
 
 Edit [herald.png](../godot/art/herald.png) as a transparent 512 × 72 strip with the same pivot and animation order as other actors. Keep the torn red standard below the health bar, which sits 55 pixels above the feet. Check the pale emblem in both directions at night. The game adds the banner light, hit flash and paired chevrons beside wolves within reach.

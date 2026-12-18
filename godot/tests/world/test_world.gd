@@ -70,7 +70,7 @@ static func run() -> Array[String]:
 			var bounds := cell.get_used_rect()
 			if not bounds.has_area() or bounds.position.x < 20 or bounds.end.x > 44:
 				errors.append("%s frame %d must fit one tile" % [kind, frame])
-	var strips := Sprites.ACTOR_STRIPS.values() + Sprites.BUILDING_STRIPS.values()
+	var strips := Sprites.ACTOR_STRIPS.values() + Sprites.BUILDING_STRIPS.values() + [Sprites.GRAZING]
 	for strip in strips:
 		if strip.get_size() != Vector2(512, 72):
 			errors.append("Expected eight frames in " + strip.resource_path)
@@ -87,6 +87,22 @@ static func run() -> Array[String]:
 	settler.attack = 0.15
 	if Sprites.actor_frame(settler, 0.1) != 7:
 		errors.append("Strike boundary should include 0.15")
+	var deer: Dictionary = s.deer.deer0.duplicate()
+	deer.rest = 7.0
+	var seen := {}
+	for tick in 211:
+		deer.graze = deer.rest - tick * Rules.STEP
+		var pose := Sprites.actor_frame(deer, 0)
+		if (tick < 21 or tick > 189) and pose != 0:
+			errors.append("A deer should settle and look up before walking")
+			break
+		seen[pose] = true
+	if seen.size() != 8:
+		errors.append("Missing grazing frames")
+	deer.rest = 2.0
+	deer.graze = 1.0
+	if Sprites.actor_frame(deer, 0) != 0:
+		errors.append("A short pause between routes should keep the head up")
 
 	# Check sprite offsets and decoration against the seeded valley.
 	var variants := {

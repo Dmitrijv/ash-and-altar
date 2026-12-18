@@ -66,6 +66,10 @@ Older journeys keep completed deliveries. A solo expedition stops on load and th
 
 Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 
+Campaign valleys start with up to 12 deer. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers. Older campaigns without deer get a herd on load. Three-night saves keep their existing food supply.
+
+A downed deer stays in `deer` until delivery. An idle settler can take another order until pickup, when the deer ID becomes their job. If the carrier dies, another settler can collect the deer at the original site.
+
 ## Maintaining the native game
 
 The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `world/`, `ui/` and `audio/`. Screen choices and bindings live in `ui/`, `input/` and `project.godot`. Keep desktop services and JSON handling in `platform/`. Use scalar floats for simulation coordinates. The renderer and pointer share the same rounded camera. Keep source assets, import settings and UID files under version control.

@@ -238,9 +238,9 @@ func _prayer(unit: Dictionary) -> void:
 		draw_rect(Rect2(p.round(), Vector2(2, 2)), Color("b4efff", sin(PI * phase)))
 
 
-func _post_ring(center: Vector2, radius: int, color: Color) -> void:
-	draw_arc(center, radius, 0, TAU, 96, Color("101316af"), 3, true)
-	draw_arc(center, radius, 0, TAU, 96, color, 1, true)
+static func post_ring(canvas: CanvasItem, center: Vector2, radius: int, color: Color) -> void:
+	canvas.draw_arc(center, radius, 0, TAU, 96, Color("101316af"), 3, true)
+	canvas.draw_arc(center, radius, 0, TAU, 96, color, 1, true)
 
 
 func _watchtower(tower: Dictionary) -> void:
@@ -249,11 +249,11 @@ func _watchtower(tower: Dictionary) -> void:
 		var center := Vector2(tower.x, tower.y)
 		var crew := Rules.posted_troop(_run, tower, "deck")
 		if guard:
-			_post_ring(center, Rules.POST_RADIUS, Color("ffe6ad"))
+			post_ring(self, center, Rules.POST_RADIUS, Color("ffe6ad"))
 		if crew:
-			_post_ring(center, Rules.post_radius(_run, crew.kind), Color("addec6"))
+			post_ring(self, center, Rules.post_radius(_run, crew.kind), Color("addec6"))
 		else:
-			_post_ring(center, Rules.sight_radius(_run, tower), Color("b0c9df"))
+			post_ring(self, center, Rules.sight_radius(_run, tower), Color("b0c9df"))
 	if not guard:
 		return
 	var confident := Rules.boosted_confidence(_run, guard)
@@ -281,6 +281,14 @@ func _haste(wolf: Dictionary) -> void:
 
 
 func _markers() -> void:
+	for deer: Dictionary in _run.get("deer", {}).values():
+		if deer.hp:
+			continue
+		var carrier: Variant = Rules.worker(_run, deer)
+		if carrier:
+			_tip(carrier, 36 if carrier.hp < carrier.maxHp else 25, Color("ffae85"), 4)
+		else:
+			_tip(deer, 18, Color("ffae85"), 4)
 	for enemy in _run.enemies:
 		var height := 36 if enemy.kind == "brute" else 24
 		if enemy.kind == "herald":
@@ -387,6 +395,9 @@ func _draw() -> void:
 		_brackets(Rules.site_rect(pos), Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
+		if cursor.kind == "tower" and _run.campaign:
+			for deer: Dictionary in Rules.deer_in_range(_run, cursor):
+				_tip(deer, 35, Color("addec6"))
 		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")
 		var base := Rules.site_rect(cursor)
 		draw_rect(base.grow(-2), Color(color, 66.0 / 255))

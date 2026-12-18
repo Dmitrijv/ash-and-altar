@@ -1,0 +1,207 @@
+extends SceneTree
+
+const Rules = preload("res://sim/rules.gd")
+const Saves = preload("res://platform/saves.gd")
+const Menus = preload("res://ui/menus.gd")
+
+
+func _initialize() -> void:
+	quit(1)
+	var issues := run()
+	for issue in issues:
+		printerr(issue)
+	if issues.is_empty():
+		print("Passed hunting checks.")
+		quit(0)
+
+
+static func run() -> Array[String]:
+	var errors: Array[String] = []
+	for check in [_grazing, _watch, _delivery, _interruption]:
+		var error: Variant = check.call()
+		if error == null or error:
+			errors.append("Hunting %s: %s" % [check.get_method(), error])
+	return errors
+
+
+static func _camp() -> Dictionary:
+	var s := Rules.create_game(471064)
+	s.stock.wood = 20
+	Rules.build(s, "fire", s.hero)
+	Rules.step(s)
+	Rules.build(s, "tower", {"x": s.hero.x + 120, "y": s.hero.y - 48})
+	Rules.build(s, "barracks", Rules.suggested_site(s, "barracks"))
+	Rules.train(s, "archer")
+	s.hero.x += 120
+	s.hero.y -= 48
+	Rules.post_troop(s, s.buildings[1], s.people[0])
+	return s
+
+
+static func _same_herd(a: Dictionary, b: Dictionary) -> bool:
+	if a.keys() != b.keys():
+		return false
+	for id: String in a:
+		var before: Dictionary = a[id]
+		var after: Dictionary = b[id]
+		if before.rng != after.rng or before.moving != after.moving or Rules.distance(before, after) > 0.00001:
+			return false
+		if not is_equal_approx(before.graze, after.graze) or not is_equal_approx(before.heading, after.heading):
+			return false
+		if before.has("goal") != after.has("goal") or (before.has("goal") and Rules.distance(before.goal, after.goal) > 0.00001):
+			return false
+	return true
+
+
+static func _grazing() -> String:
+	var legacy := Rules.create_game(42, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	Rules.build(legacy, "fire", legacy.hero)
+	Rules.step(legacy)
+	if legacy.has("deer"):
+		return "changed the three-night journey"
+
+	var s := Rules.create_game(42)
+	if not s.has("deer") or s.deer.size() != Rules.HERD_SIZE or s.deer != Rules.create_game(42).deer:
+		return "scouting should start with the seeded herd"
+	var herd: Dictionary = s.deer.duplicate(true)
+	var walking_since := {}
+	var last_step := {}
+	var meadow := 0
+	var longest := 0.0
+	for tick in 1800:
+		Rules.step(s)
+		for d: Dictionary in s.deer.values():
+			var cell := Rules._index(s.map, d.x, d.y)
+			if not Rules.pasture(s, cell):
+				return "deer walked into an obstacle"
+			if d.moving:
+				if not walking_since.has(d.id):
+					walking_since[d.id] = tick
+				last_step[d.id] = tick
+			elif walking_since.has(d.id):
+				if (tick - walking_since[d.id]) * Rules.STEP < 2.5:
+					return "a blocked corner cut a walk short"
+				walking_since.erase(d.id)
+			if (tick - last_step.get(d.id, 0)) * Rules.STEP > 20:
+				return "a deer got stuck between grazing stops"
+			meadow += int(s.map.tiles[cell] == "meadow")
+			longest = maxf(longest, Rules.distance(herd[d.id], d))
+	if s.rng != s.seed or s.elapsed or s.clock or s.people[0].hunger:
+		return "scouting advanced campaign time or gameplay rolls"
+	if longest < 12 * Rules.TILE or meadow < 900 * s.deer.size():
+		return "expected sustained travel and a preference for meadows"
+
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not _same_herd(s.deer, saved.deer):
+		return "could not resume the herd while scouting"
+	Rules.build(saved, "fire", saved.hero)
+	for i in 240:
+		Rules.step(s)
+		Rules.step(saved)
+	if not _same_herd(s.deer, saved.deer):
+		return "placing the hearth reset or redirected the herd"
+	var old := Rules.create_game(42)
+	old.erase("deer")
+	old = Saves.decode_run(Saves.encode_run(old))
+	if not old or old.deer != herd:
+		return "an older campaign should gain its herd on load"
+	return ""
+
+
+static func _watch() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	var archer: Dictionary = s.people[0]
+	if Rules.deer_in_range(s, tower).size() != 2:
+		return "placement preview lost the two eastern deer"
+	Rules.fight(s, Rules.STEP)
+	if archer.cooldown:
+		return "shot before reaching the deck"
+	archer.x = tower.x
+	archer.y = tower.y
+	s.clock = Rules.DUSK
+	Rules.fight(s, Rules.STEP)
+	s.clock = Rules.DUSK - 1
+	Rules.fight(s, Rules.STEP)
+	if archer.cooldown:
+		return "hunted at night or during a warning"
+	s.clock = 10
+	var wolf := Rules.actor("wolf", {"x": tower.x + 150, "y": tower.y}, 50)
+	s.enemies = [wolf]
+	Rules.fight(s, Rules.STEP)
+	if wolf.hp != 38 or Rules.deer_in_range(s, tower).size() != 2:
+		return "archer should defend the camp first"
+	s.enemies.clear()
+	Rules.fight(s, Rules.STEP)
+	if Rules.deer_in_range(s, tower).size() != 2:
+		return "hunt ignored the bow cooldown"
+	archer.cooldown = 0.0
+	Rules.recall_troop(s, tower, "deck")
+	Rules.fight(s, Rules.STEP)
+	return "free archer hunted" if archer.cooldown else ""
+
+
+static func _delivery() -> String:
+	var s := _camp()
+	var food: float = s.stock.food
+	for tick in 330:
+		Rules.step(s)
+	var carriers: Array = s.people.filter(func(p): return p.carrying == "food")
+	if carriers.size() != 2 or carriers[0].job == carriers[1].job or s.stock.food != food or s.kills:
+		return "expected two distinct loads, no early food and no raid kills"
+	if Rules.release(s, carriers[0]) != "Wait for delivery" or "Venison" not in Menus.roster(s)[carriers[0].id - 1].name:
+		return "missing delivery in People"
+	var loaded := Saves.decode_run(Saves.encode_run(s))
+	if not loaded:
+		return "failed to reload the carriers"
+	carriers[0].load += 1
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted extra venison"
+	for tick in 300:
+		Rules.step(loaded)
+	if loaded.stock.food != food + 2 * Rules.Hunting.FOOD or Rules.idle(loaded).size() != 3 or loaded.deer.size() != Rules.HERD_SIZE - 2:
+		return "did not pay once per deer and release both workers"
+	loaded.clock = Rules.CYCLE - Rules.STEP
+	loaded.waves.clear()
+	Rules.step(loaded)
+	if loaded.deer.size() != Rules.HERD_SIZE:
+		return "missing fresh game after dawn"
+	for p: Dictionary in carriers:
+		var deer: Dictionary = loaded.deer[p.job]
+		if Rules._spawn_view(loaded).has_point(Vector2(deer.x, deer.y)):
+			return "replacement deer appeared on screen at dawn"
+	return ""
+
+
+static func _interruption() -> String:
+	var s := _camp()
+	for kind in ["wood", "stone", "wood"]:
+		Rules.assign(s, Rules.find_work(s, kind))
+	for tick in 100:
+		Rules.step(s)
+	if "venison" not in Menus.objective(s) or Rules.idle(s):
+		return "hunters interrupted assigned work or failed to signal an unclaimed deer"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or Rules.release(s, s.people[1]):
+		return "could not free a worker after reload"
+	var food: float = s.stock.food
+	var p: Dictionary = s.people[1]
+	s.waves.push_front({"time": s.clock + Rules.RAID_WARNING, "count": 1})
+	if Rules.Hunting.update(s, Rules.hunting_safe(s)):
+		return "an idle settler set out during a warning"
+	s.waves.pop_front()
+	Rules.step(s)
+	if p.job or Rules.assign(s, Rules.find_work(s, "wood"), p.id) or Rules.release(s, p):
+		return "a player order should take priority until pickup"
+	for tick in 300:
+		Rules.step(s)
+		if p.carrying:
+			break
+	if p.carrying != "food":
+		return "idle worker never collected the deer"
+	var deer: Dictionary = Rules.employed_at(s, p)
+	p.hp = 0
+	Rules.step(s)
+	if Rules.worker(s, deer) or s.stock.food != food or not s.deer.has(deer.id):
+		return "carrier death should leave the deer available without paying"
+	return ""

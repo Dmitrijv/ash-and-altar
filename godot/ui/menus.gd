@@ -90,6 +90,10 @@ static func hungry(s: Dictionary) -> bool:
 
 
 static func objective(s: Dictionary) -> String:
+	if s.has("deer") and Rules.hunting_safe(s):
+		for deer: Dictionary in s.deer.values():
+			if not deer.hp and not Rules.worker(s, deer) and not Rules.idle_person(s):
+				return "Free a settler in People to bring home venison"
 	if hungry(s):
 		return "Hungry settlers! Forage, farm or fish"
 	if Rules.night(s):
@@ -142,6 +146,9 @@ static func construction(s: Dictionary) -> Array:
 			issue = Rules.missing(s, definition.cost)
 		var detail: String = definition.text
 		match kind:
+			"tower":
+				if s.campaign:
+					detail = "Post a lookout to spot raids and migrants. Archers also hunt deer by day."
 			"house": detail = detail % Rules.cottage_beds(s)
 			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
 			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
@@ -263,6 +270,7 @@ static func roster(s: Dictionary) -> Array:
 			match job.kind:
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman"
+				"deer": role = "Venison  ·  +%d food" % person.load
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
 				"wood": role = "Timber to mill" if person.has("mill") else "Timber"

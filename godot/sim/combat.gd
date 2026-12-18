@@ -563,6 +563,15 @@ static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reac
 	return true
 
 
+static func hunting_safe(s: Dictionary) -> bool:
+	return s.campaign and not night(s) and not s.enemies and not raid_imminent(s)
+
+
+static func deer_in_range(s: Dictionary, site: Dictionary) -> Array:
+	var reach := post_radius(s, "archer")
+	return s.get("deer", {}).values().filter(func(d): return d.hp and distance(site, d) <= reach)
+
+
 static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
 	if p.kind == "priest":
 		if p.attack > 0:
@@ -583,6 +592,15 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 			return
 		if not on_deck:
 			fall_back(s, p, dt, anchor)
+		return
+
+	if on_deck and not p.cooldown and hunting_safe(s) and s.has("deer"):
+		var deer: Variant = nearest(p, s.deer.values(), reach)
+		if deer:
+			_strike(s, p, deer, stats, 1, "#ffefac")
+			deer.moving = false
+			if not s.messageTime:
+				announce(s, "Deer down  ·  Idle settlers will bring it home", "")
 		return
 
 	# Measure from the tower so a retreating raider cannot draw the guard away.

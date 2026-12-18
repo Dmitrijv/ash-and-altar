@@ -254,6 +254,7 @@ func _route() -> void:
 		await _clearings()
 		await _plants()
 		await _fishing()
+		await _hunting()
 		await _industry()
 		await _travelers()
 		await _chapel()
@@ -399,6 +400,50 @@ func _fishing() -> void:
 	for tick in 140:
 		app.frame(0.1)
 	await _capture("fishing-offshore")
+	ui.to_title()
+
+
+func _hunting() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 471064)
+	var s: Dictionary = ui.game
+	s.stock.wood = 20
+	await _capture("grazing-before-settlement")
+	_key(KEY_E)
+	app.frame(0.1)
+	_key(KEY_B)
+	await _capture("hunting-tower")
+	_key(KEY_ENTER)
+	var site := Vector2(s.hearth.x + 120, s.hearth.y - 48)
+	var point: Vector2 = (site - ui.camera) * ui.world_scale()
+	_hover(point)
+	await _capture("hunting-preview")
+	_expect(ui.cursor.kind == "tower" and Rules.deer_in_range(s, ui.cursor).size() == 2, "hover over two deer in bow range")
+	_click(point)
+	_expect(not ui.panel and s.buildings.back().kind == "tower", "place hunting tower")
+	if failed:
+		return
+	Rules.build(s, "barracks", Rules.suggested_site(s, "barracks"))
+	Rules.train(s, "archer")
+	s.hero.x = site.x
+	s.hero.y = site.y + 16
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	await _capture("hunting-post")
+	_key(KEY_ENTER)
+	var food: float = s.stock.food
+	for tick in 28:
+		app.frame(0.1)
+	await _capture("hunting-shot")
+	for tick in 82:
+		app.frame(0.1)
+	_expect(s.people.filter(func(p): return p.carrying == "food").size() == 2 and s.stock.food == food, "settlers bringing venison home")
+	await _capture("hunting-return")
+	for tick in 60:
+		app.frame(0.1)
+	_expect(s.stock.food == food + 2 * Rules.Hunting.FOOD, "deliver both deer")
+	await _capture("hunting-delivery")
 	ui.to_title()
 
 

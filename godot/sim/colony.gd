@@ -2,6 +2,7 @@ extends "res://sim/state.gd"
 
 const Cart = preload("res://sim/cart.gd")
 const Fishing = preload("res://sim/fishing.gd")
+const Hunting = preload("res://sim/hunting.gd")
 const ENLIST_COST = {"food": 3}
 const TRADES = ["wood", "berries", "stone", "relic"]
 const TRADE_NAMES = {"wood": "Woodcutter", "berries": "Forager", "stone": "Miner", "relic": "Courier"}
@@ -746,6 +747,11 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		effect(s, "ring", p, p, "#ffda80")
 		if node.kind == "fishery":
 			Fishing.delivered(s, p, node)
+		elif node.kind == "deer":
+			s.deer.erase(node.id)
+			p.job = null
+			if not s.messageTime:
+				announce(s, "Venison delivered  ·  +%d food" % p.load, "")
 		elif not node.amount:
 			p.job = null
 			if node.kind == "quarry":
@@ -775,7 +781,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		start_growth(s, node)
 
 
-static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
+static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictionary = {}) -> void:
 	if not s.hearth:
 		fall_back(s, p, dt, s.hero)
 		return
@@ -790,7 +796,10 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float) -> void:
 	if not p.hp or p.kind != "settler":
 		return
 	if not p.job:
-		fall_back(s, p, dt, s.hearth)
+		if trips.has(p.id):
+			Hunting.fetch(s, p, trips[p.id], dt)
+		else:
+			fall_back(s, p, dt, s.hearth)
 		return
 	var target: Dictionary = employed_at(s, p)
 	if target.kind == "farm":

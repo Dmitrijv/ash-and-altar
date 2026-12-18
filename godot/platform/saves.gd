@@ -129,6 +129,37 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 	return not has_perch or Rules.cart_delivered(s)
 
 
+static func _deer(s: Dictionary, jobs: Dictionary) -> bool:
+	if not s.has("deer"):
+		return true
+	if not s.campaign or not s.deer is Dictionary:
+		return false
+	for id: String in s.deer:
+		var deer: Variant = s.deer[id]
+		if not _actor(deer, ["deer"], s.map) or not _fields(deer, ["rng"], ["graze"]):
+			return false
+		if deer.get("id") != id or deer.variant >= Rules.Hunting.HERD_SIZE or id != "deer" + str(deer.variant):
+			return false
+		if (deer.hp != 0 and deer.hp != 1) or not Rules.land(s.map, deer.x, deer.y):
+			return false
+		if not deer.has("heading"):
+			deer.heading = PI if deer.facing < 0 else 0.0
+			deer.rest = maxf(deer.graze, 6.0)
+		if not _fields(deer, [], ["heading", "rest"]) or deer.rng < 0 or deer.rng > 0xffffffff:
+			return false
+		if deer.graze < 0 or deer.graze > deer.rest or deer.rest > 16:
+			return false
+		if deer.has("goal") and (not _position(deer.goal, s.map) or not Rules.land(s.map, deer.goal.x, deer.goal.y)):
+			return false
+		if deer.moving and not deer.has("goal"):
+			return false
+		if not deer.hp:
+			if not s.hearth:
+				return false
+			jobs[id] = "deer"
+	return true
+
+
 static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Dictionary = s.map
 	if not valley.get("tiles") is Array or valley.tiles.size() != valley.cols * valley.rows or not valley.get("nodes") is Array:
@@ -405,7 +436,10 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if (not quarry.amount and not p.carrying) or quarry.amount + p.load > Rules.bonus(s, Rules.Tech.QUARRYING):
 					return false
 				kind = "stone"
-			if kind == "fishery":
+			if kind == "deer":
+				if p.carrying != "food" or p.load != Rules.Hunting.FOOD:
+					return false
+			elif kind == "fishery":
 				if not _fisherman(s, p):
 					return false
 			elif p.carrying != null:
@@ -565,7 +599,7 @@ static func _restore(s: Variant) -> bool:
 	s.effects = []
 	s.sounds = []
 	var jobs := {}
-	return _research(s) and _valley(s, jobs) and _population(s, jobs)
+	return _research(s) and _valley(s, jobs) and _deer(s, jobs) and _population(s, jobs)
 
 
 static func _resume(run: Variant) -> Dictionary:
@@ -576,6 +610,8 @@ static func _resume(run: Variant) -> Dictionary:
 	Rules.index_water(run.map)
 	if not run.map.has("schools"):
 		Rules.spawn_schools(run.map, floori(run.elapsed / Rules.SCHOOL_INTERVAL))
+	if run.campaign and not run.has("deer"):
+		Rules.spawn_deer(run)
 	if run.status == "won":
 		run.status = "playing"
 		run.endless = true

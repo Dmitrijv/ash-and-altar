@@ -123,6 +123,10 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
 			if c.ui.cursor.kind == "tower":
 				label += "  ·  Night sight  %d" % Rules.sight_radius(s, c.ui.cursor)
+				if s.campaign:
+					var reach := Rules.post_radius(s, "archer")
+					var count := Rules.deer_in_range(s, c.ui.cursor).size()
+					label += "  ·  Bow range  %d  ·  %d deer in range" % [reach, count]
 			elif kind == "mill":
 				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
 			elif kind == "quarry":

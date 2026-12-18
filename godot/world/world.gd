@@ -117,6 +117,8 @@ func _range() -> void:
 		radius = Rules.COMMON_ALTAR_RADIUS
 	elif kind == "tower":
 		radius = Rules.sight_radius(_run, _ui.cursor)
+		if _run.campaign:
+			Overlay.post_ring(self, pos, Rules.post_radius(_run, "archer"), Color("addec6"))
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0
@@ -202,9 +204,14 @@ func _draw_objects() -> void:
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
 	for person in _run.people:
-		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank"):
+		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
+				or (_run.has("deer") and _run.deer.has(person.job)):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
+	for deer: Dictionary in _run.get("deer", {}).values():
+		if _in_view(deer) and (deer.hp or not Rules.worker(_run, deer)):
+			objects.append(deer)
+			visible_through_trees.append(deer)
 	for building in _run.buildings:
 		if building.kind in ["mill", "quarry"]:
 			visible_through_trees.append(building)

@@ -24,6 +24,10 @@ Check the first Herald on Night 3, the first scouting party on Day 4, and the Ki
 
 Run `& $godot --path godot -- --seed=471064` and choose **New Journey**. X on hero selection rerolls the map. Continue always uses the saved valley.
 
+Start as the Warden and look east before placing the hearth. Two deer graze near the party. Watch them lower their heads, nibble grass and raise their heads before walking on. The colony clock should stay still. Lighting the hearth should leave the deer where they are.
+
+Light the hearth at spawn and place a Watchtower five tiles east and two north. The mint circle shows bow range and the dotted circle shows night sight. Assign Nell to cut timber, build a Barracks and train an archer after the first timber delivery. Post the archer at the tower. The first deer may have moved on by then. Wait for another to wander into range. By day, a peach marker follows each downed deer from the field to the idle settler carrying it home. Stock rises by four food at the hearth. Raid warnings, fighting and night stop new hunts and pickups. Carriers already on the way home finish the trip.
+
 On valley 100071, light the hearth at spawn. Watch a worker and a guard walk in from the south and reach the hearth around 30 seconds. Open the notice with LT, V or a click. Cycle with X on the pad or B on the keyboard. Turn on **Auto-accept workers** and resume. Only the guard should still be waiting. Enlist the guard without a Barracks or research. On 471064 the second group includes an archer.
 
 On valley 9, enable **Auto-accept workers** in Council → Work before the first group arrives. Two workers should take the last beds. Save, continue and build a cottage. The third worker should join when play resumes.

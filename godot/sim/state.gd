@@ -2,6 +2,7 @@ extends "res://sim/movement.gd"
 
 const Valley = preload("res://sim/valley.gd")
 const OldMap = preload("res://sim/map.gd")
+const HERD_SIZE = 12
 
 
 static func generate_map(seed: int, size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:
@@ -131,6 +132,74 @@ static func spawn_schools(map: Dictionary, period: int) -> void:
 		map.schools.append(pool[floori(draw.call() * pool.size())])
 
 
+static func pasture(s: Dictionary, cell: int) -> bool:
+	if cell < 0 or not walkable(s.map.tiles[cell]):
+		return false
+	var index: int = s.map.nodeByCell[cell]
+	return index < 0 or not node_present(s.map.nodes[index])
+
+
+static func _room_to_roam(s: Dictionary, pos: Dictionary) -> bool:
+	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var step := direction * TILE
+		var next := Vector2(pos.x, pos.y) + step
+		var end := next + step
+		if pasture(s, _index(s.map, next.x, next.y)) and pasture(s, _index(s.map, end.x, end.y)):
+			return true
+	return false
+
+
+static func _deer_site(s: Dictionary, draw: Callable, nearby: bool, avoid: Rect2) -> Dictionary:
+	var best := {}
+	var score := -INF
+	var others: Array = s.deer.values()
+	for attempt in 24:
+		var cell: int
+		if nearby:
+			var x: float = s.hero.x + (draw.call() - 0.5) * 22 * TILE
+			var y: float = s.hero.y + (draw.call() - 0.5) * 12 * TILE
+			cell = _index(s.map, x, y)
+		else:
+			cell = floori(draw.call() * s.map.tiles.size())
+		if not pasture(s, cell):
+			continue
+		var pos := cell_center(s.map, cell)
+		if avoid.has_point(Vector2(pos.x, pos.y)) or distance(s.hero, pos) < 5 * TILE:
+			continue
+		if nearby and not _clear(s.map, s.hero, pos):
+			continue
+		if nearest(pos, others, (4 if nearby else 8) * TILE) or nearest(pos, s.buildings, 32):
+			continue
+		var value: float = draw.call() + (0.45 if s.map.tiles[cell] == "meadow" else 0.0)
+		if value > score and _room_to_roam(s, pos):
+			score = value
+			best = pos
+	return best
+
+
+static func spawn_deer(s: Dictionary, avoid := Rect2()) -> void:
+	var opening := not s.has("deer")
+	if opening:
+		s.deer = {}
+	for i in HERD_SIZE:
+		var id := "deer" + str(i)
+		if s.deer.has(id):
+			continue
+		var seed_value := hash([s.seed, s.day, id])
+		var site := _deer_site(s, random_stream(seed_value), opening and i < 2, avoid)
+		if not site:
+			continue
+		var deer := actor("deer", site, 1)
+		deer.variant = i
+		deer.id = id
+		deer.rng = seed_value
+		deer.heading = random(deer) * TAU
+		deer.facing = -1 if cos(deer.heading) < 0 else 1
+		deer.rest = 6.0 + random(deer) * 6.0
+		deer.graze = deer.rest - random(deer) * 4.0
+		s.deer[id] = deer
+
+
 static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE, version := VALLEY_VERSION, campaign := true) -> Dictionary:
 	var map := generate_map(seed, size, version)
 	var start: Dictionary = map.sites[0] if map.has("sites") else (LEGACY_START if size == LEGACY_SIZE else START)
@@ -151,6 +220,8 @@ static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE,
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
 	for i in 4:
 		add_settler(s, start)
+	if campaign:
+		spawn_deer(s)
 	return s
 
 
@@ -263,6 +334,8 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 		return null
 	if s.map.has("carts") and s.map.carts.has(p.job):
 		return s.map.carts[p.job]
+	if s.has("deer") and s.deer.has(p.job):
+		return s.deer[p.job]
 	for b in s.buildings:
 		if b.id == p.job:
 			return b
