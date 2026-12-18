@@ -8,12 +8,11 @@ const SPEED = 27.0
 const HITCH = 42.0
 const SOUTH_HITCH = 23.0
 const PUSH_DISTANCE = 31.0
-const MAX_TRAIL = 55 # Accept journeys saved with the original 50-pixel hitch.
-const DAYS = {"provisions": 2, "cart": 4, "reliquary": 7}
+const MAX_TRAIL = 55
 const LOADS = {
-	"cart": {"name": "Mason's Cart", "color": "#a6e4a0", "cargo": {"wood": 8, "stone": 4}},
-	"provisions": {"name": "Provision Cart", "color": "#ffae85", "cargo": {"food": 12}},
-	"reliquary": {"name": "Relic Cart", "color": "#79dbff", "cargo": {"relic": 1}},
+	"cart": {"day": 4, "name": "Mason's Cart", "color": "#a6e4a0", "cargo": {"wood": 8, "stone": 4}},
+	"provisions": {"day": 2, "name": "Provision Cart", "color": "#ffae85", "cargo": {"food": 12}},
+	"reliquary": {"day": 7, "name": "Relic Cart", "color": "#79dbff", "cargo": {"relic": 1}},
 }
 
 
@@ -41,7 +40,7 @@ static func reveal(s: Dictionary) -> void:
 	if not s.map.has("carts"):
 		s.map.carts = {}
 	for id: String in LOADS:
-		if s.map.carts.has(id) or (s.campaign and s.day < DAYS[id]):
+		if s.map.carts.has(id) or s.day < LOADS[id].day:
 			continue
 		var site := _site(s, s.map.carts.size())
 		if site:
@@ -109,11 +108,6 @@ static func disband(s: Dictionary, cart: Dictionary, delivered := false) -> void
 			person.load = 0
 
 
-static func hitch(cart: Dictionary) -> void:
-	cart.trail = []
-	cart.rolled = cart.get("rolled", 0.0)
-
-
 static func _push(s: Dictionary, cart: Dictionary, front: Dictionary, helper: Dictionary, stride: float) -> void:
 	var back := Vector2(cart.x - front.x, cart.y - front.y)
 	if back.length() < 2:
@@ -154,7 +148,8 @@ static func _prepare(s: Dictionary, cart: Dictionary, puller: Dictionary, helper
 	puller.carrying = "cart"
 	puller.load = 1
 	cart.amount = 0
-	hitch(cart)
+	cart.trail = []
+	cart.rolled = cart.get("rolled", 0.0)
 
 
 static func work(s: Dictionary, cart: Dictionary, dt: float) -> void:

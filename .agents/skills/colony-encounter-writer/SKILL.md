@@ -11,7 +11,7 @@ Write original low-fantasy encounters in which a stranger needs something the se
 
 For brainstorming, skim the visitor ideas in [docs/ideas.txt](../../../docs/ideas.txt) for continuity and avoid repeating their twists. Draw freely on proposed systems such as tavern brawls, impatient migrants, visiting specialists who lend research skills, cart repairs, and winter crossings. Make clear when a pitch depends on a new mechanic.
 
-For playable copy, check [visitor decisions](../../../godot/sim/colony.gd), [resources and jobs](../../../godot/sim/data.gd), and the relevant UI before promising effects. Respect the three-night journey. Preserve existing costs, choices, and outcomes when rewriting. Keep hidden possibilities in design notes and show the player the immediate commitment before they choose.
+For playable copy, check [visitor decisions](../../../godot/sim/colony.gd), [resources and jobs](../../../godot/sim/data.gd), and the relevant UI before promising effects. Fit encounters to the [campaign pacing](../../../docs/playtesting.md#campaign-pacing). Preserve existing costs, choices, and outcomes when rewriting. Keep hidden possibilities in design notes and show the player the immediate commitment before they choose.
 
 ## Build the dilemma
 

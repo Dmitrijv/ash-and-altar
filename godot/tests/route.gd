@@ -228,88 +228,9 @@ func _survive() -> void:
 	_pad([A])
 	await _shot("resumed")
 	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
-	if ui.game.get("campaign", false):
-		await _campaign()
-	else:
-		await _demo()
+	await _campaign()
 	if not failed:
 		await _finish()
-
-
-func _demo() -> void:
-	_tick(144)
-	_expect(ui.game.tech == [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING, 0] and not ui.game.hearth.has("research"), "Fire craft completed after reload")
-	await _shot("approach")
-	_tick(50)
-	await _shot("arrival")
-	_expect(ui.game.visitors.size() == 1 and ui.game.visitors[0].waiting, "traveler waiting without pausing")
-	_pad([LT, UP, A])
-	await _shot("auto-accept", "visitor")
-	_expect(ui.game.autoWelcome and ui.rows[2].name == "Resume", "enable auto-accept at the hearth")
-	_pad([UP, A])
-	_tick(80)
-	await _shot("rain")
-	_pad([MENU])
-	var s: Dictionary = ui.game
-	_expect(s.people.size() == 5 and s.stock.stone > 0 and s.stock.food > 0 and s.weather == "rain", "welcome and delivery")
-	_pad([MENU, LB, UP, A, B])
-	_expect(not s.autoWelcome, "disable auto-accept in Work")
-	_pad([X, DOWN, DOWN, A, A, LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, DOWN, A, RT])
-	_expect(s.rally and s.people.any(func(p): return p.kind == "archer"), "rally archer")
-	await _shot("rally")
-	_pad([RT, LB, DOWN, A, LB, DOWN, DOWN, A, VIEW])
-	_expect(ui.speed == 2 and not s.rally, "double speed and send home")
-	_tick(170)
-	await _shot("travelers")
-	_expect(s.visitors.size() == 2 and s.visitors[1].role == "archer", "pair with an archer")
-	_pad([LT])
-	await _shot("visitor", "visitor")
-	_expect(ui.rows.size() == 4 and ui.rows[3].action == "enlist" and not ui.rows[3].issue, "veteran can enlist")
-	_pad([DOWN, A, X, DOWN, A, A])
-	_tick(95)
-	_expect(Rules.night(s) and s.visitors.size() == 1 and not s.visitors[0].role and s.kills + s.enemies.size() >= 2, "refuse one guest and defend")
-	await _shot("night")
-	_pad([MENU, MENU, LB, DOWN, A, LB, DOWN, DOWN, A])
-
-	var forged := false
-	var encounters := {}
-	var weather := {}
-	for i in 175:
-		_tick(10)
-		if s.status != "playing":
-			break
-		# This driver also loads against the previous package during upgrade tests.
-		if s.day == 2 and s.waves:
-			var wave: Dictionary = s.waves[0]
-			if not encounters.has("day-raid") and wave.time < Rules.DUSK and wave.time - s.clock <= 10:
-				encounters["day-raid"] = true
-				await _shot("day-raid")
-			if not encounters.has("night-raid") and Rules.night(s) and wave.time - s.clock <= 10:
-				encounters["night-raid"] = true
-				await _shot("night-raid")
-		if not encounters.has("herald") and s.enemies.any(func(e): return e.kind == "herald"):
-			encounters.herald = true
-			await _shot("herald")
-		if not encounters.has("king") and s.enemies.any(func(e): return e.kind == "brute"):
-			encounters.king = true
-			await _shot("king")
-		if s.enemies and not s.hero.power:
-			_pad([Y])
-		if s.weather in ["cloudy", "storm", "snow"] and not weather.has(s.weather) \
-				and s.day >= 2 and Rules.weather_blend(s) == 1:
-			weather[s.weather] = true
-			await _shot(s.weather)
-		if not forged and s.day == 2:
-			await _shot("dawn")
-			_pad([X, DOWN, DOWN, DOWN, DOWN, A, A])
-			forged = s.buildings.back().kind == "forge"
-			_expect(forged, "Sun Forge")
-			await _shot("forge")
-		if i % 12 == 0:
-			await tree.process_frame
-	await _shot("outcome", "won")
-	_expect(encounters.size() == 4, "daylight warning, night raid, Herald and King")
-	_expect(weather.size() == 3 and forged and s.day == 4, "clouds, storm and snow through day four")
 
 
 func _campaign() -> void:

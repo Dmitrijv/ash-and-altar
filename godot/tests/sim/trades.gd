@@ -17,7 +17,7 @@ static func run() -> Array[String]:
 
 
 static func _settle() -> Dictionary:
-	var s := Rules.create_game(42, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(42, "warden")
 	Rules.build(s, "fire", s.hero)
 	return s
 
@@ -30,20 +30,21 @@ static func _haul(kind: String) -> String:
 	var resource := "food" if kind == "berries" else kind
 	var stock: Dictionary = s.stock.duplicate()
 	var amount: int = site.amount
+	var load_size: int = {"wood": 2, "stone": 2, "berries": 8, "relic": 1}[kind]
 	if Rules.trade(p) != kind or Rules.assign(s, site, p.id):
 		return "wrong specialty or failed assignment"
-	if Rules.load_limit(s, s.people[(index + 1) % 4], kind) != Rules.RESOURCES[kind].load:
+	if Rules.load_limit(s.people[(index + 1) % 4], kind) != Rules.RESOURCES[kind].load:
 		return "wrong trade gained a larger load"
-	for tick in 450:
+	for tick in 900:
 		Rules.step(s)
 		if p.carrying:
 			break
-	if p.carrying != resource or p.load != amount or site.amount or s.stock != stock:
-		return "pickup must empty one site without crediting the hearth"
+	if p.carrying != resource or p.load != load_size or site.amount != amount - load_size or s.stock != stock:
+		return "pickup must remove one load without crediting the hearth"
 	if not Rules.release(s, p):
 		return "carrier could be recalled"
 	var saved := Saves.decode_run(Saves.encode_run(s))
-	if not saved or saved.people[index].load != amount:
+	if not saved or saved.people[index].load != load_size:
 		return "lost cargo on reload"
 	p.load += 1
 	if Saves.decode_run(Saves.encode_run(s)):
@@ -61,16 +62,17 @@ static func _haul(kind: String) -> String:
 		return "unexpected return speed"
 	for tick in 300:
 		Rules.step(saved)
-		if not carrier.job:
+		if not carrier.carrying:
 			break
-	stock[resource] += amount
-	if carrier.job or carrier.load or saved.stock != stock:
-		return "one trip should deliver exactly one full site"
+	stock[resource] += load_size
+	if (carrier.job != null) != (amount > load_size) or carrier.load or saved.stock != stock:
+		return "one trip should deliver one load and release depleted sites"
 	return ""
 
 
 static func _training() -> String:
 	var s := _settle()
+	s.stock.stone += 2
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	var site: Dictionary = Rules.find_work(s, "wood")
 	if Rules.assign(s, site) or s.people[0].job != site.id:

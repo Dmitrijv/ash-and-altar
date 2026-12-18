@@ -211,7 +211,7 @@ func _route() -> void:
 	_expect(not ui.panel and ui.game.hearth.has("research"), "start Fire craft from the icon")
 	if failed:
 		return
-	for tick in Rules.research_time(ui.game, 0) * 10:
+	for tick in Rules.Tech.NODES[0].seconds * 10:
 		app.frame(0.1)
 	_key(KEY_C)
 	_key(KEY_A)
@@ -386,7 +386,7 @@ func _fishing() -> void:
 	_key(KEY_A)
 	await _capture("boatbuilding")
 	_click(Vector2(640, 144))
-	for tick in Rules.research_time(s, Rules.Tech.BOATBUILDING) * 10:
+	for tick in Rules.Tech.NODES[Rules.Tech.BOATBUILDING].seconds * 10:
 		app.frame(0.1)
 	s.hero.x = hut.x
 	s.hero.y = hut.y
@@ -447,16 +447,12 @@ func _hunting() -> void:
 	ui.to_title()
 
 
-func _start_demo(hero: String, seed_value: int) -> void:
-	var ui: RefCounted = app.ui
-	ui.slot = app.platform.new_slot()
-	ui.start(Rules.create_game(seed_value, hero, Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false))
-
-
 func _industry() -> void:
 	var ui: RefCounted = app.ui
-	_start_demo("ember", 471064)
+	ui.start_fresh("ember", 471064)
 	var s: Dictionary = ui.game
+	s.stock.wood = 24
+	s.stock.stone = 7
 	_key(KEY_E)
 	for project in [Vector2(128, 530), Vector2(384, 505), Vector2(384, 555)]:
 		_key(KEY_C)
@@ -464,8 +460,11 @@ func _industry() -> void:
 		_key(KEY_RIGHT if s.tech.size() == 1 else KEY_DOWN)
 		await _capture("industry-research-%d" % s.tech.size())
 		_click(project)
-		for tick in 100:
-			app.frame(0.1)
+		_expect(s.hearth.has("research"), "start industry project")
+		if failed:
+			return
+		for tick in Rules.Tech.NODES[s.hearth.research.id].seconds * 30:
+			Rules.advance_research(s)
 	_expect(s.tech == [Rules.Tech.TOOLCRAFT, Rules.Tech.MILLING, Rules.Tech.QUARRYING], "research both Toolcraft branches")
 	if failed:
 		return
@@ -498,6 +497,7 @@ func _industry() -> void:
 	if failed:
 		return
 	var quarry: Dictionary = ui.quarry
+	quarry.amount = 2
 	_key(KEY_B)
 	await _capture("quarry-assign")
 	_click(Vector2(640, 450))
@@ -570,11 +570,12 @@ func _chapel() -> void:
 
 func _travelers() -> void:
 	var ui: RefCounted = app.ui
-	_start_demo("warden", 100071)
+	ui.start_fresh("warden", 100071)
 	_key(KEY_E)
-	for tick in 320:
+	preload("res://tests/sim/veteran.gd").next_party(ui.game)
+	for tick in 200:
 		app.frame(0.1)
-		if tick == 230:
+		if tick == 40:
 			await _capture("travelers-approach")
 	await _capture("travelers")
 	_click(Vector2(60, 104))
@@ -605,8 +606,10 @@ func _travelers() -> void:
 
 func _expedition() -> void:
 	var ui: RefCounted = app.ui
-	_start_demo("ember", 471064)
+	ui.start_fresh("ember", 471064)
 	var s: Dictionary = ui.game
+	s.stock.wood = 24
+	s.stock.stone = 7
 	_key(KEY_E)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	_key(KEY_C)
@@ -623,10 +626,12 @@ func _expedition() -> void:
 	await _capture("choose-farmer")
 	for action in ["accept", "build", "down", "down", "accept", "accept"]:
 		ui.action(action)
-	for i in 90:
+	for i in 350:
 		app.frame(0.1)
+		if s.stock.stone == 6:
+			break
 	var tower: Dictionary = s.buildings[1]
-	_expect(tower.kind == "tower" and s.stock.stone == 12, "one full stone load before training")
+	_expect(tower.kind == "tower" and s.stock.stone == 6, "one specialist stone load before training")
 	for action in ["council", "up", "up", "up", "accept"]:
 		ui.action(action)
 	await _capture("choose-guard")
@@ -643,16 +648,16 @@ func _expedition() -> void:
 		return
 	for tick in 1200:
 		app.frame(0.1)
-		if not s.visitorsResolved and Rules.waiting(s):
+		if Rules.waiting(s):
 			_key(KEY_V)
 			_key(KEY_ENTER)
-		if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
-			ui.action("power")
-		if s.day == 2:
 			break
-	_expect(s.map.has("carts") and not ui.panel and not s.losses, "reach second dawn with five settlers")
+	_expect(s.people.size() == 5 and not s.people[2].job, "welcome Moss after mining")
 	if failed:
 		return
+	Rules.Bell.reveal(s)
+	s.day = Rules.Cart.LOADS.cart.day
+	Rules.Cart.reveal(s)
 	_key(KEY_M)
 	await _capture("cart-map")
 	_key(KEY_M)
@@ -757,7 +762,7 @@ func _cantor() -> void:
 	ui.game.stock.stone = 7
 	for action in ["accept", "council", "left", "accept"]:
 		ui.action(action)
-	for tick in Rules.research_time(ui.game, 0) * 10:
+	for tick in Rules.Tech.NODES[0].seconds * 10:
 		app.frame(0.1)
 	for action in ["build", "up", "up", "up"]:
 		ui.action(action)

@@ -54,12 +54,6 @@ static func _same_herd(a: Dictionary, b: Dictionary) -> bool:
 
 
 static func _grazing() -> String:
-	var legacy := Rules.create_game(42, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
-	Rules.build(legacy, "fire", legacy.hero)
-	Rules.step(legacy)
-	if legacy.has("deer"):
-		return "changed the three-night journey"
-
 	var s := Rules.create_game(42)
 	if not s.has("deer") or s.deer.size() != Rules.HERD_SIZE or s.deer != Rules.create_game(42).deer:
 		return "scouting should start with the seeded herd"

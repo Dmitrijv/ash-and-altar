@@ -67,7 +67,7 @@ static func modal(c: Paint) -> void:
 			else:
 				body = "%d food ready" % ui.plant.amount
 				if person:
-					var cargo := mini(ui.plant.amount, Rules.load_limit(s, person, kind))
+					var cargo := mini(ui.plant.amount, Rules.load_limit(person, kind))
 					body += "  ·  %s carries %d this trip" % [person.name, cargo]
 				totals = "Ready again in %ds after harvest" % plant.seconds
 		"delete":
@@ -89,7 +89,7 @@ static func modal(c: Paint) -> void:
 			var person := ui.candidate()
 			body = "%d stone left" % left if left else "Quarry exhausted"
 			if person:
-				totals = "%s carries %d stone per trip" % [person.name, mini(left, Rules.load_limit(s, person, "stone"))]
+				totals = "%s carries %d stone per trip" % [person.name, mini(left, Rules.load_limit(person, "stone"))]
 			elif left:
 				totals = "One worker hauls stone to the hearth"
 			elif Rules.worker(s, ui.quarry):
@@ -141,10 +141,8 @@ static func modal(c: Paint) -> void:
 				crew = choice.kind
 				if crew == "priest":
 					body = "Priests heal allies from the deck."
-				elif s.campaign:
-					body = "Hunts deer by day. Shoots two foes at once." if ui.tower.level == 2 else "Hunts deer by day. Idle settlers fetch the meat."
 				else:
-					body = "Archers shoot two foes at once." if ui.tower.level == 2 else "Archers shoot from the deck."
+					body = "Hunts deer by day. Shoots two foes at once." if ui.tower.level == 2 else "Hunts deer by day. Idle settlers fetch the meat."
 				var reach := Rules.post_radius(s, crew)
 				var base: int = Rules.UNITS[crew].range
 				totals = "Range  %d to %d  (+%d)" % [base, reach, reach - base]
@@ -177,7 +175,7 @@ static func modal(c: Paint) -> void:
 		"lost", "won":
 			kind = "fire" if ui.panel == "won" else "brute"
 			if ui.panel == "won":
-				body = "You held the hearth for %d nights." % Rules.nights(s)
+				body = "You held the hearth for %d nights." % Rules.NIGHTS
 			elif not s.hero.hp:
 				body = "Your hero fell."
 			elif not s.people:
@@ -247,19 +245,15 @@ static func tabs(c: Paint, labels: Array) -> void:
 
 
 static func guide(c: Paint) -> void:
-	var s: Dictionary = c.ui.game if c.ui.game else {"campaign": true}
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
-	var wait := "Guests wait one day. " if s.campaign else ""
-	var forage := "Gather berries and nuts in Work. They grow back. After Farming, press %s beside a bush to uproot it for a chance at a sapling. Replant in Build." % c.key_name("accept")
-	if s.campaign:
-		forage = "Pick berries and nuts in Work. Bushes regrow. After Farming, use %s to uproot and Build to replant. Tower archers hunt by day. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]
+	var forage := "Pick berries and nuts in Work. Bushes regrow. After Farming, use %s to uproot and Build to replant. Tower archers hunt by day. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]
 	var sections := [
 		[
-			["Found a settlement", "Move with %s. Press %s to light the hearth. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.nights(s)]],
-			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.meal(s)],
-			["Forage and hunt" if s.campaign else "Forage", forage],
+			["Found a settlement", "Move with %s. Press %s to light the hearth. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.NIGHTS]],
+			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
+			["Forage and hunt", forage],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", wait + "%s to meet guests, %s to cycle. Auto-accept workers in Work. Enlist veterans for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
+			["Welcome travelers", "Guests wait one day. %s to meet guests, %s to cycle. Auto-accept workers in Work. Enlist veterans for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[
@@ -267,7 +261,7 @@ static func guide(c: Paint) -> void:
 			["Toolcraft", "Research Milling for shorter timber trips and extra wood. Research Quarrying to mine a finite supply of stone at the foot of a mountain."],
 			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
-			["Hold the line", "The nearest Watchtower lookout spots raiders and migrants. Kill the Herald to slow wolves. Block the King on Night %d with your hero or a guard." % Rules.nights(s)],
+			["Hold the line", "The nearest Watchtower lookout spots raiders and migrants. Kill the Herald to slow wolves. Block the King on Night %d with your hero or a guard." % Rules.NIGHTS],
 			["Explore the valley", "Offer a life at the Old Altar for a tower. Give the Rain Bell a relic to save a life. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
@@ -362,7 +356,7 @@ static func detail(c: Paint) -> void:
 		c.text(status, 865, 541, 27, Color("a6dbff"), CENTER, false, 402)
 	if person and selected.action == "assign" and selected.target and selected.target.has("amount"):
 		var resource: String = "stone" if selected.kind == "quarry" else selected.kind
-		var capacity := Rules.load_limit(s, person, resource)
+		var capacity := Rules.load_limit(person, resource)
 		var match_trade := Rules.matches_trade(person, resource)
 		var benefit := "%d per trip" % capacity
 		if selected.kind == "relic":
@@ -474,8 +468,7 @@ static func valley(c: Paint) -> void:
 	for cart in carts:
 		labels.append([Rules.Cart.LOADS[cart.id].name, Color(Rules.Cart.LOADS[cart.id].color)])
 	var markers := labels.size()
-	if map.cols == Rules.VALLEY_SIZE.x:
-		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
+	labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
 	var spacing := mini(47, floori(374.0 / (labels.size() - 1)))
 	for i in labels.size():
 		var y := 219 + i * spacing

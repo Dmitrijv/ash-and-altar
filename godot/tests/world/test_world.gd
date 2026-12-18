@@ -9,18 +9,18 @@ const Sprites = preload("res://world/sprites.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	var s := Rules.create_game(471064, "ember", Rules.VALLEY_SIZE, 2)
-	var ui := {"panel": "place", "cursor": {"x": 1500, "y": 972}}
-	if World.camera(s) != Vector2(1132, 782):
+	var s := Rules.create_game(471064, "ember")
+	var ui := {"panel": "place", "cursor": {"x": 1332, "y": 996}}
+	if World.camera(s) != Vector2(964, 806):
 		errors.append("Scouting camera lost the hero offset")
-	Rules.build(s, "fire", Rules.START)
-	if World.camera(s, ui) != Vector2(1132, 782):
+	Rules.build(s, "fire", s.hero)
+	if World.camera(s, ui) != Vector2(964, 806):
 		errors.append("Placement moved the camera for a nearby site")
-	ui.cursor = {"x": 1656, "y": 1044}
-	if World.camera(s, ui) != Vector2(1156, 786):
+	ui.cursor = {"x": 1488, "y": 1068}
+	if World.camera(s, ui) != Vector2(988, 810):
 		errors.append("Placement failed to pan to a distant site")
 	var wide := Vector2(1280, 720)
-	if World.camera(s, ui, wide) != Vector2(812, 602):
+	if World.camera(s, ui, wide) != Vector2(644, 626):
 		errors.append("Wide placement should keep the hearth centered for a visible site")
 	s.hero.x = 275.5
 	s.hero.y = 10
@@ -106,8 +106,8 @@ static func run() -> Array[String]:
 
 	# Check sprite offsets and decoration against the seeded valley.
 	var variants := {
-		"n1": Vector3i(33, 10, 15), "n575": Vector3i(2293, 106, 24),
-		"n72": Vector3i(1744, 13, 30), "n873": Vector3i(801, 178, 31),
+		"n13": Vector3i(323, 11, 9), "n19": Vector3i(466, 11, 7),
+		"n104": Vector3i(2512, 10, 18), "n232": Vector3i(2704, 34, 15),
 	}
 	for node in s.map.nodes:
 		if node.id in variants and Terrain.variant_for(s.seed, node) == variants[node.id]:
@@ -118,8 +118,8 @@ static func run() -> Array[String]:
 	ground.paint(s.map)
 	if ground.image.get_size() != Vector2i(2880, 1920):
 		errors.append("Ground missed the expanded valley")
-	if ground.motes.size() != 2589 or ground.motes[0] != Vector4(2751, 36, Ground.TUFT, 5) \
-			or ground.motes[-1] != Vector4(2818, 1727, Ground.TUFT, 4):
+	if ground.motes.size() != 2567 or ground.motes[0] != Vector4(2065, 272, Ground.TUFT, 3) \
+			or ground.motes[-1] != Vector4(2534, 1143, Ground.WAVE, 9):
 		errors.append("Ground decoration diverged from seed 471064")
 	if s.rng != s.seed:
 		errors.append("Rendering advanced gameplay randomness")

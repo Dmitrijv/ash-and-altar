@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_campaign_mill, _toolcraft, _mill_site, _mill, _routes, _quarry, _remote]:
+	for check in [_toolcraft, _mill_site, _mill, _routes, _quarry, _remote]:
 		var error: String = check.call()
 		if error:
 			errors.append("Industry %s: %s" % [check.get_method(), error])
@@ -25,33 +25,9 @@ static func run() -> Array[String]:
 
 
 static func _camp(seed: int = 471064) -> Dictionary:
-	var s := Rules.create_game(seed, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(seed, "warden")
 	Rules.build(s, "fire", s.hero)
 	return s
-
-
-static func _campaign_mill() -> String:
-	var s := Rules.create_game(471064)
-	Rules.build(s, "fire", s.hero)
-	s.tech = [Tech.TOOLCRAFT, Tech.MILLING]
-	var tree: Dictionary = Rules.find_work(s, "wood")
-	if Rules.build(s, "mill", Rules.suggested_site(s, "mill")) or Rules.assign(s, tree):
-		return "mill or assignment"
-	var before: int = s.stock.wood
-	for tick in 900:
-		Rules.step(s)
-		if s.stock.wood != before:
-			break
-	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.stock.wood != before + 2 or s.buildings.back().get("offcuts") != 40 or not s.people[0].job:
-		return "partial mill bonus or repeated trip lost on reload"
-	for tick in 3000:
-		Rules.step(s)
-		if not s.people[0].job:
-			break
-	if s.people[0].job or s.stock.wood != before + 12 or s.buildings.back().offcuts:
-		return "small loads did not earn the full mill bonus"
-	return ""
 
 
 static func _toolcraft() -> String:
@@ -61,8 +37,8 @@ static func _toolcraft() -> String:
 		return "skipped Toolcraft or charged too early"
 	if Rules.research(s, Tech.TOOLCRAFT):
 		return "shared root requires another branch"
-	for tick in 180:
-		Rules.step(s)
+	for tick in Tech.NODES[Tech.TOOLCRAFT].seconds * 30:
+		Rules.advance_research(s)
 	if Rules.tech_error(s, Tech.MILLING) or Rules.tech_error(s, Tech.QUARRYING):
 		return "one branch requires the other"
 	if not Rules.locked(s, "mill") or not Rules.locked(s, "quarry"):
@@ -132,11 +108,11 @@ static func _mill() -> String:
 	if Rules.timber_destination(s, s.hearth) != s.hearth:
 		return "bypassed closer hearth"
 	var before: int = s.stock.wood
-	for tick in 300:
+	for tick in 600:
 		Rules.step(s)
 		if p.carrying:
 			break
-	if not p.has("mill") or p.load != 10 or s.stock.wood != before or not Rules.release(s, p):
+	if not p.has("mill") or p.load != 2 or s.stock.wood != before or not Rules.release(s, p):
 		return "woodcutter pickup, early credit or recall"
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or saved.people[0].get("mill") != p.mill:
@@ -147,10 +123,19 @@ static func _mill() -> String:
 	p = saved.people[0]
 	for tick in 120:
 		Rules.step(saved)
-		if not p.job:
+		if not p.carrying:
 			break
-	if p.job or p.has("mill") or saved.stock.wood != before + 12 or Rules.distance(p, mill) > 19:
+	if not p.job or p.has("mill") or saved.stock.wood != before + 2 or Rules.distance(p, mill) > 19:
 		return "timber yield or delivery point"
+	s = Saves.decode_run(Saves.encode_run(saved))
+	if not s or s.buildings.back().get("offcuts") != 40 or not s.people[0].job:
+		return "partial mill bonus or repeated trip lost on reload"
+	for tick in 3000:
+		Rules.step(s)
+		if not s.people[0].job:
+			break
+	if s.people[0].job or s.stock.wood != before + 12 or s.buildings.back().offcuts:
+		return "small loads did not earn the full mill bonus"
 	return ""
 
 
@@ -195,18 +180,18 @@ static func _quarry() -> String:
 	var miner: Dictionary = s.people[2]
 	if quarry.amount != 32 or Rules.assign(s, quarry, miner.id) or not Rules.assign(s, quarry):
 		return "reserve or duplicate job"
-	for tick in 1200:
+	for tick in 11000:
 		Rules.step(s)
 		if not quarry.amount:
 			break
-	if quarry.amount or miner.carrying != "stone" or miner.load != 8 or s.stock.stone != stock.stone + 24:
+	if quarry.amount or miner.carrying != "stone" or miner.load != 2 or s.stock.stone != stock.stone + 30:
 		return "final stone load credited early or wrong trade"
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or not is_same(Rules.employed_at(saved, saved.people[2]), saved.buildings.back()):
 		return "lost the final load on reload"
 	miner.hp = 0
 	Rules.step(s)
-	if quarry.amount != 8 or Rules.worker(s, quarry):
+	if quarry.amount != 2 or Rules.worker(s, quarry):
 		return "lost undelivered stone with the miner"
 	quarry.amount = 33
 	if Saves.decode_run(Saves.encode_run(s)):
@@ -237,6 +222,6 @@ static func _remote() -> String:
 		Rules.step(s)
 		if s.stock.stone != before:
 			break
-	if s.stock.stone != before + 4:
+	if s.stock.stone != before + 1:
 		return "remote worker did not deliver a regular load"
 	return ""

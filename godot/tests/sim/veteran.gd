@@ -10,7 +10,7 @@ static func run() -> Array[String]:
 		var issue := _visit(seed, "guard" if seed == 100071 else "archer")
 		if issue:
 			errors.append("Veteran on seed %d: %s" % [seed, issue])
-	for check in [_campaign, _departure, _approach, _waves, _auto_welcome]:
+	for check in [_campaign, _departure, _approach, _auto_welcome]:
 		var issue: String = check.call()
 		if issue:
 			errors.append(issue)
@@ -113,61 +113,46 @@ static func _departure() -> String:
 	return ""
 
 
+# Resolve the first worker, then advance to the next party without a weather front.
+static func next_party(s: Dictionary) -> void:
+	s.clock = Rules.FIRST_VISITOR
+	s.elapsed = s.clock
+	for tick in 600:
+		Rules.step(s)
+	Rules.welcome(s, s.visitors[0], false)
+	s.elapsed = s.nextVisitor
+	s.nextWeather = s.elapsed + Rules.CYCLE
+
+
 static func _approach() -> String:
-	var s := Rules.create_game(9, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(9)
 	Rules.build(s, "fire", s.hero)
-	Rules.step(s)
+	next_party(s)
 	var preview := s.duplicate(true)
 	Rules._arrive(preview)
-	# Walk into the original entry point. The whole trio must start out of sight.
+	# Walk into the original entry point. The whole pair must start out of sight.
 	s.hero.x = preview.visitors[0].x
 	s.hero.y = preview.visitors[0].y
 	var view := Rules._spawn_view(s)
 	Rules._arrive(s)
-	if s.visitors.size() != 3 or s.rng != preview.rng:
+	if s.visitors.size() != 2 or s.rng != preview.rng:
 		return "moving the hero changed the group or the random stream"
 	for v in s.visitors:
 		if view.has_point(Vector2(v.x, v.y)) or not Rules.land(s.map, v.x, v.y) or Rules.distance(v, s.hearth) < 400:
 			return "travelers must start offscreen on distant land"
 	for tick in 600:
 		Rules._travelers(s)
-	if Rules.waiting(s).size() != 3:
+	if Rules.waiting(s).size() != 2:
 		return "travelers could not walk home from the alternate entry"
 	return ""
 
 
-static func _waves() -> String:
-	var s := Rules.create_game(9, "ember", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
-	Rules.build(s, "fire", s.hero)
-	for tick in 900:
-		Rules.step(s)
-	if Rules.waiting(s).size() != 3 or s.people.size() != 4 or "arrival" in s.sounds:
-		return "a trio should wait without taking beds or sounding a lookout cue"
-	var first: Array = s.visitors.duplicate(true)
-	for tick in 1350:
-		Rules.step(s)
-	if Rules.waiting(s).size() <= 3 or s.visitors.slice(0, 3) != first:
-		return "later arrivals displaced or waited for earlier travelers"
-	for tick in 10:
-		s.nextVisitor = s.elapsed
-		Rules.step(s)
-	if s.visitors.size() != Rules.VISITOR_SPOTS.size():
-		return "guest capacity"
-	for tick in 600:
-		Rules.step(s)
-	for guest in s.visitors:
-		if not guest.waiting or guest.moving or Rules.distance(guest, s.hearth) > 40:
-			return "travelers must park by the hearth"
-		for other in s.visitors:
-			if guest.id != other.id and Rules.distance(guest, other) < 16:
-				return "overlapping guests"
-	return ""
-
-
 static func _auto_welcome() -> String:
-	var s := Rules.create_game(9, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(9, "warden")
 	Rules.build(s, "fire", s.hero)
-	for tick in 900:
+	next_party(s)
+	Rules.add_settler(s, s.hearth)
+	for tick in 600:
 		Rules.step(s)
 	s.autoWelcome = true
 	s.stock.food = 0
@@ -188,9 +173,10 @@ static func _auto_welcome() -> String:
 
 
 static func _visit(seed: int, role: String) -> String:
-	var s := Rules.create_game(seed, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(seed, "warden")
 	Rules.build(s, "fire", s.hero)
-	for tick in 580:
+	next_party(s)
+	for tick in 10:
 		Rules.step(s)
 	if s.visitors.size() != 2 or s.visitors[0].role or s.visitors[1].role != role:
 		return "expected a worker and a veteran"
@@ -202,12 +188,12 @@ static func _visit(seed: int, role: String) -> String:
 	var auto := s.duplicate(true)
 	auto.autoWelcome = true
 	Rules.step(auto)
-	if auto.visitorsResolved:
+	if auto.visitorsResolved != 1:
 		return "auto-accepted a worker on the road"
 	for tick in 400:
 		Rules.step(s)
 		Rules.step(auto)
-	if auto.visitors != [s.visitors[1]] or auto.visitorsResolved != 1 or auto.people.back().id != s.visitors[0].id:
+	if auto.visitors != [s.visitors[1]] or auto.visitorsResolved != 2 or auto.people.back().id != s.visitors[0].id:
 		return "auto-accept must leave veterans for manual review"
 	var party: Array = s.visitors
 	s = Saves.decode_run(Saves.encode_run(s))
@@ -226,7 +212,7 @@ static func _visit(seed: int, role: String) -> String:
 		Rules.add_settler(full, full.hearth)
 	if Rules.enlist(full, full.visitors[1]) != "Build a cottage first" or full.stock.food != 3 or full.visitors.size() != 2:
 		return "full beds"
-	if Rules.welcome(full, full.visitors[1], false) or full.visitorsResolved != 1:
+	if Rules.welcome(full, full.visitors[1], false) or full.visitorsResolved != 2:
 		return "refusal with full beds"
 	if role == "guard":
 		for p in s.people:
@@ -234,13 +220,13 @@ static func _visit(seed: int, role: String) -> String:
 				return "could not employ every worker"
 	var expected: Dictionary = s.stock.duplicate()
 	expected.food = 0
-	if Rules.enlist(s, visitor) or s.stock != expected or s.visitors != [worker] or s.visitorsResolved != 1:
+	if Rules.enlist(s, visitor) or s.stock != expected or s.visitors != [worker] or s.visitorsResolved != 2:
 		return "enlistment without buildings or research"
 	var soldier: Dictionary = s.people.back()
 	if soldier.id != visitor.id or soldier.kind != role or soldier.hp != Rules.UNITS[role].health:
 		return "wrong recruit or role"
-	if not Rules.enlist(s, visitor) or not Rules.welcome(s, visitor, false) or s.visitorsResolved != 1:
+	if not Rules.enlist(s, visitor) or not Rules.welcome(s, visitor, false) or s.visitorsResolved != 2:
 		return "duplicate resolution"
-	if Rules.welcome(s, worker, true) or s.people.back().id != worker.id or s.visitors or s.visitorsResolved != 2:
+	if Rules.welcome(s, worker, true) or s.people.back().id != worker.id or s.visitors or s.visitorsResolved != 3:
 		return "choosing a veteran changed their companion"
 	return ""

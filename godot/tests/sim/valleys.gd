@@ -80,7 +80,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 		stats.delivery[kind] = maxf(stats.delivery.get(kind, 0), seconds)
 
 	Rules.Bell.reveal(s)
-	s.day = Rules.Cart.DAYS.reliquary
+	s.day = Rules.Cart.LOADS.reliquary.day
 	Rules.Cart.reveal(s)
 	if not s.map.has("bell") or s.map.get("carts", {}).size() != Rules.Cart.LOADS.size():
 		return "missing expedition"

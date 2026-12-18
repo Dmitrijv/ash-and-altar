@@ -18,10 +18,8 @@ const HEARTH_UPGRADES = [4, 9]
 const WEATHER_DURATION = Vector2i(480, 720)
 const THUNDER_INTERVAL = 30
 const RAIN_GROWTH = 1.15
-const RESEARCH_SCALE = 15
 const GATHER_SCALE = {"wood": 6, "stone": 8}
 const STARTING_STOCK = {"wood": 12, "stone": 3, "food": 20.0, "relic": 0}
-const DEMO_STOCK = {"wood": 24, "stone": 7, "food": 20.0, "relic": 0}
 
 const POWER_RADIUS = 128
 const COMMON_ALTAR_RADIUS = 96
@@ -96,7 +94,7 @@ const BUILDINGS = {
 	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
-		"text": "Reveals raiders at night. Post a guard, archer or priest to spot raids and migrants.",
+		"text": "Post a lookout to spot raids and migrants. Archers also hunt deer by day.",
 	},
 	"barracks": {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},
@@ -195,8 +193,8 @@ const PLANTS = {
 }
 
 const RESOURCES = {
-	"wood": {"name": "Timber", "verb": "Chop", "load": 5},
-	"stone": {"name": "Stone", "verb": "Mine", "load": 4},
+	"wood": {"name": "Timber", "verb": "Chop", "load": 1},
+	"stone": {"name": "Stone", "verb": "Mine", "load": 1},
 	"berries": {"name": "Berries", "verb": "Pick", "load": 4},
 	"bilberries": {"name": "Bilberries", "verb": "Pick", "load": 4},
 	"hazel": {"name": "Hazelnuts", "verb": "Gather", "load": 4},
@@ -212,11 +210,7 @@ const NAMES = [
 
 const CAPACITY = 6
 # Inside the hearth's dry footprint, clear of a building immediately south.
-const VISITOR_SPOTS = [
-	Vector2i(24, 30), Vector2i(-24, 30), Vector2i(24, 3),
-	Vector2i(-24, 3), Vector2i(24, -24), Vector2i(-24, -24),
-]
-const DEMO_VISIT_INTERVAL = 43
+const VISITOR_SPOTS = [Vector2i(24, 30), Vector2i(-24, 30)]
 const VETERAN_CHANCE = 0.125
 const REPAIR = {"wood": 3}
 const MEAL = 60
@@ -237,37 +231,13 @@ const BIG_FISH_ESCAPE = 0.25
 const FIRE_HEALTH = 240
 const SETTLER_HEALTH = 55
 const VALLEY_SIZE := Vector2i(120, 80)
-const LEGACY_SIZE := Vector2i(80, 60)
 const VALLEY_VERSION = 3
 const START = {"x": 1452, "y": 972}
 const ALTAR = {"x": 1644, "y": 876}
-const LEGACY_START = {"x": 972, "y": 732}
-const LEGACY_ALTAR = {"x": 1164, "y": 636}
 
 
 static func walkable(tile: String) -> bool:
 	return tile == "grass" or tile == "meadow"
-
-
-# Journeys saved before the campaign keep their original clock and economy.
-static func dusk(s: Dictionary) -> int:
-	return DUSK if s.campaign else 80
-
-
-static func cycle(s: Dictionary) -> int:
-	return CYCLE if s.campaign else 125
-
-
-static func nights(s: Dictionary) -> int:
-	return NIGHTS if s.campaign else 3
-
-
-static func meal(s: Dictionary) -> int:
-	return MEAL if s.campaign else 24
-
-
-static func harvest_time(s: Dictionary) -> float:
-	return HARVEST_TIME if s.campaign else 12.0
 
 
 static func node_present(node: Dictionary) -> bool:

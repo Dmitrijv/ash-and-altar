@@ -1,6 +1,6 @@
 # Pacing a 15–20 night campaign
 
-**Playable milestone.** New journeys run for 15 nights with the Hollow King in the last wave, then offer endless play. Existing journeys retain their three-night rules. The economic route and paid hearth upgrades below remain ideas for future testing. For now the hearth upgrades automatically on Days 4 and 9. See the [playtest route](playtesting.md#campaign-pacing).
+**Playable milestone.** New journeys run for 15 nights with the Hollow King in the last wave, then offer endless play. Three-night demo journeys require a fresh start. The economic route and paid hearth upgrades below remain ideas for future testing. For now the hearth upgrades automatically on Days 4 and 9. See the [playtest route](playtesting.md#campaign-pacing).
 
 On the same 16 valleys, the first campaign warning came at 6:00. The controlled production test below gave medians of 40 timber, 23 stone and six repeat orders by dusk with immediate reassignment. These are scripted measurements. Player feedback is still needed on the length of the day.
 
@@ -70,4 +70,4 @@ Start with five new and five returning players. Aim for four of five newcomers t
 
 **Then test the campaign.** Play to Night 10 before building out the finale. At each dawn ask what the player wants to do next. If the answer keeps repeating, fix the choices before extending the run. Test both victory routes across all heroes, including recovery from a lost worker, full beds, empty stock and a mid-campaign save break. Record active time, menu time, resource surpluses and voluntary continuation separately.
 
-**Before release**, keep existing journeys on their original schedule and give new journeys a saved campaign version. Round-trip pending waves, research, guests, weather and shipments through [saves](../godot/platform/saves.gd). Update objectives, the field guide and victory text. Keep the three-night journey as a regression check. Add campaign checkpoints to the [replays and journey tests](godot.md#verification-and-release), inspect the [captures](playtesting.md) and check controller and keyboard readability on a TV.
+**Before release**, verify campaign saves. Round-trip pending waves, research, guests, weather and shipments through [saves](../godot/platform/saves.gd). Update objectives, the field guide and victory text. Run the [campaign replays and journey tests](godot.md#verification-and-release), inspect the [captures](playtesting.md) and check controller and keyboard readability on a TV.

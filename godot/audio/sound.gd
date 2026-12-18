@@ -82,8 +82,8 @@ static func ambience(s: Dictionary, seconds: float = 0.0) -> Dictionary:
 	levels.gusts *= breeze * breeze
 	levels.snow *= breeze
 
-	var dusk := smoothstep(Rules.dusk(s) - 12, Rules.dusk(s), s.clock)
-	var dawn := smoothstep(Rules.cycle(s) - 8, Rules.cycle(s), s.clock)
+	var dusk := smoothstep(Rules.DUSK - 12, Rules.DUSK, s.clock)
+	var dawn := smoothstep(Rules.CYCLE - 8, Rules.CYCLE, s.clock)
 	var dark := dusk - dawn
 	levels.birds *= 1.0 - dark
 	levels.crickets *= dark

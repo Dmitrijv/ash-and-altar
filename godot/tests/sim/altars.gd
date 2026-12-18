@@ -44,7 +44,7 @@ static func _building(hero: String) -> String:
 		return "built before research or charged for a locked altar"
 	if Rules.research(s, 0):
 		return "research failed"
-	for tick in Rules.research_time(s, 0) * 30:
+	for tick in Rules.Tech.NODES[0].seconds * 30:
 		Rules.step(s)
 	for kind in Rules.HERO_ALTARS:
 		if kind != own and Rules.locked(s, kind) != "Unavailable to this hero":

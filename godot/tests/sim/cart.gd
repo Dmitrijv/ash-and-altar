@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_campaign, _site, _orders, _crew, _delivery, _loss, _convoy, _old_journey]:
+	for check in [_campaign, _site, _orders, _crew, _delivery, _loss, _convoy, _invalid_crew]:
 		var error: String = check.call()
 		if error:
 			errors.append("Carts: " + error)
@@ -43,33 +43,32 @@ static func _campaign() -> String:
 
 
 static func _site() -> String:
-	var s := Rules.create_game(4, "warden", Rules.LEGACY_SIZE, Rules.VALLEY_VERSION, false)
-	if Rules.build(s, "fire", {"x": 1620, "y": 228}):
+	var s := Rules.create_game(4)
+	if Rules.build(s, "fire", s.hero):
 		return "could not settle at the shore"
 	Cart.reveal(s)
 	if s.map.has("carts"):
 		return "revealed on day one"
-	s.clock = Rules.cycle(s) - Rules.STEP / 2
+	s.clock = Rules.CYCLE - Rules.STEP / 2
 	s.elapsed = s.clock
 	s.front = 2
-	s.nextWeather = 180.0
+	s.nextWeather = s.elapsed + Rules.CYCLE
 	Rules.step(s)
-	var cart: Dictionary = s.map.carts.get("cart", {})
-	if not cart or cart.x != 1236 or cart.y != 348 or cart.amount != 1:
+	var cart: Dictionary = s.map.carts.get("provisions", {})
+	if not cart or cart.x != 2172 or cart.y != 756 or cart.amount != 1:
 		return "wrong site around the lake at second dawn"
 	if s.rng != s.seed or Rules.distance(cart, s.map.bell) < Cart.SEPARATION:
 		return "placement used gameplay RNG or overlapped the bell"
 	s.day = 4
-	s.endless = true
 	Cart.reveal(s)
-	return "" if is_same(cart, s.map.carts.cart) else "a later dawn replaced the cart"
+	return "" if is_same(cart, s.map.carts.provisions) else "a later dawn replaced the cart"
 
 
 static func _visit() -> Dictionary:
 	var s := Rules.create_game(471064)
 	Rules.build(s, "fire", s.hero)
 	Rules.Bell.reveal(s)
-	s.day = Rules.Cart.DAYS.reliquary
+	s.day = Rules.Cart.LOADS.reliquary.day
 	Cart.reveal(s)
 	s.hero.x = s.map.carts.cart.x
 	s.hero.y = s.map.carts.cart.y
@@ -212,7 +211,7 @@ static func _loss() -> String:
 
 static func _convoy() -> String:
 	var s := _visit()
-	s.clock = 11 # Skip the second dawn's random timber or food.
+	s.clock = 11
 	for id: String in ["provisions", "reliquary"]:
 		var cart: Dictionary = s.map.carts[id]
 		s.hero.x = cart.x
@@ -245,21 +244,12 @@ static func _convoy() -> String:
 	return ""
 
 
-static func _old_journey() -> String:
+static func _invalid_crew() -> String:
 	var s := _visit()
-	s.map.cart = s.map.carts.cart
-	s.map.erase("carts")
-	s.map.cart.amount = 0
-	var completed := Saves.decode_run(Saves.encode_run(s))
-	if not completed or not Rules.perch_available(completed) or completed.stock.wood:
-		return "older delivery lost its plans or paid out again"
-	var p: Dictionary = s.people[0]
-	p.job = "cart"
-	p.carrying = "cart"
-	p.load = 1
-	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.map.carts.size() != 3 or Rules.perch_available(s) or Rules.distance(s.map.carts.cart, p):
-		return "older carrier lost the cart"
-	if s.people[0].job or s.people[0].carrying or not s.map.carts.cart.amount or s.map.carts.cart.has("trail"):
-		return "older solo delivery must leave the cart ready for a pair"
+	if not _pickup(s):
+		return "could not load cart"
+	s.map.carts.cart.erase("pusher")
+	s.people[1].job = null
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted a loaded cart with only one settler"
 	return ""

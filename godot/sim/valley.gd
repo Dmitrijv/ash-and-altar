@@ -13,7 +13,7 @@ var _open: Vector2i
 
 
 func _cell(p: Vector2i) -> int:
-	return p.y * _cols + p.x
+	return p.y * COLS + p.x
 
 
 func _position(p: Vector2i) -> Dictionary:
@@ -41,11 +41,11 @@ func _shape(seed: int) -> void:
 	var thickness := 4 + _pick(4) if _ridge else 10 + _pick(9)
 	_height.resize(_tiles.size())
 	_moisture.resize(_tiles.size())
-	for u in range(-_cols, _cols):
+	for u in range(-COLS, COLS):
 		_bank[u] = slope * u + 2.3 * sin(u * 0.19 + phase) + sin(u * 0.39 - phase)
 
-	for y in _rows:
-		for x in _cols:
+	for y in ROWS:
+		for x in COLS:
 			var p := Vector2i(x, y)
 			var i := _cell(p)
 			var offset := p - _origin
@@ -74,7 +74,7 @@ func _shape(seed: int) -> void:
 
 
 func _dry(p: Vector2i) -> bool:
-	return p.x >= 0 and p.x < _cols and p.y >= 0 and p.y < _rows and walkable(_tiles[_cell(p)])
+	return p.x >= 0 and p.x < COLS and p.y >= 0 and p.y < ROWS and walkable(_tiles[_cell(p)])
 
 
 func _plot(p: Vector2i) -> bool:
@@ -228,18 +228,18 @@ func _wild_plants() -> void:
 		for site: Vector2i in [_shelter, _open]:
 			_supply(site, kind)
 		for i in 24:
-			var x := _pick(_cols)
-			var y := _pick(_rows)
+			var x := _pick(COLS)
+			var y := _pick(ROWS)
 			if _plant_site_score(Vector2i(x, y)) > 0:
 				_patch(x, y, 1, 1, kind)
 			else:
 				_place(x, y, kind)
 
 
-func generate(seed: int, size := VALLEY_SIZE) -> Dictionary:
+func generate(seed: int) -> Dictionary:
 	for attempt in 6:
 		var candidate := seed ^ (attempt * 7919)
-		_prepare(candidate, size)
+		_prepare(candidate)
 		_shape(candidate)
 		if not _choose_sites():
 			continue
@@ -271,4 +271,4 @@ func generate(seed: int, size := VALLEY_SIZE) -> Dictionary:
 		map.altar = _position(Vector2i(_altar_x, _altar_y))
 		return map
 	# Use a clean instance so the last candidate's site restrictions cannot affect retries.
-	return preload("res://sim/map.gd").new().generate(seed, size)
+	return preload("res://sim/map.gd").new().generate(seed)

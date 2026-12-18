@@ -16,22 +16,17 @@ const ESCORT = [
 ]
 
 
-static func second_wave(s: Dictionary) -> int:
-	return SECOND_WAVE if s.campaign else dusk(s) + 18
-
-
 static func _formation(s: Dictionary, time: float, boss: bool, count: int) -> Array:
 	var pattern := PACK
 	if boss:
 		pattern = ESCORT
-	elif time < dusk(s):
+	elif time < DUSK:
 		pattern = SCOUTS
-	elif s.day >= HERALD_NIGHT and (not s.campaign or time < second_wave(s)):
+	elif s.day >= HERALD_NIGHT and time < SECOND_WAVE:
 		pattern = CHARGE
-	elif time >= second_wave(s):
+	elif time >= SECOND_WAVE:
 		pattern = SCOUTS if s.day == 1 else PAIRS
 	var group := pattern.slice(0, count)
-	# Older saves and endless journeys can have additional ranks.
 	for i in count - pattern.size():
 		group.append(["wolf" if i % 2 else "wraith", (i % 5 - 2) * 28, 168 + floori(i / 5.0) * 36])
 	return group
@@ -68,7 +63,7 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 	var visible := _spawn_view(s)
 	var hearth := Vector2(s.hearth.x, s.hearth.y)
 	# Forecasts use a private bearing so weather and travelers cannot shift them.
-	var phase := int(time >= dusk(s)) + int(time >= second_wave(s))
+	var phase := int(time >= DUSK) + int(time >= SECOND_WAVE)
 	var start := random({"rng": s.seed ^ (20855 * s.day + 873 * phase)}) * TAU
 	var preferred := Vector2.from_angle(start)
 	var paths := PackedInt32Array()
@@ -129,7 +124,7 @@ static func raid_imminent(s: Dictionary) -> bool:
 	if not s.waves or not s.waves[0].count:
 		return false
 	var wave: Dictionary = s.waves[0]
-	var seconds := DUSK_WARNING if s.campaign and wave.time == DUSK else RAID_WARNING
+	var seconds := DUSK_WARNING if wave.time == DUSK else RAID_WARNING
 	return wave.time - s.clock <= seconds
 
 
@@ -195,17 +190,9 @@ static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions:
 	var formation := _formation(s, s.clock, boss, count)
 	if not positions:
 		positions = _approach(s, formation, s.clock)
-	if not s.campaign:
-		# Preserve the original raid draws for three-night journeys.
-		var original_count := mini(4, s.day + 1)
-		if night(s):
-			original_count = s.day * 2 + 1 if s.clock >= second_wave(s) else s.day + 2
-		for i in 1 + 2 * original_count:
-			random(s)
 	for i in positions.size():
 		var kind: String = formation[i][0]
-		var health: int = UNITS[kind].health + (0 if s.campaign else 7 * (s.day - 1))
-		s.enemies.append(actor(kind, positions[i], health))
+		s.enemies.append(actor(kind, positions[i], UNITS[kind].health))
 
 	if not boss and positions.size() >= 2 and formation[1][0] == "herald" and _lookouts(s):
 		s.sounds.append("herald")
@@ -564,12 +551,12 @@ static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reac
 
 
 static func hunting_safe(s: Dictionary) -> bool:
-	return s.campaign and not night(s) and not s.enemies and not raid_imminent(s)
+	return not night(s) and not s.enemies and not raid_imminent(s)
 
 
 static func deer_in_range(s: Dictionary, site: Dictionary) -> Array:
 	var reach := post_radius(s, "archer")
-	return s.get("deer", {}).values().filter(func(d): return d.hp and distance(site, d) <= reach)
+	return s.deer.values().filter(func(d): return d.hp and distance(site, d) <= reach)
 
 
 static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
@@ -594,7 +581,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 			fall_back(s, p, dt, anchor)
 		return
 
-	if on_deck and not p.cooldown and hunting_safe(s) and s.has("deer"):
+	if on_deck and not p.cooldown and hunting_safe(s):
 		var deer: Variant = nearest(p, s.deer.values(), reach)
 		if deer:
 			_strike(s, p, deer, stats, 1, "#ffefac")

@@ -82,14 +82,14 @@ static func travelers(c: Paint, s: Dictionary) -> void:
 
 static func clock(c: Paint, s: Dictionary) -> void:
 	var dark := Rules.night(s)
-	var left := ceili((Rules.cycle(s) if dark else Rules.dusk(s)) - s.clock)
+	var left := ceili((Rules.CYCLE if dark else Rules.DUSK) - s.clock)
 	var until := "Dawn" if dark else "Dusk"
 	c.frame(958, 28, 284, 92)
 	c.icon("moon" if dark else "sun", 1002, 66, 5)
 	var label := "%s %d   /   %s" % ["Night" if dark else "Day", s.day, s.weather.capitalize()]
 	c.text(label, 1045, 58, 28, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 180)
 	c.text("%s in %d:%02d" % [until, floori(left / 60.0), left % 60] if s.hearth else "Morning", 1045, 87, 24, Paint.CORAL if left <= 10 else Paint.MUTED)
-	var progress: float = (s.clock - Rules.dusk(s)) / (Rules.cycle(s) - Rules.dusk(s)) if dark else s.clock / float(Rules.dusk(s))
+	var progress: float = (s.clock - Rules.DUSK) / (Rules.CYCLE - Rules.DUSK) if dark else s.clock / float(Rules.DUSK)
 	c.box(976, 105, 248, 4, Color("514c44"))
 	c.box(976, 105, progress * 248, 4, Color("9ab9ce") if dark else Paint.GOLD)
 	c.diamond(976 + progress * 248, 107, 5, Color("bde0ff") if dark else Paint.GOLD)
@@ -99,7 +99,7 @@ static func clock(c: Paint, s: Dictionary) -> void:
 	if s.hearth and s.hearth.has("research"):
 		var project: Dictionary = s.hearth.research
 		var y := 175 if c.ui.speed == 2 else 129
-		var fraction: float = 1.0 - project.remaining / Rules.research_time(s, project.id)
+		var fraction: float = 1.0 - project.remaining / Rules.Tech.NODES[project.id].seconds
 		c.frame(958, y, 284, 54)
 		c.icon("working", 982, y + 22, 2)
 		c.text(Rules.tech_data(s, project.id).name, 1002, y + 23, 26, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, false, 157)
@@ -123,10 +123,9 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
 			if c.ui.cursor.kind == "tower":
 				label += "  ·  Night sight  %d" % Rules.sight_radius(s, c.ui.cursor)
-				if s.campaign:
-					var reach := Rules.post_radius(s, "archer")
-					var count := Rules.deer_in_range(s, c.ui.cursor).size()
-					label += "  ·  Bow range  %d  ·  %d deer in range" % [reach, count]
+				var reach := Rules.post_radius(s, "archer")
+				var count := Rules.deer_in_range(s, c.ui.cursor).size()
+				label += "  ·  Bow range  %d  ·  %d deer in range" % [reach, count]
 			elif kind == "mill":
 				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
 			elif kind == "quarry":

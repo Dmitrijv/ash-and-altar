@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_unlocks, _ponds, _schools, _bank, _boat, _legacy]:
+	for check in [_unlocks, _ponds, _schools, _bank, _boat, _saved_farm]:
 		var error: String = check.call()
 		if error:
 			errors.append("Fishing " + check.get_method() + "  " + error)
@@ -361,17 +361,18 @@ static func _boat() -> String:
 	return ""
 
 
-static func _legacy() -> String:
+static func _saved_farm() -> String:
 	var s := _camp()
 	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FARMING]
 	Rules.build(s, "farm", Rules.suggested_site(s))
 	Rules.assign(s, s.buildings.back())
-	s.map.erase("schools")
-	s.tech = [Tech.ORIGIN]
 	s.hearth.research = {"id": Tech.SOWING, "remaining": 3.0}
-	var old := Saves.decode_run(Saves.encode_run(s))
-	if not old or Rules.locked(old, "farm") or not Rules.locked(old, "fishery") or not old.map.schools:
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or Rules.locked(saved, "farm") or not Rules.locked(saved, "fishery") or saved.map.schools != s.map.schools:
 		return "lost existing farms or unlocked fishing"
-	if old.hearth.research.remaining != 3.0 or not Rules.worker(old, old.buildings.back()):
+	if saved.hearth.research.remaining != 3.0 or not Rules.worker(saved, saved.buildings.back()):
 		return "lost paid Sowing project or farmer"
+	s.map.erase("schools")
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted missing school state"
 	return ""

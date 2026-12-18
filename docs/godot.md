@@ -21,7 +21,7 @@ The console is available in the editor and debug builds. To enable it in a relea
 
 ## Verification and release
 
-Run each check separately and stop on failure. The suite compares commands, movement, sound cues and state checkpoints with [recorded fixtures](../godot/tests/sim/fixtures) from `9692f48`, accounting for the Rain Bell and the Day 2 cart notice. The three-night replays use the recorded weather times and defer extra travelers to preserve the order of random draws. The scripted journey uses the current 15-night campaign throughout. From the first scout onward, the replays check noncombat cues and the economy through victory. Separate raid tests cover warnings, formations and the march to the hearth.
+Run each check separately and stop on failure. The [campaign replays](../godot/tests/sim/replay.gd) use [fixtures](../godot/tests/sim/fixtures) recorded on `e06e3b5`. They check terrain and resources on 54 seeds and compare a saved relic delivery with uninterrupted play. The Warden and Ember each defend a stocked settlement for 15 nights. Each dawn records day, status, RNG, kills, losses, food, hearth health, weather and a digest of sound cues with their tick numbers.
 
 The [scripted journey](playtesting.md) also tests selecting and deleting saves. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 
@@ -40,33 +40,25 @@ New-Item -ItemType Directory -Force -Path output/godot
 
 Distribute the whole `output/godot/` folder. Keep the executable, matching PCK, `Godot.txt`, `cinzel.txt` and `jersey10.txt` together. The game runs offline without the editor.
 
-The install test copies this package to a new temporary directory. An external driver and an override in that copy allow the unmodified executable to run the journey in two processes with an isolated save. It exits after disconnect, reinstalls the package and continues through victory and into endless play. Pass `-PreviousBuild <directory>` to start with an earlier native package or `-Headless` on CI. Tests and fixtures stay out of the release PCK.
+The install test copies this package to a new temporary directory. An external driver and an override in that copy allow the unmodified executable to run the journey in two processes with an isolated save. It exits after disconnect, reinstalls the package and continues through victory and into endless play. Pass `-PreviousBuild <directory>` to start with an earlier 15-night package or `-Headless` on CI. Tests and fixtures stay out of the release PCK.
 
 ## Saves
 
 The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and Altar\`. The original `ash-altar.run.v1.json` stays in place as journey 1. Additional journeys use `ash-altar.run.<number>.v1.json`. All journeys share `ash-altar.settings.v1.json`. The game saves during play every six seconds, on pause and on exit.
 
-**Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Browser JSON import has been removed. Previously imported journeys remain playable.
+**Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Three-night demo journeys, including imported browser saves, require a new journey. Their files stay on disk and reserve their slots. Existing 15-night journeys, endless continuations of those journeys and settings carry over.
 
-New 120 × 80 valleys store the generator version, landscape, two clearings and Old Altar position. Loading retains the saved map and any announced raid positions. Retry reproduces the same valley, including older unversioned 120 × 80 and 80 × 60 layouts.
+The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). Retry regenerates the valley from its seed.
 
-An existing Muster Hall becomes a one-tile Bell Altar in the same spot. It keeps the saved `hall` kind, the Cantor's research and any active Toll.
-
-New journeys save `campaign: true`. Journeys without that flag retain the original three-night schedule, gathering rates, research and victory on both resume and retry. The campaign saves its next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber).
-
-Older journeys keep the role of a traveler already approaching or waiting at the hearth, including the former second-traveler veteran offer. New arrivals reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads.
-
-In the campaign, a group waits one full day and night (eight minutes at 1×) from the first traveler's arrival at the hearth. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing one traveler leaves the other's deadline unchanged. Older campaign saves give waiting travelers a full day on first load. Three-night journeys keep unlimited waiting.
+Travelers reserve their IDs and trades on the way in. Their roles and places by the fire survive reloads. A group waits one full day and night (eight minutes at 1×) from the first traveler's arrival at the hearth. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing one traveler leaves the other's deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
 
 Journeys past the first rain reveal their Rain Bell on the next simulation step. Its location and remaining charge survive reloads and endless play.
 
-In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Earlier journeys reveal all three on Day 2. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
-
-Older journeys keep completed deliveries. A solo expedition stops on load and the settler becomes idle. Send a pair to the cart at its last position. No restart is required.
+In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
 
 Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 
-Campaign valleys start with up to 12 deer. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers. Older campaigns without deer get a herd on load. Three-night saves keep their existing food supply.
+Campaign valleys start with up to 12 deer. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers. Older campaigns without deer get a herd on load.
 
 A downed deer stays in `deer` until delivery. An idle settler can take another order until pickup, when the deer ID becomes their job. If the carrier dies, another settler can collect the deer at the original site.
 
@@ -76,7 +68,7 @@ The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `wo
 
 Save compatibility is optional when a migration would complicate the code. Test saving and resuming a new journey. If older journeys stop loading, tell players which saves are affected, whether they need to start over and whether their settings carry over.
 
-Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place, then rerun the import and test suite. Keep the recorded fixtures as an independent baseline. The original asset and fixture generators and [their instructions](https://github.com/Dmitrijv/ash-and-altar/blob/3baab007d5a4d07c23ecc3a73933dda8e32b32ea/docs/godot.md#maintaining-the-native-game) remain in Git at `3baab00`.
+Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place, then rerun the import and test suite. Keep the recorded fixtures as an independent baseline. The original asset generators and [their instructions](https://github.com/Dmitrijv/ash-and-altar/blob/3baab007d5a4d07c23ecc3a73933dda8e32b32ea/docs/godot.md#maintaining-the-native-game) remain in Git at `3baab00`.
 
 ### Performance checks
 
@@ -102,6 +94,6 @@ Keep derived indexes out of saves. [Resource queries](../godot/sim/state.gd) nar
 
 Give each new node a permanent integer ID in [sim/research.gd](../godot/sim/research.gd). List its parents in `needs` and place it after them in the catalog. IDs 0–3 use the current hero's entries in [data.gd](../godot/sim/data.gd). The hearth stores only the active ID and seconds remaining. Older saves without a project start idle.
 
-For a shared upgrade, put the cost, base duration, effect value and description together. Use `Rules.research_time(s, id)` for the duration in the current journey. Use `{bonus}` in the description and read it with `bonus(s, id)` for a flat increase or `multiplier(s, id)` for a percentage in the affected rule.
+Store the actual duration in seconds in `Tech.NODES[id].seconds` alongside the cost, effect and description. Use `{bonus}` in the description and read it with `bonus(s, id)` for a flat increase or `multiplier(s, id)` for a percentage in the affected rule.
 
 Set the column, center y, branch and icon in [ui/research_map.gd](../godot/ui/research_map.gd). Place every parent to the left of its children. For links that skip a column, use `via_y` to route through a gap. Up and down stay in the column. Left and right favor connected nodes. Check `res://tests/sim/research.gd`, then the full suite and the pointer captures.

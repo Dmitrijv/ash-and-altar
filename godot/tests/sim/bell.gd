@@ -24,11 +24,11 @@ static func run() -> Array[String]:
 
 
 static func _site() -> String:
-	var s := Rules.create_game(4, "warden", Rules.LEGACY_SIZE)
+	var s := Rules.create_game(4)
 	Bell.reveal(s)
 	if s.map.has("bell"):
 		return "revealed while scouting"
-	if Rules.build(s, "fire", {"x": 1620, "y": 228}):
+	if Rules.build(s, "fire", s.hero):
 		return "could not settle at the shore"
 	s.stock.food = 100
 	for tick in (Rules.FIRST_RAIN + 6) * 30 - 1:
@@ -37,8 +37,7 @@ static func _site() -> String:
 		return "revealed before the rain settled"
 	Rules.step(s)
 	var bell: Dictionary = s.map.get("bell", {})
-	# The nearest open site takes 17 steps around the lake.
-	if not bell or bell.x != 1332 or bell.y != 108 or bell.status != "available":
+	if not bell or bell.x != 1524 or bell.y != 828 or bell.status != "available":
 		return "wrong site around the lake"
 	if s.sounds.count("bell") != 1 or s.effects.back().color != Bell.COLOR:
 		return "missing sound or ring"
@@ -51,8 +50,8 @@ static func _site() -> String:
 
 
 static func _visit() -> Dictionary:
-	var s := Rules.create_game(42, "warden", Rules.VALLEY_SIZE, 2)
-	Rules.build(s, "fire", Rules.START)
+	var s := Rules.create_game(42)
+	Rules.build(s, "fire", s.hero)
 	Bell.reveal(s)
 	s.hero.x = s.map.bell.x
 	s.hero.y = s.map.bell.y
@@ -61,7 +60,7 @@ static func _visit() -> Dictionary:
 
 static func _offering() -> String:
 	var s := _visit()
-	if s.rng != s.seed or s.map.bell.x != Rules.START.x - 312 or s.map.bell.y != Rules.START.y:
+	if s.rng != s.seed or s.map.bell.x != 924 or s.map.bell.y != 828:
 		return "placement used gameplay RNG or changed search order"
 	if not Bell.offer(s) or s.map.bell.status != "available" or s.stock.relic:
 		return "accepted empty stock"

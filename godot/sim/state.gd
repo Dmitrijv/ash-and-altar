@@ -1,19 +1,14 @@
 extends "res://sim/movement.gd"
 
 const Valley = preload("res://sim/valley.gd")
-const OldMap = preload("res://sim/map.gd")
 const HERD_SIZE = 12
 
 
-static func generate_map(seed: int, size := VALLEY_SIZE, version := VALLEY_VERSION) -> Dictionary:
-	var map: Dictionary
-	if size == LEGACY_SIZE or version < VALLEY_VERSION:
-		map = OldMap.new().generate(seed, size)
-	else:
-		map = Valley.new().generate(seed, size)
+static func generate_map(seed: int) -> Dictionary:
+	var map := Valley.new().generate(seed)
 	index_resources(map)
-	index_water(map, version == VALLEY_VERSION)
-	spawn_schools(map, 0)
+	index_water(map, true)
+	spawn_schools(map)
 	return map
 
 
@@ -125,8 +120,8 @@ static func school_stream(map: Dictionary, turn: int) -> Callable:
 	return random_stream(map.seed ^ 0x46495348 ^ (turn * 7919))
 
 
-static func spawn_schools(map: Dictionary, period: int) -> void:
-	var draw := school_stream(map, period)
+static func spawn_schools(map: Dictionary) -> void:
+	var draw := school_stream(map, 0)
 	map.schools = []
 	for pool: PackedInt32Array in map.schoolPools:
 		map.schools.append(pool[floori(draw.call() * pool.size())])
@@ -200,28 +195,26 @@ static func spawn_deer(s: Dictionary, avoid := Rect2()) -> void:
 		s.deer[id] = deer
 
 
-static func create_game(seed: int, hero: String = "warden", size := VALLEY_SIZE, version := VALLEY_VERSION, campaign := true) -> Dictionary:
-	var map := generate_map(seed, size, version)
-	var start: Dictionary = map.sites[0] if map.has("sites") else (LEGACY_START if size == LEGACY_SIZE else START)
-	var altar: Dictionary = map.get("altar", LEGACY_ALTAR if size == LEGACY_SIZE else ALTAR)
+static func create_game(seed: int, hero: String = "warden") -> Dictionary:
+	var map := generate_map(seed)
+	var start: Dictionary = map.sites[0] if map.has("sites") else START
+	var altar: Dictionary = map.get("altar", ALTAR)
 	var s := {
 		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
 		"hero": actor(hero, start, 150), "hearth": null,
 		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0},
 		"buildings": [], "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
-		"campaign": campaign,
-		"stock": (STARTING_STOCK if campaign else DEMO_STOCK).duplicate(), "tech": [], "sacrificed": false,
-		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": float(FIRST_RAIN) if campaign else 30.0, "lightning": 0.0,
+		"stock": STARTING_STOCK.duplicate(), "tech": [], "sacrificed": false,
+		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": float(FIRST_RAIN), "lightning": 0.0,
 		"previousWeather": "clear", "weatherSince": 0.0,
-		"nextVisitor": float(FIRST_VISITOR) if campaign else 19.0, "visitors": [], "visitorsResolved": 0, "autoWelcome": false,
+		"nextVisitor": float(FIRST_VISITOR), "visitors": [], "visitorsResolved": 0, "autoWelcome": false,
 		"waves": [], "kills": 0, "losses": 0,
 		"message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
 	for i in 4:
 		add_settler(s, start)
-	if campaign:
-		spawn_deer(s)
+	spawn_deer(s)
 	return s
 
 
@@ -266,7 +259,7 @@ static func waiting(s: Dictionary) -> Array:
 
 
 static func night(s: Dictionary) -> bool:
-	return s.clock >= dusk(s)
+	return s.clock >= DUSK
 
 
 static func weather_blend(s: Dictionary) -> float:
@@ -334,7 +327,7 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 		return null
 	if s.map.has("carts") and s.map.carts.has(p.job):
 		return s.map.carts[p.job]
-	if s.has("deer") and s.deer.has(p.job):
+	if s.deer.has(p.job):
 		return s.deer[p.job]
 	for b in s.buildings:
 		if b.id == p.job:

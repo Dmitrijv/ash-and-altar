@@ -16,7 +16,7 @@ New valleys keep ponds of at least nine water tiles connected along their edges.
 
 [Raids](../godot/sim/combat.gd) consider offscreen formations around the chosen hearth. A path search estimates the lead raider’s march and direction on entering a circle the size of Watchtower sight. A ten-second warning keeps its positions through a save. Moving into the spawn area forces a new forecast. The [Rain Bell](../godot/sim/bell.gd) favors a seeded direction and the [Mason’s Cart](../godot/sim/cart.gd) favors the opposite direction, subject to walking distance and clearance.
 
-[New journeys](../godot/sim/state.gd) use generator 3 and a private random stream. After six failed candidates the generator falls back to the [earlier 120 × 80 layout](../godot/sim/map.gd). Continue reads stored terrain. Retry uses the stored version, or the dimensions for unversioned saves. The original 80 × 60 pond maps and the later 120 × 80 center starts remain reproducible.
+[New journeys](../godot/sim/state.gd) use generator 3 and a private random stream. After six failed candidates the generator falls back to the [earlier 120 × 80 layout](../godot/sim/map.gd). Continue reads stored terrain. Retry uses the same seed and generation rules as the original journey.
 
 ## Research and further reading
 

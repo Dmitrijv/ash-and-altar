@@ -139,7 +139,7 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 		c.draw_polyline(tick, label, 2.5, true)
 	elif active:
 		c.icon("fire", p.x, p.y, 2)
-		var fraction: float = 1.0 - project.remaining / Rules.research_time(ui.game, id)
+		var fraction: float = 1.0 - project.remaining / Tech.NODES[id].seconds
 		c.box(x + 3, rect.end.y - 4, (w - 6) * fraction, 2, Color("78c5ff"))
 	elif row.locked:
 		var metal := GOLD if focused else Color("73889d")
@@ -202,7 +202,7 @@ static func _details(c: Paint, row: Dictionary, project: Dictionary) -> void:
 			c.text("%d %s" % [row.cost[kind], Rules.RESOURCES[kind].name], x + 20, 605, 26, color)
 			x += 126
 		c.icon("idle", x, 603)
-		c.text("%ds" % Rules.research_time(s, id), x + 21, 605, 26, PEARL)
+		c.text("%ds" % Tech.NODES[id].seconds, x + 21, 605, 26, PEARL)
 		c.text(row.issue if row.issue else "Ready to research", 1051, 637, 27,
 			Paint.CORAL if row.issue else LEARNED, CENTER, false, 380)
 	c.hint("move", "Navigate", 32, 688)

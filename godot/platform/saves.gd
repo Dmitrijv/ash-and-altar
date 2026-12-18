@@ -9,7 +9,6 @@ const DEFAULTS = {
 	"volume": 0, "hints": true, "flashes": false, "shapes": true,
 	"fullscreen": true, "wide": true, "fps": AUTO_FPS, "showFps": false
 }
-const OLD_PLANTS = {"tomatoes": "bilberries", "peppers": "hazel"}
 const MAX_BYTES = 4 * 1024 * 1024
 
 var directory: String
@@ -22,6 +21,7 @@ func _init(folder: String = "user://") -> void:
 
 static func encode_run(run: Dictionary) -> String:
 	var data := run.duplicate()
+	data.campaign = true
 	data.erase("hearth")
 	data.erase("raidPaths")
 	data.map = run.map.duplicate()
@@ -88,21 +88,17 @@ static func _landmark(s: Dictionary, site: Variant, jobs: Dictionary) -> bool:
 
 static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 	var map: Dictionary = s.map
-	if map.has("cart"):
-		if map.has("carts"):
-			return false
-		map.carts = {"cart": map.cart}
 	if not map.has("carts"):
 		return not has_perch
 	if not s.hearth or s.day < 2 or not map.carts is Dictionary:
 		return false
-	if not map.carts.has("cart") and (not s.campaign or has_perch or not map.carts.has("provisions")):
+	if not map.carts.has("cart") and not map.carts.has("provisions"):
 		return false
 	for id: String in map.carts:
 		var cart: Variant = map.carts[id]
-		if s.campaign and (id not in Rules.Cart.DAYS or s.day < Rules.Cart.DAYS[id]):
+		if id not in Rules.Cart.LOADS or s.day < Rules.Cart.LOADS[id].day:
 			return false
-		if id not in Rules.Cart.LOADS or not _position(cart, map) or cart.get("id") != id or cart.get("kind") != "cart":
+		if not _position(cart, map) or cart.get("id") != id or cart.get("kind") != "cart":
 			return false
 		if not _fields(cart, ["amount"]) or cart.amount not in [0, 1]:
 			return false
@@ -124,15 +120,16 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 				if not _position(point, map) or not Rules.land(map, point.x, point.y) or Rules.distance(last, point) > 3:
 					return false
 				last = point
-		if cart.amount or cart.has("trail") or (map.has("cart") and not has_perch):
+		if cart.amount or cart.has("trail"):
 			jobs[id] = "cart"
 	return not has_perch or Rules.cart_delivered(s)
 
 
 static func _deer(s: Dictionary, jobs: Dictionary) -> bool:
 	if not s.has("deer"):
+		Rules.spawn_deer(s)
 		return true
-	if not s.campaign or not s.deer is Dictionary:
+	if not s.deer is Dictionary:
 		return false
 	for id: String in s.deer:
 		var deer: Variant = s.deer[id]
@@ -142,9 +139,6 @@ static func _deer(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if (deer.hp != 0 and deer.hp != 1) or not Rules.land(s.map, deer.x, deer.y):
 			return false
-		if not deer.has("heading"):
-			deer.heading = PI if deer.facing < 0 else 0.0
-			deer.rest = maxf(deer.graze, 6.0)
 		if not _fields(deer, [], ["heading", "rest"]) or deer.rng < 0 or deer.rng > 0xffffffff:
 			return false
 		if deer.graze < 0 or deer.graze > deer.rest or deer.rest > 16:
@@ -164,12 +158,12 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Dictionary = s.map
 	if not valley.get("tiles") is Array or valley.tiles.size() != valley.cols * valley.rows or not valley.get("nodes") is Array:
 		return false
-	var allowed := ["grass", "water"] if valley.cols == Rules.LEGACY_SIZE.x else ["grass", "meadow", "water", "mountain"]
+	const TILES = ["grass", "meadow", "water", "mountain"]
 	for tile: Variant in valley.tiles:
-		if tile not in allowed:
+		if tile not in TILES:
 			return false
 	if valley.has("generator"):
-		if not _fields(valley, ["generator"]) or valley.generator != Rules.VALLEY_VERSION or valley.cols != Rules.VALLEY_SIZE.x:
+		if not _fields(valley, ["generator"]) or valley.generator != Rules.VALLEY_VERSION:
 			return false
 		if valley.get("layout") not in ["Lakeside Meadow", "Two Passes"] or not valley.get("sites") is Array or valley.sites.size() != 2:
 			return false
@@ -191,8 +185,6 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	for node: Variant in valley.nodes:
 		if not _position(node, valley) or not _fields(node, ["amount"]) or node.amount < 0:
 			return false
-		if node.get("kind") in OLD_PLANTS:
-			node.kind = OLD_PLANTS[node.kind]
 		if node.get("kind") not in Rules.PLANTS and node.get("kind") not in ["wood", "stone", "relic"]:
 			return false
 		if node.kind in Rules.PLANTS and node.amount > Rules.PLANTS[node.kind].food:
@@ -226,10 +218,6 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.has("saplings"):
 				if not b.saplings is Dictionary or Rules.Tech.FARMING not in s.tech:
 					return false
-				for old: String in OLD_PLANTS:
-					if b.saplings.has(old):
-						b.saplings[OLD_PLANTS[old]] = b.saplings[old]
-						b.saplings.erase(old)
 				for kind: String in b.saplings:
 					if kind not in Rules.PLANTS or not _fields(b.saplings, [kind]) or b.saplings[kind] < 0:
 						return false
@@ -271,9 +259,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 	if not _carts(s, jobs, has_perch):
 		return false
-	if valley.has("schools"):
-		if not valley.schools is Array or not _water_cells(valley, valley.schools):
-			return false
+	if not valley.get("schools") is Array or not _water_cells(valley, valley.schools):
+		return false
 	# Population validation resolves jobs against the validated resources.
 	Rules.index_resources(valley)
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitors and not s.elapsed)
@@ -346,8 +333,6 @@ static func _fisherman(s: Dictionary, p: Dictionary) -> bool:
 static func _priest(p: Dictionary, chapel: Dictionary, occupied: Array[int]) -> bool:
 	if not chapel:
 		return false
-	if not p.has("mana") and not p.has("autocast") and not p.has("prayerSlot"):
-		Rules.prepare_priest(p, chapel.level)
 	if not _fields(p, [], ["mana"]) or p.mana < 0 or p.mana > Rules.UNITS.priest.mana:
 		return false
 	if not p.get("autocast") is Dictionary or p.autocast.size() != chapel.level:
@@ -421,11 +406,6 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if (cart.amount == 0) != (p.carrying == "cart"):
 					return false
 				if p.carrying:
-					# Older journeys stored the wreck at its original site throughout delivery.
-					if s.map.has("cart"):
-						cart.x = p.x
-						cart.y = p.y
-						Rules.Cart.hitch(cart)
 					if not cart.has("trail"):
 						return false
 					var end: Dictionary = cart.trail.back() if cart.trail else cart
@@ -445,15 +425,14 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			elif p.carrying != null:
 				if kind == "farm" or p.carrying != ("food" if kind in Rules.PLANTS else kind):
 					return false
-				if p.load < 1 or p.load > Rules.load_limit(s, p, kind):
+				if p.load < 1 or p.load > Rules.load_limit(p, kind):
 					return false
 			if kind in Rules.PLANTS:
 				var plant: Dictionary = Rules.employed_at(s, p)
 				if (not plant.amount and not p.carrying) or plant.amount + p.load > Rules.PLANTS[kind].food:
 					return false
-				# A final load already on its way in an older save still leaves a living bush.
 				if not plant.amount and not plant.has("ripeAt"):
-					Rules.start_growth(s, plant)
+					return false
 			jobs.erase(p.job)
 		elif p.carrying != null:
 			return false
@@ -462,10 +441,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		if cart.has("pusher"):
 			if not puller or not pushers.has(cart.id):
 				return false
-		elif puller:
-			# Solo expeditions from older journeys leave a loaded cart where it stopped.
-			Rules.Cart.disband(s, cart)
-		elif cart.has("trail"):
+		elif puller or cart.has("trail"):
 			return false
 	for e: Variant in s.enemies:
 		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute"], s.map):
@@ -481,37 +457,12 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		ids[v.id] = true
 		spots[v.variant] = true
 	if s.has("visitorsLeaveAt"):
-		if not s.campaign or not s.visitors or not _number(s.visitorsLeaveAt):
+		if not s.visitors or not _number(s.visitorsLeaveAt):
 			return false
 		if s.visitorsLeaveAt <= s.elapsed or s.visitorsLeaveAt > s.elapsed + Rules.CYCLE:
 			return false
-	elif s.campaign and Rules.waiting(s):
+	elif Rules.waiting(s):
 		s.visitorsLeaveAt = s.elapsed + Rules.CYCLE
-	return true
-
-
-static func _restore_visitors(s: Dictionary) -> bool:
-	if s.has("visitors"):
-		return s.visitors is Array and not s.has("visitor") and s.visitors.size() <= Rules.VISITOR_SPOTS.size()
-	if not s.has("visitor"):
-		return false
-	var v: Variant = s.visitor
-	s.erase("visitor")
-	s.visitors = []
-	if v == null:
-		return true
-	if not v is Dictionary or not v.get("met", false) is bool:
-		return false
-	# Honor an existing second-traveler offer, including one still on the road.
-	v.erase("met")
-	v.waiting = v.get("waiting", false)
-	v.id = s.nextId
-	s.nextId += 1
-	v.role = ""
-	if s.visitorsResolved == 1:
-		v.role = "guard" if s.seed % 2 == 0 else "archer"
-	s.visitors.append(v)
-	s.nextVisitor = s.elapsed + Rules.DEMO_VISIT_INTERVAL
 	return true
 
 
@@ -526,16 +477,6 @@ static func _research(s: Dictionary) -> bool:
 			return false
 		s.tech[i] = id
 		learned[id] = true
-	# Plantations predate the two food branches. Keep built plots and paid Sowing projects.
-	if not s.map.has("schools"):
-		var farming := Rules.Tech.SOWING in learned
-		for b: Variant in s.buildings:
-			if b is Dictionary:
-				var project: Variant = b.get("research")
-				if b.get("kind") == "farm" or (project is Dictionary and project.get("id") == Rules.Tech.SOWING):
-					farming = true
-		if farming and Rules.Tech.FARMING not in learned and Rules.Tech.SUSTAINABLE_LIVING not in learned:
-			s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING] + s.tech
 	for id: int in s.tech:
 		if Rules.prerequisites(s, id):
 			return false
@@ -547,32 +488,30 @@ static func _project(s: Dictionary, project: Variant) -> bool:
 		return false
 	# The cost was paid at the start. Only the unfinished work travels with the save.
 	return project.id not in s.tech and not Rules.prerequisites(s, project.id) \
-		and project.remaining > 0 and project.remaining <= Rules.research_time(s, project.id)
+		and project.remaining > 0 and project.remaining <= Rules.Tech.NODES[project.id].seconds
 
 
 static func _restore(s: Variant) -> bool:
-	if not _fields(s, ["seed", "rng", "day", "front", "nextId", "kills", "losses"],
-			["elapsed", "clock", "nextWeather", "lightning", "nextVisitor", "messageTime"]):
+	# Three-night saves share the filename but lack the campaign marker.
+	if not s is Dictionary or not s.get("campaign") is bool or not s.campaign:
+		return false
+	s.erase("campaign")
+	if not _fields(s, ["seed", "rng", "day", "front", "nextId", "kills", "losses", "visitorsResolved"],
+			["elapsed", "clock", "nextWeather", "weatherSince", "lightning", "nextVisitor", "messageTime"]):
 		return false
 	s.erase("raidPaths")
-	if not s.has("campaign"):
-		s.campaign = false
-	if not s.campaign is bool or (s.has("quietUntil") and (not _number(s.quietUntil) or s.quietUntil < 0)):
+	if s.has("quietUntil") and (not _number(s.quietUntil) or s.quietUntil < 0):
 		return false
 	if s.day < 1 or s.rng < 0 or s.rng > 0xffffffff or s.front < 0 or s.get("status") not in ["playing", "won", "lost"]:
 		return false
-	if not s.has("visitorsResolved"):
-		s.visitorsResolved = 0
-	if not _fields(s, ["visitorsResolved"]) or s.visitorsResolved < 0:
+	if s.visitorsResolved < 0:
 		return false
-	if not _restore_visitors(s) or not s.get("message") is String or not _fields(s.get("stock"), ["wood", "stone", "relic"], ["food"]):
+	if not s.get("message") is String or not _fields(s.get("stock"), ["wood", "stone", "relic"], ["food"]):
 		return false
-	if not s.has("autoWelcome"):
-		s.autoWelcome = false
 	for key in ["sacrificed", "rally", "endless", "autoWelcome"]:
 		if not s.get(key) is bool:
 			return false
-	for key in ["buildings", "people", "enemies", "waves", "tech"]:
+	for key in ["buildings", "people", "enemies", "waves", "tech", "visitors"]:
 		if not s.get(key) is Array:
 			return false
 	for wave: Variant in s.waves:
@@ -580,7 +519,7 @@ static func _restore(s: Variant) -> bool:
 			return false
 	if not _fields(s.get("map"), ["seed", "cols", "rows"]) or s.map.seed != s.seed:
 		return false
-	if Vector2(s.map.cols, s.map.rows) not in [Vector2(Rules.VALLEY_SIZE), Vector2(Rules.LEGACY_SIZE)]:
+	if Vector2i(s.map.cols, s.map.rows) != Rules.VALLEY_SIZE:
 		return false
 	if not _actor(s.get("hero"), Rules.HEROES.keys(), s.map) or not _fields(s.hero, [], ["dash", "dodge", "power"]):
 		return false
@@ -588,34 +527,14 @@ static func _restore(s: Variant) -> bool:
 		return false
 	if not _position(s.get("altar"), s.map) or s.altar.get("kind") != "altar" or not _fields(s.altar, ["level"], ["boost"]):
 		return false
-	if s.get("weather") not in Rules.FORECASTS:
+	if s.get("weather") not in Rules.FORECASTS or s.get("previousWeather") not in Rules.FORECASTS:
 		return false
-	if s.get("previousWeather") == null:
-		s.previousWeather = s.weather
-	if s.get("weatherSince") == null:
-		s.weatherSince = s.elapsed
-	if s.previousWeather not in Rules.FORECASTS or not _number(s.weatherSince) or s.weatherSince < 0 or s.weatherSince > s.elapsed:
+	if s.weatherSince < 0 or s.weatherSince > s.elapsed:
 		return false
 	s.effects = []
 	s.sounds = []
 	var jobs := {}
 	return _research(s) and _valley(s, jobs) and _deer(s, jobs) and _population(s, jobs)
-
-
-static func _resume(run: Variant) -> Dictionary:
-	if not _restore(run) or run.status == "lost" or run.people.is_empty():
-		return {}
-	if run.map.erase("cart"):
-		Rules.Cart.reveal(run)
-	Rules.index_water(run.map)
-	if not run.map.has("schools"):
-		Rules.spawn_schools(run.map, floori(run.elapsed / Rules.SCHOOL_INTERVAL))
-	if run.campaign and not run.has("deer"):
-		Rules.spawn_deer(run)
-	if run.status == "won":
-		run.status = "playing"
-		run.endless = true
-	return run
 
 
 static func _parse(text: String) -> Variant:
@@ -624,7 +543,14 @@ static func _parse(text: String) -> Variant:
 
 
 static func decode_run(json: String) -> Dictionary:
-	return _resume(_parse(json))
+	var run: Variant = _parse(json)
+	if not _restore(run) or run.status == "lost" or run.people.is_empty():
+		return {}
+	Rules.index_water(run.map)
+	if run.status == "won":
+		run.status = "playing"
+		run.endless = true
+	return run
 
 
 static func _settings(options: Variant) -> Dictionary:

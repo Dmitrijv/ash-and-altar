@@ -281,7 +281,7 @@ func _haste(wolf: Dictionary) -> void:
 
 
 func _markers() -> void:
-	for deer: Dictionary in _run.get("deer", {}).values():
+	for deer: Dictionary in _run.deer.values():
 		if deer.hp:
 			continue
 		var carrier: Variant = Rules.worker(_run, deer)
@@ -395,7 +395,7 @@ func _draw() -> void:
 		_brackets(Rules.site_rect(pos), Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
-		if cursor.kind == "tower" and _run.campaign:
+		if cursor.kind == "tower":
 			for deer: Dictionary in Rules.deer_in_range(_run, cursor):
 				_tip(deer, 35, Color("addec6"))
 		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")

@@ -16,9 +16,9 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	var migration := _old_plants()
-	if migration:
-		errors.append(migration)
+	var issue := _saved_plants()
+	if issue:
+		errors.append(issue)
 	for kind: String in Rules.PLANTS:
 		var error := _harvest(kind)
 		if error:
@@ -35,27 +35,25 @@ static func _camp() -> Dictionary:
 	return s
 
 
-static func _old_plants() -> String:
+static func _saved_plants() -> String:
 	var s := _camp()
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	s.hearth.saplings = {"tomatoes": 2, "peppers": 1}
+	s.hearth.saplings = {"bilberries": 2, "hazel": 1}
 	var shrub: Dictionary = Rules.find_work(s, "bilberries")
 	shrub.amount = 0
 	shrub.ripeAt = 39
 	var hazel: Dictionary = Rules.find_work(s, "hazel")
 	Rules.assign(s, hazel)
-	shrub.kind = "tomatoes"
-	hazel.kind = "peppers"
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or saved.hearth.saplings != {"bilberries": 2, "hazel": 1}:
-		return "lost saplings from an older valley"
+		return "lost saplings on reload"
 	var job: Dictionary = Rules.employed_at(saved, saved.people[0])
 	if job.kind != "hazel" or job.id != hazel.id:
-		return "lost gathering job from an older valley"
+		return "lost gathering job on reload"
 	for node: Dictionary in saved.map.nodes:
 		if node.id == shrub.id and node.kind == "bilberries" and node.get("ripeAt") == 39:
 			return ""
-	return "lost plant or regrowth timer from an older valley"
+	return "lost plant or regrowth timer on reload"
 
 
 static func _harvest(kind: String) -> String:
@@ -81,9 +79,8 @@ static func _harvest(kind: String) -> String:
 		return "lost final cargo on reload"
 	if kind == "berries":
 		node.erase("ripeAt")
-		var legacy := Saves.decode_run(Saves.encode_run(s))
-		if not legacy or not Rules.employed_at(legacy, legacy.people[1]).has("ripeAt"):
-			return "older pickup lost its bush"
+		if Saves.decode_run(Saves.encode_run(s)):
+			return "accepted missing regrowth timer on final pick"
 		Rules.start_growth(s, node)
 	p.hp = 0
 	Rules.step(s)

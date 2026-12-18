@@ -98,7 +98,7 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 		_shader.set_shader_parameter("cloud_origin", origin - drift)
 		_shader.set_shader_parameter("detail_origin", origin - drift * Vector2(1.13, 0.76))
 	_shader.set_shader_parameter("cover", Vector2(cover.x, cover.y))
-	var dusk := clampf(1 - absf(s.clock - Rules.dusk(s) + 7) / 12, 0, 1)
+	var dusk := clampf(1 - absf(s.clock - Rules.DUSK + 7) / 12, 0, 1)
 	visible = cover.y > 0 or dark > 0 or dusk > 0 or firelight.visible or not halos.is_empty()
 	_shader.set_shader_parameter("dusk", dusk)
 	_shader.set_shader_parameter("darkness", dark)

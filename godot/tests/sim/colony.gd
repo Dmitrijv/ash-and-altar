@@ -135,10 +135,10 @@ static func _routing() -> String:
 
 
 static func _placement() -> String:
-	var shore := Rules.create_game(100001, "warden", Rules.LEGACY_SIZE)
-	Rules.build(shore, "fire", {"x": 108, "y": 60})
+	var shore := Rules.create_game(100000)
+	Rules.build(shore, "fire", {"x": 108, "y": 108})
 	var site := Rules.suggested_site(shore)
-	if site.x != 180 or site.y != 252 or Rules.build(shore, "house", site) or Rules.capacity(shore) != 9:
+	if site.x != 180 or site.y != 300 or Rules.build(shore, "house", site) or Rules.capacity(shore) != 9:
 		return "missed distant cottage site"
 	var s := _settle()
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
@@ -226,8 +226,10 @@ static func _casualty() -> String:
 	var s := _settle()
 	var relic: Dictionary = Rules.find_work(s, "relic")
 	Rules.assign(s, relic)
-	for i in 155:
+	for i in 237:
 		Rules.step(s)
+	if s.people[0].carrying != "relic":
+		return "missing relic at pickup"
 	s.people[0].hp = 0
 	Rules.step(s)
 	if relic.amount != 1 or s.stock.relic or s.losses != 1 or Rules.assign(s, relic):
@@ -244,13 +246,14 @@ static func _learn(s: Dictionary, id: int) -> String:
 	if issue:
 		return issue
 	for tick in roundi(Rules.Tech.NODES[id].seconds / Rules.STEP):
-		Rules.step(s)
+		Rules.advance_research(s)
 	return "" if id in s.tech else "research unfinished"
 
 
 static func _research(hero: String) -> String:
-	var s := Rules.create_game(9, hero, Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
-	Rules.build(s, "fire", s.hero)
+	var s := _settle(9, hero)
+	s.stock.stone = 7
+	s.stock.wood = 24
 	var site := Rules.suggested_site(s)
 	var building: String = Rules.hero_data(s).building
 	var opposite := "grove" if hero == "ember" else "forge"
@@ -260,12 +263,12 @@ static func _research(hero: String) -> String:
 		return "research prerequisites"
 	var ore: Dictionary = Rules.find_work(s, "stone")
 	Rules.assign(s, ore)
-	for i in 600:
+	for i in 6600:
 		if not Rules.worker(s, ore):
 			break
 		Rules.step(s)
 	if ore.amount or s.stock.stone != 12 or Rules.build(s, building, site):
-		return "miner failed to deliver twice or unique building failed"
+		return "miner failed to empty the deposit or unique building failed"
 	if _learn(s, 1) or not Rules.research(s, 3) or _learn(s, 2):
 		return "branch prerequisites"
 	if Rules.research(s, 3) != "Need 1 more relic":

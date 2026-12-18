@@ -18,7 +18,7 @@ static func _campaign() -> String:
 	Rules.build(s, "fire", s.hero)
 	if Rules.RAID_SIZES.size() != Rules.NIGHTS:
 		return "missing raid sizes"
-	if Rules.CYCLE != 480 or Rules.DUSK != 390 or Rules.SECOND_WAVE != 425 or Rules.nights(s) != 15:
+	if Rules.CYCLE != 480 or Rules.DUSK != 390 or Rules.SECOND_WAVE != 425 or Rules.NIGHTS != 15:
 		return "unexpected campaign clock"
 	for day in range(1, 16):
 		s.day = day
@@ -41,7 +41,7 @@ static func _campaign() -> String:
 	if not Rules.raid_imminent(s) or Rules.lookout_report(s) or s.weather != "clear" or s.visitors:
 		return "an unobserved raid should still defer weather and visitors"
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or not s.campaign or not s.waves[0].boss:
+	if not s or not s.waves[0].boss:
 		return "lost final warning"
 	s.clock = Rules.SECOND_WAVE - 0.01
 	Rules.step(s)
@@ -97,10 +97,10 @@ static func _warning() -> String:
 
 
 static func _approach() -> String:
-	for seed in [42, 9]:
-		var shore: bool = seed == 9
-		var s := Rules.create_game(seed, "warden", Rules.LEGACY_SIZE if shore else Rules.VALLEY_SIZE)
-		Rules.build(s, "fire", {"x": 1860, "y": 1356} if shore else s.hero)
+	for seed in [42, 100000]:
+		var shore: bool = seed == 100000
+		var s := Rules.create_game(seed)
+		Rules.build(s, "fire", {"x": 108, "y": 108} if shore else s.hero)
 		s.day = 2
 		s.clock = Rules.SECOND_WAVE - 10
 		s.waves = [{"time": Rules.SECOND_WAVE, "count": 4}]

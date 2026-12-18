@@ -363,9 +363,7 @@ func paint(map: Dictionary) -> void:
 	motes.clear()
 	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
 	_base(map.tiles)
-	if map.cols == Data.LEGACY_SIZE.x:
-		_road(Data.LEGACY_START, Data.LEGACY_ALTAR)
-	elif map.cols == Data.VALLEY_SIZE.x:
+	if map.cols == Data.VALLEY_SIZE.x:
 		Mountains.paint(image, _indices, map)
 		if map.has("sites"):
 			_trail(map)

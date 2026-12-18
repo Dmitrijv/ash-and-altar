@@ -59,7 +59,7 @@ static func _disk(saves: Saves, errors: Array[String]) -> void:
 	var path := saves.directory.path_join(Saves.RUN)
 	var original := Saves.read_file(path)
 	var s := saves.load_game()
-	if not s or not is_same(s.hearth, s.buildings[0]) or s.people[0].job != "n2433":
+	if not s or not is_same(s.hearth, s.buildings[0]) or s.people[0].job != "n5337":
 		errors.append("Missing job or detached hearth")
 		return
 	var invalid := s.duplicate(true)
@@ -70,10 +70,10 @@ static func _disk(saves: Saves, errors: Array[String]) -> void:
 	invalid.weatherSince = s.elapsed + 1
 	if Saves.decode_run(Saves.encode_run(invalid)):
 		errors.append("Future weather transition accepted")
-	for i in 120:
+	for i in 182:
 		Rules.step(s)
 	if s.stock.relic != 1 or s.people[0].carrying:
-		errors.append("Tick 275 delivery after disk reload")
+		errors.append("Tick 419 delivery after disk reload")
 	s.hearth.hp = 5
 	Rules.repair(s)
 	if s.buildings[0].hp != 75:
@@ -96,20 +96,20 @@ static func _disk(saves: Saves, errors: Array[String]) -> void:
 	if saves.load_game():
 		errors.append("Corrupt JSON loaded")
 	s.weather = "rain"
-	s.erase("weatherSince")
-	s.erase("previousWeather")
+	s.weatherSince = s.elapsed
+	s.previousWeather = "clear"
 	s.stock.food = 2.5
 	s.tech = [0, 1]
 	s.people[0].path = [{"x": 180.0, "y": 228.0}]
 	s.sounds = ["confirm"]
 	s.effects = [{"life": 4}]
 	if not saves.save_game(s):
-		errors.append("Could not save old weather fields")
+		errors.append("Could not save weather transition")
 		return
-	var legacy := saves.load_game()
-	if legacy.previousWeather != "rain" or Rules.weather_blend(legacy) != 1 or legacy.stock.food != 2.5:
+	var loaded := saves.load_game()
+	if loaded.previousWeather != "clear" or Rules.weather_blend(loaded) != 0 or loaded.stock.food != 2.5:
 		errors.append("Weather or fractional food changed")
-	if legacy.tech != [0, 1] or legacy.people[0].path != s.people[0].path or legacy.sounds or legacy.effects:
+	if loaded.tech != [0, 1] or loaded.people[0].path != s.people[0].path or loaded.sounds or loaded.effects:
 		errors.append("Research, paths or transient fields after reload")
 	s.status = "won"
 	if not saves.save_game(s) or not saves.load_game().get("endless", false):
@@ -141,32 +141,21 @@ static func _valley_size(saves: Saves, errors: Array[String]) -> void:
 	loaded.hero.x = 2880
 	if Saves.decode_run(Saves.encode_run(loaded)):
 		errors.append("Accepted a hero outside the expanded valley")
-	s.map.rows = Rules.LEGACY_SIZE.y
+	s.map.rows = 60
 	if Saves.decode_run(Saves.encode_run(s)):
 		errors.append("Accepted mixed valley dimensions")
 
 
 static func _arrivals_and_bell(errors: Array[String]) -> void:
-	var s := Rules.create_game(471064, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(471064, "warden")
 	Rules.build(s, "fire", s.hero)
-	for tick in 1110:
+	s.clock = Rules.FIRST_VISITOR
+	s.elapsed = s.clock
+	for tick in 600:
 		Rules.step(s)
-	s.visitor = s.visitors[0]
-	s.erase("visitors")
-	s.nextId -= 1
-	s.visitor.erase("id")
-	s.visitor.erase("role")
-	s.visitor.met = true
-	s.visitorsResolved = 1
-	var veteran := Saves.decode_run(Saves.encode_run(s))
-	if not veteran or veteran.visitors[0].role != "guard" or veteran.visitors[0].id != s.nextId:
-		errors.append("Legacy veteran offer or identity changed")
-	s.erase("visitorsResolved")
-	s.erase("autoWelcome")
-	s.map.erase("bell")
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or s.autoWelcome or not s.visitors[0].waiting or s.visitors[0].role or s.visitorsResolved:
-		errors.append("Legacy visitor changed on reload")
+		errors.append("Waiting traveler changed on reload")
 		return
 	var invalid_policy := s.duplicate(true)
 	invalid_policy.autoWelcome = "false"
@@ -177,9 +166,12 @@ static func _arrivals_and_bell(errors: Array[String]) -> void:
 		invalid.visitors[0][field] = {"role": "brute", "id": 1, "variant": 6, "waiting": 1}[field]
 		if Saves.decode_run(Saves.encode_run(invalid)):
 			errors.append("Accepted invalid traveler " + field)
-	Rules.step(s)
+	s.clock = Rules.FIRST_RAIN
+	s.elapsed = s.clock
+	for tick in 181:
+		Rules.step(s)
 	if not s.map.has("bell") or s.map.bell.status != "available":
-		errors.append("Legacy journey missed the first rain")
+		errors.append("Resumed journey missed the first rain")
 		return
 	for field in ["visitorsResolved", "status", "x", "kind"]:
 		var invalid := s.duplicate(true)
@@ -237,27 +229,19 @@ static func _rescue_in_transit(errors: Array[String]) -> void:
 
 
 static func _expedition(saves: Saves, errors: Array[String]) -> void:
-	var s := Rules.create_game(471064, "warden", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(471064, "warden")
 	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "tower", Rules.suggested_site(s))
 	Rules.build(s, "barracks", Rules.suggested_site(s))
 	s.stock.stone = 4
 	Rules.train(s, "guard")
 	Rules.train(s, "guard")
-	# An older journey partway through Day 2 has neither a cart nor posts.
-	s.day = 2
-	s.clock = 5.0
-	s.elapsed = 130.0
-	s.front = 2
-	s.nextWeather = 180.0
-	s.nextVisitor = 180.0
+	Rules.Bell.reveal(s)
+	s.day = Rules.Cart.LOADS.cart.day
+	Rules.Cart.reveal(s)
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.map.has("carts"):
-		errors.append("Could not resume a pre-cart valley")
-		return
-	Rules.step(s)
-	if not s.map.has("carts") or not s.map.has("bell"):
-		errors.append("Missing Day 2 landmarks on resume")
+	if not s or not s.map.has("carts") or not s.map.has("bell"):
+		errors.append("Missing Day 4 landmarks on resume")
 		return
 	var tower: Dictionary = s.buildings[1]
 	s.hero.x = tower.x
@@ -345,7 +329,19 @@ static func _mid_toll(errors: Array[String]) -> void:
 static func _journeys(saves: Saves, errors: Array[String]) -> void:
 	var settings := saves.load_settings()
 	var path := saves.directory.path_join(Saves.RUN)
-	_store(path, Saves.encode_run(Rules.create_game(42)))
+	var campaign := Saves.encode_run(Rules.create_game(42))
+	var retired: Dictionary = JSON.parse_string(campaign)
+	for marker in [false, null, "true"]:
+		retired.campaign = marker
+		if marker == null:
+			retired.erase("campaign")
+		var data := JSON.stringify(retired)
+		_store(path, data)
+		if saves.load_game() or saves.list_games() or saves.new_slot() != 2 or Saves.read_file(path) != data:
+			errors.append("A retired journey was loaded, overwritten or offered as a free slot")
+	if saves.load_settings() != settings:
+		errors.append("Retiring a journey changed settings")
+	_store(path, campaign)
 	DirAccess.rename_absolute(path, path + ".bak")
 	var ui := Controller.new(saves, 42)
 	if ui.journeys.size() != 1 or ui.journeys[0].seed != 42:

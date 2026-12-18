@@ -318,7 +318,7 @@ static func cantor(errors: Array) -> void:
 			return
 		ui.action("back")
 		ui.game.stock.stone = 4
-		for tick in Rules.research_time(ui.game, 0) * 30:
+		for tick in Rules.Tech.NODES[0].seconds * 30:
 			Rules.step(ui.game)
 		actions(ui, ["build", "up", "up", "up", "accept", "accept"])
 		if ui.panel or not Rules.hero_altar(ui.game):
@@ -385,18 +385,18 @@ static func journeys(errors: Array) -> void:
 
 static func placement(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
-	ui.start(Rules.create_game(100001, "warden", Rules.LEGACY_SIZE))
+	ui.start(Rules.create_game(100000))
 	var s := ui.game
 	s.hero.x = 108
-	s.hero.y = 60
+	s.hero.y = 108
 	s.hero.dash = 0.12
 	ui.action("accept")
-	if s.hero.x != 90 or s.hero.y != 76 or s.hero.dash != 0:
+	if s.hero.x != 90 or s.hero.y != 124 or s.hero.dash != 0:
 		errors.append("Hearth interaction offset or dash")
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	var before: Dictionary = s.stock.duplicate()
 	actions(ui, ["build", "accept"])
-	if ui.panel != "place" or ui.cursor.x != 180 or ui.cursor.y != 252:
+	if ui.panel != "place" or ui.cursor.x != 180 or ui.cursor.y != 300:
 		errors.append("Initial plantation site")
 	for i in 16:
 		ui.action("up")
@@ -545,10 +545,11 @@ static func traveler(errors: Array) -> void:
 
 static func veteran(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
-	ui.start(Rules.create_game(100071, "ember", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false))
+	ui.start(Rules.create_game(100071, "ember"))
 	ui.action("accept")
 	var s := ui.game
-	for tick in 960:
+	preload("res://tests/sim/veteran.gd").next_party(s)
+	for tick in 600:
 		Rules.step(s)
 	var worker: Dictionary = s.visitors[0]
 	s.hero.x = worker.x
@@ -606,26 +607,15 @@ static func bell(errors: Array) -> void:
 
 static func lose_and_retry(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
-	var previous := Rules.create_game(471064, "warden", Rules.VALLEY_SIZE, 2)
-	var loaded := Saves.decode_run(Saves.encode_run(previous))
-	if not loaded or loaded.map != previous.map:
-		errors.append("Reload changed an unversioned 120 × 80 valley")
-		return
-	ui.start(loaded)
+	var saved := Saves.decode_run(Saves.encode_run(Rules.create_game(42)))
+	ui.start(saved)
+	ui.action("accept")
+	saved.hero.hp = 0
+	Rules.step(saved)
 	ui.open("lost")
 	ui.action("accept")
-	if ui.game.map != previous.map or ui.game.hero.x != Rules.START.x:
-		errors.append("Retry replaced a pre-clearings valley")
-
-	var legacy := Rules.create_game(42, "warden", Rules.LEGACY_SIZE)
-	ui.start(legacy)
-	ui.action("accept")
-	legacy.hero.hp = 0
-	Rules.step(legacy)
-	ui.open("lost")
-	ui.action("accept")
-	if ui.game.map != legacy.map or ui.game.hero.x != Rules.LEGACY_START.x or ui.game.hearth:
-		errors.append("Retry replaced an older valley")
+	if ui.game.map != Rules.generate_map(42) or ui.game.hero.x != saved.map.sites[0].x or ui.game.hearth:
+		errors.append("Retry replaced a saved valley")
 
 	ui.start_fresh("ember", 471064)
 	var opening: Dictionary = ui.game.map.duplicate(true)

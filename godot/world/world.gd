@@ -94,8 +94,8 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	view = Rect2(camera(run, ui, size), size)
 	_time = ui.time
 	_terrain.prepare(run.map, view)
-	var dusk: float = (run.clock - Rules.dusk(run) + 12) / 13.0
-	var dawn: float = (Rules.cycle(run) - run.clock) / 8.0
+	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
+	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
 	_lights.illuminate(run, view, _time, dark)
 	_rain.update_view(run, view, _time)
@@ -117,8 +117,7 @@ func _range() -> void:
 		radius = Rules.COMMON_ALTAR_RADIUS
 	elif kind == "tower":
 		radius = Rules.sight_radius(_run, _ui.cursor)
-		if _run.campaign:
-			Overlay.post_ring(self, pos, Rules.post_radius(_run, "archer"), Color("addec6"))
+		Overlay.post_ring(self, pos, Rules.post_radius(_run, "archer"), Color("addec6"))
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0
@@ -205,10 +204,10 @@ func _draw_objects() -> void:
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
 	for person in _run.people:
 		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
-				or (_run.has("deer") and _run.deer.has(person.job)):
+				or _run.deer.has(person.job):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
-	for deer: Dictionary in _run.get("deer", {}).values():
+	for deer: Dictionary in _run.deer.values():
 		if _in_view(deer) and (deer.hp or not Rules.worker(_run, deer)):
 			objects.append(deer)
 			visible_through_trees.append(deer)

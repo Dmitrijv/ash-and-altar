@@ -38,9 +38,9 @@ static func _timer() -> String:
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or not is_same(saved.hearth, saved.buildings[0]) or saved.hearth.research.id != 0:
 		return "lost the active project"
-	if not is_equal_approx(saved.hearth.research.remaining, Rules.research_time(s, 0) - 2.0):
+	if not is_equal_approx(saved.hearth.research.remaining, Tech.NODES[0].seconds - 2.0):
 		return "lost time on reload"
-	for tick in Rules.research_time(s, 0) * 30 - 61:
+	for tick in Tech.NODES[0].seconds * 30 - 61:
 		Rules.step(saved)
 	if saved.tech or not Rules.research(saved, 0) or not Rules.locked(saved, "forge"):
 		return "finished early or accepted a duplicate"
@@ -75,7 +75,7 @@ static func _catalog() -> String:
 			var data := Rules.tech_data(s, id)
 			if not data.name or not data.text or not data.cost or Rules.research(s, id):
 				return "unreachable node %d for %s" % [id, hero]
-			for tick in roundi(Rules.research_time(s, id) / Rules.STEP):
+			for tick in roundi(Tech.NODES[id].seconds / Rules.STEP):
 				Rules.advance_research(s)
 			if id not in s.tech or not Rules.research(s, id):
 				return "missing completion or repeatable node %d" % id

@@ -1,6 +1,6 @@
 # Ash & Altar
 
-Keep this a small, single-plane, controller-first colony defense game. The playable target is a 16:9 TV at couch distance. Preserve a clear route from the title through settlement, three nights, victory or defeat, and back. Keep keyboard and gamepad actions equivalent.
+Keep this a small, single-plane, controller-first colony defense game. The playable target is a 16:9 TV at couch distance. Preserve a clear route from the title through settlement, 15 nights, victory or defeat, and back. Keep keyboard and gamepad actions equivalent.
 
 Inspect the relevant code and current diff. Make the smallest coherent change that meets the request. Preserve unrelated edits. Before parallel work, agree on state fields and assign one editor per shared file.
 
@@ -15,7 +15,7 @@ From the repo root, `rg -n -t gdscript '\bplant\(' godot` finds definitions and 
 | Scene, clock, saves | `main.tscn`, `app/main.gd`, `app/clock.gd`, `platform/saves.gd` |
 | `Rules` inheritance in `sim/` | `rules.gd` → `combat.gd` → `colony.gd` → `state.gd` → `movement.gd` → `data.gd` |
 | Balance, RNG, jobs, building | `sim/data.gd`, `sim/colony.gd`, [research catalog and layout](docs/godot.md#research) |
-| Valley generation | `sim/state.gd` selects `sim/valley.gd` (current) or `sim/map.gd` (legacy) |
+| Valley generation | `sim/state.gd` calls `sim/valley.gd` with `sim/map.gd` as the fallback |
 | Landmarks and fishing | `sim/bell.gd`, `sim/cart.gd`, `sim/fishing.gd` |
 | Input and menus | `project.godot`, `input/controls.gd`, `ui/controller.gd`, `ui/menus.gd` |
 | Presentation | `ui/`, `world/`, `art/`, `audio/sound.gd` |

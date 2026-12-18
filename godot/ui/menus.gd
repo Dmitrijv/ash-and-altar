@@ -86,11 +86,11 @@ static func has_building(s: Dictionary, kind: String) -> bool:
 
 
 static func hungry(s: Dictionary) -> bool:
-	return s.people.any(func(p: Dictionary) -> bool: return p.hunger >= Rules.meal(s))
+	return s.people.any(func(p: Dictionary) -> bool: return p.hunger >= Rules.MEAL)
 
 
 static func objective(s: Dictionary) -> String:
-	if s.has("deer") and Rules.hunting_safe(s):
+	if Rules.hunting_safe(s):
 		for deer: Dictionary in s.deer.values():
 			if not deer.hp and not Rules.worker(s, deer) and not Rules.idle_person(s):
 				return "Free a settler in People to bring home venison"
@@ -121,7 +121,7 @@ static func objective(s: Dictionary) -> String:
 		return "Build a Watchtower to see farther at night"
 	if not s.tech and not s.hearth.has("research"):
 		return "Explore Research in the council"
-	return "Defend your settlement" if s.endless else "Nights survived  ·  %d / %d" % [s.day - 1, Rules.nights(s)]
+	return "Defend your settlement" if s.endless else "Nights survived  ·  %d / %d" % [s.day - 1, Rules.NIGHTS]
 
 
 static func row(label: String, action: String, extra: Dictionary = {}) -> Dictionary:
@@ -146,15 +146,12 @@ static func construction(s: Dictionary) -> Array:
 			issue = Rules.missing(s, definition.cost)
 		var detail: String = definition.text
 		match kind:
-			"tower":
-				if s.campaign:
-					detail = "Post a lookout to spot raids and migrants. Archers also hunt deer by day."
 			"house": detail = detail % Rules.cottage_beds(s)
 			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
 			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
 			"mercy_altar", "wrath_altar": detail = detail % Rules.altar_strength(s, kind)
 			"farm":
-				var seconds := roundi(Rules.harvest_time(s) / Rules.multiplier(s, Rules.Tech.IRRIGATION))
+				var seconds := roundi(Rules.HARVEST_TIME / Rules.multiplier(s, Rules.Tech.IRRIGATION))
 				detail = detail % [String.num(Rules.harvest(s)).trim_suffix(".0"), seconds]
 		result.append(row(definition.name, "place", {
 			"kind": kind, "detail": detail, "cost": definition.cost, "issue": issue
@@ -284,7 +281,7 @@ static func roster(s: Dictionary) -> Array:
 			issue = "Rowing back to shore"
 		elif not job and not soldier:
 			issue = "Awaiting work"
-		var hunger := "Starving" if person.hunger >= Rules.meal(s) else "Fed"
+		var hunger := "Starving" if person.hunger >= Rules.MEAL else "Fed"
 		var detail := "%s  ·  %s  ·  %d/%d health." % [Rules.trade_name(person), hunger, ceili(person.hp), person.maxHp]
 		if job and not issue:
 			detail += " Select to recall both settlers." if job.kind == "cart" else " Select to recall this worker."

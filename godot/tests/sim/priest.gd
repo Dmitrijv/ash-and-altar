@@ -31,7 +31,9 @@ static func _training() -> String:
 	if Rules.train(s, "priest") != "Build a Chapel first" or s.stock != stock:
 		return "the Barracks must not unlock priests"
 	for hero: String in Rules.HEROES:
-		s = Rules.create_game(42, hero, Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+		s = Rules.create_game(42, hero)
+		s.stock.wood = 24
+		s.stock.stone = 7
 		Rules.build(s, "fire", s.hero)
 		if Rules.build(s, "chapel", Rules.suggested_site(s)):
 			return "Chapel unavailable to " + hero
@@ -49,7 +51,9 @@ static func _training() -> String:
 
 
 static func _camp() -> Dictionary:
-	var s := Rules.create_game(42, "ember", Rules.VALLEY_SIZE, Rules.VALLEY_VERSION, false)
+	var s := Rules.create_game(42, "ember")
+	s.stock.wood = 24
+	s.stock.stone = 7
 	Rules.build(s, "fire", s.hero)
 	Rules.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")
@@ -225,11 +229,10 @@ static func _queue() -> String:
 static func _saves() -> String:
 	var s := _camp()
 	var p: Dictionary = s.people[0]
-	p.erase("mana")
-	p.erase("autocast")
+	p.mana = 37
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.people[0].mana != 60 or s.people[0].autocast != {"heal": true}:
-		return "legacy priests should resume with a full pool and Heal on"
+	if not s or s.people[0].mana != 37 or s.people[0].autocast != {"heal": true}:
+		return "lost mana or initial Heal setting"
 	p = s.people[0]
 	Rules.upgrade_chapel(s)
 	Rules.toggle_autocast(s, p, "hymn")
