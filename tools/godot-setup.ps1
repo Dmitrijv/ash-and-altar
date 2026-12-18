@@ -1,4 +1,7 @@
-param([ValidateSet('Export', 'Install', 'Play')][string]$Mode = 'Export')
+param(
+    [ValidateSet('Export', 'Install', 'Play')][string]$Mode = 'Export',
+    [ValidatePattern('^[0-9]{1,9}$')][string]$Seed
+)
 
 $ErrorActionPreference = 'Stop'
 $directory = Join-Path $PSScriptRoot '../output/godot-tools'
@@ -33,7 +36,9 @@ if ($Mode -ne 'Export') {
     if ($LASTEXITCODE) { throw 'Godot asset import failed' }
 
     if ($Mode -eq 'Play') {
-        Start-Process -FilePath $editor -WorkingDirectory $project -ArgumentList '--path', '.'
+        $arguments = @('--path', '.')
+        if ($Seed) { $arguments += @('--', "--seed=$Seed") }
+        Start-Process -FilePath $editor -WorkingDirectory $project -ArgumentList $arguments
     }
     return
 }
