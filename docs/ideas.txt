@@ -1,20 +1,30 @@
 this is a collection of ideas I have for the game
 in no particular order or priority.
 
--- wild game, archers in watchtowers shoot automatically,
-idle workers loot the corpses to bring back food
-
 -- build a notification feed, port my Echo addon from warhammer
 
 -- Buildings
-- buildings should take time and labor to build
+- buildings should take time and labor to build (constr stage has special animation)
 - buildings should be destroyable
 - walls and gates (wood and stone)
 - tunnels through mountains (think Banished (was a mod I think))
 - forest regrowth building
+- simple woodcutter hut, lumber mills should be build next to water
 - herbalist, growing herbs for medicine
 
+
+units (both army and workers) should have lvls, lvl up should have a sexu animation and pref sound
+(think older warhammer dawn of war games)
+high lvl units plus 
+
+heroes should be able to carry a couple items (think warcraft 3)
+some consumable,
+some perma bonuses
+some bonuses to nearby units (think banner)
+some debuff to nearby enemues (some aoe curse thing)
+
 -- smaller campfire outposts to extend buildiable area and to be able to assign fighters to posts
+- display buildable area somehow to clearly telegraph if too far
 
 -- tavern to attract more & better migrants
   - better food variety leads to better and more frequent migrants
@@ -102,6 +112,8 @@ idle workers loot the corpses to bring back food
     (think Anno 1404 optimal farming layut patterns)
  - irrigator: converts barren land to meadow (lets you grow in harsh envirment)
  - wind mill: boost wheat production
+ - slim totem like structures that give bonuses
+ - placing farm plots around these should look natural and neat, may require texture update
 
 -- carts should be a collectable item and should be able to be dispatched to bring 
 heavy loads or stashes of resources
@@ -109,8 +121,11 @@ heavy loads or stashes of resources
 
 - some migrants are very skilled in something and unlock (temporarily?) tech trees for you
 
-- workers should get lost in the dark
-- workers should panic and run around if hit
 
-- add seasons to the game
+- workers should get lost in the dark
+- workers should panic and run for their lives  if hit
+
+I should be able to hold rally buttom to collect army units from their posts, releasing restores them back
+
+- add seasons to the game, tie weather to them more natually (every 30 game days mb?)
 - water should freeze over in winter
