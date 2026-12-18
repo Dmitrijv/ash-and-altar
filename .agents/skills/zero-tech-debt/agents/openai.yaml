@@ -1,0 +1,6 @@
+interface:
+  display_name: "Zero Tech Debt"
+  short_description: "Simplify Ash & Altar around current gameplay"
+  default_prompt: "Use $zero-tech-debt to refactor this Ash & Altar feature around its intended gameplay and remove obsolete compatibility paths."
+policy:
+  allow_implicit_invocation: true
