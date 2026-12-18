@@ -30,7 +30,7 @@ static func _camp() -> Dictionary:
 	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
 	Rules.build(s, "tower", {"x": s.hero.x + 120, "y": s.hero.y - 48})
-	Rules.build(s, "barracks", Rules.suggested_site(s, "barracks"))
+	Rules.build(s, "archery", Rules.suggested_site(s, "archery"))
 	Rules.train(s, "archer")
 	s.hero.x += 120
 	s.hero.y -= 48

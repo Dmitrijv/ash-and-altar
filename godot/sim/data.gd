@@ -98,11 +98,15 @@ const BUILDINGS = {
 	},
 	"barracks": {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},
-		"text": "Train idle settlers as guards or archers.",
+		"text": "Train up to %d guards to intercept raiders. Drill raises the limit.",
+	},
+	"archery": {
+		"name": "Archery Range", "cost": {"wood": 7, "stone": 3},
+		"text": "Train up to %d archers. Post them at towers to hunt deer. Drill raises the limit.",
 	},
 	"chapel": {
 		"name": "Chapel", "cost": {"wood": 6, "stone": 3},
-		"text": "Train priests to heal allies. Upgrade for more spells and prayer slots.",
+		"text": "Train up to %d priests to heal allies. Upgrade for more priests and spells.",
 	},
 	"house": {
 		"name": "Cottage", "cost": {"wood": 5, "stone": 2},
@@ -152,17 +156,17 @@ const TROOPS = ["guard", "archer", "priest"]
 const PEOPLE = ["settler"] + TROOPS
 const UNITS = {
 	"guard": {
-		"name": "Guard", "building": "barracks", "cost": {"food": 3, "stone": 2},
+		"name": "Guard", "building": "barracks", "limit": 3, "cost": {"food": 3, "stone": 2},
 		"text": "Intercepts raiders in close combat. 115 health.",
 		"health": 115, "range": 24, "damage": 18, "delay": 0.89,
 	},
 	"archer": {
-		"name": "Archer", "building": "barracks", "cost": {"food": 3, "wood": 3},
+		"name": "Archer", "building": "archery", "limit": 3, "cost": {"food": 3, "wood": 3},
 		"text": "Shoots from range, but has only 65 health.",
 		"health": 65, "range": 105, "damage": 12, "delay": 1.02,
 	},
 	"priest": {
-		"name": "Priest", "building": "chapel", "cost": {"food": 4, "stone": 1},
+		"name": "Priest", "building": "chapel", "limit": 2, "cost": {"food": 4, "stone": 1},
 		"text": "Heals nearby allies every 2s. Returns to the Chapel to recover mana.",
 		"health": 60, "range": 105, "mana": 60, "delay": 2.0,
 	},

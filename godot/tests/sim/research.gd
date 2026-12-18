@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_timer, _catalog, _economy, _hauling, _combat, _troops]:
+	for check in [_timer, _catalog, _economy, _hauling, _combat, _troops, _training_limits]:
 		var error: String = check.call()
 		if error:
 			errors.append("Research: " + error)
@@ -193,3 +193,38 @@ static func _troops() -> String:
 	s.enemies = [wolf]
 	Rules.fight(s, Rules.STEP)
 	return "" if wolf.hp == 20 else "posted troops should gain Sentinels instead of War horn"
+
+
+static func _training_limits() -> String:
+	for role: String in ["guard", "archer"]:
+		var s := Rules.create_game(42)
+		s.stock = {"food": 60.0, "stone": 40, "wood": 40, "relic": 0}
+		Rules.build(s, "fire", s.hero)
+		var kind := "barracks" if role == "guard" else "archery"
+		if Rules.build(s, kind, Rules.suggested_site(s, kind)):
+			return "could not build " + kind
+		var stock: Dictionary = s.stock.duplicate()
+		if not Rules.build(s, kind, Rules.suggested_site(s, kind)) or s.stock != stock:
+			return "duplicate " + kind
+		if not Rules.train(s, "archer" if role == "guard" else "guard") or s.stock != stock:
+			return "wrong troop at " + kind
+		for i in 3:
+			if Rules.train(s, role):
+				return "could not fill " + kind
+		stock = s.stock.duplicate()
+		if not Rules.train(s, role) or s.stock != stock or Rules.trained_count(s, role) != 3:
+			return "exceeded the starting limit or charged for blocked training"
+		s.tech = [Tech.ORIGIN]
+		if Rules.research(s, Tech.DRILL) or Rules.troop_limit(s, role) != 3:
+			return "Drill must complete before training expands"
+		for tick in Tech.NODES[Tech.DRILL].seconds * 30:
+			Rules.advance_research(s)
+		s = Saves.decode_run(Saves.encode_run(s))
+		if not s or Rules.troop_limit(s, role) != 5 or Rules.train(s, role):
+			return "lost expanded " + kind + " on reload"
+		Rules.release(s, s.people[0])
+		s.people[1].hp = 0
+		Rules.step(s)
+		if Rules.trained_count(s, role) != 2:
+			return "death and dismissal should both free training slots"
+	return ""

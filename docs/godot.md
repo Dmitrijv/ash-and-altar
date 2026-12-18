@@ -58,6 +58,8 @@ In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart
 
 Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 
+Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. Earlier saves did not distinguish veterans, so all existing troops count toward their limits. They stay in service even above the limit. Training new archers requires an Archery Range.
+
 Campaign valleys start with up to 12 deer. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers. Older campaigns without deer get a herd on load.
 
 A downed deer stays in `deer` until delivery. An idle settler can take another order until pickup, when the deer ID becomes their job. If the carrier dies, another settler can collect the deer at the original site.

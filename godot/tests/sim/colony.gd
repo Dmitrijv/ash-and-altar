@@ -324,7 +324,7 @@ static func _troops() -> String:
 		return "hearth repair"
 	for person in s.people:
 		Rules.assign(s, Rules.find_work(s, "wood"))
-	if Rules.train(s, "archer") != "No idle settlers" or Rules.assign(s, Rules.find_work(s, "stone")) != "No idle settlers":
+	if Rules.train(s, "guard") != "No idle settlers" or Rules.assign(s, Rules.find_work(s, "stone")) != "No idle settlers":
 		return "insufficient workers"
 	return ""
 

@@ -116,7 +116,7 @@ const NODES = {
 
 	DRILL: {
 		"name": "Drill", "needs": [ORIGIN], "seconds": 150, "cost": {"food": 4},
-		"bonus": 25, "text": "Guards and archers close on enemies {bonus}% faster.",
+		"bonus": 25, "slots": 2, "text": "Guards and archers close in {bonus}% faster. Train {slots} more of each.",
 	},
 	STEEL: {
 		"name": "Honed steel", "needs": [DRILL], "seconds": 210, "cost": {"stone": 5},

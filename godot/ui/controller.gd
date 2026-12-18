@@ -348,8 +348,7 @@ func back() -> void:
 
 func open_training(building: String) -> void:
 	open("train")
-	if building == "chapel":
-		index = Rules.TROOPS.find("priest")
+	index = Rules.TROOPS.find_custom(func(kind): return Rules.UNITS[kind].building == building)
 
 
 func interact() -> void:
@@ -396,7 +395,7 @@ func interact() -> void:
 				error("The altar is silent")
 			else:
 				open("altar")
-		"barracks", "chapel": open_training(target.kind)
+		"barracks", "archery", "chapel": open_training(target.kind)
 		_:
 			if target.kind == "farm" or target.has("amount"):
 				var person: Variant = Rules.worker(game, target)

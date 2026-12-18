@@ -201,8 +201,9 @@ static func _visit(seed: int, role: String) -> String:
 		return "deferred offer changed on reload"
 	var worker: Dictionary = s.visitors[0]
 	var visitor: Dictionary = s.visitors[1]
-	if not Rules.enlist(s, worker) or Rules.train(s, role) != "Build a Barracks first":
-		return "workers must still train at a Barracks"
+	var required := "Build a Barracks first" if role == "guard" else "Build an Archery Range first"
+	if not Rules.enlist(s, worker) or Rules.train(s, role) != required:
+		return "workers must still train at the correct building"
 	s.stock.food = 2
 	if not Rules.enlist(s, visitor) or s.stock.food != 2 or not is_same(visitor, s.visitors[1]):
 		return "insufficient food cost resources or lost the offer"
@@ -229,4 +230,9 @@ static func _visit(seed: int, role: String) -> String:
 		return "duplicate resolution"
 	if Rules.welcome(s, worker, true) or s.people.back().id != worker.id or s.visitors or s.visitorsResolved != 3:
 		return "choosing a veteran changed their companion"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or Rules.trained_count(s, role):
+		return "an enlisted veteran used a training slot after reload"
+	if Rules.release(s, s.people[-2]) or s.people[-2].has("veteran"):
+		return "returning a veteran to work must end their enlistment"
 	return ""

@@ -127,7 +127,7 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 static func construction(s: Dictionary) -> Array:
 	var result := []
 	var hero := Rules.hero_data(s)
-	var kinds := ["farm", "tower", "barracks", "house", "fishery"]
+	var kinds := ["farm", "tower", "barracks", "archery", "house", "fishery"]
 	if hero.has("building"):
 		kinds.append(hero.building)
 	kinds.append_array(["mill", "quarry", "shrine", "chapel", hero.altar])
@@ -142,6 +142,9 @@ static func construction(s: Dictionary) -> Array:
 			issue = Rules.missing(s, definition.cost)
 		var detail: String = definition.text
 		match kind:
+			"barracks": detail = detail % Rules.troop_limit(s, "guard")
+			"archery": detail = detail % Rules.troop_limit(s, "archer")
+			"chapel": detail = detail % Rules.troop_limit(s, "priest")
 			"house": detail = detail % Rules.cottage_beds(s)
 			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
 			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
@@ -230,12 +233,15 @@ static func work(s: Dictionary) -> Array:
 		result.append(row(title, "assign", {
 			"kind": kind, "target": target, "detail": detail, "issue": issue
 		}))
-	var barracks := has_building(s, "barracks")
-	var chapel := has_building(s, "chapel")
+	var site := {}
+	for kind: String in Rules.TROOPS:
+		site = Rules.training_site(s, kind)
+		if site:
+			break
 	result.append(row("Train troops", "train", {
-		"kind": "chapel" if chapel and not barracks else "barracks",
-		"detail": "Train guards and archers at the Barracks or priests at the Chapel.",
-		"issue": "" if barracks or chapel else "Build a Barracks or Chapel first"
+		"kind": site.get("kind", "barracks"),
+		"detail": "Train guards at the Barracks, archers at the Archery Range and priests at the Chapel.",
+		"issue": "" if site else "Build a Barracks, Archery Range or Chapel"
 	}))
 	result.append(row("Mend hearth", "repair", {
 		"kind": "fire", "detail": "Restore %d health to the hearth." % Rules.repair_amount(s), "cost": Rules.REPAIR,
@@ -307,9 +313,12 @@ static func training(s: Dictionary) -> Array:
 	var result := []
 	for kind: String in Rules.TROOPS:
 		var unit: Dictionary = Rules.UNITS[kind]
-		result.append(row(unit.name, "recruit", {
+		var recruit := row(unit.name, "recruit", {
 			"kind": kind, "cost": unit.cost, "detail": unit.text, "issue": Rules.training_error(s, kind)
-		}))
+		})
+		if Rules.training_site(s, kind):
+			recruit.value = "%d/%d" % [Rules.trained_count(s, kind), Rules.troop_limit(s, kind)]
+		result.append(recruit)
 	var chapel := Rules.chapel(s)
 	if not chapel:
 		return result
@@ -317,7 +326,7 @@ static func training(s: Dictionary) -> Array:
 		var upgrade: Dictionary = Rules.CHAPEL_LEVELS[chapel.level]
 		result.append(row("Upgrade Chapel", "upgrade_chapel", {
 			"kind": "chapel", "value": "Level %d" % (chapel.level + 1),
-			"detail": "Adds one prayer slot. %s %s" % [upgrade.spell.id.capitalize(), spell_description(s, upgrade.spell)],
+			"detail": "+1 priest slot, +1 prayer slot. %s %s" % [upgrade.spell.id.capitalize(), spell_description(s, upgrade.spell)],
 			"cost": upgrade.cost, "issue": Rules.chapel_upgrade_error(s)
 		}))
 	for p in s.people:

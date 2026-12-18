@@ -44,11 +44,17 @@ func _camp(working: bool) -> Dictionary:
 		_check(Rules.build(s, kind, Rules.suggested_site(s, kind)))
 	for i in POPULATION - s.people.size():
 		Rules.add_settler(s, s.hearth)
-	for role: String in ["archer", "archer", "guard", "priest"]:
-		_check(Rules.train(s, role))
+	# Keep the original 40-troop workload independent of campaign training limits.
+	var roles := ["archer", "archer", "guard", "priest"]
 	for i in 36:
 		var role := "guard" if i % 2 == 0 else "archer"
-		_check(Rules.train(s, "priest" if i % 12 == 0 else role))
+		roles.append("priest" if i % 12 == 0 else role)
+	for i in roles.size():
+		var role: String = roles[i]
+		Rules._pay(s, Rules.UNITS[role].cost)
+		Rules._equip(s.people[i], role)
+		if role == "priest":
+			Rules.prepare_priest(s.people[i], 1)
 	for i in 2:
 		var tower: Dictionary = s.buildings[1 if i == 0 else -1]
 		s.hero.x = tower.x

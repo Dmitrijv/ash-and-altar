@@ -249,7 +249,7 @@ func _campaign() -> void:
 	_expect(s.people.size() == 5 and s.weather == "rain", "first rain and welcome")
 	await _shot("rain")
 	_pad([LB, UP, A, B])
-	_pad([X, DOWN, DOWN, A, A, LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, DOWN, A, RT])
+	_pad([X, DOWN, DOWN, DOWN, A, A, LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, A, RT])
 	_expect(s.rally and s.people.any(func(p): return p.kind == "archer"), "rally archer")
 	await _shot("rally")
 	_pad([RT, LB, DOWN, DOWN, A, LB, DOWN, A])
@@ -280,7 +280,7 @@ func _campaign() -> void:
 			if dawn == 2:
 				await _shot("dawn")
 			if dawn in [2, 3, 5]:
-				_pad([X, DOWN, DOWN, DOWN, DOWN, A, A])
+				_pad([X, DOWN, DOWN, DOWN, DOWN, DOWN, A, A])
 				_expect(s.buildings.back().kind == "forge" and not ui.panel, "Sun Forge")
 				if dawn == 2:
 					await _shot("forge")

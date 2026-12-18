@@ -49,6 +49,10 @@ The [mill](../godot/art/lumber-mill.png) and [hoist](../godot/art/quarry.png) us
 
 The [quarry face](../godot/art/quarry-face.png) is anchored on the adjacent mountain tile. The first four cells face west, east, north and south from the hoist. The last four show the same cuts boarded up after the final load leaves.
 
+## Archery Range
+
+The [Archery Range](../godot/art/archery-range.png) uses eight 64 × 72 frames. Keep the target to the right of the entrance and the green pennant above the eaves. The Barracks, Archery Range and Chapel display troop counts at (32, 21) on the roof.
+
 ## Priest and Chapel
 
 The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.

@@ -373,7 +373,7 @@ func _fishing() -> void:
 		return
 	_key(KEY_B)
 	await _capture("fishing-build")
-	_click(Vector2(327, 377))
+	_click(Vector2(327, 398))
 	var site := Rules.suggested_site(s, "fishery")
 	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
 	_expect(ui.panel == "fishery", "place a hut on the bank")
@@ -425,8 +425,25 @@ func _hunting() -> void:
 	_expect(not ui.panel and s.buildings.back().kind == "tower", "place hunting tower")
 	if failed:
 		return
-	Rules.build(s, "barracks", Rules.suggested_site(s, "barracks"))
-	Rules.train(s, "archer")
+	_key(KEY_B)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	await _capture("archery-range")
+	_click(Vector2(327, 329))
+	var range_site := Rules.suggested_site(s, "archery")
+	_click((Vector2(range_site.x, range_site.y) - ui.camera) * ui.world_scale())
+	_expect(not ui.panel and s.buildings.back().kind == "archery", "place an Archery Range")
+	if failed:
+		return
+	s.hero.x = range_site.x
+	s.hero.y = range_site.y
+	_key(KEY_E)
+	_expect(ui.panel == "train" and ui.rows[ui.index].kind == "archer", "open archer training at the range")
+	await _capture("archer-training")
+	_click(Vector2(340, 300))
+	_expect(not ui.panel and s.people[0].kind == "archer", "train an archer without a Barracks")
+	if failed:
+		return
 	s.hero.x = site.x
 	s.hero.y = site.y + 16
 	_key(KEY_E)
@@ -471,10 +488,10 @@ func _industry() -> void:
 	if failed:
 		return
 	_key(KEY_B)
-	for row in 3:
+	for row in 4:
 		_key(KEY_DOWN)
 	await _capture("mill")
-	_click(Vector2(327, 356))
+	_click(Vector2(327, 380))
 	var tree: Dictionary = Rules.find_work(s, "wood")
 	var site := Rules.suggested_site(s, "mill")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
@@ -489,10 +506,10 @@ func _industry() -> void:
 	await _capture("mill-work")
 	_key(KEY_ENTER)
 	_key(KEY_B)
-	for row in 4:
+	for row in 5:
 		_key(KEY_DOWN)
 	await _capture("quarry")
-	_click(Vector2(327, 398))
+	_click(Vector2(327, 418))
 	await _capture("quarry-preview")
 	_click((Vector2(ui.cursor.x, ui.cursor.y) - ui.camera) * ui.world_scale())
 	_expect(ui.panel == "quarry", "place the quarry against a mountain")
@@ -610,7 +627,7 @@ func _expedition() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("ember", 471064)
 	var s: Dictionary = ui.game
-	s.stock.wood = 24
+	s.stock.wood = 31
 	s.stock.stone = 7
 	_key(KEY_E)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
@@ -638,6 +655,7 @@ func _expedition() -> void:
 		ui.action(action)
 	await _capture("choose-guard")
 	_key(KEY_ENTER)
+	_expect(not Rules.build(s, "archery", Rules.suggested_site(s, "archery")), "build a range for Bryn")
 	for action in ["council", "up", "up", "up", "accept", "down", "build", "accept"]:
 		ui.action(action)
 	_key(KEY_D, 7)

@@ -258,23 +258,24 @@ static func lookout_label(c: Paint, scene: Dictionary) -> void:
 	c.text(report.text, x, y + 1, size, Color("ff9686") if report.raid else Paint.MINT, CENTER, false, 0, 1)
 
 
-static func prayer_label(c: Paint, s: Dictionary) -> void:
-	var chapel := Rules.chapel(s)
-	if not chapel:
-		return
+static func troop_limits(c: Paint, s: Dictionary) -> void:
 	var zoom := c.ui.world_scale()
-	var roof := (Vector2(chapel.x, chapel.y - 54) - c.ui.camera) * zoom
-	var y := roof.y - 15
-	var count := Rules.prayer_slots(s).size()
-	var color := Color("acdfff") if count else Paint.CREAM
-	c.cut(roof.x - 26, y - 12, 52, 24, Color("101825ec"), 3)
-	c.text("%d / %d" % [count, chapel.level], roof.x, y + 1, 23, color, CENTER)
+	var size := 20 if c.ui.options.wide else 26
+	for kind: String in Rules.TROOPS:
+		var site := Rules.training_site(s, kind)
+		if not site:
+			continue
+		var roof := (Vector2(site.x, site.y - 33) - c.ui.camera) * zoom
+		var count := Rules.trained_count(s, kind)
+		var limit := Rules.troop_limit(s, kind)
+		var color := Paint.MUTED if count >= limit else Paint.CREAM
+		c.text("%d/%d" % [count, limit], roof.x, roof.y, size, color, CENTER, false, 40 * zoom, 2)
 
 
 static func draw(c: Paint, scene: Dictionary) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
-	prayer_label(c, s)
+	troop_limits(c, s)
 	if not ui.panel:
 		lookout_label(c, scene)
 	var scale_by := WIDE_SCALE if ui.options.wide else 1.0

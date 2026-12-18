@@ -34,6 +34,7 @@ static func _camp() -> Dictionary:
 	Rules.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	Rules.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
 	Rules.build(s, "tower", {"x": s.hearth.x - 48, "y": s.hearth.y})
+	Rules.build(s, "archery", Rules.suggested_site(s, "archery"))
 	s.hero.x += 48
 	return s
 

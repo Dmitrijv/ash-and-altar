@@ -76,7 +76,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 		return issue
 	if kind == "shrine" and not s.sacrificed:
 		return "Make an offering at the Old Altar"
-	if (kind in ALTARS or kind in ["barracks", "chapel"]) and s.buildings.any(func(b): return b.kind == kind):
+	if (kind in ALTARS or kind in ["barracks", "archery", "chapel"]) and s.buildings.any(func(b): return b.kind == kind):
 		return BUILDINGS[kind].name + " already built"
 	return ""
 
@@ -361,11 +361,16 @@ static func add_perch(s: Dictionary, tower: Dictionary) -> String:
 	return ""
 
 
-static func chapel(s: Dictionary) -> Dictionary:
+static func training_site(s: Dictionary, kind: String) -> Dictionary:
+	var building: String = UNITS[kind].building
 	for b in s.buildings:
-		if b.kind == "chapel":
+		if b.kind == building:
 			return b
 	return {}
+
+
+static func chapel(s: Dictionary) -> Dictionary:
+	return training_site(s, "priest")
 
 
 static func prepare_priest(p: Dictionary, level: int) -> void:
@@ -462,6 +467,7 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 	if p.kind != "settler":
 		p.kind = "settler"
 		p.erase("post")
+		p.erase("veteran")
 		p.hp = ceilf(SETTLER_HEALTH * float(p.hp) / p.maxHp)
 		p.maxHp = SETTLER_HEALTH
 		if not mobile_troops(s):
@@ -472,12 +478,35 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 	return ""
 
 
+static func trained_count(s: Dictionary, kind: String) -> int:
+	var count := 0
+	for p in s.people:
+		if p.kind == kind and p.hp > 0 and not p.has("veteran"):
+			count += 1
+	return count
+
+
+static func troop_limit(s: Dictionary, kind: String) -> int:
+	var base: int = UNITS[kind].limit
+	if kind == "priest":
+		return base + chapel(s).get("level", 1) - 1
+	return base + bonus(s, Tech.DRILL, "slots")
+
+
 static func training_error(s: Dictionary, kind: String, person_id: int = 0) -> String:
 	if kind not in TROOPS:
 		return "Choose a troop to train"
-	var building: String = UNITS[kind].building
-	if not s.buildings.any(func(b): return b.kind == building):
-		return "Build a %s first" % BUILDINGS[building].name
+	var site := training_site(s, kind)
+	var building: String = BUILDINGS[UNITS[kind].building].name
+	if not site:
+		var article := "an" if kind == "archer" else "a"
+		return "Build %s %s first" % [article, building]
+	if trained_count(s, kind) >= troop_limit(s, kind):
+		if kind == "priest" and site.level < CHAPEL_LEVELS.size():
+			return "Upgrade the Chapel for more priests"
+		if kind != "priest" and Tech.DRILL not in s.tech:
+			return "Research Drill for more %ss" % kind
+		return building + " full"
 	if not idle_person(s, person_id):
 		return "Settler unavailable" if person_id else "No idle settlers"
 	return missing(s, UNITS[kind].cost)
@@ -610,6 +639,7 @@ static func enlist(s: Dictionary, visitor: Dictionary) -> String:
 	_pay(s, ENLIST_COST)
 	var p := add_settler(s, visitor, visitor.id)
 	_equip(p, visitor.role)
+	p.veteran = true
 	announce(s, p.name + " enlisted  ·  " + UNITS[p.kind].name, "train")
 	_resolve_visit(s, visitor)
 	return ""

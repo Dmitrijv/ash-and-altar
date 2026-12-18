@@ -243,13 +243,13 @@ static func guide(c: Paint) -> void:
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
 			["Forage and hunt", forage],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Guests wait one day. %s to meet guests, %s to cycle. Auto-accept workers in Work. Enlist veterans for 3 food and a bed without a Barracks." % [c.key_name("visitor"), c.key_name("build")]],
+			["Welcome travelers", "Guests wait one day. %s to meet guests, %s to cycle. Auto-accept workers in Work. Veterans cost 3 food and a bed and use no training slots." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
 			["Toolcraft", "Research Milling for shorter timber trips and extra wood. Research Quarrying to mine a finite supply of stone at the foot of a mountain."],
-			["Chapel priests", "Select a priest in People to toggle spells. Priests pray to refill mana. Upgrade the Chapel in Train troops for more spells and prayer slots."],
+			["Chapel priests", "Priests pray to refill mana. Toggle spells in People. Upgrade the Chapel in Train troops for more priests, spells and prayer slots."],
 			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "The nearest Watchtower lookout spots raiders and migrants. Kill the Herald to slow wolves. Block the King on Night %d with your hero or a guard." % Rules.NIGHTS],
 			["Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
@@ -257,7 +257,7 @@ static func guide(c: Paint) -> void:
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
 			["Settlement", "%s opens Build.%s %s opens Work. Interact with the hearth to open Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
-			["Research", "Follow links to the right. Learn both parents where paths meet. After Boatbuilding, visit a hut to upgrade it and build a boat for offshore schools."],
+			["Research", "Learn both parents where paths meet. Drill expands the Barracks and Archery Range. After Boatbuilding, upgrade a hut and build a boat for offshore schools."],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]

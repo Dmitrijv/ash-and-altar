@@ -109,7 +109,7 @@ static func _industry() -> String:
 	Test.actions(ui, ["accept", "accept", "council", "down", "down", "down", "down", "down", "accept"])
 	if s.people[0].job != quarry.id or s.people[2].job:
 		return "recall at quarry or reassignment from Work"
-	Test.actions(ui, ["build", "down", "down", "down", "accept", "accept"])
+	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept"])
 	var mill: Dictionary = s.buildings.back()
 	s.hero.x = mill.x + Rules.TILE
 	s.hero.y = mill.y
@@ -128,7 +128,7 @@ static func _fishery() -> String:
 	Test.actions(ui, ["council", "left", "right", "down", "accept"])
 	for i in 180:
 		Rules.step(s)
-	Test.actions(ui, ["build", "down", "down", "down", "accept", "accept", "build"])
+	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept", "build"])
 	if ui.panel != "fishery" or ui.candidate() != s.people[1] or not ui.rows[1].issue:
 		return "hut placement, candidate or locked upgrade"
 	var hut := ui.hut
@@ -269,7 +269,7 @@ static func _deck() -> String:
 	var s := ui.game
 	s.stock.wood = 35
 	s.stock.stone = 15
-	for kind: String in ["tower", "barracks", "chapel"]:
+	for kind: String in ["tower", "barracks", "archery", "chapel"]:
 		Rules.build(s, kind, Rules.suggested_site(s, kind))
 	for kind: String in ["archer", "archer", "priest", "guard"]:
 		Rules.train(s, kind)
@@ -288,6 +288,9 @@ static func _deck() -> String:
 	Test.actions(ui, ["up", "accept", "accept", "up", "accept"])
 	if Rules.posted_troop(s, tower, "deck") != s.people[2] or "Posted priest" not in Menus.roster(s)[2].name:
 		return "tower must allow a priest after recalling the archer"
+	var rows := Menus.training(s)
+	if rows[0].value != "1/3" or rows[1].value != "2/3" or rows[2].value != "1/2":
+		return "training counts must include posted troops"
 	if Rules.posted_troop(s, tower, "guard") != s.people[3]:
 		return "changing the crew recalled the guard"
 	return ""

@@ -79,7 +79,7 @@ static func _training() -> String:
 		return "default assignment must use first idle settler"
 	var stock: Dictionary = s.stock.duplicate()
 	for id in [1, 999]:
-		if not Rules.train(s, "archer", id) or not Rules.assign(s, Rules.find_work(s, "stone"), id):
+		if not Rules.train(s, "guard", id) or not Rules.assign(s, Rules.find_work(s, "stone"), id):
 			return "invalid candidate fell back to another settler"
 	if s.stock != stock or Rules.idle(s).size() != 3:
 		return "invalid candidate changed resources or work"

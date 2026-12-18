@@ -85,9 +85,12 @@ static func _trace(hero: String) -> String:
 		Rules.add_settler(s, s.hearth)
 	if Rules.assign(s, s.buildings[1]) or Rules.assign(s, s.buildings[5]):
 		return "could not staff both farms"
+	# Supply a range only during setup to preserve the recorded layout, deer routes and cues.
+	s.buildings.append({"kind": "archery"})
 	for troop: String in ["archer", "archer", "archer", "guard"]:
 		if Rules.train(s, troop):
 			return "could not train " + troop
+	s.buildings.pop_back()
 	s.hero.x = s.buildings[2].x
 	s.hero.y = s.buildings[2].y
 	if Rules.post_troop(s, s.buildings[2], s.people[2]):

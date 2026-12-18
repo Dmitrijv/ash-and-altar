@@ -366,6 +366,8 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	for p: Variant in s.people:
 		if not _actor(p, Rules.PEOPLE, s.map) or not _fields(p, ["id", "load"], ["work", "hunger"]):
 			return false
+		if p.has("veteran") and (p.veteran != true or p.kind not in ["guard", "archer"]):
+			return false
 		if p.kind == "priest":
 			if not _priest(p, chapel, occupied):
 				return false

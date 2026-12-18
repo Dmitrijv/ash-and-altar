@@ -202,7 +202,11 @@ static func _prayer() -> String:
 
 static func _queue() -> String:
 	var s := _camp()
+	s.stock.stone += 1
 	Rules.train(s, "priest")
+	var stock: Dictionary = s.stock.duplicate()
+	if Rules.trained_count(s, "priest") != 2 or not Rules.train(s, "priest") or s.stock != stock:
+		return "the basic Chapel should support two priests even when neither is praying"
 	var spot := Rules.prayer_spot(Rules.chapel(s), 0)
 	for p in s.people.slice(0, 2):
 		p.x = spot.x
@@ -218,6 +222,8 @@ static func _queue() -> String:
 		Rules.step(s)
 	if Rules.prayer_slots(s) != [0, 1] or not s.people[1].mana:
 		return "a waiting priest should use the new slot"
+	if Rules.troop_limit(s, "priest") != 3 or Rules.train(s, "priest"):
+		return "upgrading should let the Chapel train another priest"
 	Rules.release(s, s.people[0])
 	s.people[1].hp = 0
 	Rules.step(s)
