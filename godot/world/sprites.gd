@@ -33,6 +33,7 @@ const BUILDING_STRIPS := {
 	"wrath_altar": preload("res://art/wrath-altar.png"),
 }
 const PERCH := preload("res://art/perch.png")
+const CONSTRUCTION := preload("res://art/construction.svg")
 const QUARRY_FACE := preload("res://art/quarry-face.png")
 const CELL := Vector2(64, 72)
 const PIVOT := Vector2(32, 54)
@@ -41,6 +42,8 @@ const ROWS := [
 	"guard", "archer", "wolf", "wraith", "brute", "wood", "stone", "food", "relic",
 	"fire1", "fire2", "fire3", "farm", "house", "barracks", "tower", "grove", "forge", "shrine", "altar",
 ]
+
+enum { RAISE, SWING, HIT, WINDUP }
 var _flashes := {}
 
 
@@ -132,6 +135,15 @@ static func draw_hearth(canvas: CanvasItem, hearth: Dictionary, dst: Rect2, time
 		canvas.draw_texture_rect_region(SHEET, dst, src, tint)
 
 
+static func draw_site(canvas: CanvasItem, site: Dictionary, opacity: float) -> void:
+	var base := Rules.site_rect(site)
+	var row := 0 if base.size.y > Rules.TILE else (2 if site.kind == "mill" else 1)
+	var progress: float = 1.0 - site.remaining / Rules.build_seconds(site.kind)
+	var frame := floori(progress * 3)
+	var src := Rect2(Vector2(frame, row) * CELL, CELL)
+	canvas.draw_texture_rect_region(CONSTRUCTION, Rect2(base.get_center() - PIVOT, CELL), src, Color(Color.WHITE, opacity))
+
+
 static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float, map: Dictionary) -> void:
 	var kind: String = building.kind
 	if kind == "fishery" and building.get("level", 1) == 2:
@@ -184,6 +196,26 @@ static func _music_notes(canvas: CanvasItem, pos: Vector2, elapsed: float, opaci
 		canvas.draw_texture_rect_region(NOTES, dst, Rect2(i * 12, 0, 12, 12), Color(Color.WHITE, alpha * opacity))
 
 
+static func _draw_builder(canvas: CanvasItem, pos: Vector2, actor: Dictionary, sheet: Texture2D, row: String) -> void:
+	const BUILD_CYCLE = [
+		RAISE, RAISE, SWING, HIT, SWING, SWING, HIT, SWING,
+		RAISE, WINDUP, WINDUP, RAISE, SWING, HIT, SWING, SWING,
+	]
+	var beat := floori((actor.work + actor.variant) * 10)
+	var pose: int = SWING if actor.moving else BUILD_CYCLE[beat % BUILD_CYCLE.size()]
+	var lean: float = -0.16 * actor.facing if pose == WINDUP else 0.0
+	var frame := 7 if pose == HIT else 6
+	if actor.moving:
+		frame = actor_frame(actor, actor.work)
+	var dest := Rect2(-PIVOT, CELL)
+	canvas.draw_set_transform(pos, lean, Vector2(actor.facing, 1))
+	canvas.draw_texture_rect_region(sheet, dest, _cell(row, frame))
+	if actor.moving:
+		dest.position.y += 1 + frame % 2
+	var tool := Vector2(3, RAISE if pose == WINDUP else pose)
+	canvas.draw_texture_rect_region(CONSTRUCTION, dest, Rect2(tool * CELL, CELL))
+
+
 func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, run: Dictionary) -> void:
 	var kind: String = actor.kind
 	if kind == "visitor" and actor.role:
@@ -215,6 +247,11 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		var step := Carts.stride(actor, run.elapsed)
 		var haulers: Texture2D = _flashes[Carts.HAULERS] if actor.hit > 0 else Carts.HAULERS
 		Carts.hauler(canvas, pos - origin, actor, cart, step, sheet, _cell(row, 2 + step), haulers)
+		canvas.draw_set_transform(-origin)
+		return
+
+	if run.sites.has(actor.get("job")) and actor.work > 0:
+		_draw_builder(canvas, pos - origin, actor, sheet, row)
 		canvas.draw_set_transform(-origin)
 		return
 

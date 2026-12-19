@@ -334,8 +334,24 @@ static func resume_site(s: Dictionary, site: Dictionary) -> String:
 
 static func _construct(s: Dictionary, p: Dictionary, site: Dictionary, dt: float) -> void:
 	var spot := {"x": site.x - 6, "y": site.y + 6}
-	if not walk(s.map, p, spot, 46 * multiplier(s, Tech.BOOTS) * dt, 1):
+	var facing := 1
+	# Start at the boards, then work around the four corners of the frame.
+	var corner := floori(5.0 * (1.0 - site.remaining / build_seconds(site.kind)))
+	if corner > 0:
+		var base := site_rect(site)
+		facing = -1 if corner <= 2 else 1
+		# The posts sit four pixels inside the edge. The hammer reaches twelve.
+		spot.x = base.get_center().x + facing * (base.size.x * 0.5 - 16)
+		spot.y = site.y + 2
+		if corner == 2 or corner == 3:
+			spot.y = site.y + (15 if base.size.y > TILE else 9)
+
+	var arrived := walk(s.map, p, spot, 46 * multiplier(s, Tech.BOOTS) * dt, 1)
+	if arrived:
+		p.facing = facing
+	elif not p.work:
 		return
+	# Steps between joints count towards the build time, travel to the site does not.
 	p.work += dt
 	site.remaining -= dt
 	if site.remaining <= 0.000001:

@@ -203,15 +203,16 @@ func _draw_objects() -> void:
 		return
 	_objects.draw_set_transform(-view.position)
 	var priority_actors: Array = [_run.hero] + _run.enemies
-	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
+	var objects: Array = _run.buildings + _run.sites.values() + [_run.altar] + _run.people + priority_actors
 	for visitor in _run.visitors:
 		if visitor.has("hunter"):
 			priority_actors.append(visitor)
 	for person in _run.people:
 		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
-				or _run.deer.has(person.job):
+				or _run.deer.has(person.job) or _run.sites.has(person.job):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
+	visible_through_trees.append_array(_run.sites.values())
 	for deer: Dictionary in _run.deer.values():
 		if _in_view(deer) and (deer.hp or not Rules.worker(_run, deer)):
 			objects.append(deer)
@@ -242,11 +243,13 @@ func _draw_objects() -> void:
 		var opacity := 1.0
 		if object.kind == "wood" and faded.has(object.id):
 			opacity = 0.47
-		elif (object.kind == "cart" or object.has("level")) and _obscures(object, priority_actors):
+		elif (object.kind == "cart" or object.has("level") or object.has("remaining")) and _obscures(object, priority_actors):
 			opacity = 0.47
 		if object.kind == "cart":
 			var worker: Variant = Rules.worker(_run, object) if object.has("trail") else null
 			Carts.draw(_objects, object, worker, view.position, _time, opacity)
+		elif object.has("remaining"):
+			Sprites.draw_site(_objects, object, opacity)
 		elif object.has("level"):
 			Sprites.draw_building(_objects, object, _time, opacity, _run.map)
 		elif object.has("amount"):

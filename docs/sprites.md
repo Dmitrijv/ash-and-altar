@@ -27,6 +27,8 @@ Keep the proportions of the [troop reference](art/troops.png). Including equipme
 
 The [cart haulers](../godot/art/cart-haulers.svg) use the actor grid and pivot, one row per settler in the same order. The first two cells show the back and front. The next three overlay the puller's arms and straps from behind, in front and facing right. The renderer mirrors the side view over the walk cycle and draws the pusher's arms separately.
 
+The [construction sheet](../godot/art/construction.svg) uses the same grid and pivot. Rows cover the large foundation, single tile and mill. The first three columns show the foundation, posts and beams. Column four overlays the hammer from windup to impact. Keep the hammer head 12 pixels from the feet at impact so it meets the posts on either side.
+
 The [Great Boar](../godot/art/boar.png) uses the actor grid. Frames 1–2 idle, 3–6 run, 7 lowers the tusks for a charge or stun and 8 lies on the ground. The cart uses that last frame for its load. Keep the three arrows clear of the health bar.
 
 ## Cantor and altars

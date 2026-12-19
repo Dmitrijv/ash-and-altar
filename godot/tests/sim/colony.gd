@@ -7,7 +7,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_scouting, _weather, _routing, _placement, _construction, _queue, _food_balance, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
+	for check in [_scouting, _weather, _routing, _placement, _construction, _builder_route, _queue, _food_balance, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -220,6 +220,33 @@ static func _construction() -> String:
 	s.sites[site.id] = site
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "accepted invalid site"
+	return ""
+
+
+static func _builder_route() -> String:
+	for kind in ["tower", "house", "mill"]:
+		var s := _settle()
+		s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.MILLING]
+		if Rules.build(s, kind, Rules.suggested_site(s, kind)):
+			return "could not place " + kind
+		var site: Dictionary = s.sites.values()[0]
+		var base := Rules.site_rect(site)
+		var p: Dictionary = Rules.worker(s, site)
+		var corners := {}
+		for tick in 600:
+			Rules.step(s)
+			if not s.sites:
+				break
+			if not p.work or p.moving:
+				continue
+			var impact := Vector2(p.x + p.facing * 12, p.y - 4)
+			if not base.has_point(impact):
+				return "builder missed the " + kind + " frame"
+			var offset := impact - base.get_center()
+			if absf(offset.x) >= base.size.x * 0.5 - 5:
+				corners[offset.sign()] = true
+		if s.sites or corners.size() != 4:
+			return "builder did not work all four corners of " + kind
 	return ""
 
 

@@ -46,6 +46,8 @@ static func run() -> Array[String]:
 		errors.append("Cart haulers need two body views and three harnesses for four settlers")
 	if Sprites.PERCH.get_size() != Sprites.CELL:
 		errors.append("Watchtower perch must use one building cell")
+	if Sprites.CONSTRUCTION.get_size() != Vector2(256, 216):
+		errors.append("Construction needs three building stages and a column for the hammer")
 	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
 		errors.append("Rowboat must use two layers of eight frames")
 	if Sprites.Fishing.BOAT_ENDS.get_size() != Vector2(128, 72):

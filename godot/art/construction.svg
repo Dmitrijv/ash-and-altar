@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="216" viewBox="0 0 256 216">
+  <defs>
+    <g id="stone">
+      <path fill="#211c21" d="M0 1h1V0h6v1h1v5H0z"/>
+      <path fill="#565457" d="M1 1h6v4H1z"/>
+      <path fill="#908c83" d="M1 1h5v1H1zM1 2h1v2H1z"/>
+      <path fill="#c2b899" d="M2 1h2v1H2z"/>
+      <path fill="#37343c" d="M5 4h2v1H5zM6 3h1v1H6z"/>
+    </g>
+    <g id="boards">
+      <path fill="#271a18" d="M0 1h2V0h10v3h-1v1h2v3H0z"/>
+      <path fill="#965532" d="M1 2h9v2H1zM1 5h11v1H1z"/>
+      <path fill="#e1a15a" d="M2 1h9v1H2zM1 4h7v1H1zM9 4h2v1H9z"/>
+      <path fill="#ffce82" d="M2 1h3v1H2zM1 2h1v1H1zM1 5h2v1H1z"/>
+      <path fill="#503124" d="M4 3h5v1H4zM7 5h3v1H7z"/>
+    </g>
+    <g id="post">
+      <path fill="#291a19" d="M0 0h5v16H0z"/>
+      <path fill="#914c2b" d="M1 1h3v14H1z"/>
+      <path fill="#d58a45" d="M1 1h1v12H1zM2 4h1v4H2z"/>
+      <path fill="#ffce83" d="M1 1h3v1H1z"/>
+      <path fill="#403337" d="M0 3h5v2H0zM0 12h5v2H0z"/>
+      <path fill="#a59074" d="M1 3h2v1H1zM1 12h2v1H1z"/>
+    </g>
+    <g id="brace">
+      <path fill="#251919" d="M0 0h3v2h2v2h2v2h2v2h2v4H8v-2H6V8H4V6H2V4H0z"/>
+      <path fill="#b36934" d="M1 1h1v2h2v2h2v2h2v2h2v2H9V9H7V7H5V5H3V3H1z"/>
+      <path fill="#efb15f" d="M2 2h1v1H2zM4 4h1v1H4zM6 6h1v1H6zM8 8h1v1H8z"/>
+    </g>
+    <g id="beam">
+      <path fill="#261716" d="M0 0h22v5H0z"/>
+      <path fill="#8e4d27" d="M1 1h20v3H1z"/>
+      <path fill="#dd9755" d="M1 1h19v1H1zM4 3h6v1H4z"/>
+      <path fill="#ffd28a" d="M2 1h5v1H2zM17 1h2v1h-2z"/>
+      <path fill="#48302a" d="M3 2h1v1H3zM18 2h1v1h-1zM11 3h5v1h-5z"/>
+    </g>
+    <g id="wide">
+      <use href="#beam"/><use href="#beam" x="22"/>
+      <path fill="#332427" d="M20 0h4v5h-4z"/>
+      <path fill="#ac9a7e" d="M21 1h2v1h-2z"/>
+    </g>
+    <g id="large">
+      <path fill="#25191b" opacity=".66" d="M-21 -15h42v29h-42zM-22 14h45v3h-45z"/>
+      <path fill="#6c4830" d="M-20 -13h40v26h-40z"/>
+      <path fill="#886140" d="M-18 -9h12v3h-12zM3 2h14v4H3zM-12 8h6v1h-6zM-3 -7h4v1h-4zM-18 1h3v2h-3z"/>
+      <path fill="#423025" d="M-15 -4h4v1h-4zM-5 3h6v2h-6zM-14 9h3v1h-3zM14 -1h3v1h-3zM9 6h5v2H9z"/>
+      <path fill="#2b1917" d="M-22 -15h4v30h-4zM18 -15h4v30h-4z"/>
+      <path fill="#a36337" d="M-21 -15h2v29h-2zM19 -15h2v29h-2z"/>
+      <path fill="#d48b4b" d="M-21 -11h1v16h-1zM19 -8h1v18h-1z"/>
+      <use href="#wide" x="-22" y="-17"/><use href="#wide" x="-22" y="11"/>
+      <use href="#stone" x="-23" y="-18"/><use href="#stone" x="15" y="-18"/>
+      <use href="#stone" x="-23" y="10"/><use href="#stone" x="15" y="10"/>
+      <use href="#boards" x="-17" y="-10"/><use href="#boards" x="4" y="2"/>
+      <use href="#stone" x="3" y="-8"/><use href="#stone" x="10" y="-8"/>
+      <use href="#stone" x="7" y="-12"/>
+    </g>
+    <g id="largeFrame">
+      <use href="#large"/>
+      <use href="#post" x="-22" y="-29"/><use href="#post" x="17" y="-29"/>
+      <use href="#post" x="-22" y="-4"/><use href="#post" x="17" y="-4"/>
+      <use href="#boards" x="-17" y="3"/>
+      <use href="#stone" x="-16" y="11"/><use href="#stone" x="8" y="11"/>
+    </g>
+    <g id="small">
+      <path fill="#261a19" d="M-11 -9h22V9h-22z"/>
+      <path fill="#71472e" d="M-10 -7h20V7h-20z"/>
+      <path fill="#b8743b" d="M-10 -5h1V5h-1zM9 -5h1V5H9z"/>
+      <use href="#beam" x="-11" y="-10"/><use href="#beam" x="-11" y="5"/>
+      <use href="#boards" x="-6" y="-4"/>
+      <use href="#stone" x="4" y="4"/>
+    </g>
+    <g id="smallFrame">
+      <use href="#small"/>
+      <use href="#post" x="-11" y="-20"/><use href="#post" x="6" y="-20"/>
+      <use href="#stone" x="-11" y="4"/>
+    </g>
+    <g id="mill">
+      <use href="#small" x="-12"/><use href="#small" x="12"/>
+      <use href="#stone" x="5" y="-2"/><use href="#stone" x="12" y="-2"/>
+      <use href="#stone" x="8" y="-6"/>
+    </g>
+    <g id="millFrame">
+      <use href="#mill"/>
+      <use href="#post" x="-22" y="-20"/><use href="#post" x="17" y="-20"/>
+      <use href="#post" x="-2" y="-20"/>
+    </g>
+  </defs>
+  <use href="#large" x="32" y="54"/>
+  <use href="#largeFrame" x="96" y="54"/>
+  <g transform="translate(160 54)">
+    <use href="#largeFrame"/>
+    <use href="#brace" x="-19" y="-26"/><use href="#brace" transform="scale(-1 1)" x="-19" y="-26"/>
+    <use href="#wide" x="-22" y="-30"/>
+    <use href="#beam" x="-22" y="-3"/>
+  </g>
+  <use href="#small" x="32" y="126"/>
+  <use href="#smallFrame" x="96" y="126"/>
+  <g transform="translate(160 126)">
+    <use href="#smallFrame"/><use href="#brace" x="-8" y="-18"/>
+    <use href="#beam" x="-11" y="-21"/>
+  </g>
+  <use href="#mill" x="32" y="198"/>
+  <use href="#millFrame" x="96" y="198"/>
+  <g transform="translate(160 198)">
+    <use href="#millFrame"/>
+    <use href="#brace" x="-19" y="-17"/><use href="#brace" transform="scale(-1 1)" x="-19" y="-17"/>
+    <use href="#wide" x="-22" y="-21"/>
+  </g>
+  <!-- Raised hammer, downswing and impact, aligned with the settler's hand. -->
+  <g transform="translate(224 54)">
+    <path fill="#1e1619" d="M2 -22h7v6H6v8H3v-8H1v-5h1z"/>
+    <path fill="#be7638" d="M4 -16h1v7H4z"/>
+    <path fill="#829092" d="M2 -20h6v3H2z"/><path fill="#ebf2dc" d="M3 -21h5v1H3zM7 -20h1v2H7z"/>
+    <path fill="#ffc48b" d="M3 -13h3v2H3z"/>
+  </g>
+  <g transform="translate(224 126)">
+    <path fill="#20181a" d="M8 -19h3v2h2v4H9v2H7v2H3v-3h2v-2h2v-2H6v-2h2z"/>
+    <path fill="#c17d3c" d="M4 -11h2v-2h2v-2h1v3H7v2H4z"/>
+    <path fill="#849395" d="M7 -17h3v1h2v2H9v-1H8v-1H7z"/>
+    <path fill="#edf4de" d="M8 -18h2v1H8zM10 -17h1v1h-1zM11 -16h1v1h-1z"/>
+    <path fill="#ffcc91" d="M4 -12h2v2H4z"/>
+  </g>
+  <g transform="translate(224 198)">
+    <path fill="#211819" d="M3 -10h6v-1h5v8H9v-4H3z"/>
+    <path fill="#c17d3c" d="M3 -9h7v1H3z"/>
+    <path fill="#839294" d="M10 -10h3v6h-3z"/><path fill="#eff3db" d="M10 -10h3v1h-3zM10 -9h1v3h-1z"/>
+    <path fill="#ffcc91" d="M3 -10h3v2H3z"/>
+  </g>
+</svg>
