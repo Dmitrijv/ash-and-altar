@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 
 
@@ -52,7 +53,7 @@ static func _building(hero: String) -> String:
 	for i in 3:
 		var kind: String = [own, "mercy_altar", "wrath_altar"][i]
 		var site := _site(s, 48, (i - 1) * Rules.TILE)
-		if Rules.site_half_size(kind) != 12 or Rules.build(s, kind, site):
+		if Rules.site_half_size(kind) != 12 or Fixtures.build(s, kind, site):
 			return "could not place adjacent altars"
 		stock = s.stock.duplicate()
 		if not Rules.build(s, kind, _site(s, -48)) or s.stock != stock:
@@ -73,7 +74,7 @@ static func _building(hero: String) -> String:
 
 static func _common(hero: String) -> String:
 	var s := _camp(hero)
-	if Rules.build(s, "mercy_altar", _site(s, 48)) or Rules.build(s, "wrath_altar", _site(s, -48)):
+	if Fixtures.build(s, "mercy_altar", _site(s, 48)) or Fixtures.build(s, "wrath_altar", _site(s, -48)):
 		return "shared altars require research"
 	s.hero.x += 400
 	var ally: Dictionary = s.people[0]
@@ -103,10 +104,10 @@ static func _echo(hero: String) -> String:
 		return "" # The moving circles and Sanctuary are covered in cantor.gd.
 	var s := _camp(hero)
 	s.tech = [0, 1, 2, 3, Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	if Rules.build(s, Rules.hero_data(s).altar, _site(s, 48)):
+	if Fixtures.build(s, Rules.hero_data(s).altar, _site(s, 48)):
 		return "could not build hero altar"
 	var kind := "farm" if hero == "warden" else "tower"
-	if Rules.build(s, kind, _site(s, 0, 48)):
+	if Fixtures.build(s, kind, _site(s, 0, 48)):
 		return "could not build power target"
 	s.hero.x += 176
 	s.hero.hp = 5

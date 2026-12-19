@@ -2,6 +2,7 @@ extends RefCounted
 
 const Sound = preload("res://audio/sound.gd")
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 
 
 static func run() -> Array[String]:
@@ -26,7 +27,7 @@ static func run() -> Array[String]:
 		errors.append("Hearth should fade with distance")
 
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	Rules.build(s, "tavern", Rules.suggested_site(s, "tavern"))
+	Fixtures.build(s, "tavern", Rules.suggested_site(s, "tavern"))
 	var inn := Rules.Tavern.find(s)
 	s.hero.x = inn.x
 	s.hero.y = inn.y

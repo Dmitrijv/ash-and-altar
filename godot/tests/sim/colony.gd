@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 
 
@@ -174,7 +175,7 @@ static func _food_balance() -> String:
 		return "no meals before settlement"
 	Rules.build(s, "fire", s.hero)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	Rules.build(s, "farm", Rules.suggested_site(s))
+	Fixtures.build(s, "farm", Rules.suggested_site(s))
 	var plot: Dictionary = s.buildings.back()
 	s.stock.food = 0
 	if Rules.food_balance(s) != -4:
@@ -299,7 +300,7 @@ static func _research(hero: String) -> String:
 static func _troops() -> String:
 	var s := _settle()
 	s.stock.stone += 2
-	if Rules.build(s, "barracks", Rules.suggested_site(s)) or Rules.train(s, "guard"):
+	if Fixtures.build(s, "barracks", Rules.suggested_site(s)) or Rules.train(s, "guard"):
 		return "train"
 	var guard: Dictionary = s.people[0]
 	s.hero.x += 160
@@ -367,7 +368,7 @@ static func _visitors() -> String:
 
 static func _losses() -> String:
 	var s := _settle()
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	Rules.train(s, "guard")
 	s.stock.food = 0
 	for i in Rules.MEAL * 30 + 1:

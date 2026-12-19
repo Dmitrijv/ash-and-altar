@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Boar = Rules.Boar
 
@@ -194,7 +195,7 @@ static func _charge() -> String:
 static func _prayer() -> String:
 	var s := _camp()
 	s.stock.stone = 7
-	if Rules.build(s, "chapel", Rules.suggested_site(s, "chapel")) or Rules.train(s, "priest"):
+	if Fixtures.build(s, "chapel", Rules.suggested_site(s, "chapel")) or Rules.train(s, "priest"):
 		return "could not staff the Chapel"
 	Rules.trigger_hunter(s)
 	var p: Dictionary = s.people[0]

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Colony = preload("res://tests/sim/colony.gd")
 const FIXTURES = "res://tests/sim/fixtures/"
@@ -78,7 +79,7 @@ static func _trace(hero: String) -> String:
 	if Rules.build(s, "fire", s.hero):
 		return "could not settle"
 	for kind: String in ["farm", "tower", "barracks", Rules.hero_data(s).building, "farm"]:
-		var issue := Rules.build(s, kind, Rules.suggested_site(s, kind))
+		var issue := Fixtures.build(s, kind, Rules.suggested_site(s, kind))
 		if issue:
 			return kind + ": " + issue
 	for i in 2:

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Tech = Rules.Tech
 
@@ -98,7 +99,7 @@ static func _mill() -> String:
 	s.tech = [Tech.TOOLCRAFT, Tech.MILLING]
 	var tree: Dictionary = Rules.find_work(s, "wood")
 	var p: Dictionary = s.people[0]
-	if Rules.build(s, "mill", Rules.suggested_site(s, "mill")):
+	if Fixtures.build(s, "mill", Rules.suggested_site(s, "mill")):
 		return "mill beside timber"
 	var mill: Dictionary = s.buildings.back()
 	if Rules.distance(tree, mill) != Rules.TILE or Rules.assign(s, tree, p.id):
@@ -174,7 +175,7 @@ static func _quarry() -> String:
 	var inland := Rules.suggested_site(s, "tower")
 	if Rules.build(s, "quarry", inland) != "Build beside a mountain" or s.stock != stock:
 		return "inland quarry or charge"
-	if Rules.build(s, "quarry", site) or not Rules.locked(s, "mill"):
+	if Fixtures.build(s, "quarry", site) or not Rules.locked(s, "mill"):
 		return "could not build independently"
 	var quarry: Dictionary = s.buildings.back()
 	var miner: Dictionary = s.people[2]
@@ -215,7 +216,7 @@ static func _remote() -> String:
 	var site := Rules.suggested_site(s, "quarry")
 	if Rules.distance(site, s.hearth) <= Rules.BUILD_RADIUS or not Rules.site_error(s, site, "tower"):
 		return "quarry exception leaked to other buildings"
-	if Rules.build(s, "quarry", site) or Rules.assign(s, s.buildings.back()):
+	if Fixtures.build(s, "quarry", site) or Rules.assign(s, s.buildings.back()):
 		return "remote placement"
 	var before: int = s.stock.stone
 	for tick in 1500:

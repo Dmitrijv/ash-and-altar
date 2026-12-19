@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Tavern = Rules.Tavern
 
@@ -28,8 +29,8 @@ static func _camp() -> Dictionary:
 	var s := Rules.create_game(471064)
 	Rules.build(s, "fire", s.hero)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	Rules.build(s, "farm", Rules.suggested_site(s, "farm"))
-	Rules.build(s, "tavern", Rules.suggested_site(s, "tavern"))
+	Fixtures.build(s, "farm", Rules.suggested_site(s, "farm"))
+	Fixtures.build(s, "tavern", Rules.suggested_site(s, "tavern"))
 	return s
 
 
@@ -39,7 +40,7 @@ static func _plots() -> String:
 	if not Rules.select_crop(s, first.duplicate(), "rye") or not Rules.select_crop(s, first, "stone") or first.crop != "wheat":
 		return "invalid crop or plot"
 	s.stock.wood = Rules.BUILDINGS.farm.cost.wood
-	if Rules.build(s, "farm", Rules.suggested_site(s, "farm")):
+	if Fixtures.build(s, "farm", Rules.suggested_site(s, "farm")):
 		return "second plantation"
 	var second: Dictionary = s.buildings.back()
 	for plot in [first, second]:

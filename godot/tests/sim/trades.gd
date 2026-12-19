@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 
 
@@ -73,7 +74,7 @@ static func _haul(kind: String) -> String:
 static func _training() -> String:
 	var s := _settle()
 	s.stock.stone += 2
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	var site: Dictionary = Rules.find_work(s, "wood")
 	if Rules.assign(s, site) or s.people[0].job != site.id:
 		return "default assignment must use first idle settler"

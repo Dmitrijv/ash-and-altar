@@ -4,6 +4,7 @@ const Controller = preload("res://ui/controller.gd")
 const Controls = preload("res://input/controls.gd")
 const Menus = preload("res://ui/menus.gd")
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Test = preload("res://tests/ui/controller_test.gd")
 
@@ -184,7 +185,7 @@ static func _people() -> String:
 	Test.actions(ui, ["accept", "council", "right"])
 	if not s.people[3].job or ui.candidate() or "Courier" not in ui.rows[3].detail:
 		return "roster must show worker trade"
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	Test.actions(ui, ["back", "council", "up", "up", "up", "accept", "build", "build", "build", "accept"])
 	if s.people[1].kind != "guard" or ui.panel:
 		return "training must wrap and recruit the selected person"
@@ -238,7 +239,7 @@ static func _chapel() -> String:
 static func _tower() -> String:
 	var ui := _settle()
 	var s := ui.game
-	Rules.build(s, "tower", Rules.suggested_site(s))
+	Fixtures.build(s, "tower", Rules.suggested_site(s))
 	var tower: Dictionary = s.buildings.back()
 	s.hero.x = tower.x
 	s.hero.y = tower.y
@@ -246,7 +247,7 @@ static func _tower() -> String:
 	if ui.panel != "tower" or ui.error_text != "Train at the Barracks":
 		return "unguarded tower must explain how to post"
 	ui.action("back")
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	s.stock.stone = 2
 	Rules.train(s, "guard")
 	Test.actions(ui, ["accept", "accept", "accept"])
@@ -270,7 +271,7 @@ static func _deck() -> String:
 	s.stock.wood = 35
 	s.stock.stone = 15
 	for kind: String in ["tower", "barracks", "archery", "chapel"]:
-		Rules.build(s, kind, Rules.suggested_site(s, kind))
+		Fixtures.build(s, kind, Rules.suggested_site(s, kind))
 	for kind: String in ["archer", "archer", "priest", "guard"]:
 		Rules.train(s, kind)
 	var tower: Dictionary = s.buildings[1]
@@ -340,7 +341,7 @@ static func _perch() -> String:
 	var s := ui.game
 	s.stock.stone = 8
 	for i in 2:
-		Rules.build(s, "tower", Rules.suggested_site(s))
+		Fixtures.build(s, "tower", Rules.suggested_site(s))
 	s.day = Rules.Cart.LOADS.reliquary.day
 	ui.start(Saves.decode_run(Saves.encode_run(s)))
 	s = ui.game

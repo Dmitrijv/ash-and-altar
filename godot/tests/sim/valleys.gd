@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 
 
 func _initialize() -> void:
@@ -76,7 +77,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	s.stock.wood += Rules.BUILDINGS.tower.cost.wood
 	for kind: String in ["farm", "tower", "barracks"]:
-		if Rules.build(s, kind, Rules.suggested_site(s, kind)):
+		if Fixtures.build(s, kind, Rules.suggested_site(s, kind)):
 			return "no room for " + kind
 	for kind: String in Rules.TRADES:
 		var seconds := _delivery(s, kind)

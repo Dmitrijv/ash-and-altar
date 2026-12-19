@@ -5,6 +5,7 @@ const Main = preload("res://main.tscn")
 const Desktop = preload("res://platform/desktop.gd")
 const Menus = preload("res://ui/menus.gd")
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 
 var app: Node
 var captures := ProjectSettings.globalize_path("res://../output/godot-captures/ui")
@@ -734,7 +735,7 @@ func _expedition() -> void:
 		ui.action(action)
 	await _capture("choose-guard")
 	_key(KEY_ENTER)
-	_expect(not Rules.build(s, "archery", Rules.suggested_site(s, "archery")), "build a range for Bryn")
+	_expect(not Fixtures.build(s, "archery", Rules.suggested_site(s, "archery")), "build a range for Bryn")
 	for action in ["council", "up", "up", "up", "accept", "down", "build", "accept"]:
 		ui.action(action)
 	_key(KEY_D, 7)

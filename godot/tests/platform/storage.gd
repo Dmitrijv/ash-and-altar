@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Controller = preload("res://ui/controller.gd")
 const Clock = preload("res://app/clock.gd")
@@ -213,8 +214,8 @@ static func _landmarks(errors: Array[String]) -> void:
 static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	var s := Rules.create_game(471064, "warden")
 	Rules.build(s, "fire", s.hero)
-	Rules.build(s, "tower", Rules.suggested_site(s))
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Fixtures.build(s, "tower", Rules.suggested_site(s))
+	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	s.stock.stone = 4
 	Rules.train(s, "guard")
 	Rules.train(s, "guard")
@@ -275,7 +276,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 		return
 	s.hero.x = tower.x
 	s.hero.y = tower.y
-	if Rules.add_perch(s, tower) or Rules.build(s, "tower", Rules.suggested_site(s)) or not saves.save_game(s):
+	if Rules.add_perch(s, tower) or Fixtures.build(s, "tower", Rules.suggested_site(s)) or not saves.save_game(s):
 		errors.append("Could not save second perch and new tower")
 		return
 	s = saves.load_game()
@@ -292,7 +293,7 @@ static func _mid_toll(errors: Array[String]) -> void:
 	Rules.build(s, "fire", s.hero)
 	s.stock.stone = 4
 	s.tech = [Rules.Tech.ORIGIN]
-	if Rules.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
+	if Fixtures.build(s, "hall", Rules.suggested_site(s)) or Rules.cast(s):
 		errors.append("Could not start Toll with a Bell Altar")
 		return
 	for i in 60:

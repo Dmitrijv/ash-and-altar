@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Tech = Rules.Tech
 const Fish = Rules.Fishing
@@ -34,7 +35,7 @@ static func _camp() -> Dictionary:
 
 static func _hut(s: Dictionary) -> Dictionary:
 	var site := Rules.suggested_site(s, "fishery")
-	if Rules.build(s, "fishery", site):
+	if Fixtures.build(s, "fishery", site):
 		return {}
 	var hut: Dictionary = s.buildings.back()
 	Rules.assign(s, hut)
@@ -364,7 +365,7 @@ static func _boat() -> String:
 static func _saved_farm() -> String:
 	var s := _camp()
 	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FARMING]
-	Rules.build(s, "farm", Rules.suggested_site(s))
+	Fixtures.build(s, "farm", Rules.suggested_site(s))
 	Rules.assign(s, s.buildings.back())
 	s.hearth.research = {"id": Tech.SOWING, "remaining": 3.0}
 	var saved := Saves.decode_run(Saves.encode_run(s))

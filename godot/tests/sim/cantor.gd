@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 
 
 static func run() -> Array[String]:
@@ -17,7 +18,7 @@ static func _camp() -> Dictionary:
 	Rules.build(s, "fire", s.hero)
 	s.stock.stone = 4
 	s.tech = [Rules.Tech.ORIGIN]
-	Rules.build(s, "hall", {"x": s.hearth.x + 48, "y": s.hearth.y})
+	Fixtures.build(s, "hall", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	s.sounds.clear()
 	s.hero.cooldown = 10.0
 	return s

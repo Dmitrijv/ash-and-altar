@@ -3,6 +3,7 @@ extends SceneTree
 # Optional rendered stress check: godot --path godot --disable-vsync --script res://tests/world/profile.gd
 const World = preload("res://world/world.gd")
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const FRAMES := 240
 
 
@@ -32,9 +33,9 @@ func _profile() -> void:
 	Rules.build(s, "fire", s.hero)
 	s.hero.x -= 18
 	s.hero.y += 16
-	Rules.build(s, "tower", Rules.suggested_site(s))
+	Fixtures.build(s, "tower", Rules.suggested_site(s))
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	Rules.build(s, "farm", Rules.suggested_site(s))
+	Fixtures.build(s, "farm", Rules.suggested_site(s))
 	s.clock = Rules.DUSK + 10.0
 	s.elapsed = s.clock
 	s.weather = "storm"

@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 
 
@@ -26,7 +27,7 @@ static func run() -> Array[String]:
 static func _training() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", s.hero)
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	var stock: Dictionary = s.stock.duplicate()
 	if Rules.train(s, "priest") != "Build a Chapel first" or s.stock != stock:
 		return "the Barracks must not unlock priests"
@@ -35,7 +36,7 @@ static func _training() -> String:
 		s.stock.wood = 24
 		s.stock.stone = 7
 		Rules.build(s, "fire", s.hero)
-		if Rules.build(s, "chapel", Rules.suggested_site(s)):
+		if Fixtures.build(s, "chapel", Rules.suggested_site(s)):
 			return "Chapel unavailable to " + hero
 		stock = s.stock.duplicate()
 		if not Rules.build(s, "chapel", Rules.suggested_site(s)) or s.stock != stock:
@@ -55,7 +56,7 @@ static func _camp() -> Dictionary:
 	s.stock.wood = 24
 	s.stock.stone = 7
 	Rules.build(s, "fire", s.hero)
-	Rules.build(s, "chapel", Rules.suggested_site(s))
+	Fixtures.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")
 	s.effects.clear()
 	return s
@@ -165,7 +166,7 @@ static func _spells() -> String:
 static func _prayer() -> String:
 	var s := _camp()
 	var p: Dictionary = s.people[0]
-	Rules.build(s, "tower", Rules.suggested_site(s, "tower"))
+	Fixtures.build(s, "tower", Rules.suggested_site(s, "tower"))
 	var tower: Dictionary = s.buildings.back()
 	s.hero.x = tower.x
 	s.hero.y = tower.y

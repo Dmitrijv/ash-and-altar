@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Menus = preload("res://ui/menus.gd")
 
@@ -29,8 +30,8 @@ static func _camp() -> Dictionary:
 	s.stock.wood = 20
 	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
-	Rules.build(s, "tower", {"x": s.hero.x + 120, "y": s.hero.y - 48})
-	Rules.build(s, "archery", Rules.suggested_site(s, "archery"))
+	Fixtures.build(s, "tower", {"x": s.hero.x + 120, "y": s.hero.y - 48})
+	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
 	Rules.train(s, "archer")
 	s.hero.x += 120
 	s.hero.y -= 48

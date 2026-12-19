@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 
 
@@ -31,10 +32,10 @@ static func _camp() -> Dictionary:
 	s.stock.stone = 15
 	s.stock.wood = 40
 	Rules.build(s, "fire", s.hero)
-	Rules.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
-	Rules.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
-	Rules.build(s, "tower", {"x": s.hearth.x - 48, "y": s.hearth.y})
-	Rules.build(s, "archery", Rules.suggested_site(s, "archery"))
+	Fixtures.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
+	Fixtures.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
+	Fixtures.build(s, "tower", {"x": s.hearth.x - 48, "y": s.hearth.y})
+	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
 	s.hero.x += 48
 	return s
 
@@ -291,7 +292,7 @@ static func _shore() -> String:
 
 static func _deck() -> String:
 	var s := _camp()
-	if Rules.build(s, "chapel", Rules.suggested_site(s)) or Rules.train(s, "archer") or Rules.train(s, "priest"):
+	if Fixtures.build(s, "chapel", Rules.suggested_site(s)) or Rules.train(s, "archer") or Rules.train(s, "priest"):
 		return "could not train the tower crew"
 	var east: Dictionary = s.buildings[1]
 	var west: Dictionary = s.buildings[3]
@@ -347,7 +348,7 @@ static func _archer() -> String:
 static func _priest() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
-	Rules.build(s, "chapel", Rules.suggested_site(s))
+	Fixtures.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")
 	var priest: Dictionary = s.people[0]
 	Rules.post_troop(s, tower, priest)
@@ -371,7 +372,7 @@ static func _priest() -> String:
 static func _confidence() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
-	Rules.build(s, "chapel", Rules.suggested_site(s))
+	Fixtures.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "guard")
 	Rules.train(s, "priest")
 	var guard: Dictionary = s.people[0]

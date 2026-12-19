@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Tech = Rules.Tech
 const Saves = preload("res://platform/saves.gd")
 
@@ -88,9 +89,9 @@ static func _catalog() -> String:
 static func _economy() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", s.hero)
-	Rules.build(s, "house", Rules.suggested_site(s))
+	Fixtures.build(s, "house", Rules.suggested_site(s))
 	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FARMING]
-	Rules.build(s, "farm", Rules.suggested_site(s))
+	Fixtures.build(s, "farm", Rules.suggested_site(s))
 	var plot: Dictionary = s.buildings.back()
 	Rules.assign(s, plot)
 	s.tech = Tech.NODES.keys()
@@ -144,7 +145,7 @@ static func _combat() -> String:
 	var s := Rules.create_game(42, "ember")
 	Rules.build(s, "fire", s.hero)
 	s.stock.stone += 1
-	Rules.build(s, "chapel", Rules.suggested_site(s))
+	Fixtures.build(s, "chapel", Rules.suggested_site(s))
 	Rules.train(s, "priest")
 	s.tech = Tech.NODES.keys()
 	var priest: Dictionary = s.people[0]
@@ -169,7 +170,7 @@ static func _troops() -> String:
 	var s := Rules.create_game(42, "ember")
 	Rules.build(s, "fire", s.hero)
 	s.stock.stone += 2
-	Rules.build(s, "barracks", Rules.suggested_site(s))
+	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	Rules.train(s, "guard")
 	var guard: Dictionary = s.people[0]
 	var wolf := Rules.actor("wolf", guard, 43)
@@ -180,7 +181,7 @@ static func _troops() -> String:
 	Rules.fight(s, Rules.STEP)
 	if wolf.hp != 19 or not is_equal_approx(guard.hp, 115 - 7 * 0.85):
 		return "rally damage or shield wall"
-	Rules.build(s, "tower", Rules.suggested_site(s))
+	Fixtures.build(s, "tower", Rules.suggested_site(s))
 	var tower: Dictionary = s.buildings.back()
 	s.hero.x = tower.x
 	s.hero.y = tower.y
@@ -201,7 +202,7 @@ static func _training_limits() -> String:
 		s.stock = {"food": 60.0, "stone": 40, "wood": 40, "relic": 0}
 		Rules.build(s, "fire", s.hero)
 		var kind := "barracks" if role == "guard" else "archery"
-		if Rules.build(s, kind, Rules.suggested_site(s, kind)):
+		if Fixtures.build(s, kind, Rules.suggested_site(s, kind)):
 			return "could not build " + kind
 		var stock: Dictionary = s.stock.duplicate()
 		if not Rules.build(s, kind, Rules.suggested_site(s, kind)) or s.stock != stock:
