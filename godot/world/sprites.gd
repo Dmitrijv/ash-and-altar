@@ -12,7 +12,10 @@ const NOTES := preload("res://art/music-notes.png")
 const HUSK := preload("res://art/husk.png")
 const DEER := preload("res://art/deer.png")
 const GRAZING := preload("res://art/deer-graze.png")
-const ACTOR_STRIPS := {"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK, "deer": DEER}
+const ACTOR_STRIPS := {
+	"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK,
+	"deer": DEER, "boar": Carts.BOAR
+}
 const BUILDING_STRIPS := {
 	"mill": preload("res://art/lumber-mill.png"),
 	"quarry": preload("res://art/quarry.png"),
@@ -82,6 +85,13 @@ static func _deer_frame(deer: Dictionary) -> int:
 
 
 static func actor_frame(actor: Dictionary, time: float) -> int:
+	if actor.kind == "boar":
+		if actor.attack > 0 or actor.stun > 0:
+			return 6
+		if actor.has("charge"):
+			return 2 + floori(actor.charge.left / 8.0) % 4
+	if actor.has("fleeing") and actor.hp:
+		return 2 + floori(time * 16 + actor.variant) % 4
 	if actor.kind == "deer":
 		return _deer_frame(actor)
 	if actor.attack > 0:
@@ -131,6 +141,8 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	var pos := Vector2(roundi(building.x), roundi(building.y))
 	if kind == "mill":
 		pos = Rules.site_rect(building).get_center()
+	if building.get("hit", 0) > 0 and kind != "fire":
+		pos.x += roundf(6 * building.hit * sin(building.hit * 55))
 	if kind == "fire":
 		draw_hearth(canvas, building, Rect2(pos - PIVOT, CELL), time, opacity)
 		return
@@ -191,6 +203,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		return
 
 	var r := 14 if kind == "brute" else (10 if kind in ["wolf", "deer"] else 7)
+	if kind == "boar":
+		r = 22
 	const SHADE := Color("100f12a0")
 	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
 	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)

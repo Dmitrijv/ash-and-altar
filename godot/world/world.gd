@@ -194,6 +194,8 @@ func _draw() -> void:
 		else:
 			Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
 	Fishing.docks(self, _run, _time)
+	if Rules.Boar.active(_run) and _run.enemies[0].attack > 0:
+		Overlay.charge_path(self, _run.enemies[0])
 
 
 func _draw_objects() -> void:
@@ -202,6 +204,9 @@ func _draw_objects() -> void:
 	_objects.draw_set_transform(-view.position)
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + [_run.altar] + _run.people + priority_actors
+	for visitor in _run.visitors:
+		if visitor.has("hunter"):
+			priority_actors.append(visitor)
 	for person in _run.people:
 		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
 				or _run.deer.has(person.job):

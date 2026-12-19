@@ -17,11 +17,13 @@ During play, press **F1**, type `raid` and press **Enter**. On a controller, cli
 
 Light the hearth first. The command resumes play and adds three attackers after 10 game seconds. A staffed Watchtower can spot them during that time. The regular waves stay scheduled. The extra raid affects the current journey and saves normally. If a raid is already approaching or fewer than 10 seconds remain before dawn, try again afterward.
 
+After lighting the hearth, run `hunter` at any time, including at night or during a raid. Wait for other guests to leave first. On a controller use **R3**, then **X / Square** to switch commands and **A / Cross** to run. This uses the journey's one encounter.
+
 The console is available in the editor and debug builds. To enable it in a release build, run `./output/godot/Ash-and-Altar.exe -- --dev-console`.
 
 ## Verification and release
 
-Run each check separately and stop on failure. The [campaign replays](../godot/tests/sim/replay.gd) use [fixtures](../godot/tests/sim/fixtures) recorded on `e06e3b5`. They check terrain and resources on 54 seeds and compare a saved relic delivery with uninterrupted play. The Warden and Ember each defend a stocked settlement for 15 nights. Each dawn records day, status, RNG, kills, losses, food, hearth health, weather and a digest of sound cues with their tick numbers.
+Run each check separately and stop on failure. The [campaign replays](../godot/tests/sim/replay.gd) use [terrain and pickup fixtures](../godot/tests/sim/fixtures) recorded on `e06e3b5`. They check terrain and resources on 54 seeds and compare a saved relic delivery with uninterrupted play. The Warden and Ember each defend a stocked settlement for 15 nights, including the Great Boar on Day 3. Each dawn records day, status, RNG, kills, losses, food, hearth health, weather and a digest of sound cues with their tick numbers.
 
 The [scripted journey](playtesting.md) also tests selecting and deleting saves. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 
@@ -61,6 +63,8 @@ One keg brings a bard alongside the recruits. Paying three food adds two minutes
 New journeys mark the Old Altar on the map once the hero comes within six tiles, including while scouting. The save records `altar.discovered`. Older journeys keep their original altar location and marker. Loading removes the retired Rain Bell and returns one relic if the bell was armed.
 
 In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
+
+The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. The crew brings 24 food to the hearth and keeps the cart intact. The spent entry prevents another chase.
 
 Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
 

@@ -16,6 +16,8 @@ The wind and snow loops use filtered noise with slowly changing resonances. The 
 
 The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune synthesized from plucked string harmonics in JavaScript and encoded with FFmpeg and libvorbis.
 
+The [Great Boar](../godot/art/boar.png) was drawn in JavaScript. Its [grunt](../godot/audio/tracks/boar.ogg) and [impact](../godot/audio/tracks/crash.ogg) use synthesized tones and filtered noise. FFmpeg encoded the sprite strip and both cues.
+
 ## External files
 
 The [ambient loops](../godot/audio/tracks/) use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from OpenGameArt. They were trimmed, filtered, mixed and crossfaded for looping, then encoded as Ogg Vorbis.

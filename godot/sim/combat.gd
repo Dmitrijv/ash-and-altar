@@ -1,5 +1,6 @@
 extends "res://sim/colony.gd"
 
+const Boar = preload("res://sim/boar.gd")
 const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
 const SECOND_WAVE = DUSK + 35
@@ -178,6 +179,8 @@ static func lookout_report(s: Dictionary) -> Dictionary:
 	var offset := Vector2(front.x - s.hearth.x, front.y - s.hearth.y)
 	var direction: String = BEARINGS[roundi(offset.angle() / (TAU / BEARINGS.size()))]
 	var subject := "Raider" if raid else "Migrant"
+	if front.has("hunter"):
+		subject = "Hunter"
 	if group.size() > 1:
 		subject += "s"
 	return {"lookout": nearest(front, lookouts), "raid": raid, "text": "%s %s!" % [subject, direction]}
@@ -310,13 +313,6 @@ static func move_hero(s: Dictionary, input: Dictionary, dt: float) -> void:
 		return
 	var speed := 88 * multiplier(s, Tech.STRIDE)
 	slide(s.map, h, input.x * dt * speed, input.y * dt * speed)
-
-
-static func _damage(a: Dictionary, amount: float) -> void:
-	if a.get("dash", 0) > 0:
-		return
-	a.hp = maxf(0, a.hp - amount)
-	a.hit = 0.2
 
 
 static func _impact(s: Dictionary, attacker: Dictionary, target: Dictionary, power: float, color: String, ranged: bool) -> void:
@@ -634,6 +630,23 @@ static func _in_toll(s: Dictionary, enemy: Dictionary, altar: Dictionary) -> boo
 		or (Tech.LEGACY in s.tech and distance(enemy, s.hearth) <= radius)
 
 
+static func _flee(s: Dictionary, hunter: Dictionary, boar: Dictionary) -> void:
+	hunter.hit = maxf(0, hunter.hit - STEP)
+	hunter.attack = maxf(0, hunter.attack - STEP)
+	hunter.cooldown = maxf(0, hunter.cooldown - STEP)
+	if not boar.hp:
+		return
+	if not hunter.cooldown and distance(hunter, boar) <= 185 and _clear(s.map, hunter, boar):
+		_strike(s, hunter, boar, UNITS.archer, 5, "#ffefac")
+		hunter.cooldown = 3.0
+		hunter.attack = 0.45
+	if hunter.attack > 0:
+		hunter.moving = false
+		return
+	var speed := 18 if fmod(s.elapsed, 0.6) < 0.2 else 39
+	walk(s.map, hunter, s.hearth, speed * STEP, 26, s)
+
+
 static func fight(s: Dictionary, dt: float) -> void:
 	var h: Dictionary = s.hero
 	if not s.enemies:
@@ -651,6 +664,10 @@ static func fight(s: Dictionary, dt: float) -> void:
 	for b in s.buildings:
 		_defend(s, b)
 	var allies: Array = [s.hero] + s.people
+	if s.visitors and Boar.active(s):
+		var hunter: Dictionary = s.visitors[0]
+		_flee(s, hunter, s.enemies[0])
+		allies.append(hunter)
 	for p in s.people:
 		if p.hp and p.kind != "settler":
 			_soldier(s, p, allies, dt)
@@ -663,6 +680,11 @@ static func fight(s: Dictionary, dt: float) -> void:
 		if not e.hp:
 			s.kills += 1
 			effect(s, "ring", e, e, "#ea9dae")
+			if e.kind == "boar":
+				Boar.fallen(s, e)
+			continue
+		if e.kind == "boar":
+			Boar.pursue(s, e, targets, toll and _in_toll(s, e, altar))
 			continue
 		var stats: Dictionary = UNITS[e.kind]
 		var victim: Variant = _king_target(s, e, stats.range) if e.kind == "brute" else nearest(e, targets, 68)
@@ -691,4 +713,6 @@ static func fight(s: Dictionary, dt: float) -> void:
 		if altar and Tech.OATH in s.tech and victim.kind in TROOPS and distance(victim, altar) <= toll_radius(s):
 			damage *= 0.75
 		_strike(s, e, victim, stats, damage, "#ff7970")
+		if victim.kind == "visitor" and not victim.hp:
+			Boar.hunter_fell(s)
 	s.enemies = s.enemies.filter(func(e): return e.hp > 0)

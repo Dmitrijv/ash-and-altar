@@ -36,8 +36,10 @@ static func console(c: Paint) -> void:
 	c.text(line, 298, 582, 28)
 	if not c.ui.pad and fmod(c.time, 1.0) < 0.6:
 		c.box(300 + c.width(line, 28), 570, 2, 22, Paint.CREAM)
-	var description := "raid   ·   Send %d raiders in %ds" % [Rules.SCOUTS.size(), Rules.RAID_WARNING]
-	c.text(description, 264, 628, 24, Paint.MUTED)
+	if c.ui.pad:
+		c.hint("build", "Switch raid / hunter", 264, 626, true)
+	else:
+		c.text("raid   ·   Send raiders      hunter   ·   Great Boar", 264, 628, 24, Paint.MUTED)
 	c.hint("choose", "Run", 744, 626, true)
 	c.hint("back", "Close", 888, 626, true)
 
@@ -158,7 +160,7 @@ static func modal(c: Paint) -> void:
 			var roles := "One pulls, one pushes"
 			if not send.issue:
 				roles = "%s pulls, %s pushes" % [send.puller.name, send.pusher.name]
-			totals = "%s  ·  +%d timber from frame" % [roles, Rules.Cart.FRAME_TIMBER]
+			totals = roles if ui.cart.id == "boar" else "%s  ·  +%d timber from frame" % [roles, Rules.Cart.FRAME_TIMBER]
 		"tower":
 			kind = "tower"
 			var guard := Rules.posted_troop(s, ui.tower, "guard")
@@ -195,7 +197,10 @@ static func modal(c: Paint) -> void:
 			if visitor.x != s.hearth.x + spot.x or visitor.y != s.hearth.y + spot.y:
 				title = "At the Tavern"
 			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
-			if visitor.role == "bard":
+			if visitor.has("hunter"):
+				title = "The wounded hunter"
+				body = "%s binds a torn leg. “I owe you a watch.”" % name
+			elif visitor.role == "bard":
 				title = "The traveling bard"
 				body = "The bard eyes the pantry. “A song for supper? Mind the benches on the chorus.”"
 				totals = "%d food in store" % floori(s.stock.food)
@@ -307,8 +312,8 @@ static func guide(c: Paint) -> void:
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
 			["Toolcraft", "Research Milling for shorter timber trips and extra wood. Research Quarrying to mine a finite supply of stone at the foot of a mountain."],
 			["Chapel priests", "Priests pray to refill mana. Toggle spells in People. Upgrade the Chapel in Train troops for more priests, spells and prayer slots."],
-			["Hold a post", "Watchtowers reveal raiders at night. An archer or priest on deck gains %d range and shields the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
-			["Hold the line", "The nearest Watchtower lookout spots raiders and migrants. Kill the Herald to slow wolves. Block the King on Night %d with your hero or a guard." % Rules.NIGHTS],
+			["Hold a post", "Lookouts spot raids and migrants. Tower archers and priests gain %d range and shield the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
+			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
 			["Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
@@ -320,7 +325,7 @@ static func guide(c: Paint) -> void:
 		]
 	]
 	if c.ui.console_enabled:
-		sections[2].append(["Developer console", "Press %s during play to pause and open the console. Run raid to send an extra wave. %s closes the console." % [c.key_name("dev_console"), c.key_name("back")]])
+		sections[2].append(["Developer console", "Press %s during play. Run raid for an extra wave or hunter for the Great Boar. %s closes the console." % [c.key_name("dev_console"), c.key_name("back")]])
 	c.frame(136, 92, 1008, 552, true)
 	tabs(c, ["Settling", "Survival", "Controls"])
 	var page: Array = sections[c.ui.tab]

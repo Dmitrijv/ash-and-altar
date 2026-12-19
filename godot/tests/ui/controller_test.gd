@@ -232,6 +232,16 @@ static func console_test(errors: Array) -> void:
 	if ui.panel or not Rules.raid_imminent(ui.game):
 		errors.append("Controller could not run the prefilled raid command")
 
+	ui.start_fresh("warden", 471064)
+	ui.action("accept")
+	ui.game.clock = Rules.DUSK
+	ui.game.waves = [{"time": Rules.DUSK + 5, "count": 3}]
+	ui.action("dev_console")
+	ui.action("build")
+	ui.action("accept")
+	if ui.panel or not Rules.Boar.active(ui.game) or Rules.waiting(ui.game) or not Rules.raid_imminent(ui.game):
+		errors.append("Could not switch from raid to hunter during a night raid warning")
+
 
 static func motion(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())

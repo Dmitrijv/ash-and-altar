@@ -184,15 +184,20 @@ static func spawn_deer(s: Dictionary, avoid := Rect2()) -> void:
 		var site := _deer_site(s, random_stream(seed_value), opening and i < 2, avoid)
 		if not site:
 			continue
-		var deer := actor("deer", site, 1)
-		deer.variant = i
-		deer.id = id
-		deer.rng = seed_value
-		deer.heading = random(deer) * TAU
-		deer.facing = -1 if cos(deer.heading) < 0 else 1
-		deer.rest = 6.0 + random(deer) * 6.0
-		deer.graze = deer.rest - random(deer) * 4.0
-		s.deer[id] = deer
+		add_deer(s, site, i, seed_value)
+
+
+static func add_deer(s: Dictionary, site: Dictionary, variant: int, seed_value: int) -> Dictionary:
+	var deer := actor("deer", site, 1)
+	deer.variant = variant
+	deer.id = "deer" + str(variant)
+	deer.rng = seed_value
+	deer.heading = random(deer) * TAU
+	deer.facing = -1 if cos(deer.heading) < 0 else 1
+	deer.rest = 6.0 + random(deer) * 6.0
+	deer.graze = deer.rest - random(deer) * 4.0
+	s.deer[deer.id] = deer
+	return deer
 
 
 static func create_game(seed: int, hero: String = "warden") -> Dictionary:
@@ -375,6 +380,13 @@ static func effect(s: Dictionary, kind: String, origin: Dictionary, to: Dictiona
 		"endX": to.x, "endY": to.y - deck_height(s, to),
 		"color": color, "duration": duration, "life": duration,
 	})
+
+
+static func _damage(a: Dictionary, amount: float) -> void:
+	if a.get("dash", 0) > 0:
+		return
+	a.hp = maxf(0, a.hp - amount)
+	a.hit = 0.2
 
 
 static func heal(a: Dictionary, amount: float) -> void:

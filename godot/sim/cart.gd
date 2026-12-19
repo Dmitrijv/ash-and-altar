@@ -9,10 +9,12 @@ const HITCH = 42.0
 const SOUTH_HITCH = 23.0
 const PUSH_DISTANCE = 31.0
 const MAX_TRAIL = 55
+const LANDMARKS = ["cart", "provisions", "reliquary"]
 const LOADS = {
 	"cart": {"day": 4, "name": "Mason's Cart", "color": "#a6e4a0", "cargo": {"wood": 8, "stone": 4}},
 	"provisions": {"day": 2, "name": "Provision Cart", "color": "#ffae85", "cargo": {"food": 12}},
 	"reliquary": {"day": 7, "name": "Relic Cart", "color": "#79dbff", "cargo": {"relic": 1}},
+	"boar": {"name": "Great Boar", "color": "#ffd178", "cargo": {"food": 24}},
 }
 
 
@@ -23,7 +25,7 @@ static func _site(s: Dictionary, index: int) -> Dictionary:
 		return distance(pos, s.hearth) >= CLEARANCE + index * 72 and not nearest(pos, others, 240) \
 			and distance(pos, s.altar) >= SEPARATION and not nearest(pos, s.buildings, 1)
 	var angle := random({"rng": s.seed ^ 62591}) * TAU + PI
-	var toward := Vector2.from_angle(angle + index * TAU / LOADS.size())
+	var toward := Vector2.from_angle(angle + index * TAU / LANDMARKS.size())
 	return landmark_site(s.map, s.hearth, accepts, s.seed, toward)
 
 
@@ -32,10 +34,10 @@ static func reveal(s: Dictionary) -> void:
 		return
 	if not s.map.has("carts"):
 		s.map.carts = {}
-	for id: String in LOADS:
+	for id: String in LANDMARKS:
 		if s.map.carts.has(id) or s.day < LOADS[id].day:
 			continue
-		var site := _site(s, s.map.carts.size())
+		var site := _site(s, s.map.carts.size() - int(s.map.carts.has("boar")))
 		if site:
 			site.merge({"kind": "cart", "id": id, "amount": 1})
 			s.map.carts[id] = site
@@ -109,6 +111,9 @@ static func _push(s: Dictionary, cart: Dictionary, front: Dictionary, helper: Di
 	back = back.normalized()
 	# Stand close to the tailgate going north, clear of the cargo going south.
 	var offset := lerpf(PUSH_DISTANCE, 9.0 if back.y > 0 else 25.0, smoothstep(0.55, 1.0, absf(back.y)))
+	# Leave the pusher's head above the tusks on the southbound trip.
+	if cart.id == "boar" and back.y < 0:
+		offset = PUSH_DISTANCE
 	var spot := {"x": cart.x + back.x * offset, "y": cart.y + back.y * offset}
 	# Tuck in on bends instead of taking a separate route around the shoreline.
 	while offset > 0 and (not land(s.map, spot.x, spot.y) or not _clear(s.map, cart, spot) or not _clear(s.map, helper, spot)):
@@ -201,6 +206,10 @@ static func deliver(s: Dictionary, cart: Dictionary) -> void:
 	var cargo: Dictionary = LOADS[cart.id].cargo
 	for kind: String in cargo:
 		s.stock[kind] += cargo[kind]
+	if cart.id == "boar":
+		effect(s, "ring", cart, s.hearth, LOADS.boar.color)
+		announce(s, "Great Boar  ·  +%d food at the hearth" % cargo.food, "gather", 5)
+		return
 	s.stock.wood += FRAME_TIMBER
 	effect(s, "salvage", cart, s.hearth, "#ffda80", 0.85)
 	var message := "%s  ·  +%d timber from cart" % [cargo_label(cart.id), FRAME_TIMBER]

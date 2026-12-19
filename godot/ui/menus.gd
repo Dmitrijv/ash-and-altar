@@ -568,7 +568,7 @@ static func menu(ui: RefCounted) -> Array:
 				send.puller = available[lead]
 				send.pusher = available[(lead + offset) % count]
 				send.name = "Send %s & %s" % [send.puller.name, send.pusher.name]
-			return [row("Leave the cart", ""), send]
+			return [row("Leave the boar" if ui.cart.id == "boar" else "Leave the cart", ""), send]
 		"tower": return tower_choices(s, ui.tower)
 		"altar":
 			var idle := Rules.idle(s)

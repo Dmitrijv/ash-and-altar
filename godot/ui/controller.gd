@@ -467,10 +467,14 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	if panel == "console":
 		if name in ["dev_console", "back", "pause"]:
 			open("")
+		elif name == "build":
+			command = "hunter" if command == "raid" else "raid"
+			error_time = 0
 		elif name == "accept":
 			match command.strip_edges().to_lower():
 				"raid": resolve(Rules.trigger_raid(game))
-				_: error("Unknown command  ·  Type raid")
+				"hunter": resolve(Rules.trigger_hunter(game))
+				_: error("Unknown command  ·  Type raid or hunter")
 		return
 	if name == "dev_console":
 		if console_enabled and not panel and game:

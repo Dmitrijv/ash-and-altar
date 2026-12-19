@@ -142,7 +142,7 @@ func _healing(fx: Dictionary, f: float) -> void:
 	var target: Dictionary = _run.hero
 	if fx.targetId:
 		target = {}
-		for person in _run.people:
+		for person in _run.people + _run.visitors:
 			if person.id == fx.targetId:
 				target = person
 				break
@@ -280,7 +280,47 @@ func _haste(wolf: Dictionary) -> void:
 		tip.x -= facing * 5
 
 
+func _boar(boar: Dictionary) -> void:
+	var pos := Vector2(boar.x, boar.y)
+	if boar.stun > 0:
+		for i in 3:
+			var angle := _time * 6 + TAU * i / 3
+			var star := (pos + Vector2(cos(angle) * 11, -46 + sin(angle) * 3)).round()
+			draw_rect(Rect2(star - Vector2(3, 1), Vector2(7, 3)), Color("443221"))
+			draw_rect(Rect2(star - Vector2(2, 0), Vector2(5, 1)), Color("ffdf80"))
+			draw_rect(Rect2(star - Vector2(0, 2), Vector2(1, 5)), Color("fff7c0"))
+	if boar.has("charge") and boar.moving:
+		var dir := Vector2(boar.charge.dx, boar.charge.dy)
+		for i in 8:
+			var t := fposmod(_run.elapsed * 3 + i * 0.125, 1.0)
+			var dust := pos - dir * (12 + 48 * t) + dir.orthogonal() * sin(i * 23) * 14
+			draw_rect(Rect2(dust.round(), Vector2.ONE * (4 - 3 * t)), Color("ffce88", 1.0 - t))
+
+
+static func charge_path(canvas: CanvasItem, boar: Dictionary) -> void:
+	var pos := Vector2(boar.x, boar.y)
+	var dir := Vector2(boar.charge.dx, boar.charge.dy)
+	var side := dir.orthogonal()
+	var end: Vector2 = pos + dir * boar.charge.left
+	var progress: float = 1.0 - boar.attack / Rules.Boar.WINDUP
+	canvas.draw_line(pos, end, Color("f041252e"), 38)
+	for sign_x: int in [-1, 1]:
+		var edge := side * 19 * sign_x
+		canvas.draw_line(pos + edge, end + edge, Color("6b1a1b"), 3)
+		canvas.draw_line(pos + edge, end + edge, Color("ff8952"), 1)
+	for i in range(1, 7):
+		var tip := pos + dir * (i * Rules.Boar.RUN / 6)
+		var base := tip - dir * 8
+		var arrow := PackedVector2Array([base + side * 9, tip, base - side * 9])
+		canvas.draw_polyline(arrow, Color("521922"), 4)
+		canvas.draw_polyline(arrow, Color("ffe292") if i <= progress * 7 else Color("ff7043"), 2)
+
+
 func _markers() -> void:
+	for visitor in _run.visitors:
+		if visitor.has("hunter") and not visitor.waiting:
+			_bar(visitor, 32, Color("9dffdc"), visitor.hp / visitor.maxHp)
+			_tip(visitor, 38, Color("9dffdc"), 4)
 	for deer: Dictionary in _run.deer.values():
 		if deer.hp:
 			continue
@@ -291,7 +331,10 @@ func _markers() -> void:
 			_tip(deer, 18, Color("ffae85"), 4)
 	for enemy in _run.enemies:
 		var height := 36 if enemy.kind == "brute" else 24
-		if enemy.kind == "herald":
+		if enemy.kind == "boar":
+			height = 56
+			_boar(enemy)
+		elif enemy.kind == "herald":
 			height = 55
 		elif enemy.kind == "wolf" and Rules.herald_near(_run, enemy):
 			_haste(enemy)

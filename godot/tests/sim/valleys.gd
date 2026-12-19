@@ -86,7 +86,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 
 	s.day = Rules.Cart.LOADS.reliquary.day
 	Rules.Cart.reveal(s)
-	if s.map.get("carts", {}).size() != Rules.Cart.LOADS.size():
+	if not s.map.get("carts", {}).has_all(Rules.Cart.LANDMARKS):
 		return "missing expedition"
 	for p: Dictionary in s.map.carts.values():
 		if not Rules.land(s.map, p.x, p.y) or Rules.distance(site, p) <= Rules.BUILD_RADIUS:

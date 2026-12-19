@@ -626,6 +626,9 @@ static func repair(s: Dictionary) -> String:
 
 static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
 	s.visitors.erase(visitor)
+	if visitor.has("hunter"):
+		s.erase("visitorsLeaveAt")
+		return
 	s.visitorsResolved += 1
 	if not s.visitors:
 		s.erase("visitorsLeaveAt")

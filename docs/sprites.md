@@ -27,6 +27,8 @@ Keep the proportions of the [troop reference](art/troops.png). Including equipme
 
 The [cart haulers](../godot/art/cart-haulers.svg) use the actor grid and pivot, one row per settler in the same order. The first two cells show the back and front. The next three overlay the puller's arms and straps from behind, in front and facing right. The renderer mirrors the side view over the walk cycle and draws the pusher's arms separately.
 
+The [Great Boar](../godot/art/boar.png) uses the actor grid. Frames 1–2 idle, 3–6 run, 7 lowers the tusks for a charge or stun and 8 lies on the ground. The cart uses that last frame for its load. Keep the three arrows clear of the health bar.
+
 ## Cantor and altars
 
 Edit [cantor-actor.png](../godot/art/cantor-actor.png) as a transparent 512 × 72 strip using the same grid, pivot and frame order. Keep the Cantor's silver braid, indigo cowl and brass handbell readable against the terrain. The [portrait](../godot/art/cantor.png) is separate.

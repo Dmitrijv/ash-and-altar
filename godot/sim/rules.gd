@@ -67,7 +67,8 @@ static func _start_day(s: Dictionary) -> void:
 		s.stock.food += food
 		message += "  ·  +%d food" % food
 	spawn_deer(s, _spawn_view(s))
-	for cart: Dictionary in Cart.LOADS.values():
+	for id: String in Cart.LANDMARKS:
+		var cart: Dictionary = Cart.LOADS[id]
 		if s.day == cart.day:
 			message += "  ·  " + cart.name + " on map"
 	announce(s, message, "dawn", 4)
@@ -164,13 +165,37 @@ static func _arrive(s: Dictionary) -> void:
 		s.sounds.append("arrival")
 
 
+static func trigger_hunter(s: Dictionary) -> String:
+	if not s.hearth:
+		return "Light the hearth first"
+	if s.map.has("carts") and s.map.carts.has("boar"):
+		return "The Great Boar is dead"
+	if Boar.active(s):
+		return "The Great Boar is already here"
+	if s.visitors:
+		return "Wait for the travelers to leave"
+	# Leave room ahead of the boar for the hunter and both deer.
+	var sites := _approach(s, [["boar", 0, 312]], s.clock)
+	if not sites:
+		return "No clear approach"
+	Boar.start(s, sites[0])
+	return ""
+
+
 static func _travelers(s: Dictionary) -> void:
 	var inn := Tavern.find(s)
 	if inn and inn.has("song") and inn.cooldown <= 0.000001:
 		Tavern.finish_song(s, inn)
 	var earlier := Tavern.appeal(inn) * Tavern.EARLIER if s.visitorsResolved else 0
-	if s.visitors.is_empty() and not night(s) and s.clock >= 5 and _event_due(s, s.nextVisitor - earlier):
-		_arrive(s)
+	if s.visitors.is_empty() and not night(s) and s.clock >= 5:
+		var deadline: float = minf(DUSK, s.waves[0].time) if s.waves else DUSK
+		if s.day >= 3 and s.clock >= 60 and deadline - s.clock >= 75 and not s.map.carts.has("boar") \
+				and _event_due(s, 0) and distance(s.hero, s.hearth) <= BUILD_RADIUS:
+			trigger_hunter(s)
+		if _event_due(s, s.nextVisitor - earlier):
+			_arrive(s)
+	if Boar.active(s):
+		return
 	var destination: Dictionary = inn if inn else s.hearth
 	for visitor in s.visitors:
 		if visitor.waiting:

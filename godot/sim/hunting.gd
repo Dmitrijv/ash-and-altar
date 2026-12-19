@@ -61,6 +61,11 @@ static func _route_goal(s: Dictionary, deer: Dictionary) -> Dictionary:
 
 
 static func _roam(s: Dictionary, deer: Dictionary) -> void:
+	if deer.has("fleeing"):
+		if not walk(s.map, deer, s.hearth, 72 * STEP, 64 + (deer.variant % 2) * 52, s):
+			return
+		deer.erase("fleeing")
+		deer.graze = 0.0
 	if not deer.has("goal"):
 		deer.graze = maxf(0, deer.graze - STEP)
 		if deer.graze:

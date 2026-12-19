@@ -12,6 +12,10 @@ In a new campaign check that the Provision Cart appears on Day 2, the Mason’s 
 
 ## Campaign pacing
 
+From Day 3, stay within building range of the hearth after the first minute of daylight. The chase needs a quiet valley with no visitors and at least 75 seconds before dusk or the next wave. To try the encounter immediately, settle on **471064** as the Warden and run [`hunter`](godot.md#developer-console). Follow the boar marker past the two fleeing deer. Step into the charge to shield the hunter. Try dodging sideways with a tree behind you. Check the boar stops at the trunk and stars appear. Save during the warning and resume to check the direction holds.
+
+If the hunter survives, meet them with **V / LT**. Enlisting takes a bed and three food. Try staying home on a fresh run. Even if the hunter falls, approach the carcass and send two idle settlers. Watch the load turn on the way home and check that 24 food arrives only at the hearth.
+
 Start a **New Journey** at 1×. After settlement, check the first worker sets out at 2:00 and rain begins at 4:00. Defer that worker through the next dawn and check that no new group arrives. Try a farm and a fishing start. Record when you first have a dependable food supply, when you first change your plan, and any stretches spent waiting for dusk. Check that the clock pauses in menus and runs twice as fast at 2×.
 
 Check that **Leaving in 8:00** starts at the hearth. Open the traveler menu with **V** or **LT**, choose **Decide later**, save and continue. The countdown should resume where it stopped. Keep playing without answering. Check that the countdown turns coral for the last 30 seconds, the traveler moves on and another group sets out one to two days later when conditions allow.

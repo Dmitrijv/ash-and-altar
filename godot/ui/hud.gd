@@ -61,6 +61,8 @@ static func travelers(c: Paint, s: Dictionary) -> void:
 		return
 	var role: String = guests[0].role
 	var title := "1 traveler" if guests.size() == 1 else "%d travelers" % guests.size()
+	if guests[0].has("hunter"):
+		title = "Hunter"
 	var y := 178 if c.ui.options.showFps else 130
 	var detail := Menus.departure(s)
 	var color := Paint.GOLD if role else Paint.MINT
@@ -304,6 +306,10 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 		# Daylight reveals the whole map. Only mark raiders within friendly sight.
 		var daylight := not Rules.night(s)
 		for enemy: Dictionary in scene.enemies:
+			if enemy.kind == "boar":
+				in_combat = true
+				indicator(c, enemy, Paint.CORAL, "Boar", arrows)
+				continue
 			if daylight and not Rules.within_sight_range(scene, enemy):
 				continue
 			in_combat = true

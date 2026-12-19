@@ -90,19 +90,21 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 	var map: Dictionary = s.map
 	if not map.has("carts"):
 		return not has_perch
-	if not s.hearth or s.day < 2 or not map.carts is Dictionary:
+	if not s.hearth or not map.carts is Dictionary:
 		return false
-	if not map.carts.has("cart") and not map.carts.has("provisions"):
+	if not map.carts.has("cart") and not map.carts.has("provisions") and not map.carts.has("boar"):
 		return false
 	for id: String in map.carts:
 		var cart: Variant = map.carts[id]
-		if id not in Rules.Cart.LOADS or s.day < Rules.Cart.LOADS[id].day:
+		if id not in Rules.Cart.LOADS or s.day < Rules.Cart.LOADS[id].get("day", 1):
 			return false
 		if not _position(cart, map) or cart.get("id") != id or cart.get("kind") != "cart":
 			return false
 		if not _fields(cart, ["amount"]) or cart.amount not in [0, 1]:
 			return false
 		if cart.has("pusher") and (not _fields(cart, ["pusher"]) or cart.pusher < 1):
+			return false
+		if id == "boar" and not cart.has("rolled"):
 			return false
 		if cart.has("rolled"):
 			if not _fields(cart, [], ["rolled"]) or cart.rolled < 0 or not Rules.land(map, cart.x, cart.y):
@@ -135,7 +137,7 @@ static func _deer(s: Dictionary, jobs: Dictionary) -> bool:
 		var deer: Variant = s.deer[id]
 		if not _actor(deer, ["deer"], s.map) or not _fields(deer, ["rng"], ["graze"]):
 			return false
-		if deer.get("id") != id or deer.variant >= Rules.Hunting.HERD_SIZE or id != "deer" + str(deer.variant):
+		if deer.get("id") != id or deer.variant >= Rules.HERD_SIZE + Rules.Boar.FLEEING_DEER or id != "deer" + str(deer.variant):
 			return false
 		if (deer.hp != 0 and deer.hp != 1) or not Rules.land(s.map, deer.x, deer.y):
 			return false
@@ -145,7 +147,9 @@ static func _deer(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if deer.has("goal") and (not _position(deer.goal, s.map) or not Rules.land(s.map, deer.goal.x, deer.goal.y)):
 			return false
-		if deer.moving and not deer.has("goal"):
+		if deer.has("fleeing") and (not s.hearth or deer.variant < Rules.HERD_SIZE or deer.fleeing != true):
+			return false
+		if deer.moving and not deer.has("goal") and not deer.has("fleeing"):
 			return false
 		if not deer.hp:
 			if not s.hearth:
@@ -365,6 +369,17 @@ static func _priest(p: Dictionary, chapel: Dictionary, occupied: Array[int]) -> 
 	return true
 
 
+static func _boar(e: Dictionary) -> bool:
+	if not _fields(e, [], ["stun"]) or e.stun < 0 or e.stun > Rules.Boar.STUN:
+		return false
+	if not e.has("charge"):
+		return e.attack == 0
+	var charge: Variant = e.charge
+	if not _fields(charge, [], ["dx", "dy", "left"]) or not charge.get("smashed") is bool:
+		return false
+	return charge.left > 0 and charge.left <= Rules.Boar.RUN and Vector2(charge.dx, charge.dy).is_normalized()
+
+
 static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	var ids := {}
 	var pushers := {}
@@ -459,15 +474,27 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 		elif puller or cart.has("trail"):
 			return false
+	var chase := false
 	for e: Variant in s.enemies:
-		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute"], s.map):
+		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute", "boar"], s.map):
 			return false
+		if e.kind == "boar":
+			if chase or not is_same(e, s.enemies[0]) or carts.has("boar") or not _boar(e):
+				return false
+			chase = true
 	var spots := {}
 	var inn := Rules.Tavern.find(s)
 	for v: Variant in s.visitors:
 		if not _actor(v, ["visitor"], s.map) or not _fields(v, ["id"]) or not v.get("waiting") is bool:
 			return false
 		if ids.has(v.id) or v.id < 1 or v.id >= s.nextId or v.get("role") not in ["", "guard", "archer", "bard"]:
+			return false
+		if v.has("hunter"):
+			if v.hunter != true or v.role != "archer" or s.visitors.size() != 1:
+				return false
+			if not chase and not carts.has("boar"):
+				return false
+		if chase and (not v.has("hunter") or v.waiting or s.has("visitorsLeaveAt")):
 			return false
 		if (v.role == "bard") != (v.variant == Rules.BARD_SPOT):
 			return false

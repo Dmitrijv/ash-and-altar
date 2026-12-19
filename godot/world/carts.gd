@@ -4,11 +4,17 @@ const SHEET := preload("res://art/cart.png")
 const LOADS := preload("res://art/cart-loads.svg")
 const ENDS := preload("res://art/cart-ends.svg")
 const HAULERS := preload("res://art/cart-haulers.svg")
+const BOAR := preload("res://art/boar.png")
+const CARCASS := Rect2(448, 0, 64, 72)
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
 
 
 static func _body(c: CanvasItem, id: String, rolling: bool, tint: Color) -> void:
+	if id == "boar" and not rolling:
+		c.draw_rect(Rect2(-23, -2, 47, 5), Color("100f1270"))
+		c.draw_texture_rect_region(BOAR, Rect2(-32, -54, 64, 72), CARCASS, tint)
+		return
 	var frame := Vector2.ZERO if id == "cart" else Vector2(64, 0)
 	if rolling:
 		# Leave the lowered shafts and the grass at the roadside.
@@ -16,7 +22,9 @@ static func _body(c: CanvasItem, id: String, rolling: bool, tint: Color) -> void
 			c.draw_texture_rect_region(SHEET, Rect2(part.position - PIVOT, part.size), Rect2(frame + part.position, part.size), tint)
 	else:
 		c.draw_texture_rect_region(SHEET, Rect2(-PIVOT, CELL), Rect2(frame, CELL), tint)
-	if id != "cart":
+	if id == "boar":
+		c.draw_texture_rect_region(BOAR, Rect2(-26, -73, 56, 72), CARCASS, tint)
+	elif id != "cart":
 		var offset := 0 if id == "provisions" else 64
 		c.draw_texture_rect_region(LOADS, Rect2(-PIVOT, CELL), Rect2(offset, 0, 64, 80), tint)
 
@@ -137,6 +145,8 @@ static func _end_view(c: CanvasItem, id: String, dir: Vector2, rolled: float, ti
 	var offset := 0 if id == "provisions" else 64
 	if id == "cart":
 		c.draw_texture_rect_region(SHEET, Rect2(-15, -43, 30, 26), Rect2(10, 20, 40, 33), tint)
+	elif id == "boar":
+		c.draw_texture_rect_region(BOAR, Rect2(-26, -64, 52, 60), CARCASS, tint)
 	else:
 		c.draw_texture_rect_region(LOADS, Rect2(-15, -43, 30, 26), Rect2(offset + 10, 20, 40, 30), tint)
 	c.draw_texture_rect_region(ENDS, Rect2(-PIVOT, CELL), Rect2(0 if dir.y < 0 else 64, 0, 64, 80), tint)
