@@ -1,16 +1,42 @@
 this is a collection of ideas I have for the game
 in no particular order or priority.
 
+-- Enemy factions that inhabit different biomes (some overlap)
+- goblins everywhere
+- 
+
 -- build a notification feed, port my Echo addon from warhammer
 
--- Buildings
-- buildings should take time and labor to build (constr stage has special animation)
+-- visiting merchants, a way to trade excess goods for what your are missing, strong items for hero
+
+-- Ashlands - a new biome, dead wood, no water, sparse local flora (some growable?) 
+- interesting new ways to get food (maybe native fauna can be hunted)
+- fiery cinders instead of rain
+- ash lizards?
+- magma to boost forges?
+
+--- NEW Buildings
+- adjacency bonuses for buildings that lead to differnt optimal patterns
+  - houses around barracks -> larger cap
+  - special totem 
+  - house between plots -> ???
+  - house surrounded by plots -> windmil? 
+
+  - 1 house 1 plot -> herbalist? 
+
 - buildings should be destroyable
+- archers/prists take no damage posted, tower damaged instead
+- simple woodcutter hut, lumber mills should be build next to running water
+- new water type in map gen - streams? with a buildable water mills for power
 - walls and gates (wood and stone)
 - tunnels through mountains (think Banished (was a mod I think))
 - forest regrowth building
-- simple woodcutter hut, lumber mills should be build next to water
 - herbalist, growing herbs for medicine
+
+- placing a small fire outpost as a way to extend  buildable area (must be in range of hearth)
+- taking over or restoring larger outposts to gain access to new haarth on the map
+-- smaller campfire outposts to extend buildiable area and to be able to assign fighters to posts
+- display buildable area somehow to clearly telegraph if too far
 
 
 units (both army and workers) should have lvls, lvl up should have a sexu animation and pref sound
@@ -23,14 +49,9 @@ some perma bonuses
 some bonuses to nearby units (think banner)
 some debuff to nearby enemues (some aoe curse thing)
 
--- smaller campfire outposts to extend buildiable area and to be able to assign fighters to posts
-- display buildable area somehow to clearly telegraph if too far
 
--- tavern to attract more & better migrants
-  - better food variety leads to better and more frequent migrants
-  - grow rye to produce beer for tavern
-  - chance for tavern brawl (?)
-  - bad actor migrants who steal food and leave
+- chance for tavern brawl (?)
+- bad actor migrants who steal food and leave
 
   - visitors with small story arcs
   main idea is branching possiblities, but never a hardoded outcome
@@ -87,14 +108,6 @@ some debuff to nearby enemues (some aoe curse thing)
     but settlers feel bad and work slower
     OR maybe they're faking it to scope out your food stores
 
-    -- idea 7
-    a wounded hunter staggers out of the dark woods with a massive beast chasing
-    if you open the gates or send fighters out to cover them they might survive 
-    beast might smash a wooden gate or cause general damage
-    if the beast is killed idle workers haul huge meat and hide piles back
-    if you have medicine or priests healing hunter makes them join as exp archer
-    leaving them outside is cold and might lower morale or cause a settler to quit
-    failing to save hunter might make some people feel bad
 
     -- idea 8
     a smug noble or tax-collector type shows up claiming your settlement owes old dues
