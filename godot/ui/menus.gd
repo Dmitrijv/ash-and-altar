@@ -16,8 +16,9 @@ static func nearby(s: Dictionary) -> Dictionary:
 			target = cart
 			cart_reach = distance
 	if not target:
-		var sites: Array = [s.altar] + s.buildings
-		for b in s.buildings:
+		var buildings: Array = s.buildings + s.sites.values()
+		var sites: Array = [s.altar] + buildings
+		for b in buildings:
 			if b.kind == "mill":
 				sites.append({"x": b.x + Rules.TILE, "y": b.y, "building": b})
 		target = Rules.nearest(s.hero, sites, 37)
@@ -41,7 +42,15 @@ static func nearby(s: Dictionary) -> Dictionary:
 		return {}
 	target = target.get("building", target)
 	var label: String
-	if target.kind == "visitor":
+	if target.has("remaining"):
+		label = Rules.BUILDINGS[target.kind].name
+		if target.has("paused"):
+			label = "Resume " + label
+		elif Rules.worker(s, target):
+			label = "Pause " + label + " construction"
+		else:
+			label += "  ·  Free a settler in People"
+	elif target.kind == "visitor":
 		label = "Speak to bard" if target.role == "bard" else "Speak to traveler"
 	elif target.kind == "cart":
 		label = Rules.Cart.LOADS[target.id].name
@@ -94,6 +103,13 @@ static func objective(s: Dictionary) -> String:
 		return "Hungry settlers! Forage, farm or fish"
 	if Rules.night(s):
 		return "Hold until dawn"
+	for site in s.sites.values():
+		if not site.has("paused") and not Rules.worker(s, site):
+			return "Free a settler in People to build the " + Rules.BUILDINGS[site.kind].name
+	for site in s.sites.values():
+		if site.has("paused"):
+			return "Return to the " + Rules.BUILDINGS[site.kind].name + " site to resume construction"
+		return "Building " + Rules.BUILDINGS[site.kind].name
 	var has_food := false
 	var staffed := false
 	for plot: Dictionary in s.buildings:
@@ -267,7 +283,9 @@ static func roster(s: Dictionary) -> Array:
 		var role: String = Rules.UNITS[person.kind].name if soldier else "Idle"
 		if person.has("post"):
 			role = "Posted " + role.to_lower()
-		if job:
+		if job and s.sites.has(person.job):
+			role = "Building " + Rules.BUILDINGS[job.kind].name
+		elif job:
 			match job.kind:
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman"
@@ -287,7 +305,9 @@ static func roster(s: Dictionary) -> Array:
 			issue = "Awaiting work"
 		var hunger := "Starving" if person.hunger >= Rules.MEAL else "Fed"
 		var detail := "%s  ·  %s  ·  %d/%d health." % [Rules.trade_name(person), hunger, ceili(person.hp), person.maxHp]
-		if job and not issue:
+		if s.sites.has(person.job):
+			detail += " Select to pause construction. Resume at the site."
+		elif job and not issue:
 			detail += " Select to recall both settlers." if job.kind == "cart" else " Select to recall this worker."
 		if person.kind == "priest":
 			detail += " Manage spells or return to work."

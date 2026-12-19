@@ -42,6 +42,8 @@ func _camp(working: bool) -> Dictionary:
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	for kind: String in ["tower", "barracks", "chapel", "farm", "house", "house", "tower"]:
 		_check(Rules.build(s, kind, Rules.suggested_site(s, kind)))
+		if s.sites:
+			Rules._finish_building(s, kind, s.sites.values()[0])
 	for i in POPULATION - s.people.size():
 		Rules.add_settler(s, s.hearth)
 	# Keep the original 40-troop workload independent of campaign training limits.
@@ -74,6 +76,8 @@ func _camp(working: bool) -> Dictionary:
 		s.tech.append_array([Rules.Tech.ORIGIN, Rules.Tech.JOINERY])
 		for i in 13:
 			_check(Rules.build(s, "house", Rules.suggested_site(s, "house")))
+			if s.sites:
+				Rules._finish_building(s, "house", s.sites.values()[0])
 		for i in 25:
 			var trade: String = ["wood", "stone", "wood", "forage", "wood"][i % 5]
 			var site: Variant = Rules.find_work(s, trade)

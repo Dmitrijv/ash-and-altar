@@ -370,6 +370,16 @@ func interact() -> void:
 		game.hero.dash = 0
 		return
 	var target: Dictionary = nearby.target
+	if target.has("remaining"):
+		if target.has("paused"):
+			resolve(Rules.resume_site(game, target))
+		elif Rules.worker(game, target):
+			resolve(Rules.release(game, Rules.worker(game, target)))
+		else:
+			open("council")
+			tab = Menus.Tab.PEOPLE
+			_reset_selection()
+		return
 	if target.kind in Rules.PLANTS:
 		plant = target
 		open("plant")
@@ -442,21 +452,7 @@ func place(name: String, direction: Vector2i) -> void:
 	if direction:
 		move_site(cursor.x + direction.x * Rules.TILE, cursor.y + direction.y * Rules.TILE)
 	elif name == "accept":
-		var issue := Rules.build(game, cursor.kind, cursor)
-		if issue:
-			error(issue)
-		elif cursor.kind == "tavern":
-			open("tavern")
-		elif cursor.kind == "farm":
-			open("farm", game.buildings.back())
-		elif cursor.kind == "fishery":
-			hut = game.buildings.back()
-			open("fishery")
-		elif cursor.kind == "quarry":
-			quarry = game.buildings.back()
-			open("quarry")
-		else:
-			open("")
+		resolve(Rules.build(game, cursor.kind, cursor))
 
 
 func on_research_tab() -> bool:

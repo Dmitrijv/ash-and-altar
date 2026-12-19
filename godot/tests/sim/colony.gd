@@ -7,7 +7,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_scouting, _weather, _routing, _placement, _food_balance, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
+	for check in [_scouting, _weather, _routing, _placement, _construction, _queue, _food_balance, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -139,8 +139,13 @@ static func _placement() -> String:
 	var shore := Rules.create_game(100000)
 	Rules.build(shore, "fire", {"x": 108, "y": 108})
 	var site := Rules.suggested_site(shore)
-	if site.x != 180 or site.y != 300 or Rules.build(shore, "house", site) or Rules.capacity(shore) != 9:
+	if site.x != 180 or site.y != 300 or Rules.build(shore, "house", site):
 		return "missed distant cottage site"
+	# The settlers start on the other side of this valley.
+	for tick in 1800:
+		Rules.step(shore)
+	if Rules.capacity(shore) != 9:
+		return "builder did not reach distant cottage"
 	var s := _settle()
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	var before: Dictionary = s.stock.duplicate()
@@ -166,6 +171,88 @@ static func _placement() -> String:
 	s.stock.wood = 0
 	if Rules.build(s, "farm", site) != "Need 5 more timber" or s.stock.wood:
 		return "empty stock"
+	return ""
+
+
+static func _construction() -> String:
+	var s := _settle()
+	var pos := Rules.suggested_site(s, "house")
+	if Rules.build(s, "house", pos) or Rules.capacity(s) != Rules.CAPACITY or Rules.idle(s).size() != 3:
+		return "a cottage needs a builder before it adds beds"
+	var site: Dictionary = s.sites.values()[0]
+	var p: Dictionary = Rules.worker(s, site)
+	var stock: Dictionary = s.stock.duplicate()
+	if stock.wood != 7 or stock.stone != 1 or Rules.build(s, "tower", pos) != "Site occupied" or s.stock != stock:
+		return "construction must charge once and reserve the footprint"
+	Rules.step(s)
+	if not p.moving or site.remaining != Rules.build_seconds("house"):
+		return "construction started before the builder arrived"
+	for tick in 90:
+		Rules.step(s)
+	var remaining: float = site.remaining
+	if remaining >= Rules.build_seconds("house") or Rules.release(s, p):
+		return "no progress or unable to recall builder"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not s.sites.has(site.id):
+		return "lost paused site"
+	site = s.sites[site.id]
+	for tick in 30:
+		Rules.step(s)
+	if Rules.worker(s, site) or not is_equal_approx(site.remaining, remaining) or Rules.resume_site(s, site):
+		return "paused site advanced or failed to resume"
+	for tick in 60:
+		Rules.step(s)
+	if site.remaining >= remaining:
+		return "builder did not return to the site"
+	remaining = site.remaining
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not Rules.worker(saved, site) or not is_same(saved.hearth, saved.buildings[0]):
+		return "lost active builder or hearth"
+	for game: Dictionary in [s, saved]:
+		for tick in ceili(remaining / Rules.STEP - 0.000001) - 1:
+			Rules.step(game)
+		if not game.sites or Rules.capacity(game) != Rules.CAPACITY:
+			return "early completion"
+		Rules.step(game)
+		if game.sites or Rules.capacity(game) != 9 or game.stock != stock or Rules.idle(game).size() != 4:
+			return "incorrect completion or reload divergence"
+	site.remaining = -1
+	s.sites[site.id] = site
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted invalid site"
+	return ""
+
+
+static func _queue() -> String:
+	var s := _settle()
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	for p in s.people:
+		Rules.assign(s, Rules.find_work(s, "wood"))
+	if Rules.build(s, "farm", Rules.suggested_site(s)) or Rules.build(s, "barracks", Rules.suggested_site(s)):
+		return "could not queue sites"
+	var farm: Dictionary = s.sites.values()[0]
+	if Rules.find_work(s, "farm") or not Rules.assign(s, farm) or Rules.training_site(s, "guard") or not Rules.locked(s, "barracks"):
+		return "unfinished building in use or duplicate allowed"
+	for tick in 30:
+		Rules.step(s)
+	if Rules.worker(s, farm) or farm.remaining != Rules.build_seconds("farm"):
+		return "queued site displaced a worker"
+	Rules.release(s, s.people[0])
+	for tick in 90:
+		Rules.step(s)
+	if Rules.worker(s, farm) != s.people[0] or farm.remaining >= Rules.build_seconds("farm"):
+		return "free worker did not start first site"
+	s.people[0].hp = 0
+	Rules.step(s)
+	var left: float = farm.remaining
+	Rules.release(s, s.people[0])
+	Rules.step(s)
+	if not Rules.worker(s, farm) or farm.remaining > left:
+		return "builder loss reset progress"
+	for tick in 720:
+		Rules.step(s)
+	if s.sites or not Rules.training_site(s, "guard") or not Rules.find_work(s, "farm"):
+		return "builder did not finish both sites"
 	return ""
 
 

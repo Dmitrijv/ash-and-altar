@@ -301,7 +301,7 @@ static func guide(c: Paint) -> void:
 	var forage := "Pick berries and nuts in Work. Bushes regrow. After Farming, use %s to uproot and Build to replant. Tower archers hunt by day. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]
 	var sections := [
 		[
-			["Found a settlement", "Move with %s. Press %s to light the hearth. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.NIGHTS]],
+			["Found a settlement", "Move with %s. Press %s to light the hearth. Interact with it to open Research. Time stops in menus. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.NIGHTS]],
 			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
 			["Forage and hunt", forage],
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
@@ -318,7 +318,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
-			["Settlement", "%s opens Build.%s %s opens Work. Interact with the hearth to open Research. %s shows the valley. Time stops in menus." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
+			["Settlement", "%s opens Build.%s One idle settler builds each site. Interact to pause or resume. %s opens Work. %s shows the valley." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
 			["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks hut upgrades and boats. Choose rye at a Plantation to draw bards to the Tavern."],
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
@@ -371,11 +371,14 @@ static func detail(c: Paint) -> void:
 		c.box(614, 211 + 342.0 * ui.index / (ui.rows.size() - 1), 4, 30, Paint.GOLD)
 	c.box(638, 216, 2, 353, Color("554a3a"))
 	var summary := "%d idle   /   %d settlers" % [Rules.idle(s).size(), s.people.size()]
-	if ui.panel == "build" and selected.kind in Rules.PLANTS:
-		summary = "Saplings in store   ·   %d" % s.hearth.saplings[selected.kind]
-	if ui.panel == "build" and selected.kind in Rules.ALTARS:
-		var owner: String = Rules.hero_data(s).name if selected.kind in Rules.HERO_ALTARS else "All heroes"
-		summary = owner + "   ·   One per valley"
+	if ui.panel == "build":
+		if selected.kind in Rules.PLANTS:
+			summary = "Saplings in store   ·   %d" % s.hearth.saplings[selected.kind]
+		else:
+			var labor := "1 idle settler" if Rules.idle_person(s) else "Waits for a settler"
+			summary = "%s   ·   %ds" % [labor, Rules.build_seconds(selected.kind)]
+			if selected.kind in Rules.ALTARS:
+				summary += "   ·   One per valley"
 	elif ui.panel == "priest":
 		var p := ui.priest
 		summary = Menus.priest_status(s, p)
@@ -392,7 +395,7 @@ static func detail(c: Paint) -> void:
 		var chapel := Rules.chapel(s)
 		if chapel:
 			summary = "Chapel %d   ·   Prayer   %d / %d" % [chapel.level, Rules.prayer_slots(s).size(), chapel.level]
-	c.text(summary, 865, 226, 27, Paint.MUTED, CENTER)
+	c.text(summary, 865, 226, 27, Paint.MUTED, CENTER, false, 408)
 	c.preview(selected.kind, 865, 304)
 	var person := ui.candidate()
 	var heading: String = selected.name
@@ -486,6 +489,8 @@ static func valley(c: Paint) -> void:
 			marker(c, node, 7 if node.kind == "relic" else cell >> 1, color)
 	for building: Dictionary in s.buildings:
 		marker(c, building, 5, Color("d08b52"))
+	for site: Dictionary in s.sites.values():
+		marker(c, site, 4, Paint.GOLD)
 	if s.hearth:
 		marker(c, s.hearth, 11, Color("ff943e"))
 	if s.altar.discovered:

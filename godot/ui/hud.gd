@@ -275,9 +275,36 @@ static func troop_limits(c: Paint, s: Dictionary) -> void:
 		c.text("%d/%d" % [count, limit], roof.x, roof.y, size, color, CENTER, false, 40 * zoom, 2)
 
 
+static func construction(c: Paint, s: Dictionary) -> void:
+	var zoom := c.ui.world_scale()
+	for site: Dictionary in s.sites.values():
+		var base := Rules.site_rect(site)
+		var center := (base.get_center() - c.ui.camera) * zoom
+		var width := base.size.x * zoom
+		var height := 4 if c.ui.options.wide else 6
+		var top := center.y - (48 if base.size.y > Rules.TILE else 38) * zoom
+		if top < (102 if c.ui.options.wide else 164):
+			top = center.y + (20 if base.size.y > Rules.TILE else 14) * zoom
+		var left := center.x - width * 0.5
+		var fraction: float = 1.0 - site.remaining / Rules.build_seconds(site.kind)
+		var label := ""
+		var color := Color("ffbf58")
+		if site.has("paused"):
+			label = "II"
+			color = Paint.CREAM
+		elif not Rules.worker(s, site):
+			label = "!"
+			color = Paint.CORAL
+		c.box(left, top, width, height, Color("1c1514"))
+		c.box(left + 1, top + 1, roundf((width - 2) * fraction), height - 2, color)
+		if label:
+			c.text(label, center.x, top + height + 7 * zoom, 20 if c.ui.options.wide else 29, color, CENTER, false, width, 2)
+
+
 static func draw(c: Paint, scene: Dictionary) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
+	construction(c, s)
 	troop_limits(c, s)
 	if not ui.panel:
 		lookout_label(c, scene)

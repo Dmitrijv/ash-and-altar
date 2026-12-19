@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_people, _research, _industry, _fishery, _chapel, _tower, _deck, _cart, _perch]:
+	for check in [_construction, _people, _research, _industry, _fishery, _chapel, _tower, _deck, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -25,6 +25,42 @@ static func _settle() -> Controller:
 	ui.game.stock.stone = 7
 	ui.action("accept")
 	return ui
+
+
+static func _construction() -> String:
+	var ui := _settle()
+	var s := ui.game
+	Test.actions(ui, ["build", "down", "accept", "accept"])
+	if ui.panel or s.sites.size() != 1 or Rules.training_site(s, "guard"):
+		return "placing a Barracks should return to play with a site"
+	var site: Dictionary = s.sites.values()[0]
+	var builder: Dictionary = Rules.worker(s, site)
+	if "Building Barracks" not in Menus.roster(s)[s.people.find(builder)].name:
+		return "builder missing in People"
+	for tick in 90:
+		Rules.step(s)
+	s.hero.x = site.x
+	s.hero.y = site.y
+	ui.action("accept")
+	if ui.panel or not site.has("paused") or builder.job:
+		return "interact did not pause construction and free the builder"
+	ui.action("accept")
+	if not Rules.worker(s, site):
+		return "interact did not resume construction"
+	for tick in 300:
+		Rules.step(s)
+	ui.action("accept")
+	if ui.panel != "train":
+		return "finished Barracks did not offer training"
+	return ""
+
+
+static func _visit_finished(ui: Controller) -> void:
+	Fixtures.finish(ui.game)
+	var building: Dictionary = ui.game.buildings.back()
+	ui.game.hero.x = building.x
+	ui.game.hero.y = building.y
+	ui.action("accept")
 
 
 static func _research() -> String:
@@ -101,7 +137,9 @@ static func _industry() -> String:
 	Test.actions(ui, ["back", "build", "up", "up", "up", "up", "up", "accept"])
 	if ui.panel != "place" or ui.cursor.kind != "quarry" or Rules.site_error(s, ui.cursor):
 		return "quarry suggestion"
-	Test.actions(ui, ["right", "left", "accept", "build", "build", "accept"])
+	Test.actions(ui, ["right", "left", "accept"])
+	_visit_finished(ui)
+	Test.actions(ui, ["build", "build", "accept"])
 	var quarry: Dictionary = s.buildings.back()
 	if ui.panel or s.people[2].job != quarry.id or "32 stone" not in Menus.roster(s)[2].name:
 		return "quarry worker selection or reserves"
@@ -111,6 +149,7 @@ static func _industry() -> String:
 	if s.people[0].job != quarry.id or s.people[2].job:
 		return "recall at quarry or reassignment from Work"
 	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept"])
+	Fixtures.finish(s)
 	var mill: Dictionary = s.buildings.back()
 	s.hero.x = mill.x + Rules.TILE
 	s.hero.y = mill.y
@@ -129,7 +168,9 @@ static func _fishery() -> String:
 	Test.actions(ui, ["council", "left", "right", "down", "accept"])
 	for i in 180:
 		Rules.step(s)
-	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept", "build"])
+	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept"])
+	_visit_finished(ui)
+	ui.action("build")
 	if ui.panel != "fishery" or ui.candidate() != s.people[1] or not ui.rows[1].issue:
 		return "hut placement, candidate or locked upgrade"
 	var hut := ui.hut
@@ -179,7 +220,9 @@ static func _people() -> String:
 	if ui.panel or s.people[2].job != stone.id or ui.candidate():
 		return "selected miner not dispatched"
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	Test.actions(ui, ["build", "accept", "accept", "build", "build"])
+	Test.actions(ui, ["build", "accept", "accept"])
+	_visit_finished(ui)
+	Test.actions(ui, ["build", "build"])
 	if ui.panel != "farm" or ui.candidate() != s.people[3]:
 		return "farm must skip busy settlers"
 	Test.actions(ui, ["accept", "council", "right"])
@@ -198,7 +241,9 @@ static func _people() -> String:
 static func _chapel() -> String:
 	var ui := _settle()
 	var s := ui.game
-	Test.actions(ui, ["build", "up", "up", "up", "accept", "accept", "council", "up", "up", "up", "accept"])
+	Test.actions(ui, ["build", "up", "up", "up", "accept", "accept"])
+	Fixtures.finish(s)
+	Test.actions(ui, ["council", "up", "up", "up", "accept"])
 	if ui.panel != "train" or ui.rows[ui.index].kind != "priest" or ui.rows[0].issue != "Build a Barracks first":
 		return "Work must offer priest training with only a Chapel"
 	ui.action("back")

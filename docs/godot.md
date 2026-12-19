@@ -54,6 +54,8 @@ The save format uses `campaign: true` to identify supported journeys. The marker
 
 Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
 
+Placement pays for a building and reserves its footprint. The `sites` dictionary stores unfinished work in placement order. Each builder takes the site's ID as a job. Progress starts on arrival and survives recall, death and reload. Only completed structures enter `buildings`. Lighting the hearth and planting saplings are immediate.
+
 Each Plantation saves its own crop. New plots and older saves start with wheat. Changing crops keeps the farmer and harvest progress. Wheat serves grain and cabbage serves greens. A rye harvest fills an empty Tavern keg in place of food. With a full keg or no Tavern, rye feeds the camp like wheat.
 
 The [Tavern](../godot/sim/tavern.gd) saves the food types served since the last party set out, the keg and any song in progress. The first worker still sets out alone at 2:00. Later groups start with a 30% chance of a pair and a 12.5% veteran chance per recruit. The Tavern and each distinct food type cut 45 seconds off the wait and add five percentage points to both chances. Beer counts twice. Weather, raids and night can still delay arrivals.

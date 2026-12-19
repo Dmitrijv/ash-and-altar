@@ -330,6 +330,11 @@ static func cantor(errors: Array) -> void:
 		for tick in Rules.Tech.NODES[0].seconds * 30:
 			Rules.step(ui.game)
 		actions(ui, ["build", "up", "up", "up", "accept", "accept"])
+		if ui.panel or Rules.hero_altar(ui.game) or not ui.game.sites:
+			errors.append("Bell Altar should start as a construction site")
+			return
+		for tick in 300:
+			Rules.step(ui.game)
 		if ui.panel or not Rules.hero_altar(ui.game):
 			errors.append("Research and place the Bell Altar")
 			return

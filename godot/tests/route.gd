@@ -70,6 +70,17 @@ func _tick(frames: int = 1, interval: float = 0.1) -> void:
 		app.frame(interval)
 
 
+func _wait_for_building(kind: String) -> void:
+	# The install check can start a journey in a previous release.
+	if not ui.game.has("sites"):
+		return
+	for i in 400:
+		if not ui.game.sites or failed:
+			break
+		_tick()
+	_expect(not ui.panel and not ui.game.sites and ui.game.buildings.back().kind == kind, "finish " + kind)
+
+
 func _send(event: InputEvent) -> void:
 	if failed:
 		return
@@ -193,8 +204,15 @@ func _settle() -> void:
 	_pad([A, UP, DOWN])
 	await _shot("site", "place")
 	_pad([A])
-	await _shot("plantation", "farm")
-	_pad([A, X, DOWN, A, A, LB, DOWN, DOWN, A, LB, RB, RB, JOY_BUTTON_DPAD_LEFT, DOWN])
+	if ui.game.has("sites"):
+		_tick(30)
+		await _shot("building")
+		_wait_for_building("farm")
+		_pad([LB])
+		await _shot("plantation", "council")
+	_pad([A, X, DOWN, A, A])
+	_wait_for_building("tower")
+	_pad([LB, DOWN, DOWN, A, LB, RB, RB, JOY_BUTTON_DPAD_LEFT, DOWN])
 	_expect(ui.on_research_tab() and ui.rows[0].name == "Fire craft", "research tab")
 	await _shot("research", "council")
 	_pad([RIGHT, UP])
@@ -249,7 +267,9 @@ func _campaign() -> void:
 	_expect(s.people.size() == 5 and s.weather == "rain", "first rain and welcome")
 	await _shot("rain")
 	_pad([LB, UP, A, B])
-	_pad([X, DOWN, DOWN, DOWN, A, A, LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, A, RT])
+	_pad([X, DOWN, DOWN, DOWN, A, A])
+	_wait_for_building("archery")
+	_pad([LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, A, RT])
 	_expect(s.rally and s.people.any(func(p): return p.kind == "archer"), "rally archer")
 	await _shot("rally")
 	_pad([RT, LB, DOWN, DOWN, A, LB, DOWN, A])
@@ -281,7 +301,7 @@ func _campaign() -> void:
 				await _shot("dawn")
 			if dawn in [2, 3, 5]:
 				_pad([X, DOWN, DOWN, DOWN, DOWN, DOWN, A, A])
-				_expect(s.buildings.back().kind == "forge" and not ui.panel, "Sun Forge")
+				_wait_for_building("forge")
 				if dawn == 2:
 					await _shot("forge")
 				if dawn < 5:

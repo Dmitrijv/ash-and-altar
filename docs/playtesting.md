@@ -12,6 +12,8 @@ In a new campaign check that the Provision Cart appears on Day 2, the Mason’s 
 
 ## Campaign pacing
 
+On valley 471064, light the hearth and place a Cottage and a Watchtower. Check that two settlers walk to the sites and the gold bars start filling only on arrival. Interact with a site to pause, save, reload and resume. Check that beds and tower sight appear only when each building is ready. With no idle settlers, the next site should show an exclamation mark until a worker is free.
+
 From Day 3, stay within building range of the hearth after the first minute of daylight. The chase needs a quiet valley with no visitors and at least 75 seconds before dusk or the next wave. To try the encounter immediately, settle on **471064** as the Warden and run [`hunter`](godot.md#developer-console). Follow the boar marker past the two fleeing deer. Step into the charge to shield the hunter. Try dodging sideways with a tree behind you. Check the boar stops at the trunk and stars appear. Save during the warning and resume to check the direction holds.
 
 If the hunter survives, meet them with **V / LT**. Enlisting takes a bed and three food. Try staying home on a fresh run. Even if the hunter falls, approach the carcass and send two idle settlers. Watch the load turn on the way home and check that 24 food arrives only at the hearth.

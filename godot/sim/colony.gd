@@ -77,8 +77,12 @@ static func locked(s: Dictionary, kind: String) -> String:
 		return issue
 	if kind == "shrine" and not s.sacrificed:
 		return "Make an offering at the Old Altar"
-	if (kind in ALTARS or kind in ["barracks", "archery", "chapel", "tavern"]) and s.buildings.any(func(b): return b.kind == kind):
-		return BUILDINGS[kind].name + " already built"
+	if kind in ALTARS or kind in ["barracks", "archery", "chapel", "tavern"]:
+		if s.buildings.any(func(b): return b.kind == kind):
+			return BUILDINGS[kind].name + " already built"
+		for site in s.sites.values():
+			if site.kind == kind:
+				return BUILDINGS[kind].name + " under construction"
 	return ""
 
 
@@ -107,9 +111,7 @@ static func quarry_face(map: Dictionary, pos: Dictionary) -> int:
 	return -1
 
 
-static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
-	if not kind:
-		kind = pos.get("kind", "")
+static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String:
 	if s.hearth and kind != "quarry":
 		if distance(s.hearth, pos) > BUILD_RADIUS:
 			return "Too far from the hearth"
@@ -118,7 +120,8 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 	if kind in ["mill", "quarry"] and (center(pos.x) != pos.x or center(pos.y) != pos.y):
 		return "Choose a tile"
 	var base := site_rect(pos, kind)
-	for b in [s.altar] + s.buildings:
+	var reserved: Array = s.buildings + s.sites.values()
+	for b in [s.altar] + reserved:
 		if base.intersects(site_rect(b)):
 			return "Site occupied"
 
@@ -141,9 +144,19 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 		var face := quarry_face(s.map, pos)
 		if face < 0:
 			return "Build beside a mountain"
-		for b in s.buildings:
+		for b in reserved:
 			if b.kind == "quarry" and quarry_face(s.map, b) == face:
 				return "Mountain face already worked"
+	return ""
+
+
+static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
+	if not kind:
+		kind = pos.get("kind", "")
+	var issue := ground_error(s, pos, kind)
+	if issue:
+		return issue
+	var base := site_rect(pos, kind)
 	for cart in s.map.get("carts", {}).values():
 		if cart.amount and base.grow(6).has_point(Vector2(cart.x, cart.y)):
 			return "Site occupied"
@@ -266,6 +279,10 @@ static func ripen_plants(s: Dictionary) -> void:
 			node.erase("ripeAt")
 
 
+static func build_seconds(kind: String) -> int:
+	return 6 if kind == "farm" or (site_half_size(kind) < TILE and kind != "mill") else 10
+
+
 static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	if kind in PLANTS:
 		return plant(s, kind, pos)
@@ -282,6 +299,56 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	if issue:
 		return issue
 	_pay(s, def.cost)
+	if kind == "fire":
+		_finish_building(s, kind, pos)
+		return ""
+	var id := "site" + str(_index(s.map, pos.x, pos.y))
+	var site := {"id": id, "kind": kind, "x": pos.x, "y": pos.y, "remaining": float(build_seconds(kind))}
+	s.sites[id] = site
+	staff_sites(s)
+	var builder: Variant = worker(s, site)
+	var message: String = builder.name + " building " + def.name if builder else def.name + "  ·  Waiting for an idle settler"
+	announce(s, message, "")
+	return ""
+
+
+static func staff_sites(s: Dictionary) -> void:
+	for site in s.sites.values():
+		if site.has("paused") or worker(s, site):
+			continue
+		var builder: Variant = nearest(site, idle(s))
+		if not builder:
+			return
+		builder.job = site.id
+		builder.work = 0.0
+
+
+static func resume_site(s: Dictionary, site: Dictionary) -> String:
+	if not is_same(s.sites.get(site.id), site) or not site.has("paused"):
+		return "Site unavailable"
+	site.erase("paused")
+	staff_sites(s)
+	announce(s, BUILDINGS[site.kind].name + (" resumed" if worker(s, site) else "  ·  Waiting for an idle settler"))
+	return ""
+
+
+static func _construct(s: Dictionary, p: Dictionary, site: Dictionary, dt: float) -> void:
+	var spot := {"x": site.x - 6, "y": site.y + 6}
+	if not walk(s.map, p, spot, 46 * multiplier(s, Tech.BOOTS) * dt, 1):
+		return
+	p.work += dt
+	site.remaining -= dt
+	if site.remaining <= 0.000001:
+		_finish_building(s, site.kind, site)
+
+
+static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> void:
+	if kind != "fire":
+		var builder: Variant = worker(s, pos)
+		if builder:
+			builder.job = null
+			builder.work = 0.0
+		s.sites.erase(pos.id)
 	var b := {
 		"id": "b" + str(s.buildings.size()), "kind": kind, "x": pos.x, "y": pos.y,
 		"level": 1, "boost": 0.0, "cooldown": 0.0,
@@ -301,8 +368,7 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 		b.maxHp = FIRE_HEALTH
 		announce(s, "Hearth lit. Research Sustainable living.", "settle", 4)
 	else:
-		announce(s, def.name + " built", "build")
-	return ""
+		announce(s, BUILDINGS[kind].name + " built", "build")
 
 
 static func hut_error(s: Dictionary, hut: Dictionary, boat: bool) -> String:
@@ -423,6 +489,8 @@ static func toggle_autocast(s: Dictionary, priest: Dictionary, spell: String) ->
 static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
+	if target.has("remaining"):
+		return "Still under construction"
 	if target.kind in PLANTS and not s.map.nodes.any(func(n): return is_same(n, target)):
 		return "Plant unavailable"
 	if target.kind == "fishery" and not s.buildings.any(func(b): return is_same(b, target)):
@@ -452,6 +520,12 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 
 
 static func release(s: Dictionary, p: Dictionary) -> String:
+	if s.sites.has(p.job):
+		s.sites[p.job].paused = true
+		p.job = null
+		p.work = 0.0
+		announce(s, "Construction paused  ·  Resume at the site")
+		return ""
 	if p.job in Cart.LOADS:
 		var cart: Dictionary = s.map.carts[p.job]
 		if cart.has("trail"):
@@ -881,7 +955,9 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 			fall_back(s, p, dt, s.hearth)
 		return
 	var target: Dictionary = employed_at(s, p)
-	if target.kind == "farm":
+	if s.sites.has(p.job):
+		_construct(s, p, target, dt)
+	elif target.kind == "farm":
 		_farm(s, p, target, dt)
 	elif target.kind == "fishery" and (not p.carrying or p.has("voyage")):
 		Fishing.work(s, p, target, dt)

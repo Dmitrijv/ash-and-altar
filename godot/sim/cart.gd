@@ -23,7 +23,7 @@ static func _site(s: Dictionary, index: int) -> Dictionary:
 	var accepts := func(x: float, y: float) -> bool:
 		var pos := {"x": x, "y": y}
 		return distance(pos, s.hearth) >= CLEARANCE + index * 72 and not nearest(pos, others, 240) \
-			and distance(pos, s.altar) >= SEPARATION and not nearest(pos, s.buildings, 1)
+			and distance(pos, s.altar) >= SEPARATION and not nearest(pos, s.buildings, 1) and not nearest(pos, s.sites.values(), 1)
 	var angle := random({"rng": s.seed ^ 62591}) * TAU + PI
 	var toward := Vector2.from_angle(angle + index * TAU / LANDMARKS.size())
 	return landmark_site(s.map, s.hearth, accepts, s.seed, toward)

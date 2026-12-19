@@ -31,6 +31,14 @@ func _capture(label: String) -> void:
 	_expect(image.save_png(captures.path_join(filename)) == OK, "capture " + filename)
 
 
+func _visit_finished() -> void:
+	var s: Dictionary = app.ui.game
+	Fixtures.finish(s)
+	s.hero.x = s.buildings.back().x
+	s.hero.y = s.buildings.back().y
+	_key(KEY_E)
+
+
 func _send(event: InputEvent) -> void:
 	Input.parse_input_event(event)
 	Input.flush_buffered_events()
@@ -143,12 +151,17 @@ func _route() -> void:
 	await _capture("placement-hover")
 	_expect(ui.camera == camera and ui.cursor.x == ui.game.hearth.x + 48 and ui.cursor.y == ui.game.hearth.y, "preview follows the mouse after a rejected click")
 	_click(Vector2(730, 378) * ratio + offset)
-	var farm: Dictionary = ui.game.buildings.back()
-	_expect(ui.panel == "farm" and farm.x == ui.game.hearth.x + 72 and farm.y == ui.game.hearth.y + 24, "one left-click builds on the clicked tile")
-	_expect(ui.game.buildings.size() == 2 and ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "charge for one plantation")
+	_expect(not ui.panel and ui.game.sites.size() == 1 and ui.game.buildings.size() == 1, "one left-click starts a site and resumes play")
 	if failed:
 		return
-	for action in ["back", "pause", "down", "down", "accept", "up", "up", "up"]:
+	var farm: Dictionary = ui.game.sites.values()[0]
+	_expect(farm.x == ui.game.hearth.x + 72 and farm.y == ui.game.hearth.y + 24, "reserve the clicked tile")
+	_expect(ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "charge for one plantation")
+	for tick in 35:
+		app.frame(0.1)
+	await _capture("building-wide")
+	var remaining: float = farm.remaining
+	for action in ["pause", "down", "down", "accept", "up", "up", "up"]:
 		ui.action(action)
 	await _capture("frame-rate")
 	_key(KEY_LEFT)
@@ -164,6 +177,13 @@ func _route() -> void:
 	_expect(not ui.options.wide and not app.platform.load_settings().wide, "select and save Close")
 	for action in ["back", "back"]:
 		ui.action(action)
+	_expect(farm.remaining == remaining, "menus pause construction")
+	for tick in 20:
+		app.frame(0.1)
+	await _capture("building-close")
+	for tick in 35:
+		app.frame(0.1)
+	_expect(not ui.game.sites and ui.game.buildings.size() == 2 and ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "complete the plantation once")
 	await _capture("fps")
 	ui.action("build")
 	await _capture("construction-close")
@@ -378,6 +398,7 @@ func _fishing() -> void:
 	_click(Vector2(327, 398))
 	var site := Rules.suggested_site(s, "fishery")
 	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
+	_visit_finished()
 	_expect(ui.panel == "fishery", "place a hut on the bank")
 	if failed:
 		return
@@ -424,6 +445,7 @@ func _hunting() -> void:
 	await _capture("hunting-preview")
 	_expect(ui.cursor.kind == "tower" and Rules.deer_in_range(s, ui.cursor).size() == 2, "hover over two deer in bow range")
 	_click(point)
+	Fixtures.finish(s)
 	_expect(not ui.panel and s.buildings.back().kind == "tower", "place hunting tower")
 	if failed:
 		return
@@ -434,6 +456,7 @@ func _hunting() -> void:
 	_click(Vector2(327, 329))
 	var range_site := Rules.suggested_site(s, "archery")
 	_click((Vector2(range_site.x, range_site.y) - ui.camera) * ui.world_scale())
+	Fixtures.finish(s)
 	_expect(not ui.panel and s.buildings.back().kind == "archery", "place an Archery Range")
 	if failed:
 		return
@@ -500,6 +523,7 @@ func _industry() -> void:
 	_hover(point)
 	await _capture("mill-preview")
 	_click(point)
+	Fixtures.finish(s)
 	_expect(not ui.panel and s.buildings.back().kind == "mill", "place a Lumber Mill near trees")
 	if failed:
 		return
@@ -514,6 +538,7 @@ func _industry() -> void:
 	_click(Vector2(327, 418))
 	await _capture("quarry-preview")
 	_click((Vector2(ui.cursor.x, ui.cursor.y) - ui.camera) * ui.world_scale())
+	_visit_finished()
 	_expect(ui.panel == "quarry", "place the quarry against a mountain")
 	if failed:
 		return
@@ -545,6 +570,7 @@ func _chapel() -> void:
 	var s: Dictionary = ui.game
 	for key in [KEY_E, KEY_B, KEY_UP, KEY_UP, KEY_UP, KEY_ENTER, KEY_ENTER]:
 		_key(key)
+	Fixtures.finish(s)
 	var chapel := Rules.chapel(s)
 	_expect(not chapel.is_empty(), "build the Chapel")
 	if failed:
@@ -631,8 +657,11 @@ func _tavern() -> void:
 	var s: Dictionary = ui.game
 	_key(KEY_E)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	for action in ["build", "accept", "accept", "down", "down", "down"]:
+	for action in ["build", "accept", "accept"]:
 		ui.action(action)
+	_visit_finished()
+	for i in 3:
+		_key(KEY_DOWN)
 	var plot: Dictionary = s.buildings.back()
 	await _capture("plantation-cabbage")
 	_key(KEY_ENTER)
@@ -646,6 +675,7 @@ func _tavern() -> void:
 	_key(KEY_ENTER)
 	await _capture("tavern-placement")
 	_key(KEY_ENTER)
+	_visit_finished()
 	var inn := Rules.Tavern.find(s)
 	_expect(ui.panel == "tavern" and not inn.is_empty(), "place and open the Tavern")
 	if failed:
@@ -720,11 +750,19 @@ func _expedition() -> void:
 	_expect(ui.candidate() == s.people[2], "click and keyboard cycle to Aster")
 	await _capture("miner")
 	_key(KEY_ENTER)
-	for action in ["build", "down", "accept", "accept", "build", "accept", "accept"]:
+	for action in ["build", "down", "accept", "accept"]:
 		ui.action(action)
+	Fixtures.finish(s)
+	for action in ["build", "accept", "accept"]:
+		ui.action(action)
+	var origin := Vector2(s.hero.x, s.hero.y)
+	_visit_finished()
+	s.hero.x = origin.x
+	s.hero.y = origin.y
 	await _capture("choose-farmer")
 	for action in ["accept", "build", "down", "down", "accept", "accept"]:
 		ui.action(action)
+	Fixtures.finish(s)
 	for i in 350:
 		app.frame(0.1)
 		if s.stock.stone == 6:
@@ -839,6 +877,7 @@ func _altars() -> void:
 		_hover(site)
 		await _capture(kind)
 		_click(site)
+		Fixtures.finish(ui.game)
 		_expect(not ui.panel and ui.game.buildings.back().kind == kind, "place " + kind)
 		if failed:
 			return

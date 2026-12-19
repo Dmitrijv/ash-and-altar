@@ -167,6 +167,12 @@ static func _auto_welcome() -> String:
 	if s.visitorsResolved != 2 or Rules.build(s, "house", Rules.suggested_site(s, "house")):
 		return "worker did not wait for a cottage"
 	Rules.step(s)
+	if not s.visitors:
+		return "an unfinished cottage admitted a worker"
+	for tick in 420:
+		if not s.visitors:
+			break
+		Rules.step(s)
 	if s.visitors or s.visitorsResolved != 3 or s.people.back().id != id or s.stock.food != 0:
 		return "a new bed should admit the waiting worker without spending food"
 	return ""

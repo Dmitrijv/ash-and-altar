@@ -261,6 +261,8 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	move_hero(s, input, STEP)
 	if not s.altar.discovered and distance(s.hero, s.altar) <= sight_radius(s, s.hero):
 		s.altar.discovered = true
+	if s.sites:
+		staff_sites(s)
 	var trips := Hunting.update(s, s.hearth and hunting_safe(s))
 	for p in s.people:
 		feed_and_work(s, p, STEP, trips)

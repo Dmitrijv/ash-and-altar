@@ -306,7 +306,10 @@ static func _night_sight(errors: Array[String]) -> void:
 	s.clock = Rules.DUSK
 	if World.visible_state(s).enemies != [near]:
 		errors.append("Night sight should be limited to friendly positions")
-	if Rules.build(s, "tower", site) or World.visible_state(s).enemies != [near, edge]:
+	if Rules.build(s, "tower", site) or World.visible_state(s).enemies != [near]:
+		errors.append("Unfinished Watchtower revealed raiders")
+	preload("res://tests/fixtures.gd").finish(s)
+	if World.visible_state(s).enemies != [near, edge]:
 		errors.append("Empty Watchtower did not reveal raiders up to its sight limit")
 	if s.enemies.size() != 3:
 		errors.append("Night fog removed a raider from the simulation")

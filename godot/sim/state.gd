@@ -208,7 +208,7 @@ static func create_game(seed: int, hero: String = "warden") -> Dictionary:
 		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
 		"hero": actor(hero, start, 150), "hearth": null,
 		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0, "discovered": false},
-		"buildings": [], "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
+		"buildings": [], "sites": {}, "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
 		"stock": STARTING_STOCK.duplicate(), "tech": [], "sacrificed": false,
 		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": float(FIRST_RAIN), "lightning": 0.0,
 		"previousWeather": "clear", "weatherSince": 0.0,
@@ -334,6 +334,8 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 		return s.map.carts[p.job]
 	if s.deer.has(p.job):
 		return s.deer[p.job]
+	if s.sites.has(p.job):
+		return s.sites[p.job]
 	for b in s.buildings:
 		if b.id == p.job:
 			return b

@@ -284,6 +284,32 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitors and not s.elapsed)
 
 
+static func _construction(s: Dictionary, jobs: Dictionary) -> bool:
+	var sites: Variant = s.get("sites", {})
+	if not sites is Dictionary or (sites and not s.hearth):
+		return false
+	s.sites = {}
+	for id: String in sites:
+		var site: Variant = sites[id]
+		if not _position(site, s.map) or not _fields(site, [], ["remaining"]):
+			return false
+		if site.get("id") != id or id != "site" + str(Rules._index(s.map, site.x, site.y)):
+			return false
+		if site.get("kind") not in Rules.BUILDINGS or site.kind in ["fire", "altar"]:
+			return false
+		if site.remaining <= 0 or site.remaining > Rules.build_seconds(site.kind):
+			return false
+		if Rules.locked(s, site.kind) or Rules.ground_error(s, site, site.kind):
+			return false
+		if site.has("paused"):
+			if site.paused != true:
+				return false
+		else:
+			jobs[id] = "construction"
+		s.sites[id] = site
+	return true
+
+
 static func _water_cells(map: Dictionary, cells: Array) -> bool:
 	var seen := {}
 	for i in cells.size():
@@ -454,7 +480,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if not _fisherman(s, p):
 					return false
 			elif p.carrying != null:
-				if kind == "farm" or p.carrying != ("food" if kind in Rules.PLANTS else kind):
+				if kind in ["farm", "construction"] or p.carrying != ("food" if kind in Rules.PLANTS else kind):
 					return false
 				if p.load < 1 or p.load > Rules.load_limit(p, kind):
 					return false
@@ -588,7 +614,7 @@ static func _restore(s: Variant) -> bool:
 	s.effects = []
 	s.sounds = []
 	var jobs := {}
-	return _research(s) and _valley(s, jobs) and _deer(s, jobs) and _population(s, jobs)
+	return _research(s) and _valley(s, jobs) and _construction(s, jobs) and _deer(s, jobs) and _population(s, jobs)
 
 
 static func _parse(text: String) -> Variant:
