@@ -244,7 +244,7 @@ static func lookout_label(c: Paint, scene: Dictionary) -> void:
 	if x < camera.x + half or x > camera.x + 1280 - half:
 		return
 
-	# Clear both the patrol shield and the deck, even when the guard walks in front.
+	# Clear the deck even when the guard walks in front.
 	var top := minf(lookout.y - 50, tower.y - Rules.DECK_HEIGHT - 40)
 	var y := roundf(top * zoom) - 15
 	var min_y := camera.y + (120 if wide else 182)

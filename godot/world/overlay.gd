@@ -245,30 +245,16 @@ static func post_ring(canvas: CanvasItem, center: Vector2, radius: int, color: C
 
 
 func _watchtower(tower: Dictionary) -> void:
-	var guard := Rules.posted_troop(_run, tower, "guard")
-	if is_same(_ui.context.get("target"), tower):
-		var center := Vector2(tower.x, tower.y)
-		var crew := Rules.posted_troop(_run, tower, "deck")
-		if guard:
-			post_ring(self, center, Rules.POST_RADIUS, Color("ffe6ad"))
-		if crew:
-			post_ring(self, center, Rules.post_radius(_run, crew.kind), Color("addec6"))
-		else:
-			post_ring(self, center, Rules.sight_radius(_run, tower), Color("b0c9df"))
-	if not guard:
+	if not is_same(_ui.context.get("target"), tower):
 		return
-	var confident := Rules.boosted_confidence(_run, guard)
-	var p := Vector2(roundi(guard.x), roundi(guard.y) - 48)
-	var shield := PackedVector2Array([
-		p + Vector2(-6, 0), p + Vector2(6, 0), p + Vector2(6, 7),
-		p + Vector2(0, 12), p + Vector2(-6, 7)
-	])
-	draw_colored_polygon(shield, Color("284b44" if confident else "354254"))
-	shield.append(shield[0])
-	draw_polyline(shield, Color("100f12"), 4)
-	draw_polyline(shield, Color("ffe6ad" if confident else "b0c9df"), 2)
-	if confident:
-		draw_rect(Rect2(p + Vector2(-1, 2), Vector2(2, 7)), Color("addec6"))
+	var center := Vector2(tower.x, tower.y)
+	var crew := Rules.posted_troop(_run, tower, "deck")
+	if Rules.posted_troop(_run, tower, "guard"):
+		post_ring(self, center, Rules.POST_RADIUS, Color("ffe6ad"))
+	if crew:
+		post_ring(self, center, Rules.post_radius(_run, crew.kind), Color("addec6"))
+	else:
+		post_ring(self, center, Rules.sight_radius(_run, tower), Color("b0c9df"))
 
 
 func _haste(wolf: Dictionary) -> void:

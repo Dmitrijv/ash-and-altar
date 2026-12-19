@@ -237,6 +237,15 @@ static func actor_position(canvas: CanvasItem, actor: Dictionary) -> Vector2:
 	return Vector2(roundi(actor.x), roundi(actor.y))
 
 
+static func _confidence_chevron(canvas: CanvasItem, feet: Vector2) -> void:
+	const COLORS := [Color("f4f6c6"), Color("a7efd0"), Color("75ccac"), Color("448e83")]
+	for border: int in [1, 0]:
+		for i in range(-3, 4):
+			var step := absi(i)
+			var pixel := Rect2(feet.x + 2 * i - 1, feet.y + 4 - step, 2, 2)
+			canvas.draw_rect(pixel.grow(border), Color("101520") if border else COLORS[step])
+
+
 func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, run: Dictionary) -> void:
 	var kind: String = actor.kind
 	if kind == "visitor" and actor.role:
@@ -263,6 +272,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
 	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
 	canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
+	if kind == "guard" and Rules.boosted_confidence(run, actor):
+		_confidence_chevron(canvas, pos)
 
 	if actor.get("job") in Rules.Cart.LOADS and run.map.carts[actor.job].has("trail"):
 		var cart: Dictionary = run.map.carts[actor.job]

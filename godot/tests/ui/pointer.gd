@@ -849,6 +849,13 @@ func _expedition() -> void:
 	for tick in 25:
 		app.frame(0.1)
 	_expect(Rules.boosted_confidence(s, s.people[1]), "staffed deck boosts Finn")
+	# Let Finn patrol out from behind the tower.
+	for tick in 30:
+		app.frame(0.1)
+	await _capture("tower-confidence")
+	ui.options.wide = false
+	await _capture("tower-confidence-close")
+	ui.options.wide = true
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("tower-recall")
