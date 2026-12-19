@@ -216,6 +216,27 @@ static func _draw_builder(canvas: CanvasItem, pos: Vector2, actor: Dictionary, s
 	canvas.draw_texture_rect_region(CONSTRUCTION, dest, Rect2(tool * CELL, CELL))
 
 
+static func pixel_scale(canvas: CanvasItem) -> Vector2:
+	return canvas.get_viewport().get_stretch_transform().get_scale() * canvas.get_global_transform().get_scale()
+
+
+# At fractional zoom a sample can land exactly between texels. Bias by 1/256
+# of a display pixel so floating-point error can't flip the nearest neighbor.
+static func sampling_offset(pixels: Vector2) -> Vector2:
+	return Vector2.ZERO if pixels == pixels.round() else Vector2.ONE / (256.0 * pixels)
+
+
+# Round the hero and camera on the same display grid, including at negative halves.
+static func snap_to_pixel(x: float, y: float, pixels: Vector2) -> Vector2:
+	return Vector2(floorf(x * pixels.x + 0.5), floorf(y * pixels.y + 0.5)) / pixels
+
+
+static func actor_position(canvas: CanvasItem, actor: Dictionary) -> Vector2:
+	if actor.kind in Rules.HEROES:
+		return snap_to_pixel(actor.x, actor.y, pixel_scale(canvas))
+	return Vector2(roundi(actor.x), roundi(actor.y))
+
+
 func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, run: Dictionary) -> void:
 	var kind: String = actor.kind
 	if kind == "visitor" and actor.role:
@@ -226,7 +247,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		sheet = _flashes[sheet]
 	elif kind == "deer" and actor.hp and not actor.moving:
 		sheet = GRAZING
-	var pos := Vector2(roundi(actor.x), roundi(actor.y) - Rules.deck_height(run, actor))
+	var pos := actor_position(canvas, actor)
+	pos.y -= Rules.deck_height(run, actor)
 	if actor.has("voyage"):
 		pos.y += roundf(sin(time * 2.5))
 		var idle := 0 if actor.moving else floori(time * 2.5) % 2

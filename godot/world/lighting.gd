@@ -43,6 +43,7 @@ static func _cloud_cover(s: Dictionary) -> Vector3:
 
 func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 	size = view.size
+	_shader.set_shader_parameter("view_size", view.size)
 	var origin := view.position
 	var lights := PackedVector4Array()
 	var halos := PackedVector4Array()

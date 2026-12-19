@@ -239,18 +239,19 @@ static func lookout_label(c: Paint, scene: Dictionary) -> void:
 	var wide: bool = c.ui.options.wide
 	var size := 20 if wide else 22
 	var half := ceilf(c.width(report.text, size) / 2) + 5
-	var x := roundf((lookout.x - c.ui.camera.x) * zoom)
-	if x < half or x > 1280 - half:
+	var camera := c.ui.camera * zoom
+	var x := roundf(lookout.x * zoom)
+	if x < camera.x + half or x > camera.x + 1280 - half:
 		return
 
 	# Clear both the patrol shield and the deck, even when the guard walks in front.
 	var top := minf(lookout.y - 50, tower.y - Rules.DECK_HEIGHT - 40)
-	var y := roundf((top - c.ui.camera.y) * zoom) - 15
-	var min_y := 120 if wide else 182
+	var y := roundf(top * zoom) - 15
+	var min_y := camera.y + (120 if wide else 182)
 	if y < min_y:
 		var bottom := maxf(lookout.y, tower.y)
-		y = roundf((bottom - c.ui.camera.y) * zoom) + 28
-	if y < min_y or y > (590 if wide else 524):
+		y = roundf(bottom * zoom) + 28
+	if y < min_y or y > camera.y + (590 if wide else 524):
 		return
 
 	const SHADE := Color("201b2066")
@@ -268,7 +269,7 @@ static func troop_limits(c: Paint, s: Dictionary) -> void:
 		var site := Rules.training_site(s, kind)
 		if not site:
 			continue
-		var roof := (Vector2(site.x, site.y - 33) - c.ui.camera) * zoom
+		var roof := Vector2(site.x, site.y - 33) * zoom
 		var count := Rules.trained_count(s, kind)
 		var limit := Rules.troop_limit(s, kind)
 		var color := Paint.MUTED if count >= limit else Paint.CREAM
@@ -279,11 +280,11 @@ static func construction(c: Paint, s: Dictionary) -> void:
 	var zoom := c.ui.world_scale()
 	for site: Dictionary in s.sites.values():
 		var base := Rules.site_rect(site)
-		var center := (base.get_center() - c.ui.camera) * zoom
+		var center := base.get_center() * zoom
 		var width := base.size.x * zoom
 		var height := 4 if c.ui.options.wide else 6
 		var top := center.y - (48 if base.size.y > Rules.TILE else 38) * zoom
-		if top < (102 if c.ui.options.wide else 164):
+		if top - c.ui.camera.y * zoom < (102 if c.ui.options.wide else 164):
 			top = center.y + (20 if base.size.y > Rules.TILE else 14) * zoom
 		var left := center.x - width * 0.5
 		var fraction: float = 1.0 - site.remaining / Rules.build_seconds(site.kind)
@@ -304,10 +305,15 @@ static func construction(c: Paint, s: Dictionary) -> void:
 static func draw(c: Paint, scene: Dictionary) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
+
+	# Paint rounds text and bars to HUD units. Apply the camera after that rounding.
+	var offset := Paint.Sprites.sampling_offset(Paint.Sprites.pixel_scale(c))
+	c.draw_set_transform(offset - ui.camera * ui.world_scale())
 	construction(c, s)
 	troop_limits(c, s)
 	if not ui.panel:
 		lookout_label(c, scene)
+
 	var scale_by := WIDE_SCALE if ui.options.wide else 1.0
 	c.scale_around(Vector2(640, 0), scale_by)
 	inventory(c, s)

@@ -185,8 +185,13 @@ func _route() -> void:
 		app.frame(0.1)
 	_expect(not ui.game.sites and ui.game.buildings.size() == 2 and ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "complete the plantation once")
 	await _capture("fps")
+	camera = ui.camera
+	var pixel: float = 1.0 / (ratio * ui.world_scale())
+	ui.game.hero.x += pixel
+	ui.game.hero.y += pixel
 	ui.action("build")
 	await _capture("construction-close")
+	_expect(ui.camera.is_equal_approx(camera + Vector2.ONE * pixel), "Close camera follows one display pixel on both axes")
 	camera = ui.camera
 	stock = ui.game.stock.duplicate()
 	_click(Vector2(740, 668) * ratio + offset)

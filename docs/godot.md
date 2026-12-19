@@ -78,7 +78,7 @@ A downed deer stays in `deer` until delivery. An idle settler can take another o
 
 ## Maintaining the native game
 
-The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `world/`, `ui/` and `audio/`. Screen choices and bindings live in `ui/`, `input/` and `project.godot`. Keep desktop services and JSON handling in `platform/`. Use scalar floats for simulation coordinates. The renderer and pointer share the same rounded camera. Keep source assets, import settings and UID files under version control.
+The scene host in `godot/app/` steps `sim/` at 30 Hz and shares one run with `world/`, `ui/` and `audio/`. Screen choices and bindings live in `ui/`, `input/` and `project.godot`. Keep desktop services and JSON handling in `platform/`. Use scalar floats for simulation coordinates. The world draws directly to the display with nearest filtering. Snap the camera and hero to display pixels after accounting for zoom and window stretch. The HUD and pointer share this camera in world coordinates. Keep source assets, import settings and UID files under version control.
 
 Save compatibility is optional when a migration would complicate the code. Test saving and resuming a new journey. If older journeys stop loading, tell players which saves are affected, whether they need to start over and whether their settings carry over.
 

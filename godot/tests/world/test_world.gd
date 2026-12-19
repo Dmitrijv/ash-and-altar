@@ -22,6 +22,29 @@ static func run() -> Array[String]:
 	var wide := Vector2(1280, 720)
 	if World.camera(s, ui, wide) != Vector2(644, 626):
 		errors.append("Wide placement should keep the hearth centered for a visible site")
+
+	var close := Vector2(640, 360)
+	var pixels := Vector2(4, 4)
+	s.hero.x = 1304.53
+	s.hero.y = 996.0
+	var origin := World.camera(s, {}, close, pixels)
+	s.hero.x += 0.26
+	s.hero.y += 0.26
+	if (World.camera(s, {}, close, pixels) - origin) * pixels != Vector2.ONE:
+		errors.append("Turning into a diagonal should advance both axes by one display pixel")
+	ui.cursor.mouse_camera = origin
+	if World.camera(s, ui, close, pixels) != origin:
+		errors.append("Mouse placement lost the fractional camera origin")
+
+	pixels = Vector2(1.25, 1.25)
+	for y: float in [996.0, 996.4, 996.8]:
+		s.hero.y = y
+		var hero := Sprites.snap_to_pixel(s.hero.x, y, pixels)
+		var screen := (hero - World.camera(s, {}, wide, pixels)) * pixels
+		if not screen.is_equal_approx(Vector2(800, 463)):
+			errors.append("Fractional scaling shifted the hero while scrolling")
+			break
+
 	s.hero.x = 275.5
 	s.hero.y = 10
 	if World.camera(s) != Vector2(-44, -135):

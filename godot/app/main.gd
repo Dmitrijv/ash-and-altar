@@ -28,7 +28,7 @@ func _ready() -> void:
 	ui = Controller.new(platform, initial_seed if initial_seed != null else platform.valley_seed())
 	controls = Controls.new(ui)
 	Input.joy_connection_changed.connect(controller_changed)
-	$Valley/World.add_child(world)
+	add_child(world)
 	add_child(overlay)
 	add_child(sound)
 	set_process(not manual_clock)
@@ -96,15 +96,11 @@ func frame(delta: float) -> void:
 	if not suspended:
 		controls.poll(dt)
 		clock.advance(ui, delta)
-	$Valley.visible = not ui.game.is_empty()
+	world.visible = not ui.game.is_empty()
 	var scene := clock.render_state(ui.game)
 	if ui.game:
 		scene = World.visible_state(scene)
-		var zoom := ui.world_scale()
-		if $Valley.scale.x != zoom:
-			$Valley/World.size = Vector2i(Controls.CANVAS.size / zoom)
-			$Valley.size = Controls.CANVAS.size / zoom
-			$Valley.scale = Vector2.ONE * zoom
+		world.scale = Vector2.ONE * ui.world_scale()
 		world.update_view(scene, ui.world_state(elapsed), ui.options)
 		ui.camera = world.view.position
 	overlay.update_view(ui, elapsed, scene)

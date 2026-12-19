@@ -223,8 +223,9 @@ func _effects() -> void:
 
 
 func _bar(unit: Dictionary, height: int, color: Color, fraction: float) -> void:
-	var x := roundi(unit.x) - 10
-	var y := roundi(unit.y) - height
+	var pos := Sprites.actor_position(self, unit)
+	var x := pos.x - 10
+	var y := pos.y - height
 	draw_rect(Rect2(x - 1, y - 1, 22, 4), Color("211c28"))
 	draw_rect(Rect2(x, y, ceili(20.0 * fraction), 2), color)
 
@@ -401,8 +402,9 @@ func _brackets(base: Rect2, color: Color) -> void:
 
 
 func _tip(unit: Dictionary, offset: int, color: Color, size := 5) -> void:
-	var x := roundi(unit.x)
-	var y := roundi(unit.y) - offset + roundi(1.5 * sin(_time * 4))
+	var pos := Sprites.actor_position(self, unit)
+	var x := pos.x
+	var y := pos.y - offset + roundi(1.5 * sin(_time * 4))
 	for i in size:
 		draw_rect(Rect2(x - i - 1, y - i - 1, i * 2 + 3, 3), Color("151d2b"))
 	for i in size:

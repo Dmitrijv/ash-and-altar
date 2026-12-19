@@ -49,9 +49,8 @@ func _init() -> void:
 	_overlay.add_child(_lights.firelight)
 
 
-# Shared by the viewport, HUD and pointer. Keep scalar precision until the
-# final round, including JS rounding toward +infinity at negative halves.
-static func camera(run: Dictionary, ui: Dictionary = {}, size := Vector2(640, 360)) -> Vector2:
+static func camera(run: Dictionary, ui: Dictionary = {}, size := Vector2(640, 360),
+		pixels := Vector2.ONE) -> Vector2:
 	var half := size * 0.5
 	var cx: float = run.hero.x
 	var cy: float = run.hero.y
@@ -61,9 +60,11 @@ static func camera(run: Dictionary, ui: Dictionary = {}, size := Vector2(640, 36
 		var reach := half - Vector2(140, 112)
 		cx = clampf(run.hearth.x, ui.cursor.x - reach.x, ui.cursor.x + reach.x)
 		cy = clampf(run.hearth.y, ui.cursor.y - reach.y, ui.cursor.y + reach.y)
-	var x := clampf(cx - half.x, -48, run.map.cols * Rules.TILE - size.x + 48)
-	var y := clampf(cy - half.y - 10, -135, run.map.rows * Rules.TILE - size.y + 100)
-	return Vector2(floorf(x + 0.5), floorf(y + 0.5))
+	# Snap the anchor separately so an odd window size can't move the hero by a pixel.
+	var focus := Sprites.snap_to_pixel(cx, cy, pixels)
+	var anchor := Sprites.snap_to_pixel(half.x, half.y + 10, pixels)
+	var limit := Vector2(run.map.cols * Rules.TILE + 48, run.map.rows * Rules.TILE + 100) - size
+	return (focus - anchor).clamp(Vector2(-48, -135), limit)
 
 
 # The world and HUD share the same sightings. Keep every raider in the simulation.
@@ -90,8 +91,10 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 		return
 	_run = run
 	_ui = ui
-	var size := get_viewport_rect().size
-	view = Rect2(camera(run, ui, size), size)
+	var size := get_viewport_rect().size / scale
+	var pixels := Sprites.pixel_scale(self)
+	position = scale * Sprites.sampling_offset(pixels)
+	view = Rect2(camera(run, ui, size, pixels), size)
 	_time = ui.time
 	_terrain.prepare(run.map, view)
 	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
@@ -178,6 +181,7 @@ func _draw_schools() -> void:
 	if _run:
 		_school_shader.set_shader_parameter("water_mask", _terrain.water_mask)
 		_school_shader.set_shader_parameter("origin", view.position)
+		_school_shader.set_shader_parameter("view_size", view.size)
 		Fishing.schools(_schools, _run, view, _time)
 
 

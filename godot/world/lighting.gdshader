@@ -3,6 +3,7 @@ render_mode unshaded, blend_disabled;
 
 uniform sampler2D capture : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D clouds : filter_linear, repeat_enable;
+uniform vec2 view_size;
 uniform vec2 cloud_origin;
 uniform vec2 detail_origin;
 uniform vec2 cover;
@@ -19,7 +20,7 @@ float falloff(vec2 point, vec4 light) {
 }
 
 void fragment() {
-	vec2 point = UV / SCREEN_PIXEL_SIZE;
+	vec2 point = UV * view_size;
 	vec3 rgb = texture(capture, SCREEN_UV).rgb;
 	if (cover.y > 0.0) {
 		vec2 uv = (point + cloud_origin) / vec2(2560.0, 1664.0);
