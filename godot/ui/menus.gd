@@ -197,7 +197,8 @@ static func construction(s: Dictionary) -> Array:
 		match kind:
 			"barracks": detail = detail % Rules.troop_limit(s, "guard")
 			"archery": detail = detail % Rules.troop_limit(s, "archer")
-			"tower", "hunting_hut": detail = detail % prey
+			"tower": detail = detail % prey
+			"hunting_hut": detail = detail % ("lizards and fallen crabs" if Rules.is_ashlands(s.map) else prey)
 			"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
 			"forge":
 				if Rules.is_ashlands(s.map):
@@ -222,6 +223,8 @@ static func construction(s: Dictionary) -> Array:
 				var description := "Opens for %ds at the next fall of cinders." % Rules.BLOOM_SECONDS
 				if crop != "bloom":
 					description = "Pick %d food after %ds." % [plant.food, plant.seconds]
+				if crop == "ashroot":
+					description += " Plant near magma to lure crabs."
 				result.append(row("Plant " + Rules.RESOURCES[crop].name.to_lower(), "place", {
 					"kind": crop, "value": "× %d" % count,
 					"detail": "Use one sapling on open ground. " + description
@@ -344,6 +347,7 @@ static func roster(s: Dictionary) -> Array:
 				"fishery": role = "Fisherman" if person.job == job.id else "Fish  ·  +%d food" % person.load
 				"deer": role = "Venison  ·  +%d food" % person.load
 				"lizard": role = "Lizard  ·  +%d food" % person.load
+				"crab": role = "Crab  ·  +%d food" % person.load
 				"ashroot": role = "Digging Ashroot" if person.has("dig") else "Ashroot shoots"
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount

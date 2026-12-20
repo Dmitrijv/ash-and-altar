@@ -127,9 +127,27 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 	return not has_perch or Rules.cart_delivered(s)
 
 
-static func _meat(s: Dictionary, food: int) -> bool:
+static func _meat(s: Dictionary, kind: String, food: int) -> bool:
 	# Smoke curing can finish after the first pickup.
+	if kind == "crab":
+		return food == Rules.Hunting.CRAB_FOOD or food == Rules.Hunting.yield_food(s, kind)
 	return food == Rules.Hunting.yield_food(s) or (Rules.is_ashlands(s.map) and food == Rules.Hunting.LIZARD_FOOD)
+
+
+static func _grazing_animal(s: Dictionary, animal: Dictionary, id: String) -> bool:
+	if not _fields(animal, ["rng"], ["graze", "heading", "rest"]):
+		return false
+	if animal.variant >= Rules.HERD_SIZE + Rules.Boar.FLEEING_ANIMALS or id != animal.kind + str(animal.variant):
+		return false
+	if (animal.hp != 0 and animal.hp != 1) or animal.rng < 0 or animal.rng > 0xffffffff:
+		return false
+	if animal.graze < 0 or animal.graze > animal.rest or animal.rest > 16:
+		return false
+	if animal.has("goal") and (not _position(animal.goal, s.map) or not Rules.land(s.map, animal.goal.x, animal.goal.y)):
+		return false
+	if animal.has("fleeing") and (not s.hearth or animal.variant < Rules.HERD_SIZE or animal.fleeing != true):
+		return false
+	return not animal.moving or animal.has("goal") or animal.has("fleeing")
 
 
 static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
@@ -141,27 +159,18 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 		return true
 	if not s.wildlife is Dictionary:
 		return false
-	var kind := Rules.wildlife_kind(s.map)
+	var kinds := ["lizard", "crab"] if Rules.is_ashlands(s.map) else ["deer"]
 	var pending := {}
 	for id: String in s.wildlife:
 		var animal: Variant = s.wildlife[id]
-		if not _actor(animal, [kind], s.map) or not _fields(animal, ["rng"], ["graze"]):
+		if not _actor(animal, kinds, s.map) or animal.get("id") != id or not Rules.land(s.map, animal.x, animal.y):
 			return false
-		if animal.get("id") != id or animal.variant >= Rules.HERD_SIZE + Rules.Boar.FLEEING_ANIMALS or id != kind + str(animal.variant):
+		if animal.kind == "crab":
+			if animal.hp or not id.begins_with("crab") or not id.substr(4).is_valid_int():
+				return false
+		elif not _grazing_animal(s, animal, id):
 			return false
-		if (animal.hp != 0 and animal.hp != 1) or not Rules.land(s.map, animal.x, animal.y):
-			return false
-		if not _fields(animal, [], ["heading", "rest"]) or animal.rng < 0 or animal.rng > 0xffffffff:
-			return false
-		if animal.graze < 0 or animal.graze > animal.rest or animal.rest > 16:
-			return false
-		if animal.has("goal") and (not _position(animal.goal, s.map) or not Rules.land(s.map, animal.goal.x, animal.goal.y)):
-			return false
-		if animal.has("fleeing") and (not s.hearth or animal.variant < Rules.HERD_SIZE or animal.fleeing != true):
-			return false
-		if animal.moving and not animal.has("goal") and not animal.has("fleeing"):
-			return false
-		if animal.has("food") and (not animal.has("hut") or not _fields(animal, ["food"]) or not _meat(s, animal.food)):
+		if animal.has("food") and (not animal.has("hut") or not _fields(animal, ["food"]) or not _meat(s, animal.kind, animal.food)):
 			return false
 		if animal.has("hut"):
 			var hut: int = s.buildings.find_custom(func(b): return b.kind == "hunting_hut" and b.id == animal.hut)
@@ -177,7 +186,7 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 		if not animal.hp:
 			if not s.hearth:
 				return false
-			jobs[id] = kind
+			jobs[id] = animal.kind
 	return true
 
 
@@ -550,12 +559,12 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if (not quarry.amount and not p.carrying) or quarry.amount + p.load > Rules.bonus(s, Rules.Tech.QUARRYING):
 					return false
 				kind = "stone"
-			if kind in ["deer", "lizard"]:
+			if kind in ["deer", "lizard", "crab"]:
 				var animal: Dictionary = s.wildlife[p.job]
-				if p.carrying != "food" or not _meat(s, p.load) or p.load != animal.get("food", p.load):
+				if p.carrying != "food" or not _meat(s, kind, p.load) or p.load != animal.get("food", p.load):
 					return false
 				if Rules.Hunting.needs_hunter(animal):
-					if p.kind != "archer" or p.get("post") != animal.hut:
+					if p.kind != "archer" or not animal.has("hut") or p.get("post") != animal.hut:
 						return false
 				elif p.kind != "settler":
 					return false
@@ -592,9 +601,18 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		elif puller or cart.has("trail"):
 			return false
 	var chase := false
+	var crab := false
 	for e: Variant in s.enemies:
-		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute", "boar"], s.map):
+		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute", "boar", "crab"], s.map):
 			return false
+		if e.kind == "crab":
+			if crab or not Rules.is_ashlands(s.map) or not _fields(e, ["root"], ["life", "feeding"]):
+				return false
+			if e.life > Rules.Crab.VISIT_TIME or e.root < 0 or e.root >= s.map.tiles.size() or not _position(e.get("shore"), s.map):
+				return false
+			if not Rules.land(s.map, e.shore.x, e.shore.y) or e.feeding < 0 or e.feeding > Rules.Crab.FEED_TIME:
+				return false
+			crab = true
 		if e.kind == "boar":
 			if chase or not is_same(e, s.enemies[0]) or carts.has("boar") or not _boar(e):
 				return false

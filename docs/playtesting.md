@@ -18,7 +18,7 @@ On seed 471064 press **M** or **RB / R1** on hero selection and choose the Ember
 
 Try the first night without a plantation. Gather stone for Fire craft and leave a settler free to fetch game. Look for another lizard each minute of safe daylight during cinders. Compare the suggested Sun Forge site with one inland. Check the hunt, heat bonus and cinders in the `ui/ashlands-*` pointer captures.
 
-On a fresh **471064** rift, inspect a ripe Ashroot with **E** or **A / Cross**. Pick shoots, dig up the root or transplant it after Farming. At the first cinders, open Work and send several foragers to the pink blooms. Compare the countdown on the map and clock. Check that the petals close after 90 seconds and that picked flowers still arrive.
+On a fresh **471064** rift, inspect a ripe Ashroot with **E** or **A / Cross**. Pick shoots, dig up the root or transplant it after Farming. Leave a ripe plant near the magma for 1:30. Watch a crab feed, then try intercepting it on a retry. Post a hunter to recover the shell. At the first cinders, open Work and send several foragers to the pink blooms. Compare the countdown on the map and clock. Check that the petals close after 90 seconds and that picked flowers still arrive.
 
 ## Campaign pacing
 

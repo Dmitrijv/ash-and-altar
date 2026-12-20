@@ -95,6 +95,10 @@ Standing deer use the grazing sheet. Frame 1 keeps the head up at the start and 
 
 [ashlands-icons.svg](../godot/art/ashlands-icons.svg) holds the Hunting and Smoke curing icons in research order.
 
+## Magma crabs
+
+[magma-crab.png](../godot/art/magma-crab.png) uses eight 64 × 72 cells with pivot (32, 54). The larger claw faces right. Frames 1–2 pulse at rest, 3–6 scuttle, 7 strikes and 8 shows the fallen crab with its shell up and claws resting on the ground. Hunters carry the last frame on their shoulders.
+
 ## Hollow Herald and Husk
 
 Edit [herald.png](../godot/art/herald.png) as a transparent 512 × 72 strip with the same pivot and animation order as other actors. Keep the torn red standard below the health bar, which sits 55 pixels above the feet. Check the pale emblem in both directions at night. The game adds the banner light, hit flash and paired chevrons beside wolves within reach.

@@ -138,6 +138,8 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 				if Rules.is_ashlands(s.map):
 					prey = "lizard" if count == 1 else "lizards"
 				label += "  ·  %d %s in range" % [count, prey]
+			elif kind == "ashroot" and not issue:
+				label += "  ·  Lures magma crabs" if Rules.Crab.shore(s.map, c.ui.cursor) else "  ·  Beyond the crabs' reach"
 			elif kind == "forge" and Rules.is_ashlands(s.map):
 				if Rules.magma_forge(s.map, c.ui.cursor):
 					label += "  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
@@ -353,9 +355,9 @@ static func draw(c: Paint, scene: Dictionary) -> void:
 		# Daylight reveals the whole map. Only mark raiders within friendly sight.
 		var daylight := not Rules.night(s)
 		for enemy: Dictionary in scene.enemies:
-			if enemy.kind == "boar":
+			if enemy.kind in ["boar", "crab"]:
 				in_combat = true
-				indicator(c, enemy, Paint.CORAL, "Boar", arrows)
+				indicator(c, enemy, Paint.CORAL, enemy.kind.capitalize(), arrows)
 				continue
 			if daylight and not Rules.within_sight_range(scene, enemy):
 				continue

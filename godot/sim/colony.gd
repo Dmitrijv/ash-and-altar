@@ -591,6 +591,8 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 		return "Approach a ripe Ashroot"
 	if target.has("remaining"):
 		return "Still under construction"
+	if target.kind == "crab":
+		return "Post an archer at a Hunter's Hut"
 	if target.kind in ["deer", "lizard"]:
 		return "Idle settlers fetch game automatically"
 	if target.kind in POST_SLOTS:
@@ -1021,11 +1023,11 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		effect(s, "ring", p, p, "#ffda80")
 		if node.kind == "fishery":
 			Fishing.delivered(s, p, node)
-		elif node.kind in ["deer", "lizard"]:
+		elif node.kind in ["deer", "lizard", "crab"]:
 			s.wildlife.erase(node.id)
 			p.job = null
 			if not s.messageTime:
-				var meat := "Lizard" if node.kind == "lizard" else "Venison"
+				var meat := "Venison" if node.kind == "deer" else String(node.kind).capitalize()
 				announce(s, "%s delivered  ·  +%d food" % [meat, p.load], "")
 		elif not node.amount:
 			p.job = null

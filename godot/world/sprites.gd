@@ -15,7 +15,8 @@ const GRAZING := preload("res://art/deer-graze.png")
 const HUT_STORES := preload("res://art/hut-stores.svg")
 const ACTOR_STRIPS := {
 	"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK,
-	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png")
+	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png"),
+	"crab": preload("res://art/magma-crab.png")
 }
 const BUILDING_STRIPS := {
 	"campfire": preload("res://art/campfire.png"),
@@ -85,6 +86,11 @@ static func _graze(deer: Dictionary) -> int:
 
 
 static func actor_frame(actor: Dictionary, time: float) -> int:
+	if actor.kind == "crab":
+		if not actor.hp and actor.hit <= Rules.HIT_FLASH:
+			return 7
+		if actor.attack > 0:
+			return 6
 	if actor.kind == "boar":
 		if actor.attack > 0 or actor.stun > 0:
 			return 6
@@ -291,7 +297,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		canvas.draw_set_transform(-origin)
 		return
 
-	var r := 14 if kind in ["brute", "lizard"] else (10 if kind in ["wolf", "deer"] else 7)
+	var r := 14 if kind in ["brute", "lizard", "crab"] else (10 if kind in ["wolf", "deer"] else 7)
 	if kind == "boar":
 		r = 22
 	const SHADE := Color("100f12a0")
@@ -317,13 +323,19 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	var frame := actor_frame(actor, time)
 	var dest := Rect2(-PIVOT, CELL)
 	var facing := -1 if actor.facing < 0 else 1
+	if kind == "crab" and actor.hp and actor.life > Rules.Crab.VISIT_TIME - Rules.Crab.EMERGE_TIME:
+		var rising: float = (Rules.Crab.VISIT_TIME - actor.life) / Rules.Crab.EMERGE_TIME
+		dest.position.y += roundf(20 * (1.0 - rising))
+		dest.size.y = -dest.position.y
 	if actor.carrying and kind == "archer":
 		var prey: String = run.wildlife[actor.job].kind
 		var shoulders := Rect2(-PIVOT + Vector2(2, -15 - frame % 2), CELL)
 		canvas.draw_set_transform(pos - origin, 0, Vector2(-facing, 1))
 		canvas.draw_texture_rect_region(ACTOR_STRIPS[prey], shoulders, _cell(prey, 7))
 	canvas.draw_set_transform(pos - origin, 0, Vector2(facing, 1))
-	canvas.draw_texture_rect_region(sheet, dest, _cell(row, frame))
+	var source := _cell(row, frame)
+	source.size = dest.size
+	canvas.draw_texture_rect_region(sheet, dest, source)
 	if actor.carrying and kind != "archer":
 		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)

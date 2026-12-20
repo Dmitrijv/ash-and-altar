@@ -60,6 +60,16 @@ func _wilds() -> void:
 	for i in 28:
 		_patch(_pick(COLS), _pick(ROWS), 1, 1, "bloom")
 
+	# Leave bait along the main rift, beyond the starting building plots.
+	for u in range(-32, 33, 8):
+		if not u:
+			continue
+		for depth in range(-2, 5):
+			var p := _at(u, depth)
+			if _dry(p) and _tiles[_cell(p - _inland)] == "water":
+				_place(p.x, p.y, "ashroot")
+				break
+
 
 func generate(seed: int) -> Dictionary:
 	var map := super.generate(seed)

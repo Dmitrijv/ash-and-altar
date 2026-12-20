@@ -114,6 +114,8 @@ static func modal(c: Paint) -> void:
 					var cargo := mini(ui.plant.amount, Rules.load_limit(person, kind))
 					body += "  ·  %s carries %d this trip" % [person.name, cargo]
 				totals = "Ready again in %ds after harvest" % plant.seconds
+				if kind == "ashroot" and Rules.Crab.shore(s.map, ui.plant):
+					totals = "Regrows in %ds  ·  Ripe shoots lure crabs" % plant.seconds
 		"delete":
 			var journey: Dictionary = ui.journeys[ui.delete_index]
 			body = "Permanently delete journey %d with %s in %s %d on day %d?" % [
@@ -179,8 +181,9 @@ static func modal(c: Paint) -> void:
 		"hunting_hut":
 			kind = "hunting_hut"
 			title = Rules.BUILDINGS[kind].name
-			var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
-			body = "An archer roams for %s by day." % prey
+			body = "An archer roams for deer by day."
+			if Rules.is_ashlands(s.map):
+				body = "Hunts lizards and butchers fallen crabs."
 			totals = "Radius %d  ·  %s" % [Rules.Hunting.hut_radius(s), _storage(s, ui.post)]
 		"campfire":
 			kind = "campfire"
@@ -337,7 +340,7 @@ static func guide(c: Paint) -> void:
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles hut storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		food = "Pick Ashroot shoots for %d food every %ds or dig up the plant once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
-		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Idle settlers haul meat from huts or tower kills. Storekeeping doubles hut storage."]
+		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. Fight one, then let a posted hunter butcher it for %d food. Leave a settler free to haul." % Rules.Hunting.CRAB_FOOD]
 		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
 	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
@@ -569,7 +572,7 @@ static func valley(c: Paint) -> void:
 	c.rule(legend - 104, 187, 208)
 	var labels := [
 		["Hero", Paint.CREAM], ["Relic", Paint.GOLD], ["Stone", colors.stone],
-		["Ashroot" if ashlands else "Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
+		["Ashroot" if ashlands else "Berries & nuts", colors.berries], ["Enemies" if ashlands else "Raiders", Color("ec3239")]
 	]
 	if Rules.bloom_time(s):
 		labels.append(["Blooms  %ds" % Rules.bloom_time(s), petals])

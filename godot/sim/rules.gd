@@ -20,7 +20,7 @@ static func forecasts(map: Dictionary) -> Dictionary:
 static func _event_due(s: Dictionary, deadline: float) -> bool:
 	if s.elapsed + 0.000001 < maxf(deadline, s.get("quietUntil", 0.0)):
 		return false
-	return s.enemies.is_empty() and not raid_imminent(s)
+	return not raiding(s) and not raid_imminent(s)
 
 
 static func _next_weather(s: Dictionary) -> String:
@@ -316,9 +316,13 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	if s.day >= 2 and (not s.map.has("carts") or not s.clock):
 		Cart.reveal(s)
 	_travelers(s)
-	var fighting: bool = not s.enemies.is_empty()
+	if is_ashlands(s.map) and not s.enemies:
+		var phase := roundi(s.clock / STEP) % roundi(Crab.INTERVAL / STEP)
+		if phase == roundi(Crab.FIRST_VISIT / STEP) and hunting_safe(s):
+			Crab.emerge(s)
+	var fighting := raiding(s)
 	fight(s, STEP)
-	if fighting and not s.enemies:
+	if fighting and not raiding(s):
 		s.quietUntil = s.elapsed + QUIET_TIME
 	advance_research(s)
 	_check_outcome(s)

@@ -191,6 +191,7 @@ const UNITS = {
 		"health": 60, "range": 105, "mana": 60, "delay": 2.0,
 	},
 	"wolf": {"health": 43, "range": 17, "damage": 7, "delay": 1.2, "speed": 35},
+	"crab": {"health": 100, "range": 23, "damage": 15, "delay": 1.25, "speed": 38},
 	"husk": {"health": 65, "range": 19, "damage": 6, "delay": 1.6, "speed": 26},
 	"herald": {"health": 54, "range": 20, "damage": 7, "delay": 1.2, "speed": 31},
 	"wraith": {"health": 54, "range": 58, "damage": 9, "delay": 1.6, "speed": 28},

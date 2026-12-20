@@ -23,6 +23,8 @@ New Ashlands maps have Ashroot and Cinder blooms near both starting clearings. O
 
 Cinder blooms open for the first 90 seconds of each fall of cinders. Each yields four food once. Work favors open blooms within 12 tiles of the hearth. The clock and map show the time left. At closing, workers keep picked flowers and abandon unfinished trips. Transplanted blooms wait for the next fall.
 
+At 1:30, 3:30 and 5:30 each day, a magma crab can emerge in safe daylight. It needs ripe, unclaimed Ashroot within three tiles of a magma bank and within 12 tiles of the hero, hearth, campfire or Hunter's Hut. It takes ten seconds to eat the shoots. Approach to fight it before it returns to the rift. A posted hunter collects a fallen crab within the hut's daytime radius, even if the hero killed it. Each crab fills one basket with 12 food, or 16 with Smoke curing. A settler delivers the meat as usual.
+
 ## Forward Campfire
 
 Open **Build** after lighting the hearth. The mint outline shows the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.

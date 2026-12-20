@@ -5,6 +5,7 @@ const NIGHT_RADIUS = 13 * TILE
 const DAY_RADIUS = 3 * NIGHT_RADIUS
 const SPOT_RADIUS = 10 * TILE
 const LIZARD_FOOD = 5
+const CRAB_FOOD = 12
 const SPEED = 16.0
 const STRIDE = SPEED * STEP
 const CLEARANCE = 29
@@ -134,7 +135,7 @@ static func _roam(s: Dictionary, animal: Dictionary) -> void:
 
 
 static func needs_hunter(animal: Dictionary) -> bool:
-	return animal.has("hut") and not animal.has("food")
+	return (animal.has("hut") or animal.kind == "crab") and not animal.has("food")
 
 
 static func update(s: Dictionary, safe: bool) -> Array:
@@ -143,7 +144,7 @@ static func update(s: Dictionary, safe: bool) -> Array:
 		if animal.hp:
 			_roam(s, animal)
 			continue
-		if animal.hit > HIT_FLASH and animal.hit - STEP <= HIT_FLASH and not s.messageTime:
+		if animal.kind != "crab" and animal.hit > HIT_FLASH and animal.hit - STEP <= HIT_FLASH and not s.messageTime:
 			var prey := "Ash lizard" if animal.kind == "lizard" else "Deer"
 			var trip := "Hunter returning to the hut" if needs_hunter(animal) else "Idle settlers will bring it home"
 			announce(s, prey + " down  ·  " + trip, "")
@@ -153,7 +154,9 @@ static func update(s: Dictionary, safe: bool) -> Array:
 	return pickups
 
 
-static func yield_food(s: Dictionary) -> int:
+static func yield_food(s: Dictionary, kind := "") -> int:
+	if kind == "crab":
+		return Tech.ASHLANDS[Tech.SMOKING].crab if Tech.SMOKING in s.tech else CRAB_FOOD
 	if not is_ashlands(s.map):
 		return FOOD
 	return Tech.ASHLANDS[Tech.SMOKING].food if Tech.SMOKING in s.tech else LIZARD_FOOD
@@ -177,10 +180,23 @@ static func retrieve(s: Dictionary, hunter: Dictionary, hut: Dictionary, dt: flo
 			drop_kill(s, hunter, hut)
 		return true
 
+	var catch_site := {}
+	var nearest_crab := float(DAY_RADIUS)
 	for animal: Dictionary in s.wildlife.values():
-		if animal.get("hut") != hut.id or animal.has("food"):
+		if animal.has("food"):
 			continue
-		if animal.hit <= HIT_FLASH:
-			fetch_food(s, hunter, animal, yield_food(s), dt)
-		return true
-	return false
+		if animal.get("hut") == hut.id:
+			catch_site = animal
+			break
+		if animal.kind != "crab" or animal.has("hut"):
+			continue
+		var gap := distance(hut, animal)
+		if gap <= nearest_crab:
+			catch_site = animal
+			nearest_crab = gap
+	if not catch_site or hut_loads(s, hut).size() >= storage_capacity(s):
+		return false
+	catch_site.hut = hut.id
+	if catch_site.hit <= HIT_FLASH:
+		fetch_food(s, hunter, catch_site, yield_food(s, catch_site.kind), dt)
+	return true

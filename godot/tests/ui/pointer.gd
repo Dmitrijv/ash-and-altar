@@ -494,6 +494,30 @@ func _ash_food() -> void:
 	_key(KEY_ESCAPE)
 	s.hero.x = s.hearth.x
 	s.hero.y = s.hearth.y
+	s.clock = Rules.Crab.FIRST_VISIT - Rules.STEP
+	s.elapsed = s.clock
+	app.frame(Rules.STEP)
+	_expect(s.enemies and s.enemies[0].kind == "crab", "a magma crab comes ashore")
+	if failed:
+		return
+	var crab: Dictionary = s.enemies[0]
+	s.hero.x = crab.x - 4 * Rules.TILE
+	s.hero.y = crab.y
+	_expect(Rules.land(s.map, s.hero.x, s.hero.y), "dry approach to the crab")
+	for tick in 12:
+		app.frame(0.1)
+	await _capture("ashlands-crab")
+	for tick in 40:
+		app.frame(0.1)
+		if crab.attack > 0:
+			break
+	_expect(crab.attack > 0 and s.hero.hp < s.hero.maxHp, "crab closes and strikes")
+	await _capture("ashlands-claws")
+	for tick in 55:
+		app.frame(0.1)
+	await _capture("ashlands-shell")
+	s.hero.x = s.hearth.x
+	s.hero.y = s.hearth.y
 	s.nextWeather = s.elapsed
 	app.frame(0.1)
 	for tick in 140:

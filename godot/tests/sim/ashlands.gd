@@ -47,7 +47,7 @@ static func run(count := 16) -> Array[String]:
 		if (i + 1) % 250 == 0:
 			print("Checked ", i + 1, " rifts")
 	print("Ashlands ", count, ", waves ", stats.waves, ", longest first deliveries ", stats.delivery)
-	for check in [_hunt, _tower, _forge, _weather, _dig, _blooms]:
+	for check in [_hunt, _tower, _forge, _weather, _dig, _blooms, _crab]:
 		var result: Variant = check.call()
 		if result == null or result:
 			errors.append("Ashlands %s: %s" % [check.get_method(), result])
@@ -139,6 +139,89 @@ static func _blooms() -> String:
 		return "transplanting a bloom should wait for fresh cinders"
 	if not Saves.decode_run(Saves.encode_run(s)):
 		return "could not resume a dormant transplant"
+	return ""
+
+
+static func _crab() -> String:
+	var s := _camp()
+	s.clock = Rules.Crab.FIRST_VISIT - Rules.STEP
+	s.elapsed = s.clock
+	Rules.step(s)
+	if not s.enemies or s.enemies[0].kind != "crab" or not Rules.hunting_safe(s):
+		return "no crab at the rift, or its arrival stopped hunting"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "could not resume a crab emerging"
+	var quiet := s.duplicate(true)
+	var index: int = quiet.map.nodeByCell[quiet.enemies[0].root]
+	var root: Dictionary = quiet.map.nodes[index]
+	var feeding: Dictionary = quiet.enemies[0]
+	for tick in 540:
+		Rules.step(quiet)
+		if feeding.feeding > 0 and feeding.feeding < 0.1 and not quiet.people[0].job:
+			if Rules.assign(quiet, root):
+				return "could not contest the shoots"
+	if quiet.enemies or quiet.kills or not root.has("ripeAt") or quiet.hearth.hp != quiet.hearth.maxHp:
+		return "unopposed crab should eat shoots and go back into the rift"
+	if quiet.people[0].job or quiet.stock.food != s.stock.food:
+		return "the late picker should return empty-handed"
+
+	var crab: Dictionary = s.enemies[0]
+	if Rules.distance(crab, root) < Rules.TILE:
+		return "crab should approach from the bank on the reference rift"
+	s.hero.x = crab.x
+	s.hero.y = crab.y
+	var food: float = s.stock.food
+	for tick in 210:
+		Rules.step(s)
+	if s.hero.hp >= s.hero.maxHp or s.enemies or s.stock.food != food:
+		return "crab combat or premature stock"
+	var catches: Array = s.wildlife.values().filter(func(a): return a.kind == "crab")
+	if catches.size() != 1 or Rules.worker(s, catches[0]) or not Rules.Hunting.needs_hunter(catches[0]):
+		return "a settler bypassed the hunter"
+	if not Saves.decode_run(Saves.encode_run(s)):
+		return "could not resume an unclaimed shell"
+	var id: String = catches[0].id
+	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.HUNTING]
+	s.stock.wood = 24
+	for kind: String in ["hunting_hut", "archery"]:
+		if Fixtures.build(s, kind, Rules.suggested_site(s, kind)):
+			return "failed to build " + kind
+	var hut: Dictionary = s.buildings[1]
+	s.hero.x = hut.x
+	s.hero.y = hut.y
+	if Rules.train(s, "archer") or Rules.post_troop(s, hut, s.people[0]):
+		return "could not post a crab hunter"
+	food = s.stock.food
+	for tick in 600:
+		Rules.step(s)
+		if s.people[0].carrying:
+			break
+	if s.people[0].job != id or s.people[0].load != Rules.Hunting.CRAB_FOOD:
+		return "hunter did not retrieve the crab"
+	var invalid := s.duplicate(true)
+	invalid.people[0].load = 16
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		return "accepted cured crab before Smoke curing"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "lost a crab on the way to the hut"
+	for tick in 600:
+		Rules.step(s)
+		if s.wildlife[id].has("food"):
+			break
+	if Rules.stored_food(s, s.buildings[1]) != Rules.Hunting.CRAB_FOOD or s.stock.food != food:
+		return "crab meat must wait in a hut basket"
+	s.tech.append(Tech.SMOKING)
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or Rules.Hunting.yield_food(s, "crab") != 16:
+		return "lost a basket or wrong cured yield"
+	for tick in 240:
+		Rules.step(s)
+		if not s.wildlife.has(id):
+			break
+	if s.wildlife.has(id) or s.stock.food != food + Rules.Hunting.CRAB_FOOD:
+		return "a stored crab changed value or failed to arrive"
 	return ""
 
 

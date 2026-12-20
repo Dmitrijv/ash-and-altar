@@ -1,6 +1,7 @@
 extends "res://sim/colony.gd"
 
 const Boar = preload("res://sim/boar.gd")
+const Crab = preload("res://sim/crab.gd")
 const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
 const SECOND_WAVE = DUSK + 35
@@ -563,8 +564,13 @@ static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reac
 	return true
 
 
+static func raiding(s: Dictionary) -> bool:
+	# A lone crab on the bank should not halt work or delay travelers across the map.
+	return s.enemies and (s.enemies.size() > 1 or s.enemies[0].kind != "crab")
+
+
 static func hunting_safe(s: Dictionary) -> bool:
-	return not night(s) and not s.enemies and not raid_imminent(s)
+	return not night(s) and not raiding(s) and not raid_imminent(s)
 
 
 static func prey_in_range(s: Dictionary, site: Dictionary) -> Array:
@@ -610,9 +616,13 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	var on_deck: bool = tower and p.kind != "guard"
 	if stationed and not walk(s.map, p, post, dt * 55, 0 if on_deck else POST_RADIUS):
 		return
+	var crab_near := false
 	if p.kind == "archer" and (tower or post.get("kind") == "hunting_hut") and hunting_safe(s):
-		_hunt(s, p, post, dt)
-		return
+		var bow_range: int = post_radius(s, "archer") if tower else stats.range
+		crab_near = s.enemies and distance(p, s.enemies[0]) <= bow_range
+		if not crab_near:
+			_hunt(s, p, post, dt)
+			return
 	if p.carrying:
 		Hunting.drop_kill(s, p)
 
@@ -632,7 +642,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	# Don't take a long detour around water to intercept a nearby raider.
 	if stationed and not on_deck and target and not _clear(s.map, p, target):
 		target = null
-	if not target or distance(p, anchor) > 180:
+	if not target or (distance(p, anchor) > 180 and not crab_near):
 		if not on_deck:
 			fall_back(s, p, dt, anchor)
 		return
@@ -722,6 +732,8 @@ static func fight(s: Dictionary, dt: float) -> void:
 			effect(s, "ring", e, e, "#ea9dae")
 			if e.kind == "boar":
 				Boar.fallen(s, e)
+			elif e.kind == "crab":
+				Crab.fallen(s, e)
 			elif e.hit > HIT_FLASH:
 				var ring: Dictionary = s.effects.back()
 				ring.life += e.hit - HIT_FLASH
@@ -731,11 +743,20 @@ static func fight(s: Dictionary, dt: float) -> void:
 			Boar.pursue(s, e, targets, toll and _in_toll(s, e, altar))
 			continue
 		var stats: Dictionary = UNITS[e.kind]
-		var victim: Variant = _king_target(s, e, stats.range) if e.kind == "brute" else nearest(e, targets, 68)
+		var held := toll and _in_toll(s, e, altar)
+		var victim: Variant
+		if e.kind == "crab":
+			victim = Crab.forage(s, e, targets, held)
+			if not victim:
+				continue
+		elif e.kind == "brute":
+			victim = _king_target(s, e, stats.range)
+		else:
+			victim = nearest(e, targets, 68)
 		if not victim:
 			victim = s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)
-		if toll and _in_toll(s, e, altar):
+		if held:
 			e.moving = false
 			if distance(e, victim) > reach:
 				continue
