@@ -27,6 +27,7 @@ const TOLL_DURATION = 4
 const BUILD_RADIUS = 226
 const TOWER_RANGE_BONUS = 60
 const TOWER_SIGHT = 216
+const MAGMA_HASTE = 50
 const POST_RADIUS = 60
 const CONFIDENCE = 25
 const DECK_HEIGHT = 26
@@ -86,7 +87,7 @@ const BUILDINGS = {
 	},
 	"hunting_hut": {
 		"name": "Hunter's Hut", "cost": {"wood": 5},
-		"text": "One archer roams for deer by day. Idle settlers bring the meat home.",
+		"text": "One archer roams for %s by day. Idle settlers bring the meat home.",
 	},
 	"mill": {
 		"name": "Lumber Mill", "cost": {"wood": 5, "stone": 1},
@@ -98,7 +99,7 @@ const BUILDINGS = {
 	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
-		"text": "Post a lookout to spot raids and migrants. Archers also hunt deer by day.",
+		"text": "Post a lookout to spot raids and migrants. Archers also hunt %s by day.",
 	},
 	"barracks": {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},
@@ -118,7 +119,7 @@ const BUILDINGS = {
 	},
 	"tavern": {
 		"name": "Tavern", "cost": {"wood": 7, "stone": 2},
-		"text": "Varied food and rye beer draw more travelers and veterans. One per valley.",
+		"text": "Varied food and rye beer draw more travelers and veterans. One per settlement.",
 	},
 	"grove": {
 		"name": "Healing Grove", "cost": {"wood": 6, "stone": 4},
@@ -254,8 +255,16 @@ const VALLEY_VERSION = 3
 const START = {"x": 1452, "y": 972}
 
 
+static func is_ashlands(map: Dictionary) -> bool:
+	return map.get("biome") == "ashlands"
+
+
+static func region_name(map: Dictionary) -> String:
+	return "Ashlands" if is_ashlands(map) else "Valley"
+
+
 static func walkable(tile: String) -> bool:
-	return tile == "grass" or tile == "meadow"
+	return tile == "grass" or tile == "meadow" or tile == "ash" or tile == "scoria"
 
 
 static func node_present(node: Dictionary) -> bool:

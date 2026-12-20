@@ -1,12 +1,16 @@
 extends "res://sim/state.gd"
 
-const DISHES = {"farm": "Grain", "cabbage": "Greens", "forage": "Forage", "fishery": "Fish", "deer": "Venison"}
+const DISHES = {"farm": "Grain", "cabbage": "Greens", "forage": "Forage", "fishery": "Fish", "deer": "Venison", "lizard": "Lizard"}
 const EARLIER = 45
 const CHANCE = 0.05
 const SONG_COST = {"food": 3}
 const SONG_LENGTH = 30
 const EXTRA_STAY = 120
 const SONGS = ["chorus", "brawl", "theft"]
+
+
+static func dishes(map: Dictionary) -> Array:
+	return ["farm", "cabbage", "forage", "lizard"] if is_ashlands(map) else ["farm", "cabbage", "forage", "fishery", "deer"]
 
 
 static func find(s: Dictionary) -> Dictionary:

@@ -126,7 +126,7 @@ func _weather(kind: String, strength: float) -> void:
 		_sky.draw_rect(_screen, Color(tint, tint.a * strength))
 	elif kind == "snow":
 		_sky.draw_rect(_screen, Color(Color("bfced6"), strength * 36 / 255))
-	elif _dark:
+	elif _dark and kind != "cinders":
 		for i in ceili(36 * area):
 			var x := fmod(i * 233 + _time * (8 + i % 7), size.x)
 			var y := fmod(i * 79 + _time * 7 + 4 * sin(i + _time), size.y)
@@ -337,14 +337,14 @@ func _markers() -> void:
 		if visitor.has("hunter") and not visitor.waiting:
 			_bar(visitor, 32, Color("9dffdc"), visitor.hp / visitor.maxHp)
 			_tip(visitor, 38, Color("9dffdc"), 4)
-	for deer: Dictionary in _run.deer.values():
-		if deer.hp or deer.hit > Rules.HIT_FLASH:
+	for animal: Dictionary in _run.wildlife.values():
+		if animal.hp or animal.hit > Rules.HIT_FLASH:
 			continue
-		var carrier: Variant = Rules.worker(_run, deer)
+		var carrier: Variant = Rules.worker(_run, animal)
 		if carrier:
 			_tip(carrier, 36 if carrier.hp < carrier.maxHp else 25, Color("ffae85"), 4)
 		else:
-			_tip(deer, 18, Color("ffae85"), 4)
+			_tip(animal, 18, Color("ffae85"), 4)
 	for enemy in _run.enemies:
 		var height := 36 if enemy.kind == "brute" else 24
 		if enemy.kind == "boar":

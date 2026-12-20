@@ -4,7 +4,7 @@ const HEALTH = 200
 const WINDUP = 1.1
 const RUN = 168.0
 const STUN = 2.2
-const FLEEING_DEER = 2
+const FLEEING_ANIMALS = 2
 
 
 static func active(s: Dictionary) -> bool:
@@ -33,11 +33,11 @@ static func start(s: Dictionary, site: Dictionary) -> void:
 	hunter.waiting = false
 	hunter.cooldown = 1.6
 	s.visitors.append(hunter)
-	for i in FLEEING_DEER:
+	for i in FLEEING_ANIMALS:
 		for step in 2:
 			cell = parents[cell]
-		var deer := add_deer(s, cell_center(s.map, cell), HERD_SIZE + i, hash([s.seed, "boar", i]))
-		deer.fleeing = true
+		var animal := add_animal(s, cell_center(s.map, cell), HERD_SIZE + i, hash([s.seed, "boar", i]))
+		animal.fleeing = true
 	announce(s, "A boar is chasing a wounded hunter!  ·  Intercept it", "boar", 6)
 
 

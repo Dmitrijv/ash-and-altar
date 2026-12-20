@@ -6,6 +6,7 @@ uniform vec2 origin;
 uniform float seconds;
 uniform float strength;
 uniform bool snow;
+uniform bool cinders;
 uniform float storm;
 uniform float breeze;
 uniform bool ground;
@@ -28,7 +29,7 @@ void vertex() {
 	float phase = fract(cycle);
 	float landing = snow ? 0.72 : 0.79;
 	impact = (phase - landing) / (1.0 - landing);
-	float density = snow ? 0.56 : mix(0.56, 1.0, storm);
+	float density = cinders ? 0.25 : (snow ? 0.56 : mix(0.56, 1.0, storm));
 	float opacity = smoothstep(0.0, 0.14, strength * (density + 0.07) - drop.z);
 	vec2 pos = floor((cell + drop.xy) * 20.0) - origin;
 	vec2 size = vec2(0.0);
@@ -47,7 +48,7 @@ void vertex() {
 			if (snow) {
 				float sway = sin(seconds * (1.3 + rhythm.x * 0.6) + rhythm.y * TAU);
 				pos.x -= height * (0.25 + 0.04 * breeze) + sway * min(6.0, height * 0.38);
-				size = vec2(rhythm.z < 0.45 ? 1.0 : (rhythm.z < 0.85 ? 2.0 : 3.0));
+				size = cinders ? vec2(9.0) : vec2(rhythm.z < 0.45 ? 1.0 : (rhythm.z < 0.85 ? 2.0 : 3.0));
 				pos = floor(pos) + fract(size * 0.5);
 			} else {
 				float slope = mix(0.15, 0.28, storm) + 0.018 * breeze;
@@ -57,6 +58,11 @@ void vertex() {
 			}
 		}
 	}
+	if (cinders) {
+		float flicker = 0.5 + 0.5 * sin(seconds * 6.0 + rhythm.x * 17.0);
+		tint = mix(vec3(0.89, 0.23, 0.12), vec3(1.0, 0.78, 0.53), flicker);
+		opacity *= 0.52 + 0.48 * flicker;
+	}
 	pixel = (UV - 0.5) * size;
 	VERTEX = pos + pixel;
 	COLOR = vec4(tint, opacity);
@@ -64,7 +70,13 @@ void vertex() {
 
 void fragment() {
 	vec2 p = abs(pixel);
-	if (ground) {
+	if (cinders) {
+		float d = length(pixel);
+		if (d > 0.6) {
+			COLOR.rgb = vec3(1.0, 0.32, 0.12);
+			COLOR.a *= 0.28 * (1.0 - smoothstep(0.6, 4.5, d));
+		}
+	} else if (ground) {
 		// A bright contact, then a short crown of spray or a soft patch of snow.
 		float spread = floor(1.5 + impact * 3.4);
 		float lift = floor(3.2 * sin(PI * impact));

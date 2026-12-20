@@ -221,7 +221,8 @@ func _supply(site: Vector2i, kind: String) -> bool:
 	return _resources[_cell(target)] != null
 
 
-func _wild_plants() -> void:
+func _wilds() -> void:
+	super._wilds()
 	# Add plants after existing supplies so the two clearings keep their original jobs.
 	for kind: String in WOODLAND_PLANTS:
 		for site: Vector2i in [_shelter, _open]:
@@ -262,7 +263,6 @@ func generate(seed: int) -> Dictionary:
 		if not _supply(_shelter, "wood") or not _supply(_open, "wood"):
 			continue
 		_wilds()
-		_wild_plants()
 		var map := _finish(seed, sites[1])
 		map.generator = VALLEY_VERSION
 		map.layout = "Two Passes" if _ridge else "Lakeside Meadow"

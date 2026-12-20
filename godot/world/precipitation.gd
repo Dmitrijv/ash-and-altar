@@ -24,7 +24,7 @@ func _init(snow := false) -> void:
 
 
 func _falls(kind: String) -> bool:
-	return kind == "snow" if _snow else kind in ["rain", "storm"]
+	return kind in ["snow", "cinders"] if _snow else kind in ["rain", "storm"]
 
 
 func update_view(s: Dictionary, view: Rect2, time: float) -> void:
@@ -46,6 +46,7 @@ func update_view(s: Dictionary, view: Rect2, time: float) -> void:
 	var storm := lerpf(float(s.previousWeather == "storm"), float(s.weather == "storm"), blend)
 	var breeze := Wind.breeze(s.seed, time)
 	for shader: ShaderMaterial in [material, impacts.material]:
+		shader.set_shader_parameter("cinders", s.weather == "cinders" or s.previousWeather == "cinders")
 		shader.set_shader_parameter("columns", int(grid.x))
 		shader.set_shader_parameter("origin", view.position)
 		shader.set_shader_parameter("seconds", time)

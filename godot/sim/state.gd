@@ -1,12 +1,13 @@
 extends "res://sim/movement.gd"
 
 const Valley = preload("res://sim/valley.gd")
+const Ashlands = preload("res://sim/ashlands.gd")
 const HERD_SIZE = 12
 const HIT_FLASH = 0.2
 
 
-static func generate_map(seed: int) -> Dictionary:
-	var map := Valley.new().generate(seed)
+static func generate_map(seed: int, ashlands := false) -> Dictionary:
+	var map := Ashlands.new().generate(seed) if ashlands else Valley.new().generate(seed)
 	index_resources(map)
 	index_water(map, true)
 	spawn_schools(map)
@@ -145,10 +146,23 @@ static func _room_to_roam(s: Dictionary, pos: Dictionary) -> bool:
 	return false
 
 
-static func _deer_site(s: Dictionary, draw: Callable, nearby: bool, avoid: Rect2) -> Dictionary:
+static func wildlife_kind(map: Dictionary) -> String:
+	return "lizard" if is_ashlands(map) else "deer"
+
+
+static func preferred_habitat(map: Dictionary, cell: int) -> bool:
+	if not is_ashlands(map):
+		return map.tiles[cell] == "meadow"
+	for next in neighbors(map, cell):
+		if map.tiles[next] == "magma":
+			return true
+	return false
+
+
+static func _wildlife_site(s: Dictionary, draw: Callable, nearby: bool, avoid: Rect2) -> Dictionary:
 	var best := {}
 	var score := -INF
-	var others: Array = s.deer.values()
+	var others: Array = s.wildlife.values()
 	for attempt in 24:
 		var cell: int
 		if nearby:
@@ -166,43 +180,47 @@ static func _deer_site(s: Dictionary, draw: Callable, nearby: bool, avoid: Rect2
 			continue
 		if nearest(pos, others, (4 if nearby else 8) * TILE) or nearest(pos, s.buildings, 32):
 			continue
-		var value: float = draw.call() + (0.45 if s.map.tiles[cell] == "meadow" else 0.0)
+		var value: float = draw.call() + (0.45 if preferred_habitat(s.map, cell) else 0.0)
 		if value > score and _room_to_roam(s, pos):
 			score = value
 			best = pos
 	return best
 
 
-static func spawn_deer(s: Dictionary, avoid := Rect2()) -> void:
-	var opening := not s.has("deer")
+static func spawn_wildlife(s: Dictionary, avoid := Rect2(), cinders := false) -> void:
+	var opening := not s.has("wildlife")
 	if opening:
-		s.deer = {}
+		s.wildlife = {}
+	var kind := wildlife_kind(s.map)
 	for i in HERD_SIZE:
-		var id := "deer" + str(i)
-		if s.deer.has(id):
+		var id := kind + str(i)
+		if s.wildlife.has(id):
 			continue
 		var seed_value := hash([s.seed, s.day, id])
-		var site := _deer_site(s, random_stream(seed_value), opening and i < 2, avoid)
+		var site := _wildlife_site(s, random_stream(seed_value), cinders or (opening and i < 2), avoid)
 		if not site:
 			continue
-		add_deer(s, site, i, seed_value)
+		add_animal(s, site, i, seed_value)
+		if cinders:
+			effect(s, "ring", site, site, "#ffaf5e", 0.7)
+			return
 
 
-static func add_deer(s: Dictionary, site: Dictionary, variant: int, seed_value: int) -> Dictionary:
-	var deer := actor("deer", site, 1)
-	deer.variant = variant
-	deer.id = "deer" + str(variant)
-	deer.rng = seed_value
-	deer.heading = random(deer) * TAU
-	deer.facing = -1 if cos(deer.heading) < 0 else 1
-	deer.rest = 6.0 + random(deer) * 6.0
-	deer.graze = deer.rest - random(deer) * 4.0
-	s.deer[deer.id] = deer
-	return deer
+static func add_animal(s: Dictionary, site: Dictionary, variant: int, seed_value: int) -> Dictionary:
+	var animal := actor(wildlife_kind(s.map), site, 1)
+	animal.variant = variant
+	animal.id = animal.kind + str(variant)
+	animal.rng = seed_value
+	animal.heading = random(animal) * TAU
+	animal.facing = -1 if cos(animal.heading) < 0 else 1
+	animal.rest = 6.0 + random(animal) * 6.0
+	animal.graze = animal.rest - random(animal) * 4.0
+	s.wildlife[animal.id] = animal
+	return animal
 
 
-static func create_game(seed: int, hero: String = "warden") -> Dictionary:
-	var map := generate_map(seed)
+static func create_game(seed: int, hero: String = "warden", ashlands := false) -> Dictionary:
+	var map := generate_map(seed, ashlands)
 	var start: Dictionary = map.sites[0] if map.has("sites") else START
 	var altar: Dictionary = map.altar
 	var s := {
@@ -220,7 +238,7 @@ static func create_game(seed: int, hero: String = "warden") -> Dictionary:
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
 	for i in 4:
 		add_settler(s, start)
-	spawn_deer(s)
+	spawn_wildlife(s)
 	return s
 
 
@@ -333,8 +351,8 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 		return null
 	if s.map.has("carts") and s.map.carts.has(p.job):
 		return s.map.carts[p.job]
-	if s.deer.has(p.job):
-		return s.deer[p.job]
+	if s.wildlife.has(p.job):
+		return s.wildlife[p.job]
 	if s.sites.has(p.job):
 		return s.sites[p.job]
 	for b in s.buildings:

@@ -7,6 +7,7 @@ const LIGHTING := preload("lighting.gdshader")
 const CLOUDS := {
 	"clear": Vector3(0.83, 0.0, 0.0), "scattered": Vector3(0.64, 0.72, 0.15), "cloudy": Vector3(0.49, 1.0, 0.32),
 	"rain": Vector3(0.46, 0.6, 0.38), "storm": Vector3(0.41, 0.7, 0.7), "snow": Vector3(0.48, 0.4, 0.15),
+	"cinders": Vector3(0.51, 0.57, 0.46),
 }
 var firelight := ColorRect.new()
 var _shader := ShaderMaterial.new()
@@ -41,10 +42,14 @@ static func _cloud_cover(s: Dictionary) -> Vector3:
 	return previous.lerp(CLOUDS[s.weather], blend)
 
 
-func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
+func illuminate(s: Dictionary, view: Rect2, time: float, dark: float, magma: Texture2D = null) -> void:
 	size = view.size
 	_shader.set_shader_parameter("view_size", view.size)
 	var origin := view.position
+	_shader.set_shader_parameter("ashlands", magma != null)
+	if magma:
+		_shader.set_shader_parameter("magma", magma)
+		_shader.set_shader_parameter("origin", origin)
 	var lights := PackedVector4Array()
 	var halos := PackedVector4Array()
 	if dark:

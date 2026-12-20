@@ -14,7 +14,7 @@ const DEER := preload("res://art/deer.png")
 const GRAZING := preload("res://art/deer-graze.png")
 const ACTOR_STRIPS := {
 	"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK,
-	"deer": DEER, "boar": Carts.BOAR
+	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png")
 }
 const BUILDING_STRIPS := {
 	"mill": preload("res://art/lumber-mill.png"),
@@ -65,15 +65,7 @@ static func _highlight(image: Image) -> ImageTexture:
 	return ImageTexture.create_from_image(image)
 
 
-static func _deer_frame(deer: Dictionary) -> int:
-	if not deer.hp:
-		if deer.hit > Rules.HIT_FLASH:
-			return 0
-		return 6 if deer.hit > 0 else 7
-	if deer.moving:
-		# Lock hoof contact to distance, including at double speed.
-		return 2 + posmod(-ceili(Rules.distance(deer, deer.goal) / 4.0), 4)
-
+static func _graze(deer: Dictionary) -> int:
 	var stopped: float = deer.rest - deer.graze
 	var head := minf(stopped, deer.graze)
 	if deer.rest < 4.0 or head < 0.8:
@@ -98,8 +90,16 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 			return 2 + floori(actor.charge.left / 8.0) % 4
 	if actor.has("fleeing") and actor.hp:
 		return 2 + floori(time * 16 + actor.variant) % 4
-	if actor.kind == "deer":
-		return _deer_frame(actor)
+	if actor.kind in ["deer", "lizard"]:
+		if not actor.hp:
+			if actor.hit > Rules.HIT_FLASH:
+				return 0
+			return 6 if actor.hit > 0 else 7
+		if actor.moving:
+			return 2 + posmod(-ceili(Rules.distance(actor, actor.goal) / 4.0), 4)
+		if actor.kind == "deer":
+			return _graze(actor)
+		return int(fmod(time + actor.variant, 2.4) < 0.3)
 	if actor.attack > 0:
 		if actor.get("role", actor.kind) == "archer":
 			return 6 if Rules.attack_duration(actor) - actor.attack < Rules.BOW_DRAW else 7
@@ -180,6 +180,12 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 			canvas.draw_texture_rect_region(QUARRY_FACE, Rect2(anchor - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
 	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(kind, frame), Color(Color.WHITE, opacity))
+	if kind == "forge" and Rules.magma_forge(map, building):
+		for i in 6:
+			var t := fposmod(time * 0.85 + i / 6.0, 1)
+			var spark := Vector2(11 + sin(t * 7 + i) * 3 + 8 * t, -52 - 22 * t)
+			var tint := Color("ffe793").lerp(Color("ff601b"), t)
+			canvas.draw_rect(Rect2(pos + spark.round(), Vector2(2, 2)), Color(tint, opacity * (1 - t)))
 	if building.has("song"):
 		var bard := pos + Vector2(-5, 7)
 		var stage := Rect2(bard - PIVOT, CELL)
@@ -270,7 +276,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		canvas.draw_set_transform(-origin)
 		return
 
-	var r := 14 if kind == "brute" else (10 if kind in ["wolf", "deer"] else 7)
+	var r := 14 if kind in ["brute", "lizard"] else (10 if kind in ["wolf", "deer"] else 7)
 	if kind == "boar":
 		r = 22
 	const SHADE := Color("100f12a0")

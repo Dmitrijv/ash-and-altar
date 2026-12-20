@@ -10,6 +10,7 @@ const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.
 var platform: Object
 var initial_seed: Variant
 var seed: int
+var ashlands := false
 var game: Dictionary = {}
 var slot := 1
 var journeys: Array[Dictionary]
@@ -99,6 +100,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 		first_journey = 0
 	if panel == "select":
 		seed = initial_seed if initial_seed != null else randi_range(100000, 999999)
+		ashlands = false
 	if panel in ["pause", "won", "lost"]:
 		persist()
 	_reset_selection()
@@ -157,9 +159,9 @@ func leave() -> void:
 		open("title")
 
 
-func start_fresh(kind: String, valley: int) -> void:
+func start_fresh(kind: String, valley: int, volcanic := false) -> void:
 	slot = platform.new_slot()
-	start(Rules.create_game(valley, kind))
+	start(Rules.create_game(valley, kind, volcanic))
 
 
 func start(run: Dictionary) -> void:
@@ -497,6 +499,9 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	elif panel == "select" and name == "build":
 		seed = randi_range(100000, 999999)
 		cues.append("move")
+	elif panel == "select" and name == "map":
+		ashlands = not ashlands
+		cues.append("move")
 	elif panel == "visitor" and guests.size() > 1 and (name == "build" or direction.x):
 		tab = posmod(tab + (-1 if name == "left" else 1), guests.size())
 		index = 0
@@ -533,8 +538,8 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 	match row.action:
 		"load": load_journey(row.slot)
 		"delete": delete_journey()
-		"begin": start_fresh(row.kind, seed)
-		"retry": start(Rules.create_game(game.seed, game.hero.kind))
+		"begin": start_fresh(row.kind, seed, ashlands)
+		"retry": start(Rules.create_game(game.seed, game.hero.kind, Rules.is_ashlands(game.map)))
 		"endless":
 			game.endless = true
 			game.status = "playing"

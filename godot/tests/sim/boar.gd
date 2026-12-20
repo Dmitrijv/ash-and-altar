@@ -80,7 +80,7 @@ static func _approach() -> String:
 	if not Boar.active(s) or s.visitors.size() != 1 or Rules.waiting(s) or s.rng != s.seed:
 		return "expected one wounded runner without a recruitment prompt or RNG draw"
 	var early := Saves.decode_run(Saves.encode_run(s))
-	if not early or early.deer.size() != Rules.HERD_SIZE + Boar.FLEEING_DEER:
+	if not early or early.wildlife.size() != Rules.HERD_SIZE + Boar.FLEEING_ANIMALS:
 		return "lost the fleeing deer"
 	for tick in 450:
 		Rules.step(s)

@@ -4,10 +4,13 @@ const Ground = preload("ground.gd")
 const Data = preload("res://sim/data.gd")
 const SHEET := preload("res://art/terrain.png")
 const PLANTS := preload("res://art/plants.png")
+const ASHLANDS := preload("res://art/ashlands.png")
 const FRAMES := {
 	"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31],
 	"bilberries": [32, 32], "hazel": [33, 33],
 }
+const ASH_FIRST := 37
+const ASH_FRAMES := {"wood": [37, 46], "stone": [47, 52]}
 const BARE := {"berries": 34, "bilberries": 35, "hazel": 36}
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
@@ -19,6 +22,7 @@ var _ground: ImageTexture
 var _motes: PackedVector4Array
 var _variants: Dictionary
 var _map: Dictionary
+var _ashlands := false
 var _resources: Array
 var _bounds := Rect2()
 var _near_motes := PackedVector4Array()
@@ -30,15 +34,21 @@ static func _cell(frame: int) -> Vector2:
 	return Vector2(frame % 8, frame >> 3)
 
 
+static func _source_cell(frame: int) -> Vector2:
+	return _cell(frame - ASH_FIRST if frame >= ASH_FIRST else frame % 32) * CELL
+
+
 # Project each silhouette once. Sample destination pixel centers so thin
 # branches remain continuous.
 static func _shadows_sheet() -> ImageTexture:
 	var source := SHEET.get_image()
-	var result := Image.create_empty(768, 200, false, Image.FORMAT_RGBA8)
-	for frame in 37:
+	var result := Image.create_empty(768, 280, false, Image.FORMAT_RGBA8)
+	for frame in 53:
 		if frame == 32:
 			source = PLANTS.get_image()
-		var src := Vector2i(_cell(frame % 32) * CELL)
+		elif frame == ASH_FIRST:
+			source = ASHLANDS.get_image()
+		var src := Vector2i(_source_cell(frame))
 		var dest := Vector2i(_cell(frame) * SHADOW)
 		for y in range(9, 34):
 			var dy := -(y + 0.5 - 12) / 0.32
@@ -62,9 +72,9 @@ static func _shadow_oval(image: Image, center: Vector2i, rx: int, ry: int, color
 			image.set_pixelv(p, image.get_pixelv(p).blend(color))
 
 
-static func variant_for(seed_value: int, node: Dictionary) -> Vector3i:
+static func variant_for(seed_value: int, node: Dictionary, ashlands := false) -> Vector3i:
 	var random := Data.random_stream(seed_value ^ int(node.x * 5413 + node.y * 95713))
-	var frames: Array = FRAMES[node.kind]
+	var frames: Array = ASH_FRAMES[node.kind] if ashlands and node.kind in ASH_FRAMES else FRAMES[node.kind]
 	var frame: int = frames[0] + floori(random.call() * (frames[1] - frames[0] + 1))
 	var x := int(node.x) + floori(random.call() * 9) - 4
 	var y := int(node.y) + floori(random.call() * 5) - 2
@@ -101,15 +111,18 @@ func _load_map(map: Dictionary) -> void:
 			_grass = ImageTexture.create_from_image(painter.grass_sheet())
 			_shadows = _shadows_sheet()
 	_map = map
+	_ashlands = Data.is_ashlands(map)
 	_resources = map.nodes
 	_variants = {}
 	for node in map.nodes:
-		_variants[node.id] = variant_for(map.seed, node)
+		_variants[node.id] = variant_for(map.seed, node, _ashlands)
 
 
 static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1) -> void:
-	var src := Rect2(_cell(frame % 32) * CELL, CELL)
+	var src := Rect2(_source_cell(frame), CELL)
 	var texture := SHEET if frame < 32 else PLANTS
+	if frame >= ASH_FIRST:
+		texture = ASHLANDS
 	canvas.draw_texture_rect_region(texture, Rect2(p - PIVOT * scale_by, CELL * scale_by), src, Color(Color.WHITE, opacity))
 
 
@@ -118,14 +131,17 @@ static func preview_plant(canvas: CanvasItem, kind: String, foot: Vector2, ripe:
 	_object(canvas, foot, frame, 1.0, scale_by)
 
 
-static func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
-	canvas.draw_rect(view, Color("242825"))
+func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
+	canvas.draw_rect(view, Color("394755") if _ashlands else Color("242825"))
 	for y in range(floori(view.position.y / 16) * 16, int(view.end.y) + 62, 16):
 		for x in range(floori(view.position.x / 22) * 22, int(view.end.x) + 34, 22):
 			if x >= 0 and x < size.x and y >= 0 and y < size.y:
 				continue
-			var n := absi(x * 13 + y * 31)
-			_object(canvas, Vector2(x + n % 13, y + n % 7), n % 11)
+			var n := absi(hash(Vector2i(x, y))) if _ashlands else absi(x * 13 + y * 31)
+			if _ashlands and n % 3:
+				continue
+			var frame := ASH_FIRST + 2 + n % 8 if _ashlands else n % 11
+			_object(canvas, Vector2(x + n % 13, y + n % 7), frame)
 	canvas.draw_rect(view, Color("0c1116ae"))
 
 
@@ -137,6 +153,11 @@ func _animate(canvas: CanvasItem, view: Rect2, time: float) -> void:
 		if not bounds.has_point(Vector2(x, y)):
 			continue
 		match int(mote.z):
+			Ground.SPARK:
+				var phase := fposmod(time * 0.52 + mote.w, 1.0)
+				var pos := Vector2(x + phase * 7 + sin(time * 5 + x) * 2, y - 27 * phase)
+				var tint := Color("ffe291").lerp(Color("ff4e19"), phase)
+				canvas.draw_rect(Rect2(pos.round(), Vector2(1, 2)), Color(tint, 1 - phase))
 			Ground.WAVE:
 				var length := roundi(5 * sin(time * 2 + mote.w))
 				if length > 0:

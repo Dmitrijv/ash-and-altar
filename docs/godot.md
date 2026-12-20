@@ -9,11 +9,19 @@ $godot = './output/godot-tools/Godot_v4.8-stable_win64_console.exe'
 & $godot --path godot
 ```
 
-To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved valley.
+To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved map.
+
+## The Ashlands
+
+On the hero screen, press **M** or **RB / R1** to switch between the Valley and the Ashlands. The seed stays the same. Each new journey defaults to the Valley. Retry keeps both the seed and region.
+
+In the Ashlands, basalt crossings link the banks of the Ember Rift. The Ember's Sun Forge fires 50% faster when any side of its base touches magma. This stacks with Overfire.
+
+Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting marks ash lizards on the map. Each lizard yields five food, or eight with Smoke curing at pickup. When cinders start falling and every minute they continue, one missing lizard can emerge near the hero in safe daylight.
 
 ## Hunting
 
-Research Sustainable living. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer. The archer follows deer within 13 tiles of the hut and shoots from normal bow range. Watchtower archers can still hunt from the deck without research.
+Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer. The archer follows deer or ash lizards within 13 tiles of the hut and shoots from normal bow range. Watchtower archers can still hunt from the deck without research.
 
 Hunters defend the hearth at night, during raid warnings and in combat. They resume hunting in safe daylight. Idle settlers fetch the meat and deliver it to the hearth. Recall the hunter at the hut to make the archer available for rallies or another post.
 
@@ -56,7 +64,7 @@ The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and 
 
 **Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Three-night demo journeys, including imported browser saves, require a new journey. Their files stay on disk and reserve their slots. Existing 15-night journeys, endless continuations of those journeys and settings carry over.
 
-The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). Retry regenerates the valley from its seed.
+The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). Ashlands maps store `biome: "ashlands"`. Maps without this field use the Valley.
 
 Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
 
@@ -80,7 +88,7 @@ Training limits come from the living roster, completed research and Chapel level
 
 Campaign valleys start with up to 12 deer. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers. Older campaigns without deer get a herd on load.
 
-A downed deer stays in `deer` until delivery. An idle settler can take another order until pickup, when the deer ID becomes their job. If the carrier dies, another settler can collect the deer at the original site.
+A downed animal stays in `wildlife` until delivery. An idle settler can take another order until pickup, when the animal ID becomes their job. If the carrier dies, another settler can collect the catch at the original site. Loading an older Valley journey moves `deer` to `wildlife` and preserves those IDs.
 
 ## Maintaining the native game
 
@@ -113,6 +121,8 @@ Keep derived indexes out of saves. [Resource queries](../godot/sim/state.gd) nar
 ### Research
 
 Give each new node a permanent integer ID in [sim/research.gd](../godot/sim/research.gd). List its parents in `needs` and place it after them in the catalog. IDs 0–3 use the current hero's entries in [data.gd](../godot/sim/data.gd). The hearth stores only the active ID and seconds remaining. Older saves without a project start idle.
+
+The two regional food projects share IDs, costs, durations and prerequisites. Use `Rules.tech_data(s, id)` for names and effects so the saved region selects the right project.
 
 Store the actual duration in seconds in `Tech.NODES[id].seconds` alongside the cost, effect and description. Use `{bonus}` in the description and read it with `bonus(s, id)` for a flat increase or `multiplier(s, id)` for a percentage in the affected rule.
 

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="128" viewBox="0 0 256 128">
+<defs>
+ <radialGradient id="rift"><stop stop-color="#b54320"/><stop offset="1" stop-color="#31162a"/></radialGradient>
+ <linearGradient id="flame" x2="0" y2="100%"><stop stop-color="#ed5423"/><stop offset="1" stop-color="#fff68a"/></linearGradient>
+ <linearGradient id="meat" x2="0" y2="100%"><stop stop-color="#fbb776"/><stop offset=".6" stop-color="#d5471f"/><stop offset="1" stop-color="#692134"/></linearGradient>
+</defs>
+<path fill="url(#rift)" d="M0 0h128v128H0zM128 0h128v128H128z"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <path stroke="#ffdf94" stroke-width="4" d="M13 18L32 96L110 115"/>
+ <path stroke="#21152a" stroke-width="17" d="M13 18Q44 8 85 43Q120 84 110 115"/>
+ <path stroke="#da863b" stroke-width="10" d="M13 18Q44 8 85 43Q120 84 110 115"/>
+ <path stroke="#ffdf94" stroke-width="4" d="M13 16Q44 6 85 41Q120 82 110 113"/>
+ <path stroke="#234b48" stroke-width="15" d="M74 34L94 54"/>
+ <path stroke="#8fe6b6" stroke-width="4" d="M66 38L76 28M74 46L84 36M82 54L92 44M90 62L100 52"/>
+ <path fill="#64d8bc" stroke="#181224" stroke-width="5" d="M43 83L20 106L10 105L29 78L42 73L50 87L45 100L19 118L19 106Z"/>
+ <path stroke="#21152a" stroke-width="11" d="M17 111L105 23"/>
+ <path stroke="#fff0b7" stroke-width="6" d="M17 111L105 23"/>
+ <path fill="#baffea" stroke="#181224" stroke-width="5" d="M119 9L108 45L98 30L83 20Z"/>
+ <path fill="#46958b" d="M115 14L107 39L100 29Z"/>
+</g>
+<g transform="translate(128)" stroke-linejoin="round" stroke-linecap="round">
+ <path fill="url(#flame)" stroke="#ff7131" stroke-width="4" d="M65 120Q28 123 31 91Q45 101 46 83L66 104Q75 96 77 84Q102 107 84 116Z"/>
+ <path fill="none" stroke="#bce6d5" stroke-width="6" d="M22 86C46 68 8 61 19 41M100 92C83 76 121 51 98 21"/>
+ <path stroke="#19172c" stroke-width="13" d="M16 15H112M16 16V112M112 16V112"/>
+ <path stroke="#d49752" stroke-width="6" d="M14 15H114M14 16V112M110 16V112"/>
+ <path stroke="#fdd790" stroke-width="5" d="M50 11V40M80 11V47"/>
+ <path fill="url(#meat)" stroke="#361527" stroke-width="5" d="M42 31Q69 20 61 57L49 79Q20 78 42 31ZM71 42Q100 30 88 71L79 87Q55 86 71 42Z"/>
+ <path stroke="#ffd394" stroke-width="5" d="M42 42L54 50M38 57L48 64M73 53L85 60M69 68L79 74"/>
+</g>
+</svg>

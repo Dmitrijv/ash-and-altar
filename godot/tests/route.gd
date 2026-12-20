@@ -24,6 +24,7 @@ var folder := "user://journey-test-%d" % Time.get_ticks_usec()
 var captures := ProjectSettings.globalize_path("res://../output/godot-captures")
 var failed := false
 var rendered := DisplayServer.get_name() != "headless"
+var ashlands := "--ashlands" in OS.get_cmdline_user_args()
 var phase := "all"
 
 @onready var tree := get_tree()
@@ -133,6 +134,8 @@ func _shot(label: String, panel: String = "") -> void:
 
 func _run() -> void:
 	await tree.process_frame
+	if ashlands:
+		captures = captures.path_join("ashlands")
 	if rendered:
 		DirAccess.make_dir_recursive_absolute(captures)
 		AudioServer.set_bus_mute(0, true)
@@ -179,9 +182,12 @@ func _settle() -> void:
 		_expect(Engine.max_fps == 0 and ui.options.fps == -1, "return to Auto")
 	await _shot("settings", "settings")
 	_pad([B, A, RIGHT])
+	if ashlands:
+		_pad([RB])
 	await _shot("heroes", "select")
 	_pad([A])
 	_expect(ui.game.get("seed") == 471064 and ui.game.hero.kind == "ember", "Ember 471064")
+	_expect((ui.game.map.get("biome") == "ashlands") == ashlands, "selected region")
 	await _shot("scouting")
 	_axis(JOY_AXIS_LEFT_X, 0.8)
 	app.suspend()
@@ -245,6 +251,7 @@ func _survive() -> void:
 	_expect(ui.rows[0].name == "Continue", "Continue available after relaunch")
 	_pad([A])
 	await _shot("resumed")
+	_expect((ui.game.map.get("biome") == "ashlands") == ashlands, "resume in the selected region")
 	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
 	await _campaign()
 	if not failed:
@@ -264,8 +271,9 @@ func _campaign() -> void:
 	await _shot("auto-accept", "visitor")
 	_pad([UP, A])
 	_tick(580)
-	_expect(s.people.size() == 5 and s.weather == "rain", "first rain and welcome")
-	await _shot("rain")
+	var first := "cinders" if ashlands else "rain"
+	_expect(s.people.size() == 5 and s.weather == first, "first weather and welcome")
+	await _shot(first)
 	_pad([LB, UP, A, B])
 	_pad([X, DOWN, DOWN, DOWN, A, A])
 	_wait_for_building("archery")
@@ -321,14 +329,15 @@ func _campaign() -> void:
 				await _shot("king" if kind == "brute" else kind)
 		if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
 			_pad([Y])
-		if s.weather != "rain" and not weather.has(s.weather) and Rules.weather_blend(s) == 1:
+		if s.weather != first and not weather.has(s.weather) and Rules.weather_blend(s) == 1:
 			weather[s.weather] = true
 			await _shot(s.weather)
 		if i % 40 == 0:
 			await tree.process_frame
 	await _shot("outcome", "won")
 	_expect(departed and s.visitorsResolved >= 4, "unanswered travelers leave and later groups arrive")
-	_expect(encounters.size() == 5 and weather.size() == Rules.FORECASTS.size() - 1 and s.day == 16,
+	var expected := 3 if ashlands else Rules.FORECASTS.size() - 1
+	_expect(encounters.size() == 5 and weather.size() == expected and s.day == 16,
 			"see every forecast, survive 15 nights and defeat the King")
 
 
@@ -350,6 +359,7 @@ func _finish() -> void:
 		await _shot("journeys", "journeys")
 		_pad([A])
 		_expect(ui.game.get("endless", false) and ui.game.hero.kind == "ember", "load the older journey")
+		_expect((ui.game.map.get("biome") == "ashlands") == ashlands, "load the older region")
 		_pad([MENU, UP, UP, A, DOWN, DOWN, A, DOWN, X])
 		await _shot("delete", "delete")
 		_expect(ui.rows[ui.index].name == "Cancel", "delete defaults to cancel")

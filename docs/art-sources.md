@@ -6,6 +6,8 @@ OpenAI’s built-in image generation tool produced [title.png](../godot/art/titl
 
 The actors, buildings, terrain and animations are original pixel art drawn in code. AI tools assisted with this artwork, the interface and sound effects during development. The game uses no live generative AI. See [sprites](sprites.md) and [terrain](terrain.md) for PNG replacement. The README image is a screenshot of the Godot game.
 
+The [Ashlands sheet](../godot/art/ashlands.png) was drawn in JavaScript. Two supplied landscapes informed the twisted silhouettes, slate-blue ash and scattered embers. A third reference, `toby-lewin-paint-349-floatingrocks-copy.jpg`, guided the color and glow of the [lava](../godot/world/magma.gdshader). None of the references are bundled with the game.
+
 OpenAI's built-in image generation tool produced the [research sky](../godot/art/research-sky.png) and [research icons](../godot/art/research-icons.png). The supplied game references guided the layout and the close-up framing of the new icons. Number icons from zero across each row of the seven-column sheet. [Research map](../godot/ui/research_map.gd) defines the crop boundaries. Godot draws the grid, links, labels and states separately.
 
 The built-in image generation tool also produced the [Cantor portrait](../godot/art/cantor.png) using the existing hero sheet for style and framing. The [Cantor](../godot/art/cantor-actor.png), [Muster Hall](art/muster-hall.png), [five altars](sprites.md#cantor-and-altars), [Rain Bell](../godot/art/bell.png), [Mason's Cart](../godot/art/cart.png), [Watchtower perch](../godot/art/perch.png) and [Hollow Herald](../godot/art/herald.png) were drawn in JavaScript and encoded with FFmpeg. Edit those PNGs directly.

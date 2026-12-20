@@ -127,34 +127,38 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 	return not has_perch or Rules.cart_delivered(s)
 
 
-static func _deer(s: Dictionary, jobs: Dictionary) -> bool:
-	if not s.has("deer"):
-		Rules.spawn_deer(s)
+static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
+	if s.has("deer"):
+		s.wildlife = s.deer
+		s.erase("deer")
+	if not s.has("wildlife"):
+		Rules.spawn_wildlife(s)
 		return true
-	if not s.deer is Dictionary:
+	if not s.wildlife is Dictionary:
 		return false
-	for id: String in s.deer:
-		var deer: Variant = s.deer[id]
-		if not _actor(deer, ["deer"], s.map) or not _fields(deer, ["rng"], ["graze"]):
+	var kind := Rules.wildlife_kind(s.map)
+	for id: String in s.wildlife:
+		var animal: Variant = s.wildlife[id]
+		if not _actor(animal, [kind], s.map) or not _fields(animal, ["rng"], ["graze"]):
 			return false
-		if deer.get("id") != id or deer.variant >= Rules.HERD_SIZE + Rules.Boar.FLEEING_DEER or id != "deer" + str(deer.variant):
+		if animal.get("id") != id or animal.variant >= Rules.HERD_SIZE + Rules.Boar.FLEEING_ANIMALS or id != kind + str(animal.variant):
 			return false
-		if (deer.hp != 0 and deer.hp != 1) or not Rules.land(s.map, deer.x, deer.y):
+		if (animal.hp != 0 and animal.hp != 1) or not Rules.land(s.map, animal.x, animal.y):
 			return false
-		if not _fields(deer, [], ["heading", "rest"]) or deer.rng < 0 or deer.rng > 0xffffffff:
+		if not _fields(animal, [], ["heading", "rest"]) or animal.rng < 0 or animal.rng > 0xffffffff:
 			return false
-		if deer.graze < 0 or deer.graze > deer.rest or deer.rest > 16:
+		if animal.graze < 0 or animal.graze > animal.rest or animal.rest > 16:
 			return false
-		if deer.has("goal") and (not _position(deer.goal, s.map) or not Rules.land(s.map, deer.goal.x, deer.goal.y)):
+		if animal.has("goal") and (not _position(animal.goal, s.map) or not Rules.land(s.map, animal.goal.x, animal.goal.y)):
 			return false
-		if deer.has("fleeing") and (not s.hearth or deer.variant < Rules.HERD_SIZE or deer.fleeing != true):
+		if animal.has("fleeing") and (not s.hearth or animal.variant < Rules.HERD_SIZE or animal.fleeing != true):
 			return false
-		if deer.moving and not deer.has("goal") and not deer.has("fleeing"):
+		if animal.moving and not animal.has("goal") and not animal.has("fleeing"):
 			return false
-		if not deer.hp:
+		if not animal.hp:
 			if not s.hearth:
 				return false
-			jobs[id] = "deer"
+			jobs[id] = kind
 	return true
 
 
@@ -162,14 +166,18 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Dictionary = s.map
 	if not valley.get("tiles") is Array or valley.tiles.size() != valley.cols * valley.rows or not valley.get("nodes") is Array:
 		return false
-	const TILES = ["grass", "meadow", "water", "mountain"]
+	var ashlands := Rules.is_ashlands(valley)
+	if valley.has("biome") and not ashlands:
+		return false
+	var tiles := ["ash", "scoria", "magma", "mountain"] if ashlands else ["grass", "meadow", "water", "mountain"]
 	for tile: Variant in valley.tiles:
-		if tile not in TILES:
+		if tile not in tiles:
 			return false
 	if valley.has("generator"):
 		if not _fields(valley, ["generator"]) or valley.generator != Rules.VALLEY_VERSION:
 			return false
-		if valley.get("layout") not in ["Lakeside Meadow", "Two Passes"] or not valley.get("sites") is Array or valley.sites.size() != 2:
+		var layouts := ["Ember Rift"] if ashlands else ["Lakeside Meadow", "Two Passes"]
+		if valley.get("layout") not in layouts or not valley.get("sites") is Array or valley.sites.size() != 2:
 			return false
 		for p: Variant in valley.sites:
 			if not _position(p, valley) or Rules.center(p.x) != p.x or Rules.center(p.y) != p.y or not Rules.land(valley, p.x, p.y):
@@ -239,7 +247,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.get("brew") not in ["", "rye", "beer"] or not b.get("fare") is Array:
 				return false
 			for dish in b.fare:
-				if dish not in Rules.Tavern.DISHES or b.fare.count(dish) != 1:
+				if dish not in Rules.Tavern.dishes(valley) or b.fare.count(dish) != 1:
 					return false
 			if b.has("song") and (b.song not in Rules.Tavern.SONGS or b.cooldown < 0 or b.cooldown > Rules.Tavern.SONG_LENGTH):
 				return false
@@ -481,8 +489,10 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if (not quarry.amount and not p.carrying) or quarry.amount + p.load > Rules.bonus(s, Rules.Tech.QUARRYING):
 					return false
 				kind = "stone"
-			if kind == "deer":
-				if p.carrying != "food" or p.load != Rules.Hunting.FOOD:
+			if kind in ["deer", "lizard"]:
+				# Smoke curing can finish while a settler carries an earlier catch.
+				var base := Rules.Hunting.LIZARD_FOOD if kind == "lizard" else Rules.Hunting.FOOD
+				if p.carrying != "food" or p.load not in [base, Rules.Hunting.yield_food(s)]:
 					return false
 			elif kind == "fishery":
 				if not _fisherman(s, p):
@@ -615,14 +625,15 @@ static func _restore(s: Variant) -> bool:
 		s.altar.discovered = true
 	if not s.altar.discovered is bool:
 		return false
-	if s.get("weather") not in Rules.FORECASTS or s.get("previousWeather") not in Rules.FORECASTS:
+	var forecasts := Rules.forecasts(s.map)
+	if s.get("weather") not in forecasts or s.get("previousWeather") not in forecasts:
 		return false
 	if s.weatherSince < 0 or s.weatherSince > s.elapsed:
 		return false
 	s.effects = []
 	s.sounds = []
 	var jobs := {}
-	return _research(s) and _valley(s, jobs) and _construction(s, jobs) and _deer(s, jobs) and _population(s, jobs)
+	return _research(s) and _valley(s, jobs) and _construction(s, jobs) and _wildlife(s, jobs) and _population(s, jobs)
 
 
 static func _parse(text: String) -> Variant:
@@ -712,6 +723,7 @@ static func summary(run: Dictionary, slot: int, saved_at: float) -> Dictionary:
 	var local := int(saved_at) + int(Time.get_time_zone_from_system().bias) * 60
 	return {
 		"slot": slot, "hero": run.hero.kind, "seed": run.seed, "day": run.day,
+		"region": Rules.region_name(run.map),
 		"endless": run.endless, "saved_at": saved_at,
 		"date": Time.get_datetime_string_from_unix_time(local, true).left(16)
 	}

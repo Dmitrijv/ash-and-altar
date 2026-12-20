@@ -52,6 +52,8 @@ static func nearby(s: Dictionary) -> Dictionary:
 			label += "  ·  Free a settler in People"
 	elif target.kind == "visitor":
 		label = "Speak to bard" if target.role == "bard" else "Speak to traveler"
+	elif target.kind == "forge" and Rules.magma_forge(s.map, target):
+		label = "Sun Forge  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
 	elif target.kind == "cart":
 		label = Rules.Cart.LOADS[target.id].name
 	elif target.kind == "mill":
@@ -95,12 +97,13 @@ static func hungry(s: Dictionary) -> bool:
 
 
 static func objective(s: Dictionary) -> String:
+	var ashlands := Rules.is_ashlands(s.map)
 	if Rules.hunting_safe(s):
-		for deer: Dictionary in s.deer.values():
-			if not deer.hp and not Rules.worker(s, deer) and not Rules.idle_person(s):
-				return "Free a settler in People to bring home venison"
+		for animal: Dictionary in s.wildlife.values():
+			if not animal.hp and not Rules.worker(s, animal) and not Rules.idle_person(s):
+				return "Free a settler in People to bring home " + ("the lizard" if ashlands else "venison")
 	if hungry(s):
-		return "Hungry settlers! Forage, farm or fish"
+		return "Hungry settlers! Forage, farm or hunt" if ashlands else "Hungry settlers! Forage, farm or fish"
 	if Rules.night(s):
 		return "Hold until dawn"
 	for site in s.sites.values():
@@ -127,6 +130,12 @@ static func objective(s: Dictionary) -> String:
 	if not has_food:
 		if Rules.Tech.FARMING in s.tech:
 			return "Build a plantation to feed your settlers"
+		if ashlands:
+			if Rules.Tech.HUNTING in s.tech:
+				return "Build a Hunter's Hut near the lizards on the map"
+			if Rules.Tech.SUSTAINABLE_LIVING in s.tech:
+				return "Research Farming or Hunting"
+			return "Council  ·  Research Sustainable living to farm or hunt"
 		if Rules.Tech.FISHING in s.tech:
 			return "Build a Fisherman's Hut beside water"
 		if Rules.Tech.SUSTAINABLE_LIVING in s.tech:
@@ -139,7 +148,7 @@ static func objective(s: Dictionary) -> String:
 			if not has_building(s, "archery"):
 				return "Build an Archery Range to train a hunter"
 			return "Train or recall an archer for the Hunter's Hut"
-		return "Assign a farmer or fisherman in Work"
+		return "Assign a farmer in Work" if ashlands else "Assign a farmer or fisherman in Work"
 	if not has_building(s, "tower"):
 		return "Build a Watchtower to see farther at night"
 	if not s.tech and not s.hearth.has("research"):
@@ -154,6 +163,7 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 static func construction(s: Dictionary) -> Array:
 	var result := []
 	var hero := Rules.hero_data(s)
+	var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
 	var kinds := ["farm", "tower", "barracks", "archery", "house", "fishery"]
 	if hero.has("building"):
 		kinds.append(hero.building)
@@ -171,6 +181,10 @@ static func construction(s: Dictionary) -> Array:
 		match kind:
 			"barracks": detail = detail % Rules.troop_limit(s, "guard")
 			"archery": detail = detail % Rules.troop_limit(s, "archer")
+			"tower", "hunting_hut": detail = detail % prey
+			"forge":
+				if Rules.is_ashlands(s.map):
+					detail += " Build beside magma to fire %d%% faster." % Rules.MAGMA_HASTE
 			"chapel": detail = detail % Rules.troop_limit(s, "priest")
 			"house": detail = detail % Rules.cottage_beds(s)
 			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
@@ -213,7 +227,7 @@ static func work(s: Dictionary) -> Array:
 	var result := []
 	var idle := Rules.idle(s)
 	var kinds := ["farm", "wood", "stone", "forage", "relic"]
-	if Rules.Tech.FISHING in s.tech:
+	if not Rules.research_lock(s, "fishery"):
 		kinds.append("fishery")
 	if Rules.Tech.QUARRYING in s.tech:
 		kinds.append("quarry")
@@ -226,15 +240,14 @@ static func work(s: Dictionary) -> Array:
 			"forage":
 				kind = target.kind if target else "berries"
 				title = "Forage  ·  " + Rules.RESOURCES[kind].name if target else "Forage"
-				detail = "Gather berries or nuts from the nearest ripe bush."
+				detail = "Gather food from the nearest ripe bush."
 				if target:
 					detail = "Gather %d food from the nearest ripe bush. Ready again in %ds." % [target.amount, Rules.PLANTS[kind].seconds]
 				unavailable = "No ripe plants available"
 			"farm":
 				title = "Tend plantation"
-				detail = "Keep one settler on each plot. Rain and Wildheart speed up growth."
-				if target:
-					detail = "Grow %s on the nearest free plot. Rain and Wildheart speed up growth." % target.crop
+				detail = "Grow %s on the nearest free plot." % target.crop if target else "Keep one settler on each plot."
+				detail += " Wildheart speeds up growth." if Rules.is_ashlands(s.map) else " Rain and Wildheart speed up growth."
 				unavailable = "No free plantations"
 			"fishery":
 				title = "Go fishing"
@@ -301,6 +314,7 @@ static func roster(s: Dictionary) -> Array:
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman"
 				"deer": role = "Venison  ·  +%d food" % person.load
+				"lizard": role = "Lizard  ·  +%d food" % person.load
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
 				"wood": role = "Timber to mill" if person.has("mill") else "Timber"
@@ -612,7 +626,8 @@ static func menu(ui: RefCounted) -> Array:
 				})
 			]
 		"lost":
-			return [row("Try this valley again", "retry"), row("Return to title", "title")]
+			var retry := "Try the Ashlands again" if Rules.is_ashlands(s.map) else "Try this valley again"
+			return [row(retry, "retry"), row("Return to title", "title")]
 		"won":
 			return [row("Keep playing", "endless"), row("Return to title", "title")]
 	return []

@@ -19,6 +19,12 @@ The sheet is 512 × 320 pixels. Cells are 64 × 80, eight across, with no gaps. 
 
 Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 27 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
 
+## Ashlands
+
+[ashlands.png](../godot/art/ashlands.png) uses two rows of eight cells with the same grid and pivot. Frames 37–38 are burned logs, 39–46 are twisted trees and 47–52 are stone deposits. Use uneven splits and short streaks of exposed grain on the log ends. Bright rings look like eyes at game scale. Keep the roots dark and light the upper left edges with ash. Small orange cracks mark smoldering timber.
+
+[Ground](../godot/world/ground.gd) paints windblown ash, darker scoria and ember pockets. The [magma shader](../godot/world/magma.gdshader) animates the rift and [lighting](../godot/world/lighting.gdshader) carries smoke across it. Check the basalt crossings in daylight and during cinders at night.
+
 ## Wild plants
 
 [plants.png](../godot/art/plants.png) adds five 64 × 80 cells in one row using the same pivot. Frames 32–33 show ripe bilberries and hazel. Frames 34–36 show the harvested red berry, bilberry and hazel bushes. The red berry bush keeps its original ripe variants on the main sheet.

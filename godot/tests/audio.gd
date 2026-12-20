@@ -90,4 +90,10 @@ static func run() -> Array[String]:
 				windy += 1
 		if quiet < 30 or windy < 3:
 			errors.append("Expected breezes with quiet intervals during " + kind)
+	s = Rules.create_game(471064, "warden", true)
+	s.weather = "cinders"
+	s.elapsed = 12.0
+	var ash := Sound.ambience(s)
+	if ash.birds or ash.rain or ash.snow or not ash.fire:
+		errors.append("Cinders need fire and wind without birds or rain")
 	return errors

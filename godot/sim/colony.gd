@@ -57,10 +57,14 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 static func research_lock(s: Dictionary, kind: String) -> String:
 	if kind in ["farm", "tavern"] and Tech.FARMING not in s.tech:
 		return "Research Farming"
-	if kind == "hunting_hut" and Tech.SUSTAINABLE_LIVING not in s.tech:
-		return "Research Sustainable living"
-	if kind == "fishery" and Tech.FISHING not in s.tech:
-		return "Research Fishing"
+	if kind == "hunting_hut":
+		var tech := Tech.HUNTING if is_ashlands(s.map) else Tech.SUSTAINABLE_LIVING
+		return "" if tech in s.tech else "Research " + tech_data(s, tech).name
+	if kind == "fishery":
+		if is_ashlands(s.map):
+			return "No water in the Ashlands"
+		if Tech.FISHING not in s.tech:
+			return "Research Fishing"
 	if kind == "mill" and Tech.MILLING not in s.tech:
 		return "Research Milling"
 	if kind == "quarry" and Tech.QUARRYING not in s.tech:
@@ -113,6 +117,19 @@ static func quarry_face(map: Dictionary, pos: Dictionary) -> int:
 	return -1
 
 
+static func magma_forge(map: Dictionary, pos: Dictionary) -> bool:
+	if not is_ashlands(map):
+		return false
+	# Check the tile centers just beyond the four sides of the footprint.
+	for side: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
+		for offset in range(-1, 2):
+			var tile := side * 2 + Vector2i(side.y, side.x) * offset
+			var i := _index(map, pos.x + tile.x * TILE, pos.y + tile.y * TILE)
+			if i >= 0 and map.tiles[i] == "magma":
+				return true
+	return false
+
+
 static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String:
 	if s.hearth and kind != "quarry":
 		if distance(s.hearth, pos) > BUILD_RADIUS:
@@ -136,6 +153,8 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String
 			var cell := _index(s.map, pos.x + x, pos.y + y)
 			var tile: String = s.map.tiles[cell] if cell >= 0 else ""
 			if not walkable(tile):
+				if tile == "magma":
+					return "Move off the magma"
 				if tile == "mountain" and kind == "quarry":
 					return "Place the hoist at the foot of the mountain"
 				return "Find level ground" if tile == "mountain" else "Find dry land"
@@ -199,13 +218,21 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 	var distances := by_distance.keys()
 	distances.sort()
 	var blocked := {}
+	var fallback := {}
+	var prefer_magma := kind == "forge" and is_ashlands(s.map)
 	for d2 in distances:
 		for pos in by_distance[d2]:
 			var issue := site_error(s, pos, kind)
-			if not issue:
+			if issue:
+				if not blocked and issue == "Clear resources first":
+					blocked = pos
+				continue
+			if not prefer_magma or magma_forge(s.map, pos):
 				return pos
-			if not blocked and issue == "Clear resources first":
-				blocked = pos
+			if not fallback:
+				fallback = pos
+	if fallback:
+		return fallback
 	return blocked if blocked else {"x": fire.x, "y": fire.y}
 
 
@@ -511,7 +538,7 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 		return "Light your hearth first"
 	if target.has("remaining"):
 		return "Still under construction"
-	if target.kind == "deer":
+	if target.kind in ["deer", "lizard"]:
 		return "Idle settlers fetch game automatically"
 	if target.kind in POST_SLOTS:
 		return "Post a troop here"
@@ -657,6 +684,8 @@ static func sacrifice(s: Dictionary) -> String:
 
 static func tech_data(s: Dictionary, id: int) -> Dictionary:
 	var node: Dictionary = Tech.NODES[id]
+	if is_ashlands(s.map) and id in Tech.ASHLANDS:
+		return node.merged(Tech.ASHLANDS[id], true)
 	return node if node.has("name") else hero_data(s).tech[id]
 
 
@@ -925,11 +954,12 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		effect(s, "ring", p, p, "#ffda80")
 		if node.kind == "fishery":
 			Fishing.delivered(s, p, node)
-		elif node.kind == "deer":
-			s.deer.erase(node.id)
+		elif node.kind in ["deer", "lizard"]:
+			s.wildlife.erase(node.id)
 			p.job = null
 			if not s.messageTime:
-				announce(s, "Venison delivered  ·  +%d food" % p.load, "")
+				var meat := "Lizard" if node.kind == "lizard" else "Venison"
+				announce(s, "%s delivered  ·  +%d food" % [meat, p.load], "")
 		elif not node.amount:
 			p.job = null
 			if node.kind == "quarry":

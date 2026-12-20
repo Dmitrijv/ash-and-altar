@@ -120,7 +120,7 @@ static func journeys(c: Paint) -> void:
 			c.box(228, y + 2, 824, 57, Color("292727"))
 		c.portrait(row.hero, Rect2(260, y + 6, 48, 48))
 		c.text(row.name, 324, y + 18, 30, Paint.GOLD if active else Paint.CREAM)
-		c.text("Journey %d  ·  Valley %d" % [row.slot, row.seed], 324, y + 43, 24, Paint.MUTED)
+		c.text("Journey %d  ·  %s %d" % [row.slot, row.region, row.seed], 324, y + 43, 24, Paint.MUTED)
 		var day := "Day %d" % row.day
 		if row.endless:
 			day += "  ·  Endless"
@@ -159,7 +159,11 @@ static func select(c: Paint) -> void:
 		if not chosen:
 			c.box(x - 182, y + 5, 364, 444, Color("08070746"))
 		ui.targets.append({"index": i, "rect": Rect2(x - 186, y, 372, 454)})
-	c.text("Valley  %d" % ui.seed, 640, 627, 25, Paint.MUTED, CENTER)
-	var edge := c.hint("back", "Back", 315, 671, true)
-	c.hint("build", "Reroll valley", edge + 74, 671, true)
-	c.hint("choose", "Begin journey", 758, 671, true)
+	var region := "Ashlands" if ui.ashlands else "Valley"
+	var features := "Magma rifts, ash lizards and cinders" if ui.ashlands else "Green meadows, deer and fishing"
+	var color := Color("ffac72") if ui.ashlands else Paint.MINT
+	c.text("%s  %d     ·     %s" % [region, ui.seed, features], 640, 627, 27, color, CENTER)
+	c.hint("back", "Back", 181, 674, true)
+	c.hint("build", "Reroll seed", 364, 674, true)
+	c.hint("map", "Switch to Valley" if ui.ashlands else "Switch to Ashlands", 588, 674, true)
+	c.hint("choose", "Begin journey", 914, 674, true)

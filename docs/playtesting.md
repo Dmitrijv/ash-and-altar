@@ -10,6 +10,14 @@ The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing o
 
 In a new campaign check that the Provision Cart appears on Day 2, the Mason’s Cart on Day 4 and the Relic Cart on Day 7. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Check that the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. On northbound trips look for the cart's rear gate. On southbound trips the puller should grip both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
 
+## Ashlands
+
+Run `& $godot --headless --path godot --script res://tests/journey.gd -- --ashlands` for the Ember's 15 nights in the rift. Run `& $godot --headless --path godot --script res://tests/sim/ashlands.gd -- --survey` to check both clearings, deliveries, heated forge sites and raid formations on 1,256 seeds.
+
+On seed 471064 press **M** or **RB / R1** on hero selection and choose the Ember. Light the hearth at spawn. Research Sustainable living and Hunting. Gather at least three more timber. Build an Archery Range, train an archer and place a Hunter's Hut with green lizard markers inside its circle. Press **E** or **A / Cross** at the hut and post the archer. Check that the hunter approaches before shooting and food arrives only when a carrier reaches the hearth.
+
+Try the first night without a plantation. Gather stone for Fire craft and leave a settler free to fetch game. Look for another lizard each minute of safe daylight during cinders. Compare the suggested Sun Forge site with one inland. Check the hunt, heat bonus and cinders in the `ui/ashlands-*` pointer captures.
+
 ## Campaign pacing
 
 On valley 471064, light the hearth and place a Cottage and a Watchtower. Check that two settlers walk to the sites and the gold bars start filling only on arrival. Interact with a site to pause, save, reload and resume. Check that beds and tower sight appear only when each building is ready. With no idle settlers, the next site should show an exclamation mark until a worker is free.

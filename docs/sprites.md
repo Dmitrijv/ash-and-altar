@@ -85,6 +85,12 @@ The [Hunter's Hut](../godot/art/hunters-hut.png) uses eight 64 × 72 cells with 
 
 Standing deer use the grazing sheet. Frame 1 keeps the head up at the start and end of a stop and during short pauses. Frames 2–4 lower the head and play in reverse to raise it. In frames 5–8 keep the nose, muzzle outline, eye, antlers and grass roots fixed. Bend the grass through frames 5–7 and reverse to release it. Alternate frames 5 and 8 for a slight change in lip shading as the deer chews.
 
+## Ash lizards
+
+[ash-lizard.png](../godot/art/ash-lizard.png) uses eight 64 × 72 cells in one row with pivot (32, 54). Draw the lizard facing right. Frames 1–2 show it basking, frames 3–6 advance every four pixels of travel and frames 7–8 show the fall and resting catch.
+
+[ashlands-icons.svg](../godot/art/ashlands-icons.svg) holds the Hunting and Smoke curing icons in research order.
+
 ## Hollow Herald and Husk
 
 Edit [herald.png](../godot/art/herald.png) as a transparent 512 × 72 strip with the same pivot and animation order as other actors. Keep the torn red standard below the health bar, which sits 55 pixels above the feet. Check the pale emblem in both directions at night. The game adds the banner light, hit flash and paired chevrons beside wolves within reach.

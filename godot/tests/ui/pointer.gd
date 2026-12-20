@@ -290,6 +290,8 @@ func _route() -> void:
 		await _altars()
 		await _cantor()
 		if not failed:
+			await _ashlands()
+		if not failed:
 			await _expedition()
 		if not failed:
 			ui.open("journeys")
@@ -302,6 +304,110 @@ func _route() -> void:
 			for journey: Dictionary in ui.journeys:
 				app.platform.delete_game(journey.slot)
 			ui.to_title()
+
+
+func _ashlands() -> void:
+	var ui: RefCounted = app.ui
+	ui.open("select")
+	await _capture("ashlands-select")
+	_click(Vector2(678, 674))
+	_expect(ui.ashlands and ui.seed == 471064, "click to switch region without rerolling")
+	await _capture("ashlands-heroes")
+	_click(Vector2(640, 200))
+	var s: Dictionary = ui.game
+	_expect(Rules.is_ashlands(s.map) and s.hero.kind == "ember", "start in the rift")
+	if failed:
+		return
+	await _capture("ashlands-wide")
+	_key(KEY_E)
+	for project in [Vector2(128, 118), Vector2(384, 144)]:
+		_key(KEY_E)
+		app.frame(0)
+		await process_frame
+		await RenderingServer.frame_post_draw
+		_hover(project)
+		await _capture("ashlands-research-%d" % s.tech.size())
+		_click(project)
+		for tick in 60:
+			app.frame(0.1)
+	_expect(Rules.Tech.HUNTING in s.tech, "research Hunting")
+	if failed:
+		return
+	_key(KEY_M)
+	await _capture("ashlands-map")
+	_key(KEY_M)
+	s.stock.wood = 24
+	_key(KEY_B)
+	for i in 4:
+		_key(KEY_DOWN)
+	await _capture("ashlands-hut-build")
+	_click(Vector2(327, 396))
+	var site := Rules.suggested_site(s, "hunting_hut")
+	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
+	_hover(point)
+	await _capture("ashlands-hut-preview")
+	_expect(ui.panel == "place" and ui.cursor.kind == "hunting_hut" and Rules.prey_in_range(s, ui.cursor), "preview the hunting grounds")
+	if failed:
+		return
+	_click(point)
+	_visit_finished()
+	_expect(ui.panel == "hunting_hut" and ui.rows[1].issue, "empty hut needs an archer")
+	if failed:
+		return
+	var hut: Dictionary = ui.post
+	_key(KEY_DOWN)
+	await _capture("ashlands-hut-empty")
+	_key(KEY_ESCAPE)
+	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
+	Rules.train(s, "archer")
+	ui.options.wide = false
+	app.clock.reset()
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	await _capture("ashlands-hut-post")
+	_click(Vector2(640, 510))
+	_expect(not ui.panel and Rules.posted_troop(s, hut, "hunter") == s.people[0], "post the archer at the hut")
+	if failed:
+		return
+	s.hero.x += 24
+	s.hero.y += 15
+	for tick in 10:
+		app.frame(0.1)
+	await _capture("ashlands-hunt")
+	for tick in 80:
+		app.frame(0.1)
+		if s.people[0].attack:
+			break
+	_expect(s.wildlife.values().any(func(a): return not a.hp), "hunt a lizard without a hero action")
+	app.frame(0.1)
+	await _capture("ashlands-shot")
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	await _capture("ashlands-hut-recall")
+	_key(KEY_ESCAPE)
+	s.hero.x = s.hearth.x - 18
+	s.hero.y = s.hearth.y + 16
+	s.tech.append(Rules.Tech.ORIGIN)
+	s.stock.stone = 5
+	_key(KEY_B)
+	ui.focus(ui.rows.find_custom(func(row): return row.kind == "forge"))
+	_key(KEY_E)
+	_expect(ui.panel == "place" and Rules.magma_forge(s.map, ui.cursor), "suggest a heated forge")
+	await _capture("ashlands-forge")
+	_key(KEY_E)
+	for tick in 180:
+		app.frame(0.1)
+	s.nextWeather = s.elapsed
+	for tick in 150:
+		app.frame(0.1)
+	_expect(s.weather == "cinders" and s.buildings.back().kind == "forge", "cinders over the forge")
+	await _capture("ashlands-cinders")
+	s.clock = Rules.DUSK + 10.0
+	await _capture("ashlands-night")
+	ui.open("guide")
+	await _capture("ashlands-guide")
+	ui.options.wide = true
+	ui.to_title()
 
 
 func _clearings() -> void:

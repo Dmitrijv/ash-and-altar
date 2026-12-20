@@ -27,7 +27,20 @@ const BANK := [
 	Color("70664c"), Color("8d805f"), Color("65543f"),
 	Color("4d4438"), Color("392f2a"), Color("20272b"),
 ]
-enum { WAVE, TUFT, LEAF }
+const SCORIA_OFFSET := 18
+const ASHLANDS := [
+	Color("212735"), Color("282f3e"), Color("303949"), Color("374151"), Color("3e4a5b"),
+	Color("465364"), Color("4e5e6f"), Color("5b6b7b"), Color("6b7c88"),
+	Color("1b212d"), Color("212936"), Color("27303e"), Color("2e3746"), Color("35404f"),
+	Color("3d4859"), Color("455262"), Color("4d5c6e"), Color("58697a"),
+	Color("161821"), Color("1d202c"), Color("232634"), Color("2a2e3b"), Color("323745"),
+	Color("393f4e"), Color("424958"), Color("4c5462"), Color("555f70"),
+]
+const LIP := [
+	Color("141724"), Color("45424b"), Color("211922"),
+	Color("120f19"), Color("461d23"), Color("812f20"),
+]
+enum { WAVE, TUFT, LEAF, SPARK }
 
 var image: Image
 var water_mask: Image
@@ -37,6 +50,7 @@ var _width: int
 var _height: int
 var _depth := PackedInt32Array()
 var _indices := PackedByteArray()
+var _ashlands := false
 
 
 func _random() -> float:
@@ -50,8 +64,9 @@ func _roll(n: int) -> int:
 
 # Expand horizontal interpolation at lattice rows. The hot pixel loop then
 # only needs to interpolate between two rows per field.
-func _field(scale: int, tiles: Array = [], kind := "water") -> PackedFloat64Array:
-	var stride := 2 + ceili(float(_width) / scale)
+func _field(scale: int, stretch := 1, tiles: Array = [], kind := "") -> PackedFloat64Array:
+	var spacing := scale * stretch
+	var stride := 2 + ceili(float(_width) / spacing)
 	var rows := 2 + ceili(float(_height) / scale)
 	var grid := PackedFloat32Array()
 	grid.resize(stride)
@@ -65,18 +80,19 @@ func _field(scale: int, tiles: Array = [], kind := "water") -> PackedFloat64Arra
 				var i := (y - 1) * (stride - 2) + x - 1
 				grid[x] = 1.0 if x > 0 and x < stride - 1 and i >= 0 and i < tiles.size() and tiles[i] == kind else 0.0
 		for x in _width:
-			var u := float(x) / scale + (0.0 if tiles.is_empty() else 0.5)
+			var u := float(x) / spacing + (0.0 if tiles.is_empty() else 0.5)
 			var ix := floori(u)
 			values[y * _width + x] = lerpf(grid[ix], grid[ix + 1], u - ix)
 	return values
 
 
 func _base(tiles: Array) -> void:
+	# Wind stretches ash into low drifts across the underlying tile boundaries.
 	var broad := _field(119)
-	var medium := _field(39)
-	var fine := _field(8)
-	var shore := _field(Data.TILE, tiles)
-	var meadow := _field(Data.TILE, tiles, "meadow")
+	var medium := _field(39, 2 if _ashlands else 1)
+	var fine := _field(8, 3 if _ashlands else 1)
+	var shore := _field(Data.TILE, 1, tiles, "magma" if _ashlands else "water")
+	var cover := _field(Data.TILE, 1, tiles, "scoria" if _ashlands else "meadow")
 	# Resolve random draws in order, then shade independent row strips.
 	var noise := PackedFloat64Array()
 	noise.resize(ceili(_width / 3.0) * _height)
@@ -84,7 +100,7 @@ func _base(tiles: Array) -> void:
 		noise[i] = _random() - 0.5
 	var strips: Array[Dictionary] = []
 	strips.resize(ceili(_height / float(STRIP_HEIGHT)))
-	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, meadow, noise)
+	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, cover, noise)
 	var task := WorkerThreadPool.add_group_task(paint_strip, strips.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	water_mask = Image.create_empty(_width, _height, false, Image.FORMAT_R8)
@@ -98,8 +114,9 @@ func _base(tiles: Array) -> void:
 
 func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Array,
 		medium: PackedFloat64Array, fine: PackedFloat64Array, shore: PackedFloat64Array,
-		meadow: PackedFloat64Array, noise: PackedFloat64Array) -> void:
-	var land := GRASS + EARTH + MEADOW
+		cover: PackedFloat64Array, noise: PackedFloat64Array) -> void:
+	var land := ASHLANDS if _ashlands else GRASS + EARTH + MEADOW
+	var bank := LIP if _ashlands else BANK
 	var width := _width
 	var top := index * STRIP_HEIGHT
 	var end := mini(top + STRIP_HEIGHT, _height)
@@ -141,24 +158,41 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 				continue
 			var color: Color
 			if d < -2:
-				var shade := floori(light * 5 + patch * 2.5 + edge * 2 + jitter)
-				var dirt := patch * 0.6 + edge * 0.4 + jitter * 0.16 < 0.42
-				var flowers := lerpf(meadow[ishore + x], meadow[ishore + x + width], s)
-				var palette := GRASS.size() if dirt else 0
-				if flowers + patch * 0.35 + edge * 0.3 + jitter * 0.13 > 0.85:
-					palette = MEADOW_OFFSET
+				var amount := lerpf(cover[ishore + x], cover[ishore + x + width], s)
+				var shade: int
+				var palette: int
+				if _ashlands:
+					var drift := patch * 0.43 + edge * 0.57 + jitter * 0.12 - amount * 0.46
+					shade = floori(light * 4 + patch * 3 + edge * 2 + jitter * 0.75 - amount * 0.95)
+					palette = 9 if drift < 0.38 else 0
+					if drift < 0.14:
+						palette = SCORIA_OFFSET
+				else:
+					shade = floori(light * 5 + patch * 2.5 + edge * 2 + jitter)
+					var dirt := patch * 0.6 + edge * 0.4 + jitter * 0.16 < 0.42
+					palette = GRASS.size() if dirt else 0
+					if amount + patch * 0.35 + edge * 0.3 + jitter * 0.13 > 0.85:
+						palette = MEADOW_OFFSET
 				indices[i] = clampi(shade, 0, 8) + palette
 				color = land[indices[i]]
 			elif d <= 0:
-				color = BANK[d + 2]
+				color = bank[d + 2]
 			elif y >= 4 and depth[i - width * 4] <= 0:
-				color = BANK[3] if depth[i - width * 2] <= 0 else BANK[4]
+				color = bank[3] if depth[i - width * 2] <= 0 else bank[4]
 			elif y >= 7 and depth[i - width * 7] <= 0:
-				color = BANK[5]
+				color = bank[5]
+				if _ashlands:
+					mask.set_pixel(x, y - top, Color(0.6, 0, 0))
+			elif _ashlands:
+				# Reserve the bright end of the mask for liquid, the rest for reflected heat.
+				mask.set_pixel(x, y - top, Color(0.75 + minf(d, 12) / 48, 0, 0))
+				color = Color("c23a1c")
 			else:
 				mask.set_pixel(x, y - top, Color.WHITE)
 				var shade := floori(2.2 * light + 1.4 * patch + edge + jitter * 0.3 + 0.5)
 				color = POND[7 - d if d < 4 else shade]
+			if _ashlands and water > 0.0 and d > -11 and d <= 0:
+				mask.set_pixel(x, y - top, Color((d + 11) * 0.045, 0, 0))
 			strip.set_pixel(x, y - top, color)
 	var skip := (top - first) * width
 	strips[index] = {
@@ -264,6 +298,62 @@ func _reeds(x: int, y: int) -> void:
 			_rect(Color("c7a466"), dx + bend - 1, y - h - 4, 1, 2)
 
 
+func _scree(x: int, y: int) -> void:
+	var size := 1 + _roll(4)
+	_rect(Color("10142369"), x - size - 2, y + 1, size * 4 + 3)
+	for i in 2 + _roll(4):
+		var px := x + _roll(17) - 8
+		var py := y + _roll(5) - 2
+		var w := 2 + _roll(size * 2)
+		var h := 1 + _roll(w >> 1)
+		_rect(Color("11141f"), px, py, w + 1)
+		for row in h:
+			var span := w - row * 2
+			_rect(Color("191f2b"), px + row, py - row - 1, span)
+			if row == h - 1:
+				_rect(Color("485567"), px + row, py - h, 1 + _roll(span))
+			else:
+				_rect(Color("343f50"), px + row, py - row - 1)
+
+
+func _coals(x: int, y: int) -> void:
+	var span := 4 + _roll(18)
+	for i in 3 + _roll(10):
+		var px := x + _roll(span) - _roll(span)
+		var py := y + _roll(5) - 2
+		_rect(Color("110d1870"), px - 4, py, 4 + _roll(9))
+		_oval(Color("e1421713"), px, py, 5, 2)
+		_rect(Color("a33a25"), px - 1, py, 2)
+		_rect(Color("fa7341") if _roll(3) else Color("ffcc8d"), px, py)
+	motes.append(Vector4(x, y, SPARK, _random()))
+
+
+func _ash_details(x: int, y: int, depth: int, scoria: bool) -> void:
+	if depth > 0:
+		return
+	if depth >= -4:
+		if not _roll(6):
+			motes.append(Vector4(x, y, SPARK, _random()))
+		if not _roll(3):
+			_scree(x, y)
+		return
+	var fleck := Color("a1b9ca27") if _roll(3) else Color("070c195c")
+	_rect(fleck, x, y, 1 + _roll(4))
+	if not _roll(9):
+		_rect(Color("8ba3b71c"), x - 5, y - 1, 6 + _roll(15))
+		_rect(Color("14182736"), x - 1, y + 1, 2 + _roll(9))
+	if not _roll(130 if scoria else 480):
+		_coals(x, y)
+	elif not _roll(17 if scoria else 38):
+		_scree(x, y)
+	elif not _roll(120):
+		for i in 4 + _roll(5):
+			var px := x + _roll(11)
+			var h := 1 + _roll(5)
+			_line(px, y, _roll(4) - 1, -h, Color("101521"))
+			_rect(Color("191e2a"), px - 1, y, 3)
+
+
 func _details() -> void:
 	for n in ceili(_width * _height / 41.0):
 		var x := _roll(_width)
@@ -273,9 +363,14 @@ func _details() -> void:
 		if _indices[index] == Mountains.ROCK:
 			if _indices[index + _width * 6] != Mountains.ROCK or _indices[index + 5] != Mountains.ROCK \
 					or _indices[index - 5] != Mountains.ROCK:
-				_shingle(x, y + 2)
+				if _ashlands:
+					_scree(x, y + 2)
+				else:
+					_shingle(x, y + 2)
 			continue
-		if d > 4:
+		if _ashlands:
+			_ash_details(x, y, d, _indices[index] >= SCORIA_OFFSET)
+		elif d > 4:
 			if not _roll(4):
 				_rect(Color("b7c5bb3b"), x, y, 2 + _roll(11))
 				_rect(Color("14283169"), x - 1, y + 1, 1 + _roll(7))
@@ -318,13 +413,16 @@ func paint(map: Dictionary) -> void:
 	_width = map.cols * Data.TILE
 	_height = map.rows * Data.TILE
 	_rng = int(map.seed) ^ 4171
+	_ashlands = Data.is_ashlands(map)
 	motes.clear()
 	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
 	_base(map.tiles)
 	if map.cols == Data.VALLEY_SIZE.x:
-		Mountains.paint(image, _indices, map)
+		Mountains.paint(image, _indices, map, water_mask if _ashlands else null)
 		if map.has("altar"):
 			_altar_base(map.altar)
+	if _ashlands:
+		water_mask.generate_mipmaps()
 	_details()
 	_depth.clear()
 	_indices.clear()

@@ -2,6 +2,7 @@ extends "res://sim/state.gd"
 
 const FOOD = 4
 const HUT_RADIUS = 13 * TILE
+const LIZARD_FOOD = 5
 const SPEED = 16.0
 const STRIDE = SPEED * STEP
 const CLEARANCE = 29
@@ -19,22 +20,22 @@ static func _building_ahead(buildings: Array, point: Vector2, start: Vector2) ->
 	return false
 
 
-static func _route_goal(s: Dictionary, deer: Dictionary) -> Dictionary:
+static func _route_goal(s: Dictionary, animal: Dictionary) -> Dictionary:
 	# Look along clear stretches of pasture. Favor continuing the previous heading.
 	var best := {}
 	var score := -INF
-	var start := Vector2(deer.x, deer.y)
+	var start := Vector2(animal.x, animal.y)
 	var origin := _index(s.map, start.x, start.y)
 	var nearby := []
 	for b: Dictionary in s.buildings:
-		if distance(b, deer) < 9 * TILE:
+		if distance(b, animal) < 9 * TILE:
 			nearby.append(b)
-	var heading: float = deer.heading + (random(deer) - 0.5) * 0.7
+	var heading: float = animal.heading + (random(animal) - 0.5) * 0.7
 	for i in 8:
 		var angle := heading + i * TAU / 8
 		var direction := Vector2.from_angle(angle)
-		var forward := 2.5 * cos(angle - deer.heading)
-		var length := 3 + floori(random(deer) * 5)
+		var forward := 2.5 * cos(angle - animal.heading)
+		var length := 3 + floori(random(animal) * 5)
 		var previous := origin
 		var from := start
 		for step in range(1, length + 1):
@@ -53,78 +54,86 @@ static func _route_goal(s: Dictionary, deer: Dictionary) -> Dictionary:
 			if step < 2:
 				continue
 			var value := step + forward
-			if s.map.tiles[cell] == "meadow":
-				value += 2.5
+			if preferred_habitat(s.map, cell):
+				value += 6.0 if animal.kind == "lizard" else 2.5
 			if value > score:
 				score = value
 				best = {"x": point.x, "y": point.y}
 	return best
 
 
-static func _roam(s: Dictionary, deer: Dictionary) -> void:
-	if deer.has("fleeing"):
-		if not walk(s.map, deer, s.hearth, 72 * STEP, 64 + (deer.variant % 2) * 52, s):
+static func _roam(s: Dictionary, animal: Dictionary) -> void:
+	if animal.has("fleeing"):
+		if not walk(s.map, animal, s.hearth, 72 * STEP, 64 + (animal.variant % 2) * 52, s):
 			return
-		deer.erase("fleeing")
-		deer.graze = 0.0
-	if not deer.has("goal"):
-		deer.graze = maxf(0, deer.graze - STEP)
-		if deer.graze:
+		animal.erase("fleeing")
+		animal.graze = 0.0
+	if not animal.has("goal"):
+		animal.graze = maxf(0, animal.graze - STEP)
+		if animal.graze:
 			return
-		var goal := _route_goal(s, deer)
+		var goal := _route_goal(s, animal)
 		if not goal:
-			deer.rest = 2.0
-			deer.graze = deer.rest
+			animal.rest = 2.0
+			animal.graze = animal.rest
 			return
-		deer.goal = goal
-		deer.heading = atan2(goal.y - deer.y, goal.x - deer.x)
-		if absf(goal.x - deer.x) > TILE / 2.0:
-			deer.facing = -1 if goal.x < deer.x else 1
+		animal.goal = goal
+		animal.heading = atan2(goal.y - animal.y, goal.x - animal.x)
+		if absf(goal.x - animal.x) > TILE / 2.0:
+			animal.facing = -1 if goal.x < animal.x else 1
 
-	var delta := Vector2(deer.goal.x - deer.x, deer.goal.y - deer.y)
-	var offset := delta.limit_length(STRIDE)
-	var cell := _index(s.map, deer.x + offset.x, deer.y + offset.y)
-	var start := Vector2(deer.x, deer.y)
+	var delta := Vector2(animal.goal.x - animal.x, animal.goal.y - animal.y)
+	var stride := STRIDE * 2 if animal.kind == "lizard" else STRIDE
+	var offset := delta.limit_length(stride)
+	var cell := _index(s.map, animal.x + offset.x, animal.y + offset.y)
+	var start := Vector2(animal.x, animal.y)
 	if pasture(s, cell) and not _building_ahead(s.buildings, start + offset, start):
-		deer.x += offset.x
-		deer.y += offset.y
-		if delta.length_squared() > STRIDE * STRIDE:
-			deer.moving = true
+		animal.x += offset.x
+		animal.y += offset.y
+		if delta.length_squared() > stride * stride:
+			animal.moving = true
 			return
 
-	deer.moving = false
-	deer.erase("goal")
-	deer.rest = 5.0 + random(deer) * 6.0
-	if s.map.tiles[_index(s.map, deer.x, deer.y)] == "meadow":
-		deer.rest += 4.0
-	deer.graze = deer.rest
+	animal.moving = false
+	animal.erase("goal")
+	animal.rest = 5.0 + random(animal) * 6.0
+	if preferred_habitat(s.map, _index(s.map, animal.x, animal.y)):
+		animal.rest += 4.0
+	animal.graze = animal.rest
 
 
 static func update(s: Dictionary, safe: bool) -> Dictionary:
 	var trips := {}
 	var free: Array = []
-	for deer: Dictionary in s.deer.values():
-		if deer.hp:
-			_roam(s, deer)
+	for animal: Dictionary in s.wildlife.values():
+		if animal.hp:
+			_roam(s, animal)
 			continue
-		if deer.hit > HIT_FLASH and deer.hit - STEP <= HIT_FLASH and not s.messageTime:
-			announce(s, "Deer down  ·  Idle settlers will bring it home", "")
-		deer.hit = maxf(0, deer.hit - STEP)
-		if not safe or worker(s, deer):
+		if animal.hit > HIT_FLASH and animal.hit - STEP <= HIT_FLASH and not s.messageTime:
+			var prey := "Ash lizard" if animal.kind == "lizard" else "Deer"
+			announce(s, prey + " down  ·  Idle settlers will bring it home", "")
+		animal.hit = maxf(0, animal.hit - STEP)
+		if not safe or worker(s, animal):
 			continue
 		# Until pickup, a player order can take any idle settler off the trip.
 		if not trips:
 			free = idle(s)
-		var p: Variant = nearest(deer, free)
+		var p: Variant = nearest(animal, free)
 		if p:
-			trips[p.id] = deer
+			trips[p.id] = animal
 			free.erase(p)
 	return trips
 
 
-static func fetch(s: Dictionary, p: Dictionary, deer: Dictionary, dt: float) -> void:
-	if not walk(s.map, p, deer, 46 * multiplier(s, Tech.BOOTS) * dt, 12):
+static func yield_food(s: Dictionary) -> int:
+	if not is_ashlands(s.map):
+		return FOOD
+	return Tech.ASHLANDS[Tech.SMOKING].food if Tech.SMOKING in s.tech else LIZARD_FOOD
+
+
+static func fetch(s: Dictionary, p: Dictionary, animal: Dictionary, dt: float) -> void:
+	if not walk(s.map, p, animal, 46 * multiplier(s, Tech.BOOTS) * dt, 12):
 		return
-	p.job = deer.id
+	p.job = animal.id
 	p.carrying = "food"
-	p.load = FOOD
+	p.load = yield_food(s)

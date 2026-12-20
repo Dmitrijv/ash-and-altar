@@ -10,6 +10,7 @@ const WEATHER = {
 	"rain": {"gusts": 0.08, "rain": 0.26},
 	"storm": {"gusts": 0.20, "rain": 0.18, "downpour": 0.31},
 	"snow": {"snow": 0.16},
+	"cinders": {"gusts": 0.17, "fire": 0.2},
 }
 const COOLDOWN = {"gather": 0.28, "hit": 0.14, "shoot": 0.21, "bow": 0.0, "hurt": 0.34, "thunder": 1.6}
 const CUES = [
@@ -98,8 +99,12 @@ static func ambience(s: Dictionary, seconds: float = 0.0) -> Dictionary:
 	var dark := dusk - dawn
 	levels.birds *= 1.0 - dark
 	levels.crickets *= dark
+	if Rules.is_ashlands(s.map):
+		levels.birds = 0.0
+		levels.crickets = 0.0
+		levels.wind += 0.07 * breeze
 	if s.hearth:
-		levels.fire = 0.29 * (1.0 - smoothstep(32, 168, Rules.distance(s.hero, s.hearth)))
+		levels.fire = maxf(levels.fire, 0.29 * (1.0 - smoothstep(32, 168, Rules.distance(s.hero, s.hearth))))
 		var inn := Rules.Tavern.find(s)
 		if inn and inn.has("song"):
 			levels.lute = 0.38 * (1.0 - smoothstep(48, 240, Rules.distance(s.hero, inn)))
@@ -153,6 +158,6 @@ func update_mix(ui: RefCounted, dt: float, suspended: bool) -> void:
 	if levels.fire > 0.14 and time >= spark:
 		_cue("spark")
 		spark = time + random.randf_range(1.2, 4.5)
-	if s and Rules.night(s) and s.weather == "clear" and Rules.weather_blend(s) == 1 and time >= owl:
+	if s and not Rules.is_ashlands(s.map) and Rules.night(s) and s.weather == "clear" and Rules.weather_blend(s) == 1 and time >= owl:
 		_cue("owl")
 		owl = time + random.randf_range(13, 30)

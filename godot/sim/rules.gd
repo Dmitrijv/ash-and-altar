@@ -6,7 +6,15 @@ const FORECASTS = {
 	"cloudy": "Clouds gather over the valley",
 	"storm": "Thunder rolls over the valley", "snow": "Snow falls on the pines",
 }
+const ASH_FORECASTS = {
+	"clear": "Smoke clears over the rift", "scattered": "Smoke rises from the fissures",
+	"cloudy": "Ash clouds hide the sun", "cinders": "Cinders fall  ·  Ash lizards stir near you",
+}
 const STILL = {"x": 0.0, "y": 0.0}
+
+
+static func forecasts(map: Dictionary) -> Dictionary:
+	return ASH_FORECASTS if is_ashlands(map) else FORECASTS
 
 
 static func _event_due(s: Dictionary, deadline: float) -> bool:
@@ -17,19 +25,20 @@ static func _event_due(s: Dictionary, deadline: float) -> bool:
 
 static func _next_weather(s: Dictionary) -> String:
 	# Rebuild the shuffled forecast from the saved front, without consuming gameplay rolls.
-	var order := FORECASTS.keys()
+	var order := forecasts(s.map).keys()
+	var first := "cinders" if is_ashlands(s.map) else "rain"
 	var index: int = s.front % order.size()
 	var batch: int = s.front - index
 	var draw := random_stream(hash([s.seed, batch]))
 	if not batch:
-		order.erase("rain")
+		order.erase(first)
 	for i in range(order.size() - 1, 0, -1):
 		var j := floori(draw.call() * (i + 1))
 		var swap: String = order[i]
 		order[i] = order[j]
 		order[j] = swap
 	if not batch:
-		order.push_front("rain")
+		order.push_front(first)
 	# If two batches meet on the same weather, exchange the first two draws.
 	if order[index] == s.weather:
 		return order[1 if index == 0 else index - 1]
@@ -45,7 +54,11 @@ static func _update_weather(s: Dictionary) -> void:
 		var span := WEATHER_DURATION.y - WEATHER_DURATION.x + 1
 		s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)
 		s.quietUntil = s.elapsed + QUIET_TIME
-		announce(s, FORECASTS[s.weather], "move")
+		announce(s, forecasts(s.map)[s.weather], "move")
+	if s.weather == "cinders":
+		var ticks := roundi((s.elapsed - s.weatherSince) / STEP)
+		if ticks % roundi(60.0 / STEP) == 0 and hunting_safe(s):
+			spawn_wildlife(s, Rect2(), true)
 	if s.weather == "storm" and weather_blend(s) == 1 and random(s) < STEP / THUNDER_INTERVAL:
 		s.lightning = 0.32
 		s.sounds.append("thunder")
@@ -66,7 +79,7 @@ static func _start_day(s: Dictionary) -> void:
 	if food:
 		s.stock.food += food
 		message += "  ·  +%d food" % food
-	spawn_deer(s, _spawn_view(s))
+	spawn_wildlife(s, _spawn_view(s))
 	for id: String in Cart.LANDMARKS:
 		var cart: Dictionary = Cart.LOADS[id]
 		if s.day == cart.day:
@@ -174,7 +187,7 @@ static func trigger_hunter(s: Dictionary) -> String:
 		return "The Great Boar is already here"
 	if s.visitors:
 		return "Wait for the travelers to leave"
-	# Leave room ahead of the boar for the hunter and both deer.
+	# Leave room ahead of the boar for the hunter and both fleeing animals.
 	var sites := _approach(s, [["boar", 0, 312]], s.clock)
 	if not sites:
 		return "No clear approach"

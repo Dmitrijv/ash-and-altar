@@ -3,6 +3,9 @@ render_mode unshaded, blend_disabled;
 
 uniform sampler2D capture : hint_screen_texture, filter_nearest, repeat_disable;
 uniform sampler2D clouds : filter_linear, repeat_enable;
+uniform sampler2D magma : filter_nearest, repeat_disable;
+uniform bool ashlands;
+uniform vec2 origin;
 uniform vec2 view_size;
 uniform vec2 cloud_origin;
 uniform vec2 detail_origin;
@@ -28,6 +31,15 @@ void fragment() {
 		float density = mix(texture(clouds, uv).r, texture(clouds, detail).r, 0.25);
 		float shadow = smoothstep(cover.x - 0.09, cover.x + 0.09, density);
 		rgb *= 1.0 - vec3(0.36, 0.29, 0.2) * shadow * cover.y * (1.0 - 0.5 * darkness);
+		if (ashlands) {
+			// A lower bank of smoke shears across the slower cloud shadows.
+			vec2 drift = (point + cloud_origin) / vec2(690.0, 372.0);
+			float curl = texture(clouds, (point + detail_origin) / vec2(224.0, 146.0)).r;
+			float smoke = texture(clouds, drift + vec2(curl, density) * 0.072).r;
+			float haze = smoothstep(0.42, 0.77, mix(smoke, curl, 0.23));
+			vec3 ash = mix(vec3(0.15, 0.17, 0.22), vec3(0.60, 0.66, 0.69), density);
+			rgb = mix(rgb, ash, haze * min(cover.y * 0.54, 0.38));
+		}
 	}
 	rgb = mix(rgb, vec3(200.0, 76.0, 25.0) / 255.0, dusk * 0.17);
 	float shade = darkness * 0.54;
@@ -40,6 +52,13 @@ void fragment() {
 		shade *= 1.0 - light * lights[i].w;
 	}
 	shade += darkness * 0.32 * (1.0 - smoothstep(0.0, 0.18, sight));
+	if (ashlands) {
+		vec2 uv = (point + origin) / vec2(textureSize(magma, 0));
+		float heat = texture(magma, uv).r;
+		float molten = smoothstep(0.1, 0.65, rgb.r);
+		shade *= 1.0 - heat * (0.7 + 0.28 * molten);
+		rgb += vec3(0.19, 0.09, 0.02) * darkness * heat * (0.36 + molten);
+	}
 	rgb = mix(rgb, vec3(8.0, 23.0, 39.0) / 255.0, shade);
 	for (int i = 0; i < halo_count; i++) {
 		vec4 halo = halos[i];

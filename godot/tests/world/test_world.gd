@@ -62,6 +62,8 @@ static func run() -> Array[String]:
 		errors.append("Terrain sheet or pivot changed")
 	if Terrain.PLANTS.get_size() != Vector2(320, 80):
 		errors.append("Plants need two fruiting crops and three bare plants")
+	if Terrain.ASHLANDS.get_size() != Vector2(512, 160):
+		errors.append("Ashlands need two logs, eight trees and six stone deposits")
 	for strip in [World.Carts.SHEET, World.Carts.LOADS, World.Carts.ENDS]:
 		if strip.get_size() != Vector2(128, 80):
 			errors.append("Expected two cart frames in " + strip.resource_path)
@@ -97,7 +99,7 @@ static func run() -> Array[String]:
 	for strip in strips:
 		if strip.get_size() != Vector2(512, 72):
 			errors.append("Expected eight frames in " + strip.resource_path)
-	for sheet in [Sprites.SHEET, Terrain.SHEET, World.Carts.SHEET, World.Carts.LOADS, Sprites.PERCH] + strips:
+	for sheet in [Sprites.SHEET, Terrain.SHEET, Terrain.ASHLANDS, World.Carts.SHEET, World.Carts.LOADS, Sprites.PERCH] + strips:
 		if sheet.get_image().detect_alpha() == Image.ALPHA_NONE:
 			errors.append("Lost sheet transparency in " + sheet.resource_path)
 	var settler: Dictionary = s.people[1]
@@ -110,7 +112,7 @@ static func run() -> Array[String]:
 	settler.attack = 0.15
 	if Sprites.actor_frame(settler, 0.1) != 7:
 		errors.append("Strike boundary should include 0.15")
-	var deer: Dictionary = s.deer.deer0.duplicate()
+	var deer: Dictionary = s.wildlife.deer0.duplicate()
 	deer.rest = 7.0
 	var seen := {}
 	for tick in 211:
@@ -152,6 +154,13 @@ static func run() -> Array[String]:
 	shore.paint({"seed": 42, "cols": 3, "rows": 2, "tiles": ["grass", "grass", "grass", "water", "water", "water"]})
 	if shore.water_mask.get_pixel(36, 27).r or not shore.water_mask.get_pixel(36, 36).r:
 		errors.append("Fish must be hidden behind the bank and visible in open water")
+	shore.paint({"seed": 42, "cols": 3, "rows": 2, "biome": "ashlands",
+		"tiles": ["magma", "ash", "magma", "magma", "scoria", "magma"]})
+	if shore.water_mask.get_mipmap_count() < 5:
+		errors.append("Magma needs the fifth mip level for reflected light")
+	for y in [12, 36]:
+		if shore.water_mask.get_pixel(36, y).r >= 0.7 or shore.water_mask.get_pixel(12, y).r < 0.7:
+			errors.append("The magma shader must leave basalt crossings clear")
 
 	_hauling(errors)
 	_tree_fades(errors)

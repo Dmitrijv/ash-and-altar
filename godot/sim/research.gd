@@ -14,6 +14,15 @@ enum {
 	TOOLCRAFT = 33, MILLING = 34, QUARRYING = 35,
 }
 
+# The two regional harvest slots share costs, times and prerequisites.
+const HUNTING = FISHING
+const SMOKING = BOATBUILDING
+const ASHLANDS = {
+	SUSTAINABLE_LIVING: {"text": "Opens the Farming and Hunting research paths."},
+	HUNTING: {"name": "Hunting", "text": "Build a Hunter's Hut for an archer and track ash lizards on the map."},
+	SMOKING: {"name": "Smoke curing", "text": "Bring home {food} food per ash lizard.", "food": 8},
+}
+
 # All listed parents are required. The hero supplies the first four names, costs and effects.
 const NODES = {
 	ORIGIN: {"needs": [], "seconds": 90},

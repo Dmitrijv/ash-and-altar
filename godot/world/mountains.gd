@@ -11,6 +11,10 @@ const SNOW := [
 	Color("3b414a"), Color("474f59"), Color("596675"), Color("707b87"), Color("89969d"),
 	Color("9da9ad"), Color("b8c2c2"), Color("d0d7cf"), Color("e6e5d7"),
 ]
+const BASALT := [
+	Color("090c15"), Color("101420"), Color("171b27"), Color("1d2431"), Color("29313f"),
+	Color("35404f"), Color("485564"), Color("606e7b"), Color("879298"),
+]
 
 
 # Count rings of rock around each tile. Narrow spurs stay low along the paths.
@@ -29,10 +33,11 @@ static func _levels(map: Dictionary) -> PackedFloat32Array:
 	return levels
 
 
-static func paint(image: Image, indices: PackedByteArray, map: Dictionary) -> void:
+static func paint(image: Image, indices: PackedByteArray, map: Dictionary, magma: Image = null) -> void:
 	var cols: int = map.cols
 	var width := image.get_width()
 	var levels := _levels(map)
+	var stone := BASALT if magma else CLIFF
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_PERLIN
 	noise.seed = map.seed ^ 2143
@@ -66,14 +71,19 @@ static func paint(image: Image, indices: PackedByteArray, map: Dictionary) -> vo
 					image.set_pixel(x + 12, y + 7, shadow)
 				var seam := absf(noise.get_noise_2d(x, y))
 				var h := (depth * 20 + 4) * (1.12 - seam * 0.85) if depth > 0 else 0.0
+				if magma and h > 0:
+					# Broken shelves of basalt, with flat wind-scoured tops.
+					h = floorf(h * 0.125 + seam * 3.0) * 2.0 + h * 0.75
 				var sx := h - left
 				var sy := h - north
 				var light := (sx * 0.85 + sy * 0.4) / sqrt(1 + sx * sx + sy * sy)
 				var shade := clampi(floori(3.9 + light * 4.5 + sin(depth * 11 + seam * 9) * 0.8 + grain), 0, 8)
-				var snowy := h > 53 + 20 * seam and sy > -1.35
-				var color: Color = SNOW[shade] if snowy else CLIFF[shade]
+				var snowy := not magma and h > 53 + 20 * seam and sy > -1.35
+				var color: Color = SNOW[shade] if snowy else stone[shade]
 				for py in range(maxi(0, y - maxi(roundi(h), roundi(north))), y - roundi(h) + 1):
 					image.set_pixel(x, py, color)
+					if magma:
+						magma.set_pixel(x, py, Color.BLACK)
 					indices[py * width + x] = ROCK
 				previous[x] = h
 				left = h

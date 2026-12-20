@@ -56,16 +56,16 @@ static func _same_herd(a: Dictionary, b: Dictionary) -> bool:
 
 static func _grazing() -> String:
 	var s := Rules.create_game(42)
-	if not s.has("deer") or s.deer.size() != Rules.HERD_SIZE or s.deer != Rules.create_game(42).deer:
+	if not s.has("wildlife") or s.wildlife.size() != Rules.HERD_SIZE or s.wildlife != Rules.create_game(42).wildlife:
 		return "scouting should start with the seeded herd"
-	var herd: Dictionary = s.deer.duplicate(true)
+	var herd: Dictionary = s.wildlife.duplicate(true)
 	var walking_since := {}
 	var last_step := {}
 	var meadow := 0
 	var longest := 0.0
 	for tick in 1800:
 		Rules.step(s)
-		for d: Dictionary in s.deer.values():
+		for d: Dictionary in s.wildlife.values():
 			var cell := Rules._index(s.map, d.x, d.y)
 			if not Rules.pasture(s, cell):
 				return "deer walked into an obstacle"
@@ -83,22 +83,22 @@ static func _grazing() -> String:
 			longest = maxf(longest, Rules.distance(herd[d.id], d))
 	if s.rng != s.seed or s.elapsed or s.clock or s.people[0].hunger:
 		return "scouting advanced campaign time or gameplay rolls"
-	if longest < 12 * Rules.TILE or meadow < 900 * s.deer.size():
+	if longest < 12 * Rules.TILE or meadow < 900 * s.wildlife.size():
 		return "expected sustained travel and a preference for meadows"
 
 	var saved := Saves.decode_run(Saves.encode_run(s))
-	if not saved or not _same_herd(s.deer, saved.deer):
+	if not saved or not _same_herd(s.wildlife, saved.wildlife):
 		return "could not resume the herd while scouting"
 	Rules.build(saved, "fire", saved.hero)
 	for i in 240:
 		Rules.step(s)
 		Rules.step(saved)
-	if not _same_herd(s.deer, saved.deer):
+	if not _same_herd(s.wildlife, saved.wildlife):
 		return "placing the hearth reset or redirected the herd"
 	var old := Rules.create_game(42)
-	old.erase("deer")
+	old.erase("wildlife")
 	old = Saves.decode_run(Saves.encode_run(old))
-	if not old or old.deer != herd:
+	if not old or old.wildlife != herd:
 		return "an older campaign should gain its herd on load"
 	return ""
 
@@ -175,8 +175,8 @@ static func _hut() -> String:
 
 	hunter.x = hut.x
 	hunter.y = hut.y
-	s.deer.clear()
-	var deer := Rules.add_deer(s, {"x": hut.x + Rules.Hunting.HUT_RADIUS + 1, "y": hut.y}, 0, 42)
+	s.wildlife.clear()
+	var deer := Rules.add_animal(s, {"x": hut.x + Rules.Hunting.HUT_RADIUS + 1, "y": hut.y}, 0, 42)
 	if Rules.prey_in_range(s, hut) or Rules.deck_height(s, hunter):
 		return "hut extended its range or raised the hunter onto a deck"
 	deer.x -= 1
@@ -228,23 +228,26 @@ static func _delivery() -> String:
 		return "expected two distinct loads, no early food and no raid kills"
 	if Rules.release(s, carriers[0]) != "Wait for delivery" or "Venison" not in Menus.roster(s)[carriers[0].id - 1].name:
 		return "missing delivery in People"
-	var loaded := Saves.decode_run(Saves.encode_run(s))
+	var previous := s.duplicate()
+	previous.deer = previous.wildlife
+	previous.erase("wildlife")
+	var loaded := Saves.decode_run(Saves.encode_run(previous))
 	if not loaded:
-		return "failed to reload the carriers"
+		return "failed to reload carriers from a pre-Ashlands journey"
 	carriers[0].load += 1
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "accepted extra venison"
 	for tick in 300:
 		Rules.step(loaded)
-	if loaded.stock.food != food + 2 * Rules.Hunting.FOOD or Rules.idle(loaded).size() != 3 or loaded.deer.size() != Rules.HERD_SIZE - 2:
+	if loaded.stock.food != food + 2 * Rules.Hunting.FOOD or Rules.idle(loaded).size() != 3 or loaded.wildlife.size() != Rules.HERD_SIZE - 2:
 		return "did not pay once per deer and release both workers"
 	loaded.clock = Rules.CYCLE - Rules.STEP
 	loaded.waves.clear()
 	Rules.step(loaded)
-	if loaded.deer.size() != Rules.HERD_SIZE:
+	if loaded.wildlife.size() != Rules.HERD_SIZE:
 		return "missing fresh game after dawn"
 	for p: Dictionary in carriers:
-		var deer: Dictionary = loaded.deer[p.job]
+		var deer: Dictionary = loaded.wildlife[p.job]
 		if Rules._spawn_view(loaded).has_point(Vector2(deer.x, deer.y)):
 			return "replacement deer appeared on screen at dawn"
 	return ""
@@ -279,6 +282,6 @@ static func _interruption() -> String:
 	var deer: Dictionary = Rules.employed_at(s, p)
 	p.hp = 0
 	Rules.step(s)
-	if Rules.worker(s, deer) or s.stock.food != food or not s.deer.has(deer.id):
+	if Rules.worker(s, deer) or s.stock.food != food or not s.wildlife.has(deer.id):
 		return "carrier death should leave the deer available without paying"
 	return ""

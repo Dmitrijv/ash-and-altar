@@ -11,11 +11,49 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _people, _research, _industry, _fishery, _chapel, _tower, _deck, _hunting_hut, _cart, _perch]:
+	for check in [_construction, _people, _research, _industry, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
 	return errors
+
+
+static func _ashlands() -> String:
+	var ui := Controller.new(Test.Memory.new(), 471064)
+	ui.action("accept")
+	var input := Controls.new(ui)
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.physical_keycode = KEY_M
+		key.pressed = pressed
+		input.handle(key)
+	if not ui.ashlands or ui.seed != 471064:
+		return "M should switch the region and keep the seed"
+	ui.action("build")
+	if not ui.ashlands:
+		return "reroll lost the region"
+	ui.seed = 471064
+	Test.actions(ui, ["left", "accept", "accept"])
+	var s := ui.game
+	if not Rules.is_ashlands(s.map) or not s.hearth or s.hero.kind != "cantor":
+		return "could not settle with the Cantor"
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.HUNTING, Rules.Tech.SMOKING]
+	for option in Menus.work(s) + Menus.construction(s):
+		if option.get("kind") == "fishery":
+			return "offered fishing in the Ashlands"
+	s.hero.x = s.wildlife.lizard0.x
+	s.hero.y = s.wildlife.lizard0.y
+	if Menus.nearby(s).get("target") == s.wildlife.lizard0:
+		return "live game should not intercept interaction"
+	s.hero.hp = 0
+	Rules.step(s)
+	ui.open("lost")
+	ui.action("accept")
+	if ui.game.map != Rules.generate_map(471064, true) or ui.game.hearth:
+		return "retry lost the rift"
+	ui.to_title()
+	ui.open("select")
+	return "the Valley must remain the default" if ui.ashlands else ""
 
 
 static func _settle() -> Controller:

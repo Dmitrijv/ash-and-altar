@@ -405,6 +405,8 @@ static func _defend(s: Dictionary, b: Dictionary) -> void:
 	var color: String = DEFENSE_COLORS[b.kind]
 	_strike(s, b, target, stats, stats.damage, color)
 	if b.kind == "forge":
+		if magma_forge(s.map, b):
+			b.cooldown /= 1.0 + MAGMA_HASTE / 100.0
 		for e in s.enemies:
 			if not is_same(e, target) and distance(e, target) < 38:
 				_damage(e, 13)
@@ -565,7 +567,7 @@ static func hunting_safe(s: Dictionary) -> bool:
 
 static func prey_in_range(s: Dictionary, site: Dictionary) -> Array:
 	var reach := Hunting.HUT_RADIUS if site.kind == "hunting_hut" else post_radius(s, "archer")
-	return s.deer.values().filter(func(d): return d.hp and distance(site, d) <= reach)
+	return s.wildlife.values().filter(func(d): return d.hp and distance(site, d) <= reach)
 
 
 static func _hunt(s: Dictionary, p: Dictionary, post: Dictionary, dt: float) -> void:

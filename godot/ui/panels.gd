@@ -49,7 +49,7 @@ static func _tavern(c: Paint, y: int) -> void:
 	var inn := Rules.Tavern.find(s)
 	var appeal := Rules.Tavern.appeal(inn)
 	var x := 404
-	for dish: String in Rules.Tavern.DISHES:
+	for dish: String in Rules.Tavern.dishes(s.map):
 		var served: bool = dish in inn.fare
 		c.diamond(x, y + 230, 6, Paint.MINT if served else Color("695b4a"))
 		if not served:
@@ -101,8 +101,8 @@ static func modal(c: Paint) -> void:
 				totals = "Ready again in %ds after harvest" % plant.seconds
 		"delete":
 			var journey: Dictionary = ui.journeys[ui.delete_index]
-			body = "Permanently delete journey %d with %s in valley %d on day %d?" % [
-				journey.slot, Rules.HEROES[journey.hero].name, journey.seed, journey.day
+			body = "Permanently delete journey %d with %s in %s %d on day %d?" % [
+				journey.slot, Rules.HEROES[journey.hero].name, journey.region, journey.seed, journey.day
 			]
 		"discard":
 			body = "Your journey could not be saved. Leaving will lose your latest progress."
@@ -164,7 +164,8 @@ static func modal(c: Paint) -> void:
 		"hunting_hut":
 			kind = "hunting_hut"
 			title = Rules.BUILDINGS[kind].name
-			body = "One archer roams for deer by day."
+			var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
+			body = "One archer roams for %s by day." % prey
 			totals = "Radius  %d  ·  Idle settlers fetch the meat" % Rules.Hunting.HUT_RADIUS
 		"tower":
 			kind = "tower"
@@ -186,7 +187,7 @@ static func modal(c: Paint) -> void:
 				if crew == "priest":
 					body = "Priests heal allies from the deck."
 				else:
-					body = "Hunts deer by day."
+					body = "Hunts ash lizards by day." if Rules.is_ashlands(s.map) else "Hunts deer by day."
 					body += " Shoots two foes at once." if ui.post.level == 2 else " Idle settlers fetch the meat."
 				var reach := Rules.post_radius(s, crew)
 				var base: int = Rules.UNITS[crew].range
@@ -279,7 +280,7 @@ static func modal(c: Paint) -> void:
 	if group:
 		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
 	if ui.panel == "pause":
-		c.text("Valley  %d    /    Day %d" % [s.seed, s.day], 640, y + h + 40, 27, Paint.CREAM, CENTER)
+		c.text("%s  %d    /    Day %d" % [Rules.region_name(s.map), s.seed, s.day], 640, y + h + 40, 27, Paint.CREAM, CENTER)
 
 
 static func tabs(c: Paint, labels: Array) -> void:
@@ -304,8 +305,14 @@ static func tabs(c: Paint, labels: Array) -> void:
 
 static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
+	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var food := "Sustainable living unlocks the Hunter's Hut. Research Farming for plantations or Fishing for shore huts."
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Replant in Build. Archers hunt from towers or roam from huts. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]]
+	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks hut upgrades and boats. Choose rye at a Plantation to draw bards to the Tavern."]
+	if ashlands:
+		food = "Research Sustainable living, then Farming or Hunting. Pick berries in Work. Bushes regrow."
+		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Archers hunt from towers or roam from a Hunter's Hut by day. Idle settlers haul the catch home."]
+		research = ["Ashlands", "Cinders draw out more lizards. Smoke curing raises each catch from %d to %d food. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.Hunting.LIZARD_FOOD, Rules.Tech.ASHLANDS[Rules.Tech.SMOKING].food, Rules.MAGMA_HASTE]]
 	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
 	var sections := [
 		[
@@ -322,12 +329,12 @@ static func guide(c: Paint) -> void:
 			["Chapel priests", "Priests pray to refill mana. Toggle spells in People. Upgrade the Chapel in Train troops for more priests, spells and prayer slots."],
 			["Hold a post", "Lookouts spot raids and migrants. Tower archers and priests gain %d range and shield the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
-			["Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
+			["Explore the rift" if ashlands else "Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
 			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
-			["Settlement", "%s opens Build.%s One idle settler builds each site. Interact to pause or resume. %s opens Work. %s shows the valley." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
-			["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks hut upgrades and boats. Choose rye at a Plantation to draw bards to the Tavern."],
+			["Settlement", "%s opens Build.%s One idle settler builds each site. Interact to pause or resume. %s opens Work. %s shows the map." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
+			research,
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
@@ -386,7 +393,7 @@ static func detail(c: Paint) -> void:
 			var labor := "1 idle settler" if Rules.idle_person(s) else "Waits for a settler"
 			summary = "%s   ·   %ds" % [labor, Rules.build_seconds(selected.kind)]
 			if selected.kind in Rules.ALTARS:
-				summary += "   ·   One per valley"
+				summary += "   ·   One per settlement"
 	elif ui.panel == "priest":
 		var p := ui.priest
 		summary = Menus.priest_status(s, p)
@@ -474,27 +481,37 @@ static func cart_marker(c: Paint, x: float, y: float, cart: Dictionary) -> void:
 static func valley(c: Paint) -> void:
 	var s: Dictionary = c.ui.game
 	var map: Dictionary = s.map
+	var ashlands := Rules.is_ashlands(map)
+	var tracking: bool = ashlands and Rules.Tech.HUNTING in s.tech
 	var cell := floori(480.0 / map.rows)
 	var width: int = map.cols * cell
 	var terrain := {"water": Color("284857"), "mountain": Color("504c52"), "meadow": Color("87965d")}
+	if ashlands:
+		terrain = {"magma": Color("de5026"), "mountain": Color("232938"), "scoria": Color("424756")}
 	c.frame(91, 57, 1098, 583, true)
 	c.draw_set_transform(Vector2(138, 107))
 	c.box(-3, -3, width + 6, 486, Color("a58051"))
-	c.box(0, 0, width, 480, Color("716b54"))
+	c.box(0, 0, width, 480, Color("667889") if ashlands else Color("716b54"))
 	for i in map.tiles.size():
 		var tile: String = map.tiles[i]
-		if tile == "grass":
+		if tile in ["grass", "ash"]:
 			continue
 		var x: int = (i % map.cols) * cell
 		var y := floori(i / float(map.cols)) * cell
 		c.box(x, y, cell, cell, terrain[tile])
 		if tile == "mountain" and (i < map.cols or map.tiles[i - map.cols] != tile):
-			c.box(x, y, cell, 3, Color("a19d92"))
-	var colors := {"wood": Color("272e24"), "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
+			c.box(x, y, cell, 3, Color("939fad") if ashlands else Color("a19d92"))
+	var wood := Color("101420") if ashlands else Color("272e24")
+	var colors := {"wood": wood, "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
 	for node: Dictionary in map.nodes:
 		if node.amount:
 			var color: Color = colors.berries if node.kind in Rules.PLANTS else colors[node.kind]
 			marker(c, node, 7 if node.kind == "relic" else cell >> 1, color)
+	if tracking:
+		for animal: Dictionary in s.wildlife.values():
+			if animal.hp:
+				marker(c, animal, 6, Paint.INK)
+				marker(c, animal, 4, Paint.MINT)
 	for building: Dictionary in s.buildings:
 		marker(c, building, 5, Color("d08b52"))
 	for site: Dictionary in s.sites.values():
@@ -516,13 +533,15 @@ static func valley(c: Paint) -> void:
 	marker(c, s.hero, 6, Paint.CREAM)
 	c.draw_set_transform(Vector2.ZERO)
 	var legend := 640 + (width >> 1)
-	c.text(map.get("layout", "The Valley"), legend, 120, 30, Paint.GOLD, CENTER, true, 238)
+	c.text(map.get("layout", Rules.region_name(map)), legend, 120, 30, Paint.GOLD, CENTER, true, 238)
 	c.text("Seed   %d" % s.seed, legend, 160, 26, Paint.MUTED, CENTER)
 	c.rule(legend - 104, 187, 208)
 	var labels := [
 		["Hero", Paint.CREAM], ["Relic", Paint.GOLD], ["Stone", colors.stone],
-		["Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
+		["Berries" if ashlands else "Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
 	]
+	if tracking:
+		labels.append(["Ash lizard", Paint.MINT])
 	if s.altar.discovered:
 		labels.insert(1, ["Old Altar", Color("dd98ff")])
 	if s.hearth:
@@ -531,7 +550,10 @@ static func valley(c: Paint) -> void:
 	for cart in carts:
 		labels.append([Rules.Cart.LOADS[cart.id].name, Color(Rules.Cart.LOADS[cart.id].color)])
 	var markers := labels.size()
-	labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
+	if ashlands:
+		labels.append_array([["Scoria", terrain.scoria], ["Mountain", terrain.mountain], ["Magma", terrain.magma]])
+	else:
+		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
 	var spacing := mini(47, floori(374.0 / (labels.size() - 1)))
 	for i in labels.size():
 		var y := 219 + i * spacing

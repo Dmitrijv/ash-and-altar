@@ -13,6 +13,7 @@ const MILL_REACH := 38
 
 var _terrain := Terrain.new()
 var _ground := Node2D.new()
+var _magma := Sprite2D.new()
 var _schools := Node2D.new()
 var _school_shader := ShaderMaterial.new()
 var _objects := Node2D.new()
@@ -32,6 +33,11 @@ func _init() -> void:
 	_ground.show_behind_parent = true
 	_ground.draw.connect(_draw_ground)
 	add_child(_ground)
+	_magma.centered = false
+	_magma.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_magma.material = ShaderMaterial.new()
+	_magma.material.shader = preload("magma.gdshader")
+	_ground.add_child(_magma)
 	_ground.add_child(_rain.impacts)
 	_ground.add_child(_snow.impacts)
 	_school_shader.shader = preload("schools.gdshader")
@@ -97,10 +103,15 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	view = Rect2(camera(run, ui, size, pixels), size)
 	_time = ui.time
 	_terrain.prepare(run.map, view)
+	_magma.visible = Rules.is_ashlands(run.map)
+	if _magma.visible:
+		_magma.texture = _terrain.water_mask
+		_magma.position = -view.position
+		_magma.material.set_shader_parameter("seconds", _time)
 	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
 	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
-	_lights.illuminate(run, view, _time, dark)
+	_lights.illuminate(run, view, _time, dark, _magma.texture if _magma.visible else null)
 	_rain.update_view(run, view, _time)
 	_snow.update_view(run, view, _time)
 	_overlay.update_view(run, ui, settings, view, dark, _terrain.nodes)
@@ -219,14 +230,14 @@ func _draw_objects() -> void:
 			priority_actors.append(visitor)
 	for person in _run.people:
 		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
-				or _run.deer.has(person.job) or _run.sites.has(person.job):
+				or _run.wildlife.has(person.job) or _run.sites.has(person.job):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
 	visible_through_trees.append_array(_run.sites.values())
-	for deer: Dictionary in _run.deer.values():
-		if _in_view(deer) and (deer.hp or not Rules.worker(_run, deer)):
-			objects.append(deer)
-			visible_through_trees.append(deer)
+	for animal: Dictionary in _run.wildlife.values():
+		if _in_view(animal) and (animal.hp or not Rules.worker(_run, animal)):
+			objects.append(animal)
+			visible_through_trees.append(animal)
 	for building in _run.buildings:
 		if building.kind in ["mill", "quarry"]:
 			visible_through_trees.append(building)

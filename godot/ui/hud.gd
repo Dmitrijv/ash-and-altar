@@ -130,7 +130,15 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 				else:
 					label += "  ·  Hunting radius  %d" % Rules.Hunting.HUT_RADIUS
 				var count := Rules.prey_in_range(s, c.ui.cursor).size()
-				label += "  ·  %d deer in range" % count
+				var prey := "deer"
+				if Rules.is_ashlands(s.map):
+					prey = "lizard" if count == 1 else "lizards"
+				label += "  ·  %d %s in range" % [count, prey]
+			elif kind == "forge" and Rules.is_ashlands(s.map):
+				if Rules.magma_forge(s.map, c.ui.cursor):
+					label += "  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
+				else:
+					label += "  ·  Place beside magma for faster fire"
 			elif kind == "mill":
 				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
 			elif kind == "quarry":
