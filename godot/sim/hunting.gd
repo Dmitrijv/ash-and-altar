@@ -2,6 +2,8 @@ extends "res://sim/state.gd"
 
 const FOOD = 4
 const NIGHT_RADIUS = 13 * TILE
+const DAY_RADIUS = 3 * NIGHT_RADIUS
+const SPOT_RADIUS = 10 * TILE
 const LIZARD_FOOD = 5
 const SPEED = 16.0
 const STRIDE = SPEED * STEP
@@ -9,7 +11,32 @@ const CLEARANCE = 29
 
 
 static func hut_radius(s: Dictionary) -> int:
-	return NIGHT_RADIUS if night(s) else 3 * NIGHT_RADIUS
+	return NIGHT_RADIUS if night(s) else DAY_RADIUS
+
+
+static func _search_goal(s: Dictionary, hunter: Dictionary, hut: Dictionary) -> Dictionary:
+	var draw := random_stream(hash([s.seed, hut.id, roundi(s.elapsed / STEP)]))
+	var goal := {"x": hut.x, "y": hut.y}
+	for attempt in 12:
+		var direction := Vector2.from_angle(draw.call() * TAU)
+		var offset: Vector2 = direction * (1.0 + draw.call()) * SPOT_RADIUS
+		var cell := _index(s.map, hunter.x + offset.x, hunter.y + offset.y)
+		if not pasture(s, cell):
+			continue
+		var point := cell_center(s.map, cell)
+		if distance(hut, point) > DAY_RADIUS or not _clear(s.map, hunter, point):
+			continue
+		goal = point
+		if preferred_habitat(s.map, cell):
+			break
+	return goal
+
+
+static func search(s: Dictionary, hunter: Dictionary, hut: Dictionary, dt: float) -> void:
+	if not hut.has("search"):
+		hut.search = _search_goal(s, hunter, hut)
+	if walk(s.map, hunter, hut.search, 55 * dt):
+		hut.erase("search")
 
 
 static func _building_ahead(buildings: Array, point: Vector2, start: Vector2) -> bool:

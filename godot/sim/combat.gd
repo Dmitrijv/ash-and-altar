@@ -578,11 +578,15 @@ static func _hunt(s: Dictionary, p: Dictionary, post: Dictionary, dt: float) -> 
 	var roaming: bool = post.kind == "hunting_hut"
 	if roaming and Hunting.retrieve(s, p, post, dt):
 		return
-	var animal: Variant = nearest(p, prey_in_range(s, post))
+	var animal: Variant = nearest(p, prey_in_range(s, post), Hunting.SPOT_RADIUS if roaming else INF)
 	if roaming:
-		if not animal or hut_loads(s, post).size() >= storage_capacity(s):
+		if hut_loads(s, post).size() >= storage_capacity(s):
 			fall_back(s, p, dt, post)
 			return
+		if not animal:
+			Hunting.search(s, p, post, dt)
+			return
+		post.erase("search")
 		if not walk(s.map, p, animal, 55 * dt, UNITS.archer.range):
 			return
 	if not animal or not _strike(s, p, animal, UNITS.archer, 1, "#ffefac"):

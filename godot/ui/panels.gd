@@ -172,7 +172,7 @@ static func modal(c: Paint) -> void:
 			kind = "hunting_hut"
 			title = Rules.BUILDINGS[kind].name
 			var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
-			body = "An archer brings %s here by day." % prey
+			body = "An archer roams for %s by day." % prey
 			totals = "Radius %d  ·  %s" % [Rules.Hunting.hut_radius(s), _storage(s, ui.post)]
 		"campfire":
 			kind = "campfire"

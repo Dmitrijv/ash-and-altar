@@ -29,7 +29,9 @@ Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can als
 
 ## Hunting
 
-Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer. By day the archer pursues deer or ash lizards within 39 tiles of the hut and shoots from normal bow range. At night the radius returns to 13 tiles and hunting stops.
+Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer.
+
+By day the hunter searches within 39 tiles of the hut, favoring meadows for deer and the edges of magma for ash lizards. The hunter spots game within 10 tiles of their own position and closes to normal bow range. At night the hut radius returns to 13 tiles and hunting stops.
 
 Hunters carry each kill back to their hut. Watchtower archers still hunt from the deck without research. Settlers fetch those kills directly from the field.
 

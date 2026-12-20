@@ -301,6 +301,11 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		elif b.kind == "hunting_hut":
 			if b.level != 1 or Rules.research_lock(s, b.kind) or not Rules.land(valley, b.x, b.y):
 				return false
+			if b.has("search"):
+				if not _position(b.search, valley) or not Rules.land(valley, b.search.x, b.search.y):
+					return false
+				if Rules.distance(b, b.search) > Rules.Hunting.DAY_RADIUS:
+					return false
 		elif b.kind == "tower" and b.level > 1:
 			if has_perch or b.level != 2:
 				return false

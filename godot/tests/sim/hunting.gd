@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_grazing, _watch, _hut, _hut_delivery, _storage, _delivery, _interruption]:
+	for check in [_grazing, _watch, _hut, _search, _hut_delivery, _storage, _delivery, _interruption]:
 		var error: Variant = check.call()
 		if error == null or error:
 			errors.append("Hunting %s: %s" % [check.get_method(), error])
@@ -228,10 +228,51 @@ static func _hut() -> String:
 	return ""
 
 
+static func _search() -> String:
+	var s := _camp("hunting_hut")
+	var hut: Dictionary = s.buildings[1]
+	var hunter: Dictionary = s.people[0]
+	hunter.x = hut.x
+	hunter.y = hut.y
+	s.wildlife = {"deer5": s.wildlife.deer5}
+	var deer: Dictionary = s.wildlife.deer5
+	deer.graze = 16.0
+	deer.rest = deer.graze
+	if not Rules.prey_in_range(s, hut) or Rules.distance(hunter, deer) < 20 * Rules.TILE:
+		return "expected distant game inside the hunting grounds"
+	var empty := s.duplicate(true)
+	empty.wildlife.clear()
+	var rng: int = s.rng
+	for tick in 90:
+		Rules.step(s)
+		Rules.step(empty)
+		if Rules.distance(hunter, empty.people[0]) > 0.00001:
+			return "unseen prey changed the hunter's route"
+	if Rules.distance(hunter, hut) < 4 * Rules.TILE or not hunter.moving:
+		return "the hunter waited at the hut instead of searching"
+	if s.rng != rng:
+		return "the search changed campaign rolls"
+
+	var loaded := Saves.decode_run(Saves.encode_run(s))
+	if not loaded:
+		return "could not save a searching hunter"
+	for tick in 90:
+		Rules.step(s)
+		Rules.step(loaded)
+		if Rules.distance(hunter, loaded.people[0]) > 0.00001:
+			return "reloading changed the search route"
+	loaded.buildings[1].search = {"x": -1, "y": 0}
+	if Saves.decode_run(Saves.encode_run(loaded)):
+		return "accepted a search outside the map"
+	return ""
+
+
 static func _hut_delivery() -> String:
 	var s := _camp("hunting_hut")
 	var hut: Dictionary = s.buildings[1]
 	var hunter: Dictionary = s.people[0]
+	hunter.x = hut.x
+	hunter.y = hut.y
 	var food: float = s.stock.food
 	s.wildlife.clear()
 	var deer := Rules.add_animal(s, {"x": hut.x + 14 * Rules.TILE, "y": hut.y}, 0, 42)
