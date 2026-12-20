@@ -26,7 +26,7 @@ var rows: Array
 var index := 0
 var tab := 0
 var cursor: Dictionary = {}
-var tower: Dictionary = {}
+var post: Dictionary = {}
 var hut: Dictionary = {}
 var farm: Dictionary = {}
 var quarry: Dictionary = {}
@@ -83,8 +83,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 		tab = Menus.Tab.RESEARCH if target.get("kind") == "fire" else Menus.Tab.WORK
 	candidate_id = 0
 	farm = target if panel == "farm" else {}
-	if panel != "tower":
-		tower = {}
+	post = target if panel in Rules.POST_SLOTS else {}
 	if panel != "fishery":
 		hut = {}
 	if panel != "quarry":
@@ -210,7 +209,7 @@ func cycle_candidate() -> void:
 		rows = Menus.menu(self)
 		cues.append("move")
 		return
-	if panel == "tower" and rows[index].get("troops", []).size() > 1:
+	if post and rows[index].get("troops", []).size() > 1:
 		var row: Dictionary = rows[index]
 		var next: int = (row.troops.find(row.target) + 1) % row.troops.size()
 		row.target = row.troops[next]
@@ -391,9 +390,7 @@ func interact() -> void:
 		"cart":
 			cart = target
 			open("cart")
-		"tower":
-			tower = target
-			open("tower")
+		"tower", "hunting_hut": open(target.kind, target)
 		"fishery":
 			hut = target
 			open("fishery")
@@ -433,7 +430,7 @@ func play(name: String) -> void:
 		var troops := Rules.mobile_troops(game)
 		if not troops:
 			var posted: bool = game.people.any(func(p): return p.has("post"))
-			error("All troops are posted at towers" if posted else "Train or enlist soldiers first")
+			error("All troops are posted" if posted else "Train or enlist soldiers first")
 			return
 		game.rally = not game.rally
 		var count := "1 soldier" if troops == 1 else "%d soldiers" % troops
@@ -585,9 +582,9 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 				error(issue)
 			else:
 				rows = Menus.menu(self)
-		"post": resolve(Rules.post_troop(game, tower, row.target))
-		"recall": resolve(Rules.recall_troop(game, tower, row.slot))
-		"perch": resolve(Rules.add_perch(game, tower))
+		"post": resolve(Rules.post_troop(game, post, row.target))
+		"recall": resolve(Rules.recall_troop(game, post, row.slot))
+		"perch": resolve(Rules.add_perch(game, post))
 		"toggle_welcome":
 			game.autoWelcome = not game.autoWelcome
 			rows = Menus.menu(self)

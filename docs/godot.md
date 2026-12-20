@@ -11,6 +11,12 @@ $godot = './output/godot-tools/Godot_v4.8-stable_win64_console.exe'
 
 To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved valley.
 
+## Hunting
+
+Research Sustainable living. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer. The archer follows deer within 13 tiles of the hut and shoots from normal bow range. Watchtower archers can still hunt from the deck without research.
+
+Hunters defend the hearth at night, during raid warnings and in combat. They resume hunting in safe daylight. Idle settlers fetch the meat and deliver it to the hearth. Recall the hunter at the hut to make the archer available for rallies or another post.
+
 ## Developer console
 
 During play, press **F1**, type `raid` and press **Enter**. On a controller, click the right stick (**R3**) and confirm the prefilled command with **A / Cross**. The console pauses play. **Esc** or **B / Circle** cancels.
@@ -68,7 +74,7 @@ In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart
 
 The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. The crew brings 24 food to the hearth and keeps the cart intact. The spent entry prevents another chase.
 
-Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each keeps its tower ID in `post` through reloads, even on the way there. Boosted confidence depends on their current positions.
+Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each posted troop keeps its tower or hut ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
 
 Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. Earlier saves did not distinguish veterans, so all existing troops count toward their limits. They stay in service even above the limit. Training new archers requires an Archery Range.
 

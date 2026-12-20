@@ -267,6 +267,9 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 					return false
 				quarry_faces[face] = true
 				jobs[b.id] = b.kind
+		elif b.kind == "hunting_hut":
+			if b.level != 1 or Rules.research_lock(s, b.kind) or not Rules.land(valley, b.x, b.y):
+				return false
 		elif b.kind == "tower" and b.level > 1:
 			if has_perch or b.level != 2:
 				return false
@@ -410,12 +413,12 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	var ids := {}
 	var pushers := {}
 	var carts: Dictionary = s.map.get("carts", {})
-	var towers := {}
+	var posts := {}
 	var chapel := {}
 	var occupied: Array[int] = []
 	for b in s.buildings:
-		if b.kind == "tower":
-			towers[b.id] = {"guard": true, "deck": true}
+		if b.kind in Rules.POST_SLOTS:
+			posts[b.id] = {"slots": Rules.POST_SLOTS[b.kind], "filled": []}
 		elif b.kind == "chapel":
 			if chapel or b.level > Rules.CHAPEL_LEVELS.size():
 				return false
@@ -434,8 +437,13 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		ids[p.id] = true
 		if p.has("post"):
-			if p.kind not in Rules.TROOPS or not towers.has(p.post) or not towers[p.post].erase(Rules.post_slot(p.kind)):
+			if not posts.has(p.post):
 				return false
+			var post: Dictionary = posts[p.post]
+			var slot: String = post.slots.get(p.kind, "")
+			if not slot or slot in post.filled:
+				return false
+			post.filled.append(slot)
 		if p.carrying == null and p.load != 0:
 			return false
 		if p.has("mill"):

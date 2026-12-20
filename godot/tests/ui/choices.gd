@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _people, _research, _industry, _fishery, _chapel, _tower, _deck, _cart, _perch]:
+	for check in [_construction, _people, _research, _industry, _fishery, _chapel, _tower, _deck, _hunting_hut, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -238,6 +238,45 @@ static func _people() -> String:
 	return ""
 
 
+static func _pad(input: Controls, buttons: Array) -> void:
+	for button: int in buttons:
+		var event := InputEventJoypadButton.new()
+		event.device = 0
+		event.button_index = button
+		for pressed in [true, false]:
+			event.pressed = pressed
+			input.handle(event)
+
+
+static func _hunting_hut() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING]
+	ui.action("build")
+	var index := ui.rows.find_custom(func(row): return row.kind == "hunting_hut")
+	if index < 0 or "deer" not in ui.rows[index].detail:
+		return "missing deer hunting in the Valley"
+	ui.focus(index)
+	Test.actions(ui, ["accept", "accept"])
+	_visit_finished(ui)
+	if ui.panel != "hunting_hut" or ui.index != 0 or ui.rows.size() != 2 or ui.rows[1].issue != "Train at the Archery Range":
+		return "the empty hut must offer only the archer and default to leaving"
+	var hut: Dictionary = ui.post
+	ui.action("accept")
+	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
+	Rules.train(s, "archer")
+	Rules.train(s, "archer")
+	var input := Controls.new(ui)
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_X, JOY_BUTTON_A])
+	if ui.panel or Rules.posted_troop(s, hut, "hunter") != s.people[1] or "Hunter" not in Menus.roster(s)[1].name:
+		return "could not choose the second archer on the controller"
+	Test.actions(ui, ["rally", "accept"])
+	if not s.rally or Rules.mobile_troops(s) != 1 or ui.rows[1].name != "Recall Finn":
+		return "the hunter should stay assigned through a rally"
+	_pad(input, [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	return "recall should free the archer" if ui.panel or Rules.free_troops(s, "archer").size() != 2 else ""
+
+
 static func _chapel() -> String:
 	var ui := _settle()
 	var s := ui.game
@@ -251,14 +290,8 @@ static func _chapel() -> String:
 	s.hero.x = chapel.x
 	s.hero.y = chapel.y
 	var input := Controls.new(ui)
-	for button: int in [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER,
-			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A, JOY_BUTTON_A]:
-		var event := InputEventJoypadButton.new()
-		event.device = 0
-		event.button_index = button
-		for pressed in [true, false]:
-			event.pressed = pressed
-			input.handle(event)
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A, JOY_BUTTON_LEFT_SHOULDER,
+			JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A, JOY_BUTTON_A])
 	if not ui.pad or s.people[1].kind != "priest" or "Priest" not in Menus.roster(s)[1].name:
 		return "the Chapel must train the selected settler as a mobile priest"
 	if ui.panel != "priest" or s.people[1].autocast.heal or ui.rows[0].enabled:

@@ -75,6 +75,10 @@ The [second perch](../godot/art/perch.png) is a transparent 64 × 72 overlay wit
 
 The original [roofed tower strip](art/roofed-tower.png) and [matching perch](art/roofed-perch.png) are reserved for a future defensive building. They use the same 64 × 72 cells and (32, 54) pivot.
 
+## Hunter's Hut
+
+The [Hunter's Hut](../godot/art/hunters-hut.png) uses eight 64 × 72 cells with pivot (32, 54). Keep the antlers, green roof, bow and ground shadow within the middle 24 pixels. Only the window light changes.
+
 ## Deer
 
 [deer.png](../godot/art/deer.png) and [deer-graze.png](../godot/art/deer-graze.png) each use eight 64 × 72 cells and the actor pivot at (32, 54). The stag faces right. On the main sheet frames 3–6 advance every four pixels of travel. Frames 7 and 8 show the fall and the resting carcass. The carrier uses the existing food overlay.

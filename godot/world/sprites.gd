@@ -20,6 +20,7 @@ const BUILDING_STRIPS := {
 	"mill": preload("res://art/lumber-mill.png"),
 	"quarry": preload("res://art/quarry.png"),
 	"fishery": preload("res://art/fishing-hut.png"),
+	"hunting_hut": preload("res://art/hunters-hut.png"),
 	"boathouse": preload("res://art/boathouse.png"),
 	"archery": preload("res://art/archery-range.png"),
 	"tavern": preload("res://art/tavern.png"),

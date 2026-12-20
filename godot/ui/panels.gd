@@ -161,11 +161,16 @@ static func modal(c: Paint) -> void:
 			if not send.issue:
 				roles = "%s pulls, %s pushes" % [send.puller.name, send.pusher.name]
 			totals = roles if ui.cart.id == "boar" else "%s  ·  +%d timber from frame" % [roles, Rules.Cart.FRAME_TIMBER]
+		"hunting_hut":
+			kind = "hunting_hut"
+			title = Rules.BUILDINGS[kind].name
+			body = "One archer roams for deer by day."
+			totals = "Radius  %d  ·  Idle settlers fetch the meat" % Rules.Hunting.HUT_RADIUS
 		"tower":
 			kind = "tower"
-			var guard := Rules.posted_troop(s, ui.tower, "guard")
+			var guard := Rules.posted_troop(s, ui.post, "guard")
 			show_guard = not guard.is_empty()
-			crew = Rules.posted_troop(s, ui.tower, "deck").get("kind", "")
+			crew = Rules.posted_troop(s, ui.post, "deck").get("kind", "")
 			var choice: Dictionary = ui.rows[ui.index]
 			if choice.action == "perch":
 				body = "A posted archer can shoot two foes at once. Only one tower can gain a second perch."
@@ -181,13 +186,14 @@ static func modal(c: Paint) -> void:
 				if crew == "priest":
 					body = "Priests heal allies from the deck."
 				else:
-					body = "Hunts deer by day. Shoots two foes at once." if ui.tower.level == 2 else "Hunts deer by day. Idle settlers fetch the meat."
+					body = "Hunts deer by day."
+					body += " Shoots two foes at once." if ui.post.level == 2 else " Idle settlers fetch the meat."
 				var reach := Rules.post_radius(s, crew)
 				var base: int = Rules.UNITS[crew].range
 				totals = "Range  %d to %d  (+%d)" % [base, reach, reach - base]
 			else:
 				body = "Only a posted archer can shoot."
-				totals = "Night sight  %d  ·  One guard and one on deck" % Rules.sight_radius(s, ui.tower)
+				totals = "Night sight  %d  ·  One guard and one on deck" % Rules.sight_radius(s, ui.post)
 		"tavern": kind = "tavern"
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
@@ -240,7 +246,7 @@ static func modal(c: Paint) -> void:
 	var group := ui.panel == "visitor" and ui.guests.size() > 1
 	c.frame(342, y, 596, h, true)
 	c.text(title, 640, y + 57, 35, Paint.CREAM, CENTER, true)
-	c.rule(403, y + (90 if kind in ["tower", "fishery", "bard", "tavern"] else 98), 474)
+	c.rule(403, y + (90 if kind in ["tower", "hunting_hut", "fishery", "bard", "tavern"] else 98), 474)
 	if kind:
 		c.preview(kind, 640, y + 155, crew, show_guard)
 	if kind == "tavern":
@@ -257,7 +263,7 @@ static func modal(c: Paint) -> void:
 	var top: int = y + h - ui.rows.size() * spacing - 34
 	for i in ui.rows.size():
 		var row_y := top + i * spacing
-		var cycle: bool = ui.panel == "tower" and i == ui.index and ui.rows[i].get("troops", []).size() > 1
+		var cycle: bool = i == ui.index and ui.rows[i].get("troops", []).size() > 1
 		c.ribbon(i, 388, row_y, 392 if cycle else 504, spacing - 8)
 		if cycle:
 			c.hint("build", "Next", 793, row_y + (spacing - 8) * 0.5, true)
@@ -298,12 +304,14 @@ static func tabs(c: Paint, labels: Array) -> void:
 
 static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
-	var forage := "Pick berries and nuts in Work. Bushes regrow. After Farming, use %s to uproot and Build to replant. Tower archers hunt by day. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]
+	var food := "Sustainable living unlocks the Hunter's Hut. Research Farming for plantations or Fishing for shore huts."
+	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Replant in Build. Archers hunt from towers or roam from huts. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]]
+	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
 	var sections := [
 		[
 			["Found a settlement", "Move with %s. Press %s to light the hearth. Interact with it to open Research. Time stops in menus. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.NIGHTS]],
-			["Feed the camp", "Research Sustainable living, then Farming or Fishing. Staff a plantation or a hut beside water. Each person eats every %ds. Two missed meals kill." % Rules.MEAL],
-			["Forage and hunt", forage],
+			["Feed the camp", food],
+			hunt,
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
 			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans cost 3 food, a bed and no training slot. Tavern fare draws more." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]

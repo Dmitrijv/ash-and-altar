@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_grazing, _watch, _delivery, _interruption]:
+	for check in [_grazing, _watch, _hut, _delivery, _interruption]:
 		var error: Variant = check.call()
 		if error == null or error:
 			errors.append("Hunting %s: %s" % [check.get_method(), error])
@@ -107,7 +107,7 @@ static func _watch() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
 	var archer: Dictionary = s.people[0]
-	if Rules.deer_in_range(s, tower).size() != 2:
+	if Rules.prey_in_range(s, tower).size() != 2:
 		return "placement preview lost the two eastern deer"
 	Rules.fight(s, Rules.STEP)
 	if archer.cooldown:
@@ -124,16 +124,98 @@ static func _watch() -> String:
 	var wolf := Rules.actor("wolf", {"x": tower.x + 150, "y": tower.y}, 50)
 	s.enemies = [wolf]
 	Rules.fight(s, Rules.STEP)
-	if wolf.hp != 38 or Rules.deer_in_range(s, tower).size() != 2:
+	if wolf.hp != 38 or Rules.prey_in_range(s, tower).size() != 2:
 		return "archer should defend the camp first"
 	s.enemies.clear()
 	Rules.fight(s, Rules.STEP)
-	if Rules.deer_in_range(s, tower).size() != 2:
+	if Rules.prey_in_range(s, tower).size() != 2:
 		return "hunt ignored the bow cooldown"
 	archer.cooldown = 0.0
 	Rules.recall_troop(s, tower, "deck")
 	Rules.fight(s, Rules.STEP)
 	return "free archer hunted" if archer.cooldown else ""
+
+
+static func _hut() -> String:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	var site := Rules.suggested_site(s, "hunting_hut")
+	var wood: int = s.stock.wood
+	if not Rules.build(s, "hunting_hut", site) or s.stock.wood != wood:
+		return "paid for a locked hut"
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING]
+	s.stock.wood = 24
+	if Rules.build(s, "hunting_hut", site) or not Saves.decode_run(Saves.encode_run(s)):
+		return "could not save the hut under construction"
+	for tick in 300:
+		Rules.step(s)
+	if s.sites:
+		return "hunter's hut never finished"
+	var hut: Dictionary = s.buildings.back()
+	s.hero.x = hut.x
+	s.hero.y = hut.y
+	if not Rules.assign(s, hut) or not Rules.add_perch(s, hut):
+		return "the hut accepted a worker or a second perch"
+	if Fixtures.build(s, "archery", Rules.suggested_site(s, "archery")) or Rules.train(s, "archer") or Rules.train(s, "archer"):
+		return "could not train two archers"
+	var hunter: Dictionary = s.people[0]
+	if Rules.post_troop(s, hut, hunter) or not Rules.post_troop(s, hut, s.people[1]):
+		return "expected one archer per hut"
+	var invalid := s.duplicate(true)
+	invalid.people[1].post = hut.id
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		return "loaded two hunters at one hut"
+	invalid.people[1].erase("post")
+	invalid.people[0].kind = "guard"
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		return "loaded a guard at the hut"
+	invalid.people[0].erase("post")
+	if not Rules.post_troop(invalid, invalid.buildings[1], invalid.people[0]):
+		return "posted a guard at the hut"
+
+	hunter.x = hut.x
+	hunter.y = hut.y
+	s.deer.clear()
+	var deer := Rules.add_deer(s, {"x": hut.x + Rules.Hunting.HUT_RADIUS + 1, "y": hut.y}, 0, 42)
+	if Rules.prey_in_range(s, hut) or Rules.deck_height(s, hunter):
+		return "hut extended its range or raised the hunter onto a deck"
+	deer.x -= 1
+	if not Rules.prey_in_range(s, hut):
+		return "deer at the edge of the circle should be in range"
+	deer.x = hut.x + 216
+	for tick in 45:
+		Rules.step(s)
+	var gap := Rules.distance(hunter, s.hearth)
+	if gap <= 90 or not deer.hp:
+		return "hunter did not move out toward the deer"
+	Rules.trigger_raid(s)
+	for tick in 30:
+		Rules.step(s)
+	if not Rules.raid_imminent(s) or Rules.lookout_report(s):
+		return "hunter should not act as a lookout during a raid warning"
+	if Rules.distance(hunter, s.hearth) >= gap or not deer.hp:
+		return "hunter did not break off the chase at the warning"
+	s.waves.clear()
+	s.clock = Rules.DUSK
+	deer.x = hunter.x
+	deer.y = hunter.y
+	Rules.fight(s, Rules.STEP)
+	if not deer.hp:
+		return "hunted at night"
+	s.clock = 30
+	s.messageTime = 0.0
+	s.sounds.clear()
+	Rules.fight(s, Rules.STEP)
+	if deer.hp or s.sounds != ["bow"] or s.effects.back().kind != "arrow":
+		return "failed to resume hunting with a bow"
+	var impact: float = s.effects.back().duration - Rules.ARROW_FADE
+	for tick in ceili(impact / Rules.STEP):
+		if deer.hit <= Rules.HIT_FLASH or s.messageTime:
+			return "deer fell before the arrow arrived"
+		Rules.step(s)
+	if deer.hit > Rules.HIT_FLASH or not s.message.begins_with("Deer down"):
+		return "missing deer hit on impact"
+	return ""
 
 
 static func _delivery() -> String:

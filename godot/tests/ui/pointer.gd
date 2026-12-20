@@ -400,7 +400,7 @@ func _fishing() -> void:
 		return
 	_key(KEY_B)
 	await _capture("fishing-build")
-	_click(Vector2(327, 398))
+	_click(Vector2(327, 382))
 	var site := Rules.suggested_site(s, "fishery")
 	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
 	_visit_finished()
@@ -448,7 +448,7 @@ func _hunting() -> void:
 	var point: Vector2 = (site - ui.camera) * ui.world_scale()
 	_hover(point)
 	await _capture("hunting-preview")
-	_expect(ui.cursor.kind == "tower" and Rules.deer_in_range(s, ui.cursor).size() == 2, "hover over two deer in bow range")
+	_expect(ui.cursor.kind == "tower" and Rules.prey_in_range(s, ui.cursor).size() == 2, "hover over two deer in bow range")
 	_click(point)
 	Fixtures.finish(s)
 	_expect(not ui.panel and s.buildings.back().kind == "tower", "place hunting tower")

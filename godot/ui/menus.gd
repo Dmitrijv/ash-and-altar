@@ -112,12 +112,17 @@ static func objective(s: Dictionary) -> String:
 		return "Building " + Rules.BUILDINGS[site.kind].name
 	var has_food := false
 	var staffed := false
+	var has_hut := false
 	for plot: Dictionary in s.buildings:
-		if plot.kind not in ["farm", "fishery"]:
+		if plot.kind == "hunting_hut":
+			has_hut = true
+			staffed = not Rules.posted_troop(s, plot, "hunter").is_empty()
+		elif plot.kind in ["farm", "fishery"]:
+			staffed = Rules.worker(s, plot) != null
+		else:
 			continue
 		has_food = true
-		if Rules.worker(s, plot):
-			staffed = true
+		if staffed:
 			break
 	if not has_food:
 		if Rules.Tech.FARMING in s.tech:
@@ -128,6 +133,12 @@ static func objective(s: Dictionary) -> String:
 			return "Research Farming or Fishing"
 		return "Council  ·  Research Sustainable living to grow food or fish"
 	if not staffed:
+		if has_hut:
+			if Rules.free_troops(s, "archer"):
+				return "Post an archer at the Hunter's Hut"
+			if not has_building(s, "archery"):
+				return "Build an Archery Range to train a hunter"
+			return "Train or recall an archer for the Hunter's Hut"
 		return "Assign a farmer or fisherman in Work"
 	if not has_building(s, "tower"):
 		return "Build a Watchtower to see farther at night"
@@ -146,7 +157,7 @@ static func construction(s: Dictionary) -> Array:
 	var kinds := ["farm", "tower", "barracks", "archery", "house", "fishery"]
 	if hero.has("building"):
 		kinds.append(hero.building)
-	kinds.append_array(["tavern", "mill", "quarry", "shrine", "chapel", hero.altar])
+	kinds.append_array(["tavern", "hunting_hut", "mill", "quarry", "shrine", "chapel", hero.altar])
 	kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
 		if Rules.research_lock(s, kind):
@@ -282,7 +293,7 @@ static func roster(s: Dictionary) -> Array:
 		var soldier: bool = person.kind != "settler"
 		var role: String = Rules.UNITS[person.kind].name if soldier else "Idle"
 		if person.has("post"):
-			role = "Posted " + role.to_lower()
+			role = "Hunter" if Rules.assigned_post(s, person).kind == "hunting_hut" else "Posted " + role.to_lower()
 		if job and s.sites.has(person.job):
 			role = "Building " + Rules.BUILDINGS[job.kind].name
 		elif job:
@@ -398,11 +409,12 @@ static func priest_choices(s: Dictionary, p: Dictionary) -> Array:
 	return choices
 
 
-static func tower_choices(s: Dictionary, tower: Dictionary) -> Array:
-	var choices := [row("Leave the tower", "")]
-	for kind: String in Rules.TROOPS:
-		var slot := Rules.post_slot(kind)
-		var posted := Rules.posted_troop(s, tower, slot)
+static func post_choices(s: Dictionary, post: Dictionary) -> Array:
+	var choices := [row("Leave the tower" if post.kind == "tower" else "Leave the hut", "")]
+	var slots: Dictionary = Rules.POST_SLOTS[post.kind]
+	for kind: String in slots:
+		var slot: String = slots[kind]
+		var posted := Rules.posted_troop(s, post, slot)
 		if posted:
 			if posted.kind == kind:
 				choices.append(row("Recall " + posted.name, "recall", {
@@ -420,8 +432,8 @@ static func tower_choices(s: Dictionary, tower: Dictionary) -> Array:
 			choices.append(row("Post " + troops[0].name, "post", {
 				"kind": kind, "value": Rules.UNITS[kind].name, "target": troops[0], "troops": troops
 			}))
-	if Rules.perch_available(s):
-		choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, tower)}))
+	if post.kind == "tower" and Rules.perch_available(s):
+		choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, post)}))
 	return choices
 
 
@@ -589,7 +601,7 @@ static func menu(ui: RefCounted) -> Array:
 				send.pusher = available[(lead + offset) % count]
 				send.name = "Send %s & %s" % [send.puller.name, send.pusher.name]
 			return [row("Leave the boar" if ui.cart.id == "boar" else "Leave the cart", ""), send]
-		"tower": return tower_choices(s, ui.tower)
+		"tower", "hunting_hut": return post_choices(s, ui.post)
 		"altar":
 			var idle := Rules.idle(s)
 			var person: String = idle[0].name if idle else "a settler"

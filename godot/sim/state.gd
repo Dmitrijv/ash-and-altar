@@ -350,7 +350,7 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 	return null
 
 
-static func assigned_tower(s: Dictionary, p: Dictionary) -> Dictionary:
+static func assigned_post(s: Dictionary, p: Dictionary) -> Dictionary:
 	if p.has("post"):
 		for b in s.buildings:
 			if b.id == p.post:
@@ -361,8 +361,8 @@ static func assigned_tower(s: Dictionary, p: Dictionary) -> Dictionary:
 static func manning_deck(s: Dictionary, p: Dictionary) -> bool:
 	if not p.has("post") or p.kind == "guard":
 		return false
-	var tower := assigned_tower(s, p)
-	return tower and p.x == tower.x and p.y == tower.y
+	var post := assigned_post(s, p)
+	return post.get("kind") == "tower" and p.x == post.x and p.y == post.y
 
 
 # The deck raises the sprite and its effects. Combat still uses ground coordinates.

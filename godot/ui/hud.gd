@@ -124,11 +124,13 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 		if not c.ui.error_time:
 			var kind: String = c.ui.cursor.kind
 			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
-			if c.ui.cursor.kind == "tower":
-				label += "  ·  Night sight  %d" % Rules.sight_radius(s, c.ui.cursor)
-				var reach := Rules.post_radius(s, "archer")
-				var count := Rules.deer_in_range(s, c.ui.cursor).size()
-				label += "  ·  Bow range  %d  ·  %d deer in range" % [reach, count]
+			if kind in Rules.POST_SLOTS:
+				if kind == "tower":
+					label += "  ·  Night sight  %d  ·  Bow range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "archer")]
+				else:
+					label += "  ·  Hunting radius  %d" % Rules.Hunting.HUT_RADIUS
+				var count := Rules.prey_in_range(s, c.ui.cursor).size()
+				label += "  ·  %d deer in range" % count
 			elif kind == "mill":
 				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
 			elif kind == "quarry":
@@ -230,7 +232,7 @@ static func lookout_label(c: Paint, scene: Dictionary) -> void:
 	if not report:
 		return
 	var lookout: Dictionary = report.lookout
-	var tower := Rules.assigned_tower(scene, lookout)
+	var tower := Rules.assigned_post(scene, lookout)
 	var zoom := c.ui.world_scale()
 	var view := Rect2(c.ui.camera, MID * 2 / zoom)
 	if not view.has_point(Vector2(tower.x, tower.y)) or not view.has_point(Vector2(lookout.x, lookout.y)):

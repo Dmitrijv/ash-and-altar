@@ -242,7 +242,9 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	if kind in Sprites.BUILDING_STRIPS:
 		var frame_x := (floori(time * 5) % 8) * 64
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
-		if kind == "fishery":
+		if kind == "hunting_hut":
+			dst = Rect2(x - 96, y - 111, 192, 216)
+		elif kind == "fishery":
 			dst = Rect2(x - 96, y - 126, 192, 216)
 		elif kind in Rules.CROPS:
 			dst.position.y = y - 84
@@ -280,7 +282,7 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	var column := floori(time * fps) % 8 if row >= 16 else floori(time * 2.5) % 2
 	var dst := Rect2(x - 32 * ratio, y + (height - 54) * ratio, 64 * ratio, 72 * ratio)
 	draw_texture_rect_region(ACTORS, dst, Rect2(column * 64, row * 72, 64, 72))
-	if kind == "tower" and ui.panel == "tower" and (ui.tower.level == 2 or ui.rows[ui.index].action == "perch"):
+	if kind == "tower" and ui.panel == "tower" and (ui.post.level == 2 or ui.rows[ui.index].action == "perch"):
 		draw_texture_rect(PERCH, dst, false)
 	for troop: String in [crew, "guard" if guard else ""]:
 		if not troop:

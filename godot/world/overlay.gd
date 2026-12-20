@@ -370,9 +370,18 @@ func _markers() -> void:
 	for building in _run.buildings:
 		if building.kind == "tower":
 			_watchtower(building)
-		if building.kind in ["farm", "fishery", "quarry"] and building.get("amount", 1) and not Rules.worker(_run, building):
+		var vacant := false
+		if building.kind == "hunting_hut":
+			if is_same(_ui.context.get("target"), building):
+				post_ring(self, Vector2(building.x, building.y), Rules.Hunting.HUT_RADIUS, Color("addec6"))
+			vacant = not Rules.posted_troop(_run, building, "hunter")
+		elif building.kind in ["farm", "fishery", "quarry"]:
+			vacant = building.get("amount", 1) and not Rules.worker(_run, building)
+		if vacant:
 			var top: float = building.y - 28
-			if building.kind == "fishery":
+			if building.kind == "hunting_hut":
+				top = building.y - 50
+			elif building.kind == "fishery":
 				top = building.y - (43 if building.level == 1 else 65)
 			elif building.kind == "quarry":
 				top = building.y - 58
@@ -455,9 +464,9 @@ func _draw() -> void:
 		_brackets(Rules.site_rect(pos), Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
-		if cursor.kind == "tower":
-			for deer: Dictionary in Rules.deer_in_range(_run, cursor):
-				_tip(deer, 35, Color("addec6"))
+		if cursor.kind in Rules.POST_SLOTS:
+			for animal: Dictionary in Rules.prey_in_range(_run, cursor):
+				_tip(animal, 35, Color("addec6"))
 		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")
 		var base := Rules.site_rect(cursor)
 		draw_rect(base.grow(-2), Color(color, 66.0 / 255))

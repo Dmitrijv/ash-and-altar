@@ -23,7 +23,7 @@ const NODES = {
 
 	SUSTAINABLE_LIVING: {
 		"name": "Sustainable living", "needs": [], "seconds": 4, "cost": {"food": 1},
-		"text": "Opens the Farming and Fishing research paths.",
+		"text": "Build a Hunter's Hut. Opens the Farming and Fishing research paths.",
 	},
 	FARMING: {
 		"name": "Farming", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},

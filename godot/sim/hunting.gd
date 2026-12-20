@@ -1,6 +1,7 @@
 extends "res://sim/state.gd"
 
 const FOOD = 4
+const HUT_RADIUS = 13 * TILE
 const SPEED = 16.0
 const STRIDE = SPEED * STEP
 const CLEARANCE = 29

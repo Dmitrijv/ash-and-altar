@@ -84,6 +84,10 @@ const BUILDINGS = {
 		"name": "Fisherman's Hut", "cost": {"wood": 5},
 		"text": "Place on a dry bank next to water. One fisherman brings catches to the hearth.",
 	},
+	"hunting_hut": {
+		"name": "Hunter's Hut", "cost": {"wood": 5},
+		"text": "One archer roams for deer by day. Idle settlers bring the meat home.",
+	},
 	"mill": {
 		"name": "Lumber Mill", "cost": {"wood": 5, "stone": 1},
 		"text": "Build on two tiles near trees. Gain %d%% more timber when the mill is closer.",
@@ -102,7 +106,7 @@ const BUILDINGS = {
 	},
 	"archery": {
 		"name": "Archery Range", "cost": {"wood": 7, "stone": 3},
-		"text": "Train up to %d archers. Post them at towers to hunt deer. Drill raises the limit.",
+		"text": "Train up to %d archers for towers and hunting huts. Drill raises the limit.",
 	},
 	"chapel": {
 		"name": "Chapel", "cost": {"wood": 6, "stone": 3},
@@ -157,6 +161,10 @@ const BUILDINGS = {
 }
 
 const TROOPS = ["guard", "archer", "priest"]
+const POST_SLOTS = {
+	"tower": {"guard": "guard", "archer": "deck", "priest": "deck"},
+	"hunting_hut": {"archer": "hunter"},
+}
 const PEOPLE = ["settler"] + TROOPS
 const UNITS = {
 	"guard": {

@@ -57,6 +57,8 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 static func research_lock(s: Dictionary, kind: String) -> String:
 	if kind in ["farm", "tavern"] and Tech.FARMING not in s.tech:
 		return "Research Farming"
+	if kind == "hunting_hut" and Tech.SUSTAINABLE_LIVING not in s.tech:
+		return "Research Sustainable living"
 	if kind == "fishery" and Tech.FISHING not in s.tech:
 		return "Research Fishing"
 	if kind == "mill" and Tech.MILLING not in s.tech:
@@ -87,7 +89,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 
 
 static func site_half_size(kind: String) -> int:
-	return TILE >> 1 if kind in ["tower", "fishery", "mill", "quarry"] or kind in ALTARS or kind in PLANTS else TILE
+	return TILE >> 1 if kind in POST_SLOTS or kind in ["fishery", "mill", "quarry"] or kind in ALTARS or kind in PLANTS else TILE
 
 
 static func site_rect(pos: Dictionary, kind: String = "") -> Rect2:
@@ -415,11 +417,11 @@ static func improve_hut(s: Dictionary, hut: Dictionary, boat: bool) -> String:
 	return ""
 
 
-static func tower_error(s: Dictionary, tower: Dictionary) -> String:
-	if tower.get("kind") != "tower" or not s.buildings.any(func(b): return is_same(b, tower)):
-		return "Choose a Watchtower"
-	if distance(s.hero, tower) > 37:
-		return "Approach the Watchtower"
+static func post_error(s: Dictionary, post: Dictionary) -> String:
+	if post.get("kind") not in POST_SLOTS or not s.buildings.any(func(b): return is_same(b, post)):
+		return "Choose a completed post"
+	if distance(s.hero, post) > 37:
+		return "Approach the " + BUILDINGS[post.kind].name
 	return ""
 
 
@@ -433,7 +435,9 @@ static func perch_available(s: Dictionary) -> bool:
 
 
 static func perch_error(s: Dictionary, tower: Dictionary) -> String:
-	var issue := tower_error(s, tower)
+	if tower.get("kind") != "tower":
+		return "Choose a Watchtower"
+	var issue := post_error(s, tower)
 	if issue:
 		return issue
 	return "" if perch_available(s) else "Need the mason's plans"
@@ -507,6 +511,10 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 		return "Light your hearth first"
 	if target.has("remaining"):
 		return "Still under construction"
+	if target.kind == "deer":
+		return "Idle settlers fetch game automatically"
+	if target.kind in POST_SLOTS:
+		return "Post a troop here"
 	if target.kind in PLANTS and not s.map.nodes.any(func(n): return is_same(n, target)):
 		return "Plant unavailable"
 	if target.kind == "fishery" and not s.buildings.any(func(b): return is_same(b, target)):

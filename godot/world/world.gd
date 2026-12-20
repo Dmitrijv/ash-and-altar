@@ -121,6 +121,8 @@ func _range() -> void:
 	elif kind == "tower":
 		radius = Rules.sight_radius(_run, _ui.cursor)
 		Overlay.post_ring(self, pos, Rules.post_radius(_run, "archer"), Color("addec6"))
+	elif kind == "hunting_hut":
+		Overlay.post_ring(self, pos, Rules.Hunting.HUT_RADIUS, Color("addec6"))
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0

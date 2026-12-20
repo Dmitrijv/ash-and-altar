@@ -146,7 +146,7 @@ static func _on_watch(s: Dictionary, p: Dictionary) -> bool:
 		return false
 	if p.kind != "guard":
 		return manning_deck(s, p)
-	var tower := assigned_tower(s, p)
+	var tower := assigned_post(s, p)
 	return tower and distance(p, tower) <= POST_RADIUS
 
 
@@ -411,13 +411,9 @@ static func _defend(s: Dictionary, b: Dictionary) -> void:
 		effect(s, "ring", target, target, color)
 
 
-static func post_slot(kind: String) -> String:
-	return "guard" if kind == "guard" else "deck"
-
-
-static func posted_troop(s: Dictionary, tower: Dictionary, slot: String) -> Dictionary:
+static func posted_troop(s: Dictionary, post: Dictionary, slot: String) -> Dictionary:
 	for p in s.people:
-		if p.hp > 0 and p.get("post") == tower.id and post_slot(p.kind) == slot:
+		if p.hp > 0 and p.get("post") == post.id and POST_SLOTS[post.kind][p.kind] == slot:
 			return p
 	return {}
 
@@ -426,26 +422,27 @@ static func free_troops(s: Dictionary, kind: String) -> Array:
 	return s.people.filter(func(p): return p.kind == kind and p.hp > 0 and not p.has("post"))
 
 
-static func post_troop(s: Dictionary, tower: Dictionary, troop: Dictionary) -> String:
-	var issue := tower_error(s, tower)
+static func post_troop(s: Dictionary, post: Dictionary, troop: Dictionary) -> String:
+	var issue := post_error(s, post)
 	if issue:
 		return issue
-	if troop.get("kind") not in TROOPS or not free_troops(s, troop.kind).any(func(p): return is_same(p, troop)):
+	var slots: Dictionary = POST_SLOTS[post.kind]
+	if troop.get("kind") not in slots or not free_troops(s, troop.kind).any(func(p): return is_same(p, troop)):
 		return "Troop unavailable"
-	if posted_troop(s, tower, post_slot(troop.kind)):
+	if posted_troop(s, post, slots[troop.kind]):
 		return "Recall the current troop first"
-	troop.post = tower.id
+	troop.post = post.id
 	if not mobile_troops(s):
 		s.rally = false
-	announce(s, troop.name + " posted at the Watchtower")
+	announce(s, troop.name + " posted at the " + BUILDINGS[post.kind].name)
 	return ""
 
 
-static func recall_troop(s: Dictionary, tower: Dictionary, slot: String) -> String:
-	var issue := tower_error(s, tower)
+static func recall_troop(s: Dictionary, post: Dictionary, slot: String) -> String:
+	var issue := post_error(s, post)
 	if issue:
 		return issue
-	var troop := posted_troop(s, tower, slot)
+	var troop := posted_troop(s, post, slot)
 	if not troop:
 		return "No troops posted here"
 	troop.erase("post")
@@ -462,7 +459,7 @@ static func post_radius(s: Dictionary, kind: String) -> int:
 static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
 	if guard.kind != "guard" or not guard.has("post"):
 		return false
-	var tower := assigned_tower(s, guard)
+	var tower := assigned_post(s, guard)
 	if not tower or distance(guard, tower) > POST_RADIUS:
 		return false
 	var crew := posted_troop(s, tower, "deck")
@@ -566,9 +563,24 @@ static func hunting_safe(s: Dictionary) -> bool:
 	return not night(s) and not s.enemies and not raid_imminent(s)
 
 
-static func deer_in_range(s: Dictionary, site: Dictionary) -> Array:
-	var reach := post_radius(s, "archer")
+static func prey_in_range(s: Dictionary, site: Dictionary) -> Array:
+	var reach := Hunting.HUT_RADIUS if site.kind == "hunting_hut" else post_radius(s, "archer")
 	return s.deer.values().filter(func(d): return d.hp and distance(site, d) <= reach)
+
+
+static func _hunt(s: Dictionary, p: Dictionary, post: Dictionary, dt: float) -> void:
+	if p.attack > 0:
+		return
+	var animal: Variant = nearest(p, prey_in_range(s, post))
+	if post.kind == "hunting_hut":
+		if not animal:
+			fall_back(s, p, dt, post)
+			return
+		if not walk(s.map, p, animal, 55 * dt, UNITS.archer.range):
+			return
+	if not animal or not _strike(s, p, animal, UNITS.archer, 1, "#ffefac"):
+		return
+	animal.moving = false
 
 
 static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
@@ -579,12 +591,17 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 			_pray(s, p, dt)
 			return
 	var stats: Dictionary = UNITS[p.kind]
-	var tower := assigned_tower(s, p)
-	var on_deck: bool = not tower.is_empty() and p.kind != "guard"
-	if tower and not walk(s.map, p, tower, dt * 55, 0 if on_deck else POST_RADIUS):
+	var post := assigned_post(s, p)
+	var tower: bool = post.get("kind") == "tower"
+	var on_deck: bool = tower and p.kind != "guard"
+	if tower and not walk(s.map, p, post, dt * 55, 0 if on_deck else POST_RADIUS):
+		return
+	if post and p.kind == "archer" and hunting_safe(s):
+		_hunt(s, p, post, dt)
 		return
 
-	var anchor: Dictionary = tower if tower else (s.hero if s.rally else s.hearth)
+	var rallied: bool = s.rally and not post
+	var anchor: Dictionary = post if tower else (s.hero if rallied else s.hearth)
 	var reach: int = post_radius(s, p.kind) if on_deck else stats.range
 	if p.kind == "priest":
 		if p.cooldown <= 0 and _cast_healing(s, p, allies, reach):
@@ -593,16 +610,9 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 			fall_back(s, p, dt, anchor)
 		return
 
-	if on_deck and not p.cooldown and hunting_safe(s):
-		var deer: Variant = nearest(p, s.deer.values(), reach)
-		if deer:
-			_strike(s, p, deer, stats, 1, "#ffefac")
-			deer.moving = false
-		return
-
 	# Measure from the tower so a retreating raider cannot draw the guard away.
-	var radius := post_radius(s, p.kind) if tower else (105 if s.rally else 158)
-	var target: Variant = nearest(tower if tower else p, s.enemies, radius)
+	var radius := post_radius(s, p.kind) if tower else (105 if rallied else 158)
+	var target: Variant = nearest(post if tower else p, s.enemies, radius)
 	# Don't take a long detour around water to intercept a nearby raider.
 	if tower and not on_deck and target and not _clear(s.map, p, target):
 		target = null
@@ -617,11 +627,11 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	power += bonus(s, Tech.STEEL)
 	if tower:
 		power += bonus(s, Tech.SENTINELS)
-	elif s.rally:
+	elif rallied:
 		power += bonus(s, Tech.WAR_HORN)
 	if not _strike(s, p, target, stats, power, "#ffefac"):
 		return
-	if on_deck and tower.level == 2:
+	if on_deck and post.level == 2:
 		var others: Array = s.enemies.filter(func(e): return not is_same(e, target))
 		var second: Variant = nearest(p, others, reach)
 		if second:

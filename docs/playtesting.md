@@ -36,6 +36,8 @@ Run `& $godot --path godot -- --seed=471064` and choose **New Journey**. X on he
 
 Start as the Warden and look east before placing the hearth. Two deer graze near the party. Watch them lower their heads, nibble grass and raise their heads before walking on. The colony clock should stay still. Lighting the hearth should leave the deer where they are.
 
+After Sustainable living, preview a Hunter's Hut near the hearth. Check the 13-tile circle and deer count. With two free archers, use **B** or **X / Square** on the posting row to choose the second. Trigger a raid during pursuit. The hunter should return to defend the hearth and resume hunting once the camp is safe. Recall the archer at the hut and try rallying again.
+
 Light the hearth at spawn and place a Watchtower five tiles east and two north. The mint circle shows bow range and the dotted circle shows night sight. Assign Nell to cut timber, build an Archery Range and train an archer after the first timber delivery. Post the archer at the tower. The first deer may have moved on by then. Wait for another to wander into range. By day, a peach marker follows each downed deer from the field to the idle settler carrying it home. Stock rises by four food at the hearth. Raid warnings, fighting and night stop new hunts and pickups. Carriers already on the way home finish the trip.
 
 Check the roof counters in Wide and Close. The Barracks and Archery Range each start at `0/3`. Drill raises both limits to 5. The Chapel starts at `0/2` and gains one priest slot per upgrade. Compare its roof with the separate prayer count in **Train troops**. Posting a troop keeps its slot. Death or returning to work frees it. Enlisted veterans use no training slots.
