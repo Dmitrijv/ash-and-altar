@@ -242,7 +242,10 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	if kind in Sprites.BUILDING_STRIPS:
 		var frame_x := (floori(time * 5) % 8) * 64
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
-		if kind == "hunting_hut":
+		if kind == "campfire":
+			frame_x = (floori(time * 10) % 8) * 64
+			dst = Rect2(x - 96, y - 126, 192, 216)
+		elif kind == "hunting_hut":
 			dst = Rect2(x - 96, y - 111, 192, 216)
 		elif kind == "fishery":
 			dst = Rect2(x - 96, y - 126, 192, 216)

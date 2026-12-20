@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _people, _research, _industry, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _cart, _perch]:
+	for check in [_construction, _people, _research, _industry, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -185,7 +185,7 @@ static func _industry() -> String:
 	if ui.rows[ui.index].tech != Rules.Tech.QUARRYING or not ui.rows[ui.index].issue:
 		return "missing locked quarry research"
 	s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.QUARRYING, Rules.Tech.MILLING]
-	Test.actions(ui, ["back", "build", "up", "up", "up", "up", "up", "accept"])
+	Test.actions(ui, ["back", "build", "up", "up", "up", "up", "up", "up", "accept"])
 	if ui.panel != "place" or ui.cursor.kind != "quarry" or Rules.site_error(s, ui.cursor):
 		return "quarry suggestion"
 	Test.actions(ui, ["right", "left", "accept"])
@@ -326,6 +326,33 @@ static func _hunting_hut() -> String:
 		return "the hunter should stay assigned through a rally"
 	_pad(input, [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
 	return "recall should free the archer" if ui.panel or Rules.free_troops(s, "archer").size() != 2 else ""
+
+
+static func _campfire() -> String:
+	var ui := Controller.new(Test.Memory.new())
+	ui.start_fresh("warden", 471064)
+	var s := ui.game
+	var input := Controls.new(ui)
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X])
+	for i in 4:
+		_pad(input, [JOY_BUTTON_DPAD_DOWN])
+	_pad(input, [JOY_BUTTON_A])
+	if ui.panel != "place" or ui.cursor.kind != "campfire" or Rules.site_error(s, ui.cursor):
+		return "could not select a campfire by gamepad"
+	ui.move_site(s.hearth.x + 9 * Rules.TILE, s.hearth.y)
+	for i in 5:
+		_pad(input, [JOY_BUTTON_DPAD_RIGHT])
+	if ui.cursor.x != s.hearth.x + 14 * Rules.TILE or Rules.site_error(s, ui.cursor):
+		return "gamepad cursor could not reach the campfire limit"
+	_pad(input, [JOY_BUTTON_A])
+	_visit_finished(ui)
+	if ui.panel != "campfire" or ui.rows[0].action or ui.rows[2].issue != "Train at the Archery Range":
+		return "campfire should default to leaving and explain how to post an archer"
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_RIGHT])
+	if ui.panel != "place" or Rules.distance(ui.cursor, s.hearth) <= Rules.BUILD_RADIUS or Rules.site_error(s, ui.cursor):
+		return "gamepad cursor could not move into the new territory"
+	_pad(input, [JOY_BUTTON_A])
+	return "forward tower placement failed" if ui.panel or s.sites.size() != 1 else ""
 
 
 static func _chapel() -> String:

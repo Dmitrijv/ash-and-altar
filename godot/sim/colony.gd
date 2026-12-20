@@ -130,13 +130,40 @@ static func magma_forge(map: Dictionary, pos: Dictionary) -> bool:
 	return false
 
 
+static func _placement_radius(source: String, kind: String) -> int:
+	return BUILD_RADII[source] + (CAMPFIRE_MARGIN if kind == "campfire" else 0)
+
+
+static func in_build_range(buildings: Array, pos: Dictionary, kind := "", margin := 0) -> bool:
+	for b: Dictionary in buildings:
+		if b.kind in BUILD_RADII and distance(b, pos) <= _placement_radius(b.kind, kind) + margin:
+			return true
+	return false
+
+
+static func build_area(map: Dictionary, buildings: Array, kind := "") -> Dictionary:
+	var area := {}
+	for b: Dictionary in buildings:
+		if b.kind not in BUILD_RADII:
+			continue
+		var radius := _placement_radius(b.kind, kind)
+		var reach := floori(radius / float(TILE))
+		for x in range(reach, -reach - 1, -1):
+			for y in range(-reach, reach + 1):
+				var offset := Vector2i(x, y) * TILE
+				var point := Vector2i(b.x, b.y) + offset
+				if offset.length_squared() <= radius * radius and _index(map, point.x, point.y) >= 0:
+					area[point] = true
+	return area
+
+
 static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String:
 	if s.hearth and kind != "quarry":
-		if distance(s.hearth, pos) > BUILD_RADIUS:
-			return "Too far from the hearth"
-		if kind == "mill" and _length(pos.x + TILE - s.hearth.x, pos.y - s.hearth.y) > BUILD_RADIUS:
-			return "Too far from the hearth"
-	if kind in ["mill", "quarry"] and (center(pos.x) != pos.x or center(pos.y) != pos.y):
+		if not in_build_range(s.buildings, pos, kind):
+			return "Outside build area"
+		if kind == "mill" and not in_build_range(s.buildings, {"x": pos.x + TILE, "y": pos.y}):
+			return "Outside build area"
+	if kind in ["mill", "quarry", "campfire"] and (center(pos.x) != pos.x or center(pos.y) != pos.y):
 		return "Choose a tile"
 	var base := site_rect(pos, kind)
 	var reserved: Array = s.buildings + s.sites.values()
@@ -200,23 +227,23 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 			return quarry_face(s.map, pos) >= 0 and not site_error(s, pos, kind)
 		var site := landmark_site(s.map, fire, accepts)
 		return site if site else {"x": fire.x, "y": fire.y}
-	var tree: Variant = find_work(s, "wood") if kind == "mill" else null
-	var reach := floori(BUILD_RADIUS / float(TILE))
+	if kind != "campfire":
+		for b: Dictionary in s.buildings:
+			if b.kind == "campfire" and distance(b, s.hero) < distance(fire, s.hero):
+				fire = b
+	var tree: Variant = find_work(s, "wood", fire) if kind == "mill" else null
+	var origin := Vector2(tree.x, tree.y) if tree else Vector2(fire.x, fire.y)
 	# Preserve search order for equally distant sites. Array.sort_custom is unstable.
 	var by_distance := {}
-	for x in range(reach, -reach - 1, -1):
-		for y in range(-reach, reach + 1):
-			var d2 := x * x + y * y
-			if d2 * TILE * TILE > BUILD_RADIUS * BUILD_RADIUS:
-				continue
-			var pos := {"x": fire.x + x * TILE, "y": fire.y + y * TILE}
-			if tree:
-				d2 = int(Vector2(pos.x, pos.y).distance_squared_to(Vector2(tree.x, tree.y)))
-			if not by_distance.has(d2):
-				by_distance[d2] = []
-			by_distance[d2].append(pos)
+	for point: Vector2i in build_area(s.map, s.buildings, kind):
+		var d2 := int(origin.distance_squared_to(Vector2(point)))
+		if not by_distance.has(d2):
+			by_distance[d2] = []
+		by_distance[d2].append({"x": point.x, "y": point.y})
 	var distances := by_distance.keys()
 	distances.sort()
+	if kind == "campfire":
+		distances.reverse()
 	var blocked := {}
 	var fallback := {}
 	var prefer_magma := kind == "forge" and is_ashlands(s.map)
@@ -913,11 +940,15 @@ static func _trip_length(map: Dictionary, start: Dictionary, end: Dictionary) ->
 	return distance(start, route.back()) + (route.size() - 1) * TILE
 
 
-static func timber_destination(s: Dictionary, start: Dictionary) -> Dictionary:
+static func accepts_delivery(kind: String, cargo: String) -> bool:
+	return kind == "campfire" or (kind == "mill" and cargo == "wood")
+
+
+static func delivery_destination(s: Dictionary, start: Dictionary, cargo: String) -> Dictionary:
 	var best: Dictionary = s.hearth
 	var shortest := INF
 	for b in s.buildings:
-		if b.kind != "mill":
+		if not accepts_delivery(b.kind, cargo):
 			continue
 		if shortest == INF:
 			shortest = _trip_length(s.map, start, s.hearth)
@@ -930,25 +961,30 @@ static func timber_destination(s: Dictionary, start: Dictionary) -> Dictionary:
 	return best
 
 
+static func _choose_dropoff(s: Dictionary, p: Dictionary) -> void:
+	var destination := delivery_destination(s, p, p.carrying)
+	if not is_same(destination, s.hearth):
+		p.dropoff = s.buildings.find(destination)
+
+
 static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> void:
 	if p.carrying:
 		var speed := 50.0 if p.carrying == "relic" and trade(p) == "relic" else 35.0
 		speed *= multiplier(s, Tech.PACKS)
-		var destination: Dictionary = s.buildings[p.mill] if p.has("mill") else s.hearth
+		var destination: Dictionary = s.buildings[p.dropoff] if p.has("dropoff") else s.hearth
 		if not walk(s.map, p, destination, speed * dt, 19):
 			return
-		if p.has("mill"):
+		p.erase("dropoff")
+		if destination.kind == "mill":
 			# Small loads earn the mill bonus over multiple deliveries.
-			var mill: Dictionary = s.buildings[p.mill]
-			var extra: int = mill.get("offcuts", 0) + p.load * bonus(s, Tech.MILLING)
+			var extra: int = destination.get("offcuts", 0) + p.load * bonus(s, Tech.MILLING)
 			p.load += floori(extra / 100.0)
-			mill.offcuts = extra % 100
-			p.erase("mill")
+			destination.offcuts = extra % 100
 		s.stock[p.carrying] += p.load
 		if p.carrying == "food":
 			Tavern.serve(Tavern.find(s), node.kind)
 		if p.carrying == "relic":
-			announce(s, "Relic delivered to the hearth", "research")
+			announce(s, "Relic delivered to the " + BUILDINGS[destination.kind].name.to_lower(), "research")
 		else:
 			s.sounds.append("gather")
 		effect(s, "ring", p, p, "#ffda80")
@@ -981,10 +1017,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 	p.carrying = "food" if resource in PLANTS else resource
 	p.load = mini(node.amount, load_limit(p, resource))
 	node.amount -= p.load
-	if resource == "wood" and Tech.MILLING in s.tech:
-		var destination := timber_destination(s, p)
-		if destination.kind == "mill":
-			p.mill = s.buildings.find(destination)
+	_choose_dropoff(s, p)
 	if not node.amount and node.kind in PLANTS:
 		start_growth(s, node)
 
@@ -1006,6 +1039,8 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 		if trips.has(p.id):
 			var pickup: Dictionary = trips[p.id]
 			fetch_food(s, p, pickup, pickup.get("food", Hunting.yield_food(s)), dt)
+			if p.carrying:
+				_choose_dropoff(s, p)
 		else:
 			fall_back(s, p, dt, s.hearth)
 		return

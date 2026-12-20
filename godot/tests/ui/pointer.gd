@@ -319,6 +319,7 @@ func _route() -> void:
 		await _fishing()
 		await _hunting()
 		await _industry()
+		await _campfire()
 		await _travelers()
 		await _tavern()
 		await _chapel()
@@ -376,7 +377,7 @@ func _ashlands() -> void:
 	for i in 4:
 		_key(KEY_DOWN)
 	await _capture("ashlands-hut-build")
-	_click(Vector2(327, 396))
+	_click(Vector2(327, 380))
 	var site := Rules.suggested_site(s, "hunting_hut")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
 	_hover(point)
@@ -527,7 +528,7 @@ func _plants() -> void:
 	_key(KEY_B)
 	_key(KEY_DOWN)
 	await _capture("sapling")
-	_click(Vector2(320, 260))
+	_click(Vector2(320, 247))
 	var site := Rules.suggested_site(s, "berries")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
 	_hover(point)
@@ -579,7 +580,7 @@ func _fishing() -> void:
 		return
 	_key(KEY_B)
 	await _capture("fishing-build")
-	_click(Vector2(327, 382))
+	_click(Vector2(327, 362))
 	var site := Rules.suggested_site(s, "fishery")
 	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
 	_visit_finished()
@@ -655,7 +656,7 @@ func _hunting() -> void:
 	_key(KEY_DOWN)
 	_key(KEY_DOWN)
 	await _capture("archery-range")
-	_click(Vector2(327, 329))
+	_click(Vector2(327, 314))
 	var range_site := Rules.suggested_site(s, "archery")
 	_click((Vector2(range_site.x, range_site.y) - ui.camera) * ui.world_scale())
 	Fixtures.finish(s)
@@ -720,7 +721,7 @@ func _industry() -> void:
 	for row in 4:
 		_key(KEY_DOWN)
 	await _capture("mill")
-	_click(Vector2(327, 380))
+	_click(Vector2(327, 362))
 	var tree: Dictionary = Rules.find_work(s, "wood")
 	var site := Rules.suggested_site(s, "mill")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
@@ -739,7 +740,7 @@ func _industry() -> void:
 	for row in 5:
 		_key(KEY_DOWN)
 	await _capture("quarry")
-	_click(Vector2(327, 418))
+	_click(Vector2(327, 396))
 	await _capture("quarry-preview")
 	_click((Vector2(ui.cursor.x, ui.cursor.y) - ui.camera) * ui.world_scale())
 	_visit_finished()
@@ -763,6 +764,59 @@ func _industry() -> void:
 	_expect(not quarry.amount and not s.people[2].job, "quarry ran dry and released its miner")
 	await _capture("quarry-exhausted")
 	ui.options.wide = true
+	ui.to_title()
+
+
+func _campfire() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 471064)
+	var s: Dictionary = ui.game
+	s.stock.wood = 32
+	s.stock.stone = 10
+	_key(KEY_E)
+	_key(KEY_B)
+	for row in 4:
+		_key(KEY_DOWN)
+	await _capture("campfire-build")
+	_click(Vector2(327, 398))
+	var site := Vector2(s.hearth.x + 14 * Rules.TILE, s.hearth.y)
+	_hover(site - ui.camera)
+	await _capture("campfire-preview")
+	_expect(ui.panel == "place" and ui.cursor.kind == "campfire" and not Rules.site_error(s, ui.cursor), "preview the forward campfire")
+	if failed:
+		return
+	_click(site - ui.camera)
+	Fixtures.finish(s)
+	var camp: Dictionary = s.buildings.back()
+	Fixtures.build(s, "barracks", Rules.suggested_site(s, "barracks"))
+	Rules.train(s, "guard")
+	s.hero.x = camp.x + 29
+	s.hero.y = camp.y + 12
+	_key(KEY_E)
+	await _capture("campfire-post")
+	_click(Vector2(640, 480))
+	_expect(not ui.panel and Rules.posted_troop(s, camp, "guard") == s.people[0], "post a guard at the campfire")
+	if failed:
+		return
+	for tick in 60:
+		app.frame(0.1)
+	_key(KEY_B)
+	await _capture("campfire-list")
+	_click(Vector2(327, 231))
+	var forward: Vector2 = site + Vector2(4, 1) * Rules.TILE - ui.camera
+	_hover(forward)
+	await _capture("campfire-range")
+	_click(forward)
+	_expect(not ui.panel and s.sites.size() == 1, "build a Watchtower beyond the hearth")
+	ui.options.wide = false
+	await _capture("campfire-close")
+	s.clock = Rules.DUSK + 10
+	_key(KEY_B)
+	_key(KEY_ENTER)
+	await _capture("campfire-night")
+	ui.options.wide = true
+	_key(KEY_ESCAPE)
+	_key(KEY_ESCAPE)
 	ui.to_title()
 
 
@@ -1077,7 +1131,7 @@ func _altars() -> void:
 			_key(KEY_B)
 			await _capture("mercy-built")
 		var kind: String = Rules.COMMON_ALTARS[i]
-		var point := Vector2(327, 514 + i * 54)
+		var point := Vector2(327, 532 + i * 42)
 		_hover(point)
 		_expect(ui.rows[ui.index].kind == kind, "hover " + kind)
 		_click(point)

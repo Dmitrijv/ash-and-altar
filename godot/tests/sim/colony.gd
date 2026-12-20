@@ -164,7 +164,7 @@ static func _placement() -> String:
 		return "meadows should allow building"
 	if Rules.build(s, "farm", s.hearth) != "Site occupied":
 		return "overlap"
-	if Rules.build(s, "farm", {"x": s.hearth.x + 228, "y": s.hearth.y}) != "Too far from the hearth":
+	if Rules.build(s, "farm", {"x": s.hearth.x + 228, "y": s.hearth.y}) != "Outside build area":
 		return "building radius"
 	if s.stock != before or s.buildings.size() != 1:
 		return "invalid placement charged or built"

@@ -281,12 +281,14 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				if b.crop not in Rules.CROPS:
 					return false
 			jobs[b.id] = b.kind
-		elif b.kind in ["mill", "quarry"]:
+		elif b.kind in ["mill", "quarry", "campfire"]:
 			if b.has("offcuts") and (b.kind != "mill" or not _fields(b, ["offcuts"]) or b.offcuts < 0 or b.offcuts >= 100):
 				return false
 			if b.level != 1 or Rules.research_lock(s, b.kind) or not Rules.land(valley, b.x, b.y):
 				return false
 			if Rules.center(b.x) != b.x or Rules.center(b.y) != b.y:
+				return false
+			if b.kind == "campfire" and not Rules.in_build_range(s.buildings.slice(0, i), b, b.kind):
 				return false
 			if b.kind == "quarry":
 				var face := Rules.quarry_face(valley, b)
@@ -495,9 +497,15 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		if p.carrying == null and p.load != 0:
 			return false
 		if p.has("mill"):
-			if p.carrying != "wood" or not _fields(p, ["mill"]) or p.mill < 0 or p.mill >= s.buildings.size():
+			# Earlier journeys only recorded timber trips to a mill.
+			p.dropoff = p.mill
+			p.erase("mill")
+		if p.has("dropoff"):
+			if not _fields(p, ["dropoff"]) or p.dropoff < 0 or p.dropoff >= s.buildings.size():
 				return false
-			if s.buildings[p.mill].kind != "mill":
+			if p.kind != "settler" or p.carrying not in ["wood", "stone", "food", "relic"] or jobs.get(p.job) == "fishery":
+				return false
+			if not Rules.accepts_delivery(s.buildings[p.dropoff].kind, p.carrying):
 				return false
 		if jobs.get(p.job) != "fishery":
 			for field in ["spot", "bank", "voyage", "leg", "recall", "brokenRod", "driftwood"]:

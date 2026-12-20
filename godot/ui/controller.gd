@@ -307,7 +307,7 @@ func fullscreen() -> void:
 func _within_site_limits(site: Dictionary) -> bool:
 	if site.x < 0 or site.y < 0 or site.x >= game.map.cols * Rules.TILE or site.y >= game.map.rows * Rules.TILE:
 		return false
-	return cursor.kind == "quarry" or Rules.distance(site, game.hearth) <= Rules.BUILD_RADIUS + Rules.TILE
+	return cursor.kind == "quarry" or Rules.in_build_range(game.buildings, site, cursor.kind, Rules.TILE)
 
 
 func move_site(x: float, y: float) -> void:
@@ -395,7 +395,7 @@ func interact() -> void:
 		"cart":
 			cart = target
 			open("cart")
-		"tower", "hunting_hut": open(target.kind, target)
+		"tower", "hunting_hut", "campfire": open(target.kind, target)
 		"fishery":
 			hut = target
 			open("fishery")

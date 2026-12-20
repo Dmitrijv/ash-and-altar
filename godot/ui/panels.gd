@@ -137,9 +137,9 @@ static func modal(c: Paint) -> void:
 			if person:
 				totals = "%s carries %d stone per trip" % [person.name, mini(left, Rules.load_limit(person, "stone"))]
 			elif left:
-				totals = "One worker hauls stone to the hearth"
+				totals = "One worker hauls stone"
 			elif Rules.worker(s, ui.quarry):
-				totals = "Last load on the way to the hearth"
+				totals = "Last load on the way"
 		"fishery":
 			kind = "fishery"
 			var hut: Dictionary = ui.hut
@@ -154,7 +154,7 @@ static func modal(c: Paint) -> void:
 			elif person:
 				body = "%s will bring fish back here." % person.name
 			elif choice.action == "release":
-				body = "Idle settlers take fish to the hearth."
+				body = "Idle settlers collect the fish."
 			else:
 				body = "Schools give larger catches and may yield timber."
 		"cart":
@@ -174,6 +174,17 @@ static func modal(c: Paint) -> void:
 			var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
 			body = "An archer brings %s here by day." % prey
 			totals = "Radius %d  ·  %s" % [Rules.Hunting.hut_radius(s), _storage(s, ui.post)]
+		"campfire":
+			kind = "campfire"
+			title = Rules.BUILDINGS[kind].name
+			body = "Workers deliver here if closer."
+			totals = "One guard and one archer can stay here"
+			if ui.rows[ui.index].get("kind") == "guard":
+				body = "Guards patrol around the fire."
+				totals = "Patrol radius  %d" % Rules.POST_RADIUS
+			elif ui.rows[ui.index].get("kind") == "archer":
+				body = "Archers defend the camp on foot."
+				totals = "Bow range  %d" % Rules.UNITS.archer.range
 		"tower":
 			kind = "tower"
 			var guard := Rules.posted_troop(s, ui.post, "guard")
@@ -254,7 +265,7 @@ static func modal(c: Paint) -> void:
 	var group := ui.panel == "visitor" and ui.guests.size() > 1
 	c.frame(342, y, 596, h, true)
 	c.text(title, 640, y + 57, 35, Paint.CREAM, CENTER, true)
-	c.rule(403, y + (90 if kind in ["tower", "hunting_hut", "fishery", "bard", "tavern"] else 98), 474)
+	c.rule(403, y + (90 if kind in ["tower", "campfire", "hunting_hut", "fishery", "bard", "tavern"] else 98), 474)
 	if kind:
 		c.preview(kind, 640, y + 155, crew, show_guard)
 	if kind == "tavern":
@@ -313,12 +324,12 @@ static func tabs(c: Paint, labels: Array) -> void:
 static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
-	var food := "Sustainable living opens hunting. Research Farming or Fishing. Idle settlers haul fish from huts to the hearth."
+	var food := "Sustainable living opens hunting. Research Farming or Fishing. Idle settlers fetch fish from huts."
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles hut storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		food = "Research Sustainable living, then Farming or Hunting. Pick berries in Work. Bushes regrow."
-		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Idle settlers haul meat from huts or tower kills to the hearth. Storekeeping doubles hut storage."]
+		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Idle settlers haul meat from huts or tower kills. Storekeeping doubles hut storage."]
 		research = ["Ashlands", "Cinders draw out more lizards. Smoke curing raises each catch from %d to %d food. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.Hunting.LIZARD_FOOD, Rules.Tech.ASHLANDS[Rules.Tech.SMOKING].food, Rules.MAGMA_HASTE]]
 	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
@@ -333,7 +344,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
-			["Toolcraft", "Research Milling for shorter timber trips and extra wood. Research Quarrying to mine a finite supply of stone at the foot of a mountain."],
+			["Campfires and Toolcraft", "Dots mark open sites. Campfires can go %d tiles past the mint line and take deliveries. Milling adds timber. Quarries mine a limited supply of mountain stone." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests pray to refill mana. Toggle spells in People. Upgrade the Chapel in Train troops for more priests, spells and prayer slots."],
 			["Hold a post", "Lookouts spot raids and migrants. Tower archers and priests gain %d range and shield the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],

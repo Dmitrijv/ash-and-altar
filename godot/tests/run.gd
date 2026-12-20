@@ -16,6 +16,7 @@ const Boar = preload("res://tests/sim/boar.gd")
 const Priest = preload("res://tests/sim/priest.gd")
 const Research = preload("res://tests/sim/research.gd")
 const Industry = preload("res://tests/sim/industry.gd")
+const Campfire = preload("res://tests/sim/campfire.gd")
 const Fishing = preload("res://tests/sim/fishing.gd")
 const Plants = preload("res://tests/sim/plants.gd")
 const Herald = preload("res://tests/sim/herald.gd")
@@ -30,7 +31,7 @@ func _initialize() -> void:
 	# Leave a failing exit code if a test aborts before returning its diagnostics.
 	quit(1)
 	var errors: Array = []
-	for suite in [Replay, Valleys, Ashlands, Veteran, Tavern, Raids, Cantor, Altars, Trades, Cart, Posts, Hunting, Boar, Priest, Research, Industry, Fishing, Plants, Herald, Storage, Controller, Choices, World, Audio]:
+	for suite in [Replay, Valleys, Ashlands, Veteran, Tavern, Raids, Cantor, Altars, Trades, Cart, Posts, Hunting, Boar, Priest, Research, Industry, Campfire, Fishing, Plants, Herald, Storage, Controller, Choices, World, Audio]:
 		var result: Variant = suite.run()
 		if not result is Array:
 			printerr("Aborted suite ", suite.resource_path)

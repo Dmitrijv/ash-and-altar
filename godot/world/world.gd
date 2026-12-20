@@ -8,6 +8,7 @@ const Fishing = preload("fishing.gd")
 const Lighting = preload("lighting.gd")
 const Precipitation = preload("precipitation.gd")
 const Overlay = preload("overlay.gd")
+const Placement = preload("placement.gd")
 const FADE_HEIGHT := 45
 const MILL_REACH := 38
 
@@ -22,6 +23,7 @@ var _lights := Lighting.new()
 var _rain := Precipitation.new()
 var _snow := Precipitation.new(true)
 var _overlay := Overlay.new()
+var _placement := Placement.new()
 var _run: Dictionary
 var _ui: Dictionary
 var view: Rect2
@@ -48,6 +50,7 @@ func _init() -> void:
 	_objects.draw.connect(_draw_objects)
 	add_child(_objects)
 	add_child(_lights)
+	add_child(_placement)
 	add_child(_rain)
 	add_child(_snow)
 	add_child(_overlay)
@@ -114,6 +117,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	_lights.illuminate(run, view, _time, dark, _magma.texture if _magma.visible else null)
 	_rain.update_view(run, view, _time)
 	_snow.update_view(run, view, _time)
+	_placement.update_view(run, ui, view)
 	_overlay.update_view(run, ui, settings, view, dark, _terrain.nodes)
 	_ground.queue_redraw()
 	_schools.queue_redraw()
@@ -140,10 +144,6 @@ func _range() -> void:
 		while angle < TAU:
 			draw_arc(pos, radius, angle, minf(TAU, angle + 5 * step), 3, Color("ffec9b"), 1, true)
 			angle += 9 * step
-	for i in range(-4, 5):
-		for j in range(-4, 5):
-			var p := pos + Vector2(i, j) * Rules.TILE - Vector2.ONE
-			draw_rect(Rect2(p, Vector2(2, 2)), Color("fff8c988"))
 
 
 static func _obscures(object: Dictionary, targets: Array) -> bool:
@@ -239,7 +239,7 @@ func _draw_objects() -> void:
 			objects.append(animal)
 			visible_through_trees.append(animal)
 	for building in _run.buildings:
-		if building.kind in ["mill", "quarry"]:
+		if building.kind in ["mill", "quarry", "campfire"]:
 			visible_through_trees.append(building)
 	for cart in _run.map.get("carts", {}).values():
 		if cart.amount or cart.has("trail"):

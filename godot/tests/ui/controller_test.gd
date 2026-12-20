@@ -321,7 +321,7 @@ static func cantor(errors: Array) -> void:
 			errors.append("Select the Cantor with keyboard or gamepad")
 			return
 		actions(ui, ["accept", "council", "left", "accept", "build"])
-		var initial := ["tower", "barracks", "archery", "house", "shrine", "chapel"] + Rules.COMMON_ALTARS
+		var initial := ["tower", "barracks", "archery", "house", "campfire", "shrine", "chapel"] + Rules.COMMON_ALTARS
 		if ui.panel != "build" or ui.rows.map(func(row): return row.kind) != initial:
 			errors.append("Only starter buildings should appear while Call to arms is in progress")
 			return

@@ -25,6 +25,8 @@ const POWER_RADIUS = 128
 const COMMON_ALTAR_RADIUS = 96
 const TOLL_DURATION = 4
 const BUILD_RADIUS = 226
+const BUILD_RADII = {"fire": BUILD_RADIUS, "campfire": 6 * TILE}
+const CAMPFIRE_MARGIN = 5 * TILE
 const TOWER_RANGE_BONUS = 60
 const TOWER_SIGHT = 216
 const MAGMA_HASTE = 50
@@ -83,11 +85,11 @@ const BUILDINGS = {
 	},
 	"fishery": {
 		"name": "Fisherman's Hut", "cost": {"wood": 5},
-		"text": "Build on a dry bank. Fishers unload here. Idle settlers take fish to the hearth.",
+		"text": "Build on a dry bank. Fishers unload here. Idle settlers collect the catch.",
 	},
 	"hunting_hut": {
 		"name": "Hunter's Hut", "cost": {"wood": 5},
-		"text": "An archer brings %s to the hut by day. Idle settlers haul meat to the hearth.",
+		"text": "An archer brings %s to the hut by day. Idle settlers collect the meat.",
 	},
 	"mill": {
 		"name": "Lumber Mill", "cost": {"wood": 5, "stone": 1},
@@ -95,7 +97,11 @@ const BUILDINGS = {
 	},
 	"quarry": {
 		"name": "Quarry", "cost": {"wood": 6},
-		"text": "Place at the foot of any mountain. One worker can haul %d stone to the hearth.",
+		"text": "Place at the foot of any mountain. One worker can haul %d stone.",
+	},
+	"campfire": {
+		"name": "Forward Campfire", "cost": {"wood": 4, "stone": 1},
+		"text": "Build within %d tiles of this fire. Workers deliver here. Post a guard and an archer.",
 	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
@@ -164,6 +170,7 @@ const BUILDINGS = {
 const TROOPS = ["guard", "archer", "priest"]
 const POST_SLOTS = {
 	"tower": {"guard": "guard", "archer": "deck", "priest": "deck"},
+	"campfire": {"guard": "guard", "archer": "archer"},
 	"hunting_hut": {"archer": "hunter"},
 }
 const PEOPLE = ["settler"] + TROOPS

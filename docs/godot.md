@@ -19,6 +19,14 @@ In the Ashlands, basalt crossings link the banks of the Ember Rift. The Ember's 
 
 Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting marks ash lizards on the map. Each lizard yields five food, or eight with Smoke curing at pickup. When cinders start falling and every minute they continue, one missing lizard can emerge near the hero in safe daylight.
 
+## Forward Campfire
+
+Open **Build** after lighting the hearth. The mint outline shows the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.
+
+Place a Forward Campfire on one open tile inside the mint outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot and stay there during rallies.
+
+Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Lumber Mill for its bonus. Cart crews still return to the hearth.
+
 ## Hunting
 
 Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer. By day the archer pursues deer or ash lizards within 39 tiles of the hut and shoots from normal bow range. At night the radius returns to 13 tiles and hunting stops.
@@ -31,7 +39,7 @@ At night, during raid warnings and in combat, hunters leave their kills in the f
 
 Hunters and fishermen return to their own huts. Each hut has two baskets. Each holds one kill or catch, including any driftwood. After Sustainable living, research **Storekeeping** for four timber over 150 seconds to give every hut four baskets. The boat upgrade stays separate.
 
-A basket at the entrance means food is waiting. Idle settlers collect it in safe daylight. They finish deliveries even after dark. Only arrival at the hearth credits food, timber and Tavern fare. A full hut pauses work until a basket comes back or storage expands.
+A basket at the entrance means food is waiting. Idle settlers collect it in safe daylight. They finish deliveries even after dark. Food, timber and Tavern fare count on arrival at the hearth or a Forward Campfire. A full hut pauses work until a basket comes back or storage expands.
 
 ## Developer console
 
@@ -78,6 +86,8 @@ Travelers reserve their IDs and trades on the way in. A group waits one full day
 
 Placement pays for a building and reserves its footprint. The `sites` dictionary stores unfinished work in placement order. Each builder takes the site's ID as a job. Progress starts on arrival and survives recall, death and reload. Only completed structures enter `buildings`. Lighting the hearth and planting saplings are immediate.
 
+Haulers bound for a mill or campfire save the building index in `dropoff`. Loading an older timber delivery converts its `mill` index to `dropoff`.
+
 Each Plantation saves its own crop. New plots and older saves start with wheat. Changing crops keeps the farmer and harvest progress. Wheat serves grain and cabbage serves greens. A rye harvest fills an empty Tavern keg in place of food. With a full keg or no Tavern, rye feeds the camp like wheat.
 
 The [Tavern](../godot/sim/tavern.gd) saves the food types served since the last party set out, the keg and any song in progress. The first worker still sets out alone at 2:00. Later groups start with a 30% chance of a pair and a 12.5% veteran chance per recruit. The Tavern and each distinct food type cut 45 seconds off the wait and add five percentage points to both chances. Beer counts twice. Weather, raids and night can still delay arrivals.
@@ -90,7 +100,7 @@ In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart
 
 The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. The crew brings 24 food to the hearth and keeps the cart intact. The spent entry prevents another chase.
 
-Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each posted troop keeps its tower or hut ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
+Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each posted troop keeps its building ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
 
 Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. Earlier saves did not distinguish veterans, so all existing troops count toward their limits. They stay in service even above the limit. Training new archers requires an Archery Range.
 

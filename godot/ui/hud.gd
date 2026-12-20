@@ -124,7 +124,9 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 		if not c.ui.error_time:
 			var kind: String = c.ui.cursor.kind
 			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
-			if kind in Rules.POST_SLOTS:
+			if kind == "campfire":
+				label += "  ·  Up to %d tiles past the mint line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
+			elif kind in ["tower", "hunting_hut"]:
 				if kind == "tower":
 					label += "  ·  Night sight  %d  ·  Bow range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "archer")]
 				else:

@@ -18,6 +18,7 @@ const ACTOR_STRIPS := {
 	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png")
 }
 const BUILDING_STRIPS := {
+	"campfire": preload("res://art/campfire.png"),
 	"mill": preload("res://art/lumber-mill.png"),
 	"quarry": preload("res://art/quarry.png"),
 	"fishery": preload("res://art/fishing-hut.png"),
@@ -174,7 +175,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	if kind == "fire":
 		draw_hearth(canvas, building, Rect2(pos - PIVOT, CELL), time, opacity)
 		return
-	var frame := floori(time * (10 if kind == "forge" else 5)) % 8
+	var frame := floori(time * (10 if kind in ["forge", "campfire"] else 5)) % 8
 	if kind == "quarry":
 		var spent: bool = building.get("amount", 1) == 0
 		if spent:

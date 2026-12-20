@@ -474,7 +474,7 @@ func _draw() -> void:
 		_brackets(Rules.site_rect(pos), Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
-		if cursor.kind in Rules.POST_SLOTS:
+		if cursor.kind in ["tower", "hunting_hut"]:
 			for animal: Dictionary in Rules.prey_in_range(_run, cursor):
 				_tip(animal, 35, Color("addec6"))
 		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")

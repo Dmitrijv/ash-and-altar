@@ -67,7 +67,7 @@ static func _mill_site() -> String:
 		s.map.tiles[cell + offset] = "grass"
 	var stock: Dictionary = s.stock.duplicate()
 	var edge := {"x": s.hearth.x + 9 * Rules.TILE, "y": s.hearth.y}
-	if Rules.build(s, "mill", edge) != "Too far from the hearth":
+	if Rules.build(s, "mill", edge) != "Outside build area":
 		return "wheel outside the settlement"
 	s.map.tiles[cell] = "water"
 	if Rules.build(s, "mill", bay) != "Find dry land":
@@ -106,18 +106,22 @@ static func _mill() -> String:
 		return "tree assignment or mill suggestion"
 	if not Rules.assign(s, mill) or not Rules.locked(s, "quarry"):
 		return "staffed a mill or unlocked quarry"
-	if Rules.timber_destination(s, s.hearth) != s.hearth:
+	if Rules.delivery_destination(s, s.hearth, "wood") != s.hearth:
 		return "bypassed closer hearth"
 	var before: int = s.stock.wood
 	for tick in 600:
 		Rules.step(s)
 		if p.carrying:
 			break
-	if not p.has("mill") or p.load != 2 or s.stock.wood != before or not Rules.release(s, p):
+	if not p.has("dropoff") or p.load != 2 or s.stock.wood != before or not Rules.release(s, p):
 		return "woodcutter pickup, early credit or recall"
 	var saved := Saves.decode_run(Saves.encode_run(s))
-	if not saved or saved.people[0].get("mill") != p.mill:
+	if not saved or saved.people[0].get("dropoff") != p.dropoff:
 		return "lost mill in transit"
+	p.mill = p.dropoff
+	p.erase("dropoff")
+	if not Saves.decode_run(Saves.encode_run(s)):
+		return "could not resume an older mill delivery"
 	p.mill = 0
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "hearth counted as a mill"
@@ -126,7 +130,7 @@ static func _mill() -> String:
 		Rules.step(saved)
 		if not p.carrying:
 			break
-	if not p.job or p.has("mill") or saved.stock.wood != before + 2 or Rules.distance(p, mill) > 19:
+	if not p.job or p.has("dropoff") or saved.stock.wood != before + 2 or Rules.distance(p, mill) > 19:
 		return "timber yield or delivery point"
 	s = Saves.decode_run(Saves.encode_run(saved))
 	if not s or s.buildings.back().get("offcuts") != 40 or not s.people[0].job:
@@ -154,13 +158,23 @@ static func _routes() -> String:
 	# The closer mill lies across a lake.
 	for cell in [10, 17, 24]:
 		tiles[cell] = "water"
-	if Rules.timber_destination(s, start) != fire:
+	if Rules.delivery_destination(s, start, "wood") != fire:
 		return "chose a detour across water"
+	mill.kind = "campfire"
+	if Rules.delivery_destination(s, start, "relic") != fire:
+		return "chose a distant campfire across water"
+	var camp := Rules.cell_center(map, 14)
+	camp.kind = "campfire"
+	s.buildings.append(camp)
+	if Rules.delivery_destination(s, start, "wood") != camp:
+		return "missed a shorter timber trip to camp"
 	var nearby := Rules.cell_center(map, 15)
 	nearby.kind = "mill"
 	s.buildings.append(nearby)
-	if Rules.timber_destination(s, start) != nearby:
+	if Rules.delivery_destination(s, start, "wood") != nearby:
 		return "did not use the closest mill"
+	if Rules.delivery_destination(s, start, "relic") != camp:
+		return "courier ignored camp or delivered to a mill"
 	return ""
 
 

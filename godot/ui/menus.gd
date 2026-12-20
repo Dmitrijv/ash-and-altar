@@ -173,7 +173,7 @@ static func construction(s: Dictionary) -> Array:
 	var kinds := ["farm", "tower", "barracks", "archery", "house", "fishery"]
 	if hero.has("building"):
 		kinds.append(hero.building)
-	kinds.append_array(["tavern", "hunting_hut", "mill", "quarry", "shrine", "chapel", hero.altar])
+	kinds.append_array(["tavern", "hunting_hut", "mill", "quarry", "campfire", "shrine", "chapel", hero.altar])
 	kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
 		if Rules.research_lock(s, kind):
@@ -188,6 +188,7 @@ static func construction(s: Dictionary) -> Array:
 			"barracks": detail = detail % Rules.troop_limit(s, "guard")
 			"archery": detail = detail % Rules.troop_limit(s, "archer")
 			"tower", "hunting_hut": detail = detail % prey
+			"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
 			"forge":
 				if Rules.is_ashlands(s.map):
 					detail += " Build beside magma to fire %d%% faster." % Rules.MAGMA_HASTE
@@ -257,22 +258,22 @@ static func work(s: Dictionary) -> Array:
 				unavailable = "No free plantations"
 			"fishery":
 				title = "Go fishing"
-				detail = "Fish from shore or by boat. Idle settlers haul catches from the hut to the hearth."
+				detail = "Fish from shore or by boat. Idle settlers collect catches from the hut."
 				unavailable = "No free fishing huts"
 			"quarry":
 				title = "Work a quarry"
-				detail = "Haul stone from the nearest free quarry to the hearth."
+				detail = "Haul stone from the nearest free quarry."
 				if target:
-					detail = "%d stone left. Haul it to the hearth until the quarry runs out." % target.amount
+					detail = "%d stone left. Haul it until the quarry runs out." % target.amount
 				unavailable = "No free quarries with stone"
 			"wood":
 				title = resource_action(kind)
-				detail = "Chop the nearest free tree and carry the timber to the hearth."
+				detail = "Chop the nearest free tree and carry the timber home."
 				if has_building(s, "mill"):
 					detail = "Workers bring in %d%% more timber when a Lumber Mill is closer." % Rules.bonus(s, Rules.Tech.MILLING)
 			_:
 				title = resource_action(kind)
-				detail = "Work the nearest free site. Goods count once they reach the hearth."
+				detail = "Work the nearest free site. Goods count on delivery at the hearth or a campfire."
 		var issue := ""
 		if not target:
 			issue = unavailable
@@ -309,6 +310,7 @@ static func roster(s: Dictionary) -> Array:
 	var result := []
 	for person: Dictionary in s.people:
 		var job: Variant = Rules.employed_at(s, person) if person.job else null
+		var dropoff: String = s.buildings[person.dropoff].kind if person.has("dropoff") else ""
 		var soldier: bool = person.kind != "settler"
 		var role: String = Rules.UNITS[person.kind].name if soldier else "Idle"
 		if person.has("post"):
@@ -323,11 +325,13 @@ static func roster(s: Dictionary) -> Array:
 				"lizard": role = "Lizard  ·  +%d food" % person.load
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
-				"wood": role = "Timber to mill" if person.has("mill") else "Timber"
+				"wood": role = "Timber to mill" if dropoff == "mill" else "Timber"
 				_: role = Rules.RESOURCES[job.kind].name
 		var issue := ""
 		if job and job.kind == "cart" and job.has("trail"):
 			issue = "Pushing cart home" if person.id == job.pusher else "Pulling cart home"
+		elif dropoff == "campfire":
+			issue = "Delivering to the campfire"
 		elif person.carrying:
 			var to_hut: bool = soldier or (job.kind == "fishery" and person.job == job.id)
 			issue = "Returning to the hut" if to_hut else "Returning with cargo"
@@ -431,7 +435,8 @@ static func priest_choices(s: Dictionary, p: Dictionary) -> Array:
 
 
 static func post_choices(s: Dictionary, post: Dictionary) -> Array:
-	var choices := [row("Leave the tower" if post.kind == "tower" else "Leave the hut", "")]
+	var place: String = {"tower": "tower", "hunting_hut": "hut", "campfire": "campfire"}[post.kind]
+	var choices := [row("Leave the " + place, "")]
 	var slots: Dictionary = Rules.POST_SLOTS[post.kind]
 	for kind: String in slots:
 		var slot: String = slots[kind]
@@ -623,7 +628,7 @@ static func menu(ui: RefCounted) -> Array:
 				send.pusher = available[(lead + offset) % count]
 				send.name = "Send %s & %s" % [send.puller.name, send.pusher.name]
 			return [row("Leave the boar" if ui.cart.id == "boar" else "Leave the cart", ""), send]
-		"tower", "hunting_hut": return post_choices(s, ui.post)
+		"tower", "hunting_hut", "campfire": return post_choices(s, ui.post)
 		"altar":
 			var idle := Rules.idle(s)
 			var person: String = idle[0].name if idle else "a settler"

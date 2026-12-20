@@ -147,7 +147,7 @@ static func _on_watch(s: Dictionary, p: Dictionary) -> bool:
 	if p.kind != "guard":
 		return manning_deck(s, p)
 	var tower := assigned_post(s, p)
-	return tower and distance(p, tower) <= POST_RADIUS
+	return tower.get("kind") == "tower" and distance(p, tower) <= POST_RADIUS
 
 
 static func _lookouts(s: Dictionary) -> Array:
@@ -464,7 +464,7 @@ static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
 	if guard.kind != "guard" or not guard.has("post"):
 		return false
 	var tower := assigned_post(s, guard)
-	if not tower or distance(guard, tower) > POST_RADIUS:
+	if tower.get("kind") != "tower" or distance(guard, tower) > POST_RADIUS:
 		return false
 	var crew := posted_troop(s, tower, "deck")
 	return not crew.is_empty() and manning_deck(s, crew)
@@ -602,17 +602,18 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	var stats: Dictionary = UNITS[p.kind]
 	var post := assigned_post(s, p)
 	var tower: bool = post.get("kind") == "tower"
+	var stationed: bool = tower or post.get("kind") == "campfire"
 	var on_deck: bool = tower and p.kind != "guard"
-	if tower and not walk(s.map, p, post, dt * 55, 0 if on_deck else POST_RADIUS):
+	if stationed and not walk(s.map, p, post, dt * 55, 0 if on_deck else POST_RADIUS):
 		return
-	if post and p.kind == "archer" and hunting_safe(s):
+	if p.kind == "archer" and (tower or post.get("kind") == "hunting_hut") and hunting_safe(s):
 		_hunt(s, p, post, dt)
 		return
 	if p.carrying:
 		Hunting.drop_kill(s, p)
 
 	var rallied: bool = s.rally and not post
-	var anchor: Dictionary = post if tower else (s.hero if rallied else s.hearth)
+	var anchor: Dictionary = post if stationed else (s.hero if rallied else s.hearth)
 	var reach: int = post_radius(s, p.kind) if on_deck else stats.range
 	if p.kind == "priest":
 		if p.cooldown <= 0 and _cast_healing(s, p, allies, reach):
@@ -621,11 +622,11 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 			fall_back(s, p, dt, anchor)
 		return
 
-	# Measure from the tower so a retreating raider cannot draw the guard away.
-	var radius := post_radius(s, p.kind) if tower else (105 if rallied else 158)
-	var target: Variant = nearest(post if tower else p, s.enemies, radius)
+	# Measure from the post so a retreating raider cannot draw a defender away.
+	var radius := maxi(POST_RADIUS, reach) if stationed else (105 if rallied else 158)
+	var target: Variant = nearest(post if stationed else p, s.enemies, radius)
 	# Don't take a long detour around water to intercept a nearby raider.
-	if tower and not on_deck and target and not _clear(s.map, p, target):
+	if stationed and not on_deck and target and not _clear(s.map, p, target):
 		target = null
 	if not target or distance(p, anchor) > 180:
 		if not on_deck:
