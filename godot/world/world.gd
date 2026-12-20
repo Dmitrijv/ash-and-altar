@@ -133,7 +133,7 @@ func _range() -> void:
 		radius = Rules.sight_radius(_run, _ui.cursor)
 		Overlay.post_ring(self, pos, Rules.post_radius(_run, "archer"), Color("addec6"))
 	elif kind == "hunting_hut":
-		Overlay.post_ring(self, pos, Rules.Hunting.HUT_RADIUS, Color("addec6"))
+		Overlay.post_ring(self, pos, Rules.Hunting.hut_radius(_run), Color("addec6"))
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0
@@ -230,12 +230,12 @@ func _draw_objects() -> void:
 			priority_actors.append(visitor)
 	for person in _run.people:
 		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
-				or _run.wildlife.has(person.job) or _run.sites.has(person.job):
+				or person.carrying == "food" or _run.sites.has(person.job):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
 	visible_through_trees.append_array(_run.sites.values())
 	for animal: Dictionary in _run.wildlife.values():
-		if _in_view(animal) and (animal.hp or not Rules.worker(_run, animal)):
+		if _in_view(animal) and (animal.hp or (not animal.has("food") and not Rules.worker(_run, animal))):
 			objects.append(animal)
 			visible_through_trees.append(animal)
 	for building in _run.buildings:
@@ -272,7 +272,7 @@ func _draw_objects() -> void:
 		elif object.has("remaining"):
 			Sprites.draw_site(_objects, object, opacity)
 		elif object.has("level"):
-			Sprites.draw_building(_objects, object, _time, opacity, _run.map)
+			Sprites.draw_building(_objects, object, _time, opacity, _run)
 		elif object.has("amount"):
 			_terrain.draw_node(_objects, object, _time, opacity)
 		else:

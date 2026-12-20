@@ -258,6 +258,26 @@ static func _check_outcome(s: Dictionary) -> void:
 		s.sounds.append("win")
 
 
+static func _food_trips(s: Dictionary) -> Dictionary:
+	var safe: bool = s.hearth and hunting_safe(s)
+	var pickups := Hunting.update(s, safe)
+	if not safe:
+		return {}
+	if Tech.FISHING in s.tech and not is_ashlands(s.map):
+		Fishing.add_pickups(s, pickups)
+
+	# Until pickup, a player order can take any idle settler off the trip.
+	var trips := {}
+	var free := idle(s) if pickups else []
+	for pickup: Dictionary in pickups:
+		var person: Variant = nearest(pickup, free)
+		if not person:
+			break
+		trips[person.id] = pickup
+		free.erase(person)
+	return trips
+
+
 static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	if s.status != "playing":
 		return
@@ -276,7 +296,7 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		s.altar.discovered = true
 	if s.sites:
 		staff_sites(s)
-	var trips := Hunting.update(s, s.hearth and hunting_safe(s))
+	var trips := _food_trips(s)
 	for p in s.people:
 		feed_and_work(s, p, STEP, trips)
 	if not s.hearth:

@@ -83,11 +83,11 @@ const BUILDINGS = {
 	},
 	"fishery": {
 		"name": "Fisherman's Hut", "cost": {"wood": 5},
-		"text": "Place on a dry bank next to water. One fisherman brings catches to the hearth.",
+		"text": "Build on a dry bank. Fishers unload here. Idle settlers take fish to the hearth.",
 	},
 	"hunting_hut": {
 		"name": "Hunter's Hut", "cost": {"wood": 5},
-		"text": "One archer roams for %s by day. Idle settlers bring the meat home.",
+		"text": "An archer brings %s to the hut by day. Idle settlers haul meat to the hearth.",
 	},
 	"mill": {
 		"name": "Lumber Mill", "cost": {"wood": 5, "stone": 1},
@@ -236,6 +236,7 @@ const MEAL = 60
 const CROPS = ["wheat", "rye", "cabbage"]
 const HARVEST_TIME = 30.0
 const HUT_UPGRADE = {"wood": 4, "stone": 2}
+const HUT_LOADS = 2
 const BOAT_COST = {"wood": 5}
 const CAST_TIME = 15.0
 const CATCH_CHANCE = 0.75

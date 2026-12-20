@@ -12,6 +12,7 @@ enum {
 	STRIDE = 26, REST = 27, FEATHER = 28,
 	SUSTAINABLE_LIVING = 29, FARMING = 30, FISHING = 31, BOATBUILDING = 32,
 	TOOLCRAFT = 33, MILLING = 34, QUARRYING = 35,
+	STOREKEEPING = 36,
 }
 
 # The two regional harvest slots share costs, times and prerequisites.
@@ -21,6 +22,7 @@ const ASHLANDS = {
 	SUSTAINABLE_LIVING: {"text": "Opens the Farming and Hunting research paths."},
 	HUNTING: {"name": "Hunting", "text": "Build a Hunter's Hut for an archer and track ash lizards on the map."},
 	SMOKING: {"name": "Smoke curing", "text": "Bring home {food} food per ash lizard.", "food": 8},
+	STOREKEEPING: {"text": "Each Hunter's Hut holds {bonus} more loads."},
 }
 
 # All listed parents are required. The hero supplies the first four names, costs and effects.
@@ -45,6 +47,10 @@ const NODES = {
 	BOATBUILDING: {
 		"name": "Boatbuilding", "needs": [FISHING], "seconds": 180, "cost": {"wood": 4, "stone": 2},
 		"text": "Upgrade a hut to level 2, then build a boat to fish offshore.",
+	},
+	STOREKEEPING: {
+		"name": "Storekeeping", "needs": [SUSTAINABLE_LIVING], "seconds": 150, "cost": {"wood": 4},
+		"bonus": 2, "text": "Hunting and fishing huts each hold {bonus} more loads.",
 	},
 	SOWING: {
 		"name": "Sowing", "needs": [FARMING], "seconds": 150, "cost": {"wood": 4},

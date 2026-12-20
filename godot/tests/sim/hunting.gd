@@ -18,19 +18,21 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_grazing, _watch, _hut, _delivery, _interruption]:
+	for check in [_grazing, _watch, _hut, _hut_delivery, _storage, _delivery, _interruption]:
 		var error: Variant = check.call()
 		if error == null or error:
 			errors.append("Hunting %s: %s" % [check.get_method(), error])
 	return errors
 
 
-static func _camp() -> Dictionary:
+static func _camp(post := "tower") -> Dictionary:
 	var s := Rules.create_game(471064)
 	s.stock.wood = 20
 	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
-	Fixtures.build(s, "tower", {"x": s.hero.x + 120, "y": s.hero.y - 48})
+	if post == "hunting_hut":
+		s.tech = [Rules.Tech.SUSTAINABLE_LIVING]
+	Fixtures.build(s, post, {"x": s.hero.x + 120, "y": s.hero.y - 48})
 	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
 	Rules.train(s, "archer")
 	s.hero.x += 120
@@ -176,12 +178,20 @@ static func _hut() -> String:
 	hunter.x = hut.x
 	hunter.y = hut.y
 	s.wildlife.clear()
-	var deer := Rules.add_animal(s, {"x": hut.x + Rules.Hunting.HUT_RADIUS + 1, "y": hut.y}, 0, 42)
+	var deer := Rules.add_animal(s, {"x": hut.x + 39 * Rules.TILE + 1, "y": hut.y}, 0, 42)
 	if Rules.prey_in_range(s, hut) or Rules.deck_height(s, hunter):
 		return "hut extended its range or raised the hunter onto a deck"
 	deer.x -= 1
 	if not Rules.prey_in_range(s, hut):
 		return "deer at the edge of the circle should be in range"
+	s.clock = Rules.DUSK
+	deer.x = hut.x + 13 * Rules.TILE + 1
+	if Rules.prey_in_range(s, hut):
+		return "the night radius grew past 13 tiles"
+	deer.x -= 1
+	if not Rules.prey_in_range(s, hut):
+		return "lost the edge of the night circle"
+	s.clock = 10
 	deer.x = hut.x + 216
 	for tick in 45:
 		Rules.step(s)
@@ -215,6 +225,102 @@ static func _hut() -> String:
 		Rules.step(s)
 	if deer.hit > Rules.HIT_FLASH or not s.message.begins_with("Deer down"):
 		return "missing deer hit on impact"
+	return ""
+
+
+static func _hut_delivery() -> String:
+	var s := _camp("hunting_hut")
+	var hut: Dictionary = s.buildings[1]
+	var hunter: Dictionary = s.people[0]
+	var food: float = s.stock.food
+	s.wildlife.clear()
+	var deer := Rules.add_animal(s, {"x": hut.x + 14 * Rules.TILE, "y": hut.y}, 0, 42)
+	deer.rest = 16.0
+	deer.graze = deer.rest
+	for tick in 600:
+		Rules.step(s)
+		if Rules.worker(s, deer):
+			break
+	if hunter.job != deer.id or hunter.carrying != "food" or Rules.distance(hunter, deer) > 12:
+		return "the hunter should collect the distant kill personally"
+	if Rules.idle(s).size() != 3 or s.stock.food != food or "Hunter" not in Menus.roster(s)[0].name:
+		return "a settler claimed the hunter's kill or the hunter lost their post"
+
+	var interrupted := Saves.decode_run(Saves.encode_run(s))
+	if not interrupted:
+		return "could not resume the hunter carrying meat"
+	interrupted.waves.clear()
+	interrupted.clock = Rules.DUSK
+	for tick in 30:
+		Rules.step(interrupted)
+	var resumed: Dictionary = interrupted.people[0]
+	if resumed.job or resumed.carrying or Rules.distance(resumed, interrupted.hearth) >= Rules.distance(hunter, s.hearth):
+		return "hunter failed to leave the kill to defend the hearth"
+	interrupted.clock = 30
+	for tick in 90:
+		Rules.step(interrupted)
+	if resumed.job != deer.id or interrupted.stock.food != food:
+		return "hunter did not retrieve the interrupted kill"
+	if Rules.recall_troop(interrupted, interrupted.buildings[1], "hunter") or resumed.job or Rules.Hunting.update(interrupted, true):
+		return "recalling the hunter should leave the kill for the next hunter"
+	if not Saves.decode_run(Saves.encode_run(interrupted)):
+		return "could not save an unfinished kill at a vacant hut"
+
+	for kind in ["wood", "stone", "wood"]:
+		Rules.assign(s, Rules.find_work(s, kind))
+	for tick in 600:
+		Rules.step(s)
+		if not hunter.carrying:
+			break
+	if Rules.distance(hunter, hut) > 12 or Rules.stored_food(s, hut) != Rules.Hunting.FOOD or s.stock.food != food:
+		return "meat should wait at the hut with no idle settlers"
+	var invalid := s.duplicate(true)
+	invalid.wildlife[deer.id].food += 1
+	if Saves.decode_run(Saves.encode_run(invalid)):
+		return "accepted extra food stored at the hut"
+	if "hut" not in Menus.objective(s) or Rules.release(s, s.people[1]):
+		return "missing prompt or could not free a hauler"
+	var loaded := Saves.decode_run(Saves.encode_run(s))
+	if not loaded:
+		return "could not resume meat stored at the hut"
+	var hauler: Dictionary = loaded.people[1]
+	for tick in 300:
+		Rules.step(s)
+		Rules.step(loaded)
+		if hauler.carrying:
+			break
+	if hauler.job != deer.id or Rules.distance(hauler, hut) > 12 or loaded.stock.food != food:
+		return "a settler should fetch the meat from the hut"
+	if Rules.stored_food(loaded, hut) or not Saves.decode_run(Saves.encode_run(loaded)):
+		return "the settler's load was duplicated at the hut or failed to save"
+	for tick in 240:
+		Rules.step(s)
+		Rules.step(loaded)
+	if loaded.stock.food != food + Rules.Hunting.FOOD or loaded.wildlife or hauler.job or loaded.stock != s.stock:
+		return "expected one hearth delivery with or without a reload"
+	return ""
+
+
+static func _storage() -> String:
+	var s := _camp("hunting_hut")
+	var hut: Dictionary = s.buildings[1]
+	s.people.resize(1)
+	s.people[0].x = hut.x
+	s.people[0].y = hut.y
+	s.wildlife.clear()
+	for i in 3:
+		var deer := Rules.add_animal(s, {"x": hut.x + 15 + i, "y": hut.y}, i, 42 + i)
+		deer.graze = 15.0
+		deer.rest = deer.graze
+	for tick in 180:
+		Rules.step(s)
+	if Rules.stored_food(s, hut) != 2 * Rules.Hunting.FOOD or Rules.prey_in_range(s, hut).size() != 1:
+		return "the hunter should stop when both baskets are full"
+	s.tech.append(Rules.Tech.STOREKEEPING)
+	for tick in 90:
+		Rules.step(s)
+	if Rules.stored_food(s, hut) != 3 * Rules.Hunting.FOOD or not Saves.decode_run(Saves.encode_run(s)):
+		return "the hunter did not resume after Storekeeping or the extra meat failed to save"
 	return ""
 
 

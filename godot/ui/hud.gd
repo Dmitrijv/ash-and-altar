@@ -128,7 +128,7 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 				if kind == "tower":
 					label += "  ·  Night sight  %d  ·  Bow range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "archer")]
 				else:
-					label += "  ·  Hunting radius  %d" % Rules.Hunting.HUT_RADIUS
+					label += "  ·  Hunting radius  %d" % Rules.Hunting.hut_radius(s)
 				var count := Rules.prey_in_range(s, c.ui.cursor).size()
 				var prey := "deer"
 				if Rules.is_ashlands(s.map):

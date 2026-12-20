@@ -161,7 +161,40 @@ static func _row(map: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> 
 	return true
 
 
+static func catch_id(hut: Dictionary, slot: int) -> String:
+	return hut.id + "_fish" + str(slot)
+
+
+static func add_pickups(s: Dictionary, pickups: Array) -> void:
+	for hut: Dictionary in s.buildings:
+		if not hut.has("fish"):
+			continue
+		for cargo: Dictionary in hut.fish.values():
+			if not worker(s, cargo):
+				pickups.append({"id": cargo.id, "food": cargo.food, "x": hut.x, "y": hut.y})
+
+
+static func _unload(s: Dictionary, p: Dictionary, hut: Dictionary) -> void:
+	if not hut.has("fish"):
+		hut.fish = {}
+	for slot in storage_capacity(s):
+		var id := catch_id(hut, slot)
+		if hut.fish.has(id):
+			continue
+		var cargo := {"id": id, "food": p.load}
+		if p.erase("driftwood"):
+			cargo.driftwood = true
+		hut.fish[id] = cargo
+		p.carrying = null
+		p.load = 0
+		return
+
+
 static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> void:
+	if p.carrying and not p.has("voyage"):
+		if walk(s.map, p, hut, 35 * multiplier(s, Tech.PACKS) * dt, 12):
+			_unload(s, p, hut)
+		return
 	var speed := 46 * multiplier(s, Tech.BOOTS)
 	if not p.has("spot"):
 		var boat: bool = hut.get("boat", false)
@@ -212,10 +245,13 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 
 
 static func delivered(s: Dictionary, p: Dictionary, hut: Dictionary) -> void:
+	var cargo: Dictionary = hut.fish[p.job]
+	hut.fish.erase(p.job)
+	p.job = null
 	# The food trend counts actual deliveries over the last meal interval.
 	var recent: Array = hut.get("catches", [])
 	hut.catches = recent.filter(func(item): return s.elapsed - item.time < MEAL)
 	hut.catches.append({"food": p.load, "time": s.elapsed})
-	if p.erase("driftwood"):
+	if cargo.has("driftwood"):
 		s.stock.wood += 2
 		announce(s, "Driftwood in the catch  ·  +%d food  ·  +2 timber" % p.load, "")

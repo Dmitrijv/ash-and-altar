@@ -12,6 +12,7 @@ const NOTES := preload("res://art/music-notes.png")
 const HUSK := preload("res://art/husk.png")
 const DEER := preload("res://art/deer.png")
 const GRAZING := preload("res://art/deer-graze.png")
+const HUT_STORES := preload("res://art/hut-stores.svg")
 const ACTOR_STRIPS := {
 	"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK,
 	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png")
@@ -149,7 +150,17 @@ static func draw_site(canvas: CanvasItem, site: Dictionary, opacity: float) -> v
 	canvas.draw_texture_rect_region(CONSTRUCTION, Rect2(base.get_center() - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 
 
-static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float, map: Dictionary) -> void:
+static func draw_stores(canvas: CanvasItem, run: Dictionary, hut: Dictionary, dst: Rect2, opacity := 1.0) -> void:
+	if not Rules.stored_food(run, hut):
+		return
+	var source := Rect2(16 if hut.kind == "hunting_hut" else 0, 0, 16, 14)
+	var scale_by := dst.size.x / CELL.x
+	var basket := Rect2(dst.position + Vector2(29, 44) * scale_by, source.size * scale_by)
+	canvas.draw_texture_rect_region(HUT_STORES, basket, source, Color(Color.WHITE, opacity))
+
+
+static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float, run: Dictionary) -> void:
+	var map: Dictionary = run.map
 	var kind: String = building.kind
 	if kind == "fishery" and building.get("level", 1) == 2:
 		kind = "boathouse"
@@ -179,7 +190,10 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 			var src := Rect2(index * CELL.x, 0, CELL.x, CELL.y)
 			canvas.draw_texture_rect_region(QUARRY_FACE, Rect2(anchor - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
-	canvas.draw_texture_rect_region(sheet, Rect2(pos - PIVOT, CELL), _cell(kind, frame), Color(Color.WHITE, opacity))
+	var dst := Rect2(pos - PIVOT, CELL)
+	canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), Color(Color.WHITE, opacity))
+	if building.kind in ["fishery", "hunting_hut"] and building.has("id"):
+		draw_stores(canvas, run, building, dst, opacity)
 	if kind == "forge" and Rules.magma_forge(map, building):
 		for i in 6:
 			var t := fposmod(time * 0.85 + i / 6.0, 1)
@@ -301,8 +315,14 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 
 	var frame := actor_frame(actor, time)
 	var dest := Rect2(-PIVOT, CELL)
-	canvas.draw_set_transform(pos - origin, 0, Vector2(-1 if actor.facing < 0 else 1, 1))
+	var facing := -1 if actor.facing < 0 else 1
+	if actor.carrying and kind == "archer":
+		var prey: String = run.wildlife[actor.job].kind
+		var shoulders := Rect2(-PIVOT + Vector2(2, -15 - frame % 2), CELL)
+		canvas.draw_set_transform(pos - origin, 0, Vector2(-facing, 1))
+		canvas.draw_texture_rect_region(ACTOR_STRIPS[prey], shoulders, _cell(prey, 7))
+	canvas.draw_set_transform(pos - origin, 0, Vector2(facing, 1))
 	canvas.draw_texture_rect_region(sheet, dest, _cell(row, frame))
-	if actor.carrying:
+	if actor.carrying and kind != "archer":
 		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)

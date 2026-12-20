@@ -447,6 +447,8 @@ static func recall_troop(s: Dictionary, post: Dictionary, slot: String) -> Strin
 	var troop := posted_troop(s, post, slot)
 	if not troop:
 		return "No troops posted here"
+	if troop.carrying:
+		Hunting.drop_kill(s, troop)
 	troop.erase("post")
 	announce(s, troop.name + " rejoins the troops")
 	return ""
@@ -566,16 +568,19 @@ static func hunting_safe(s: Dictionary) -> bool:
 
 
 static func prey_in_range(s: Dictionary, site: Dictionary) -> Array:
-	var reach := Hunting.HUT_RADIUS if site.kind == "hunting_hut" else post_radius(s, "archer")
+	var reach := Hunting.hut_radius(s) if site.kind == "hunting_hut" else post_radius(s, "archer")
 	return s.wildlife.values().filter(func(d): return d.hp and distance(site, d) <= reach)
 
 
 static func _hunt(s: Dictionary, p: Dictionary, post: Dictionary, dt: float) -> void:
 	if p.attack > 0:
 		return
+	var roaming: bool = post.kind == "hunting_hut"
+	if roaming and Hunting.retrieve(s, p, post, dt):
+		return
 	var animal: Variant = nearest(p, prey_in_range(s, post))
-	if post.kind == "hunting_hut":
-		if not animal:
+	if roaming:
+		if not animal or hut_loads(s, post).size() >= storage_capacity(s):
 			fall_back(s, p, dt, post)
 			return
 		if not walk(s.map, p, animal, 55 * dt, UNITS.archer.range):
@@ -583,6 +588,8 @@ static func _hunt(s: Dictionary, p: Dictionary, post: Dictionary, dt: float) -> 
 	if not animal or not _strike(s, p, animal, UNITS.archer, 1, "#ffefac"):
 		return
 	animal.moving = false
+	if roaming:
+		animal.hut = post.id
 
 
 static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
@@ -601,6 +608,8 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	if post and p.kind == "archer" and hunting_safe(s):
 		_hunt(s, p, post, dt)
 		return
+	if p.carrying:
+		Hunting.drop_kill(s, p)
 
 	var rallied: bool = s.rally and not post
 	var anchor: Dictionary = post if tower else (s.hero if rallied else s.hearth)

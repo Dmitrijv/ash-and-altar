@@ -21,9 +21,17 @@ Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting mar
 
 ## Hunting
 
-Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer. The archer follows deer or ash lizards within 13 tiles of the hut and shoots from normal bow range. Watchtower archers can still hunt from the deck without research.
+Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer. By day the archer pursues deer or ash lizards within 39 tiles of the hut and shoots from normal bow range. At night the radius returns to 13 tiles and hunting stops.
 
-Hunters defend the hearth at night, during raid warnings and in combat. They resume hunting in safe daylight. Idle settlers fetch the meat and deliver it to the hearth. Recall the hunter at the hut to make the archer available for rallies or another post.
+Hunters carry each kill back to their hut. Watchtower archers still hunt from the deck without research. Settlers fetch those kills directly from the field.
+
+At night, during raid warnings and in combat, hunters leave their kills in the field and defend the hearth. The archer posted at the hut retrieves any unfinished kill in safe daylight. Recall the hunter at the hut to make the archer available for rallies or another post.
+
+## Hut storage
+
+Hunters and fishermen return to their own huts. Each hut has two baskets. Each holds one kill or catch, including any driftwood. After Sustainable living, research **Storekeeping** for four timber over 150 seconds to give every hut four baskets. The boat upgrade stays separate.
+
+A basket at the entrance means food is waiting. Idle settlers collect it in safe daylight. They finish deliveries even after dark. Only arrival at the hearth credits food, timber and Tavern fare. A full hut pauses work until a basket comes back or storage expands.
 
 ## Developer console
 
@@ -88,7 +96,9 @@ Training limits come from the living roster, completed research and Chapel level
 
 Campaign valleys start with up to 12 deer. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers. Older campaigns without deer get a herd on load.
 
-A downed animal stays in `wildlife` until delivery. An idle settler can take another order until pickup, when the animal ID becomes their job. If the carrier dies, another settler can collect the catch at the original site. Loading an older Valley journey moves `deer` to `wildlife` and preserves those IDs.
+A downed animal stays in `wildlife` until delivery. Its `hut` ID reserves the kill for the posted hunter. Adding `food` records the yield when the hunter unloads. Loading an older Valley journey moves `deer` to `wildlife` and preserves those IDs.
+
+Fishing huts keep catches and any driftwood in `fish`, keyed by basket ID. The fisherman keeps the hut ID as their job. Idle settlers can take other orders until pickup, when the animal or basket ID becomes their job. A basket stays reserved until delivery. If a hauler falls, the load becomes available at its pickup point again.
 
 ## Maintaining the native game
 

@@ -43,6 +43,8 @@ The [Briar](../godot/art/briar-altar.png), [Cinder](../godot/art/cinder-altar.pn
 
 The [thatched shelter](../godot/art/fishing-hut.png) and [level 2 boathouse](../godot/art/boathouse.png) each use a 512 × 72 strip with the same ground pivot. Repeat the static shelter and hanging net in all eight frames. Only the boathouse animates. Keep the entrance on the center tile. The [slipway](../godot/art/slipway.png) uses four cells facing west, east, north and south in that order. Its pivot sits on the adjacent water tile. Keep the north ramp angled past the roof.
 
+The [hut baskets](../godot/art/hut-stores.svg) use two 16 × 14 cells, fish then meat. The renderer overlays the matching basket at (29, 44) on either fishing hut or the Hunter's Hut while food awaits pickup. The hut menus use the same overlay.
+
 The [rowboat](../godot/art/rowboat.png) uses two rows of eight frames. Draw the back of the hull in the top row and the near side and oar in the bottom row. The blades sweep left on the pull. The [renderer](../godot/world/fishing.gd) mirrors both layers for westbound trips and uses the first frame at the dock and while casting.
 
 The [end views](../godot/art/rowboat-ends.svg) face north then south. Use the same 64 × 72 cells and pivot. Keep the oarlocks nine pixels either side of center and five pixels above the pivot. The renderer draws both oars.
@@ -81,7 +83,7 @@ The [Hunter's Hut](../godot/art/hunters-hut.png) uses eight 64 × 72 cells with 
 
 ## Deer
 
-[deer.png](../godot/art/deer.png) and [deer-graze.png](../godot/art/deer-graze.png) each use eight 64 × 72 cells and the actor pivot at (32, 54). The stag faces right. On the main sheet frames 3–6 advance every four pixels of travel. Frames 7 and 8 show the fall and the resting carcass. The carrier uses the existing food overlay.
+[deer.png](../godot/art/deer.png) and [deer-graze.png](../godot/art/deer-graze.png) each use eight 64 × 72 cells and the actor pivot at (32, 54). The stag faces right. On the main sheet frames 3–6 advance every four pixels of travel. Frames 7 and 8 show the fall and the resting carcass. Hunters carry frame 8 of the deer or ash lizard on their shoulders. Settlers use the food overlay.
 
 Standing deer use the grazing sheet. Frame 1 keeps the head up at the start and end of a stop and during short pauses. Frames 2–4 lower the head and play in reverse to raise it. In frames 5–8 keep the nose, muzzle outline, eye, antlers and grass roots fixed. Bend the grass through frames 5–7 and reverse to release it. Alternate frames 5 and 8 for a slight change in lip shading as the deer chews.
 

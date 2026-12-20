@@ -98,10 +98,16 @@ static func hungry(s: Dictionary) -> bool:
 
 static func objective(s: Dictionary) -> String:
 	var ashlands := Rules.is_ashlands(s.map)
-	if Rules.hunting_safe(s):
+	if Rules.hunting_safe(s) and not Rules.idle_person(s):
 		for animal: Dictionary in s.wildlife.values():
-			if not animal.hp and not Rules.worker(s, animal) and not Rules.idle_person(s):
-				return "Free a settler in People to bring home " + ("the lizard" if ashlands else "venison")
+			if animal.hp or Rules.Hunting.needs_hunter(animal) or Rules.worker(s, animal):
+				continue
+			if animal.has("hut"):
+				return "Free a settler in People to haul meat from the hut"
+			return "Free a settler in People to bring home " + ("the lizard" if ashlands else "venison")
+		for hut: Dictionary in s.buildings:
+			if hut.has("fish") and Rules.stored_food(s, hut):
+				return "Free a settler in People to haul fish from the hut"
 	if hungry(s):
 		return "Hungry settlers! Forage, farm or hunt" if ashlands else "Hungry settlers! Forage, farm or fish"
 	if Rules.night(s):
@@ -251,7 +257,7 @@ static func work(s: Dictionary) -> Array:
 				unavailable = "No free plantations"
 			"fishery":
 				title = "Go fishing"
-				detail = "Work the nearest free hut. Fish from shore or use its boat to reach schools."
+				detail = "Fish from shore or by boat. Idle settlers haul catches from the hut to the hearth."
 				unavailable = "No free fishing huts"
 			"quarry":
 				title = "Work a quarry"
@@ -307,12 +313,12 @@ static func roster(s: Dictionary) -> Array:
 		var role: String = Rules.UNITS[person.kind].name if soldier else "Idle"
 		if person.has("post"):
 			role = "Hunter" if Rules.assigned_post(s, person).kind == "hunting_hut" else "Posted " + role.to_lower()
-		if job and s.sites.has(person.job):
+		elif job and s.sites.has(person.job):
 			role = "Building " + Rules.BUILDINGS[job.kind].name
 		elif job:
 			match job.kind:
 				"farm": role = "Farmer"
-				"fishery": role = "Fisherman"
+				"fishery": role = "Fisherman" if person.job == job.id else "Fish  ·  +%d food" % person.load
 				"deer": role = "Venison  ·  +%d food" % person.load
 				"lizard": role = "Lizard  ·  +%d food" % person.load
 				"cart": role = Rules.Cart.LOADS[job.id].name
@@ -323,7 +329,8 @@ static func roster(s: Dictionary) -> Array:
 		if job and job.kind == "cart" and job.has("trail"):
 			issue = "Pushing cart home" if person.id == job.pusher else "Pulling cart home"
 		elif person.carrying:
-			issue = "Returning with cargo"
+			var to_hut: bool = soldier or (job.kind == "fishery" and person.job == job.id)
+			issue = "Returning to the hut" if to_hut else "Returning with cargo"
 		elif person.has("recall"):
 			issue = "Rowing back to shore"
 		elif not job and not soldier:

@@ -1004,7 +1004,8 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 		return
 	if not p.job:
 		if trips.has(p.id):
-			Hunting.fetch(s, p, trips[p.id], dt)
+			var pickup: Dictionary = trips[p.id]
+			fetch_food(s, p, pickup, pickup.get("food", Hunting.yield_food(s)), dt)
 		else:
 			fall_back(s, p, dt, s.hearth)
 		return
@@ -1013,15 +1014,22 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 		_construct(s, p, target, dt)
 	elif target.kind == "farm":
 		_farm(s, p, target, dt)
-	elif target.kind == "fishery" and (not p.carrying or p.has("voyage")):
-		Fishing.work(s, p, target, dt)
+	elif target.kind == "fishery" and p.job == target.id:
+		if target.has("fish") and target.fish.size() >= storage_capacity(s):
+			fall_back(s, p, dt, target)
+		else:
+			Fishing.work(s, p, target, dt)
 	elif target.kind != "cart":
 		_haul(s, p, target, dt)
 
 
 static func return_cargo(s: Dictionary, p: Dictionary) -> void:
-	if p.carrying:
-		var node: Dictionary = employed_at(s, p)
-		if node.has("amount"):
-			node.amount += p.load
-			node.erase("ripeAt")
+	if not p.carrying:
+		return
+	if p.kind == "archer":
+		Hunting.drop_kill(s, p)
+		return
+	var node: Dictionary = employed_at(s, p)
+	if node.has("amount"):
+		node.amount += p.load
+		node.erase("ripeAt")

@@ -19,7 +19,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_unlocks, _ponds, _schools, _bank, _boat, _saved_farm]:
+	for check in [_unlocks, _ponds, _schools, _bank, _boat, _storage, _saved_farm]:
 		var error: String = check.call()
 		if error:
 			errors.append("Fishing " + check.get_method() + "  " + error)
@@ -198,6 +198,10 @@ static func _bank() -> String:
 	var hut := _hut(s)
 	if not hut:
 		return "no fishing site in Lakeside Meadow"
+	s.tech.append(Tech.FARMING)
+	if Fixtures.build(s, "tavern", Rules.suggested_site(s, "tavern")):
+		return "could not build a tavern"
+	var inn := Rules.Tavern.find(s)
 	s.map.schools = []
 	var p: Dictionary = s.people[0]
 	for i in 300:
@@ -240,10 +244,25 @@ static func _bank() -> String:
 		Rules.step(s)
 		if not p.carrying:
 			break
-	if s.stock.food != 20 + Rules.CATCH_FOOD or Rules.food_balance(s) != Rules.CATCH_FOOD - 4:
-		return "delivery or food trend"
+	if p.carrying or Rules.distance(p, hut) > 12 or Rules.stored_food(s, hut) != Rules.CATCH_FOOD:
+		return "shore fisherman did not unload at the hut"
+	if s.stock.food != 20 or Rules.food_balance(s) != -4 or inn.fare:
+		return "stored fish counted toward stock, food trend or tavern fare"
 	if Rules.release(s, p) or p.has("bank") or p.job:
 		return "shore recall"
+	s.clock = Rules.DUSK
+	s.waves.clear()
+	for tick in 60:
+		Rules.step(s)
+	if Rules.stored_food(s, hut) != Rules.CATCH_FOOD or s.stock.food != 20:
+		return "started a pickup at night"
+	s.clock = 30
+	for tick in 600:
+		Rules.step(s)
+		if s.stock.food > 20:
+			break
+	if s.stock.food != 20 + Rules.CATCH_FOOD or Rules.food_balance(s) != Rules.CATCH_FOOD - 4 or hut.fish or inn.fare != ["fishery"]:
+		return "delivery, food trend or tavern fare after recalling the fisherman"
 	return ""
 
 
@@ -355,11 +374,95 @@ static func _boat() -> String:
 			break
 		if s.stock.wood != wood or (p.has("voyage") and Rules.land(s.map, p.x, p.y)):
 			return "bonus before delivery or boat on land"
-	if p.carrying or p.has("voyage") or Rules.distance(p, s.hearth) > 19 or s.stock.wood != wood + 2:
+	hut = s.buildings[1]
+	if p.carrying or p.has("voyage") or Rules.distance(p, hut) or Rules.stored_food(s, hut) != Rules.SCHOOL_FOOD:
+		return "boat did not unload at the dock"
+	if s.stock.wood != wood or s.stock.food != 20:
+		return "boat credited the catch before delivery"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "lost catch at the dock"
+	hut = s.buildings[1]
+	var cargo: Dictionary = hut.fish.values()[0]
+	for tick in 300:
+		Rules.step(s)
+		if Rules.worker(s, cargo):
+			break
+	var carrier: Variant = Rules.worker(s, cargo)
+	if not carrier or Rules.distance(carrier, hut) > 12 or Rules.worker(s, hut) != s.people[0] or carrier == s.people[0]:
+		return "fetching fish displaced the fisherman"
+	if s.stock.wood != wood or s.stock.food != 20 or Rules.stored_food(s, hut):
+		return "hauler paid out or duplicated the catch at pickup"
+	lost = s.duplicate(true)
+	Rules.worker(lost, cargo).hp = 0
+	Rules.step(lost)
+	if Rules.stored_food(lost, lost.buildings[1]) != Rules.SCHOOL_FOOD or lost.stock != s.stock:
+		return "losing the hauler should make the catch available again"
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed:
+		return "lost fish hauler on reload"
+	for tick in 360:
+		Rules.step(s)
+		Rules.step(resumed)
+		if not carrier.job:
+			break
+	if carrier.job or Rules.distance(carrier, s.hearth) > 19 or s.stock.wood != wood + 2 or s.stock.food != 20 + Rules.SCHOOL_FOOD:
 		return "no hearth delivery"
+	if s.stock != resumed.stock or s.rng != resumed.rng or hut.fish or resumed.buildings[1].fish:
+		return "delivery changed after reload"
 	if not Saves.decode_run(Saves.encode_run(s)):
 		return "save after delivery"
 	return ""
+
+
+static func _storage() -> String:
+	var s := _camp()
+	var hut := _hut(s)
+	var fisher: Dictionary = s.people[0]
+	var haulers: Array = s.people.slice(1)
+	s.people.resize(1)
+	s.stock.food = 100
+	if Rules.idle(s) or Rules.storage_capacity(s) != 2:
+		return "expected two baskets and no free haulers"
+	for limit in [2, 4]:
+		for tick in 4800:
+			Rules.step(s)
+			if Rules.hut_loads(s, hut).size() == limit:
+				break
+		if Rules.hut_loads(s, hut).size() != limit or not Rules.stored_food(s, hut):
+			return "hut never filled"
+		for tick in 600:
+			Rules.step(s)
+		if fisher.has("spot") or fisher.carrying or hut.fish.size() != limit or hut.has("catches"):
+			return "full hut kept fishing or paid for a catch"
+		var saved := Saves.decode_run(Saves.encode_run(s))
+		if not saved:
+			return "could not save a full hut"
+		if limit == 2:
+			s.stock.wood = 4
+			if Rules.research(s, Tech.STOREKEEPING) or s.stock.wood or Rules.storage_capacity(s) != 2:
+				return "storekeeping payment or premature bonus"
+			for tick in Tech.NODES[Tech.STOREKEEPING].seconds * 30:
+				Rules.advance_research(s)
+			if Rules.storage_capacity(s) != 4 or not Rules.research(s, Tech.STOREKEEPING):
+				return "storekeeping should double storage once"
+		else:
+			saved.tech.erase(Tech.STOREKEEPING)
+			if Saves.decode_run(Saves.encode_run(saved)):
+				return "accepted four loads without Storekeeping"
+
+	s.people.append_array(haulers)
+	for p: Dictionary in haulers:
+		p.x = hut.x
+		p.y = hut.y
+	Rules.step(s)
+	if Rules.idle(s) or not Saves.decode_run(Saves.encode_run(s)) or not Rules.stored_food(s, hut):
+		return "three haulers should claim different baskets and leave one at the hut"
+	for tick in 600:
+		Rules.step(s)
+		if fisher.has("spot"):
+			return ""
+	return "the fisherman stayed idle after delivery freed a basket"
 
 
 static func _saved_farm() -> String:

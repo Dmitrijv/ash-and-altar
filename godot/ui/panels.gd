@@ -72,6 +72,13 @@ static func _tavern(c: Paint, y: int) -> void:
 	c.paragraph(detail, 640, y + 343, 500, 26, true)
 
 
+static func _storage(s: Dictionary, hut: Dictionary) -> String:
+	var loads := Rules.hut_loads(s, hut).size()
+	var food := Rules.stored_food(s, hut)
+	var status := "%d food waiting" % food if food or not loads else "In transit"
+	return "%d/%d baskets  ·  %s" % [loads, Rules.storage_capacity(s), status]
+
+
 static func modal(c: Paint) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
@@ -138,16 +145,16 @@ static func modal(c: Paint) -> void:
 			var hut: Dictionary = ui.hut
 			var choice: Dictionary = ui.rows[ui.index]
 			var person := ui.candidate()
-			var mode := "Boat ready" if hut.get("boat", false) else "Shore fishing"
-			totals = "Level %d  ·  %s" % [hut.level, mode]
+			var mode := "Boat ready" if hut.get("boat", false) else "Level %d" % hut.level
+			totals = "%s  ·  %s" % [mode, _storage(s, hut)]
 			if choice.action == "upgrade_hut":
 				body = "Level 2 lets you build a boat here."
 			elif choice.action == "boat":
 				body = "Fish offshore. Big fish can snap the rod."
 			elif person:
-				body = "%s will bring fish to the hearth." % person.name
+				body = "%s will bring fish back here." % person.name
 			elif choice.action == "release":
-				body = "Recall the fisherman to free a worker."
+				body = "Idle settlers take fish to the hearth."
 			else:
 				body = "Schools give larger catches and may yield timber."
 		"cart":
@@ -165,8 +172,8 @@ static func modal(c: Paint) -> void:
 			kind = "hunting_hut"
 			title = Rules.BUILDINGS[kind].name
 			var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
-			body = "One archer roams for %s by day." % prey
-			totals = "Radius  %d  ·  Idle settlers fetch the meat" % Rules.Hunting.HUT_RADIUS
+			body = "An archer brings %s here by day." % prey
+			totals = "Radius %d  ·  %s" % [Rules.Hunting.hut_radius(s), _storage(s, ui.post)]
 		"tower":
 			kind = "tower"
 			var guard := Rules.posted_troop(s, ui.post, "guard")
@@ -306,12 +313,12 @@ static func tabs(c: Paint, labels: Array) -> void:
 static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
-	var food := "Sustainable living unlocks the Hunter's Hut. Research Farming for plantations or Fishing for shore huts."
-	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Replant in Build. Archers hunt from towers or roam from huts. Idle settlers fetch %d food per deer." % [c.key_name("accept"), Rules.Hunting.FOOD]]
-	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks hut upgrades and boats. Choose rye at a Plantation to draw bards to the Tavern."]
+	var food := "Sustainable living opens hunting. Research Farming or Fishing. Idle settlers haul fish from huts to the hearth."
+	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Replant in Build. Hunters bring deer to huts. Idle settlers haul %d food per deer to the hearth." % [c.key_name("accept"), Rules.Hunting.FOOD]]
+	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles hut storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		food = "Research Sustainable living, then Farming or Hunting. Pick berries in Work. Bushes regrow."
-		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Archers hunt from towers or roam from a Hunter's Hut by day. Idle settlers haul the catch home."]
+		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Idle settlers haul meat from huts or tower kills to the hearth. Storekeeping doubles hut storage."]
 		research = ["Ashlands", "Cinders draw out more lizards. Smoke curing raises each catch from %d to %d food. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.Hunting.LIZARD_FOOD, Rules.Tech.ASHLANDS[Rules.Tech.SMOKING].food, Rules.MAGMA_HASTE]]
 	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
 	var sections := [

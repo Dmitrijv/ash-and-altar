@@ -342,8 +342,11 @@ func _markers() -> void:
 			continue
 		var carrier: Variant = Rules.worker(_run, animal)
 		if carrier:
-			_tip(carrier, 36 if carrier.hp < carrier.maxHp else 25, Color("ffae85"), 4)
-		else:
+			var top := 36 if carrier.hp < carrier.maxHp else 25
+			if carrier.kind == "archer":
+				top = 41 if carrier.hp < carrier.maxHp else 35
+			_tip(carrier, top, Color("ffae85"), 4)
+		elif not animal.has("food"):
 			_tip(animal, 18, Color("ffae85"), 4)
 	for enemy in _run.enemies:
 		var height := 36 if enemy.kind == "brute" else 24
@@ -358,6 +361,10 @@ func _markers() -> void:
 	for unit in [_run.hero] + _run.people:
 		if unit.carrying == "cart":
 			_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color(Rules.Cart.LOADS[unit.job].color))
+		elif unit.carrying == "food" and unit.job and not _run.wildlife.has(unit.job):
+			var source: Dictionary = Rules.employed_at(_run, unit)
+			if source.kind == "fishery" and unit.job != source.id:
+				_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color("ffae85"), 4)
 		var height := 26 if unit.kind == "settler" else 32 + Rules.deck_height(_run, unit)
 		if unit.kind == "priest":
 			height += 2 # Clear the mitre.
@@ -373,10 +380,13 @@ func _markers() -> void:
 		var vacant := false
 		if building.kind == "hunting_hut":
 			if is_same(_ui.context.get("target"), building):
-				post_ring(self, Vector2(building.x, building.y), Rules.Hunting.HUT_RADIUS, Color("addec6"))
+				post_ring(self, Vector2(building.x, building.y), Rules.Hunting.hut_radius(_run), Color("addec6"))
 			vacant = not Rules.posted_troop(_run, building, "hunter")
 		elif building.kind in ["farm", "fishery", "quarry"]:
 			vacant = building.get("amount", 1) and not Rules.worker(_run, building)
+		if building.kind in ["hunting_hut", "fishery"] and Rules.stored_food(_run, building):
+			var roof := 50 if building.kind == "hunting_hut" else (43 if building.level == 1 else 65)
+			_tip(building, roof + (8 if vacant else 0), Color("ffae85"), 4)
 		if vacant:
 			var top: float = building.y - 28
 			if building.kind == "hunting_hut":
@@ -473,7 +483,7 @@ func _draw() -> void:
 		if cursor.kind in Rules.PLANTS:
 			Terrain.preview_plant(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
 		else:
-			Sprites.draw_building(self, cursor, _time, 0.8, _run.map)
+			Sprites.draw_building(self, cursor, _time, 0.8, _run)
 		_brackets(base, color)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))

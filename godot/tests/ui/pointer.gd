@@ -381,10 +381,38 @@ func _ashlands() -> void:
 	_expect(s.wildlife.values().any(func(a): return not a.hp), "hunt a lizard without a hero action")
 	app.frame(0.1)
 	await _capture("ashlands-shot")
+	var hunter: Dictionary = s.people[0]
+	var food: float = s.stock.food
+	for tick in 100:
+		app.frame(0.1)
+		if hunter.carrying:
+			break
+	_expect(hunter.carrying == "food" and s.stock.food == food, "hunter collected the lizard")
+	if failed:
+		return
+	var kill: Dictionary = Rules.employed_at(s, hunter)
+	for tick in 24:
+		app.frame(0.1)
+	await _capture("ashlands-hunter-return")
+	for tick in 600:
+		app.frame(Rules.STEP)
+		if not hunter.carrying:
+			break
+	_expect(Rules.stored_food(s, hut) == Rules.Hunting.LIZARD_FOOD and s.stock.food == food, "meat waits at the hut")
+	await _capture("ashlands-hut-delivery")
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("ashlands-hut-recall")
 	_key(KEY_ESCAPE)
+	for tick in 60:
+		app.frame(0.1)
+		if Rules.worker(s, kill):
+			break
+	var hauler: Variant = Rules.worker(s, kill)
+	_expect(hauler and hauler.kind == "settler" and s.stock.food == food, "settler collects the meat at the hut")
+	for tick in 3:
+		app.frame(0.1)
+	await _capture("ashlands-meat-haul")
 	s.hero.x = s.hearth.x - 18
 	s.hero.y = s.hearth.y + 16
 	s.tech.append(Rules.Tech.ORIGIN)
@@ -522,8 +550,18 @@ func _fishing() -> void:
 	_key(KEY_A)
 	await _capture("boatbuilding")
 	_click(Vector2(640, 144))
+	s.hero.x = hut.x - 19
+	s.hero.y = hut.y + 8
+	var stored := false
 	for tick in Rules.Tech.NODES[Rules.Tech.BOATBUILDING].seconds * 10:
 		app.frame(0.1)
+		if not stored and Rules.stored_food(s, hut):
+			stored = true
+			await _capture("fishing-stored")
+			_key(KEY_E)
+			await _capture("fishing-basket")
+			_key(KEY_ESCAPE)
+	_expect(stored, "a catch waits at the hut")
 	s.hero.x = hut.x
 	s.hero.y = hut.y
 	_key(KEY_E)
@@ -536,6 +574,15 @@ func _fishing() -> void:
 	for tick in 140:
 		app.frame(0.1)
 	await _capture("fishing-offshore")
+	_key(KEY_C)
+	_key(KEY_A)
+	_key(KEY_RIGHT)
+	_key(KEY_RIGHT)
+	_key(KEY_DOWN)
+	_expect(ui.rows[ui.index].tech == Rules.Tech.STOREKEEPING, "navigate to Storekeeping")
+	await _capture("storekeeping")
+	_click(Vector2(1152, 169))
+	_expect(s.hearth.get("research", {}).get("id") == Rules.Tech.STOREKEEPING, "start Storekeeping")
 	ui.to_title()
 
 

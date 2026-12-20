@@ -346,6 +346,33 @@ static func worker(s: Dictionary, target: Dictionary) -> Variant:
 	return null
 
 
+static func storage_capacity(s: Dictionary) -> int:
+	return HUT_LOADS + bonus(s, Tech.STOREKEEPING)
+
+
+static func hut_loads(s: Dictionary, hut: Dictionary) -> Array:
+	# Reserve a basket through delivery so a fallen hauler's load can be collected again.
+	if hut.kind == "fishery":
+		return hut.get("fish", {}).values()
+	return s.wildlife.values().filter(func(a: Dictionary) -> bool: return a.get("hut") == hut.id and a.has("food"))
+
+
+static func stored_food(s: Dictionary, hut: Dictionary) -> int:
+	var total := 0
+	for cargo: Dictionary in hut_loads(s, hut):
+		if not worker(s, cargo):
+			total += cargo.food
+	return total
+
+
+static func fetch_food(s: Dictionary, p: Dictionary, pickup: Dictionary, amount: int, dt: float) -> void:
+	if not walk(s.map, p, pickup, 46 * multiplier(s, Tech.BOOTS) * dt, 12):
+		return
+	p.job = pickup.id
+	p.carrying = "food"
+	p.load = amount
+
+
 static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 	if not p.job:
 		return null
@@ -356,7 +383,7 @@ static func employed_at(s: Dictionary, p: Dictionary) -> Variant:
 	if s.sites.has(p.job):
 		return s.sites[p.job]
 	for b in s.buildings:
-		if b.id == p.job:
+		if b.id == p.job or (b.has("fish") and b.fish.has(p.job)):
 			return b
 	# Resource IDs are "n" followed by the tile index, including in browser saves.
 	var cell := String(p.job).substr(1).to_int()

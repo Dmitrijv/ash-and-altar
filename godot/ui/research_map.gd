@@ -20,6 +20,7 @@ const NODES = {
 	Tech.FARMING: {"column": 1, "y": 94, "branch": "Harvest", "icon": 30},
 	Tech.FISHING: {"column": 1, "y": 144, "branch": "Harvest", "icon": 0, "fishing": true},
 	Tech.BOATBUILDING: {"column": 2, "y": 144, "branch": "Harvest", "icon": 1, "fishing": true},
+	Tech.STOREKEEPING: {"column": 4, "y": 169, "via_y": 169, "branch": "Harvest", "icon": 39},
 	Tech.SOWING: {"column": 2, "y": 94, "branch": "Harvest", "icon": 0},
 	Tech.IRRIGATION: {"column": 3, "y": 94, "branch": "Harvest", "icon": 1},
 	Tech.STEW: {"column": 3, "y": 144, "branch": "Harvest", "icon": 2},
@@ -27,7 +28,7 @@ const NODES = {
 
 	Tech.BOOTS: {"column": 1, "y": 194, "branch": "Labor", "icon": 4},
 	Tech.TOOLS: {"column": 2, "y": 194, "branch": "Labor", "icon": 5},
-	Tech.PACKS: {"column": 4, "y": 194, "branch": "Labor", "icon": 6},
+	Tech.PACKS: {"column": 4, "y": 219, "branch": "Labor", "icon": 6},
 
 	Tech.JOINERY: {"column": 2, "y": 244, "via_y": 219, "branch": "Settlement", "icon": 7},
 	Tech.MASONRY: {"column": 3, "y": 244, "branch": "Settlement", "icon": 8},

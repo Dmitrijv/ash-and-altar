@@ -260,6 +260,8 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			var berth := dst.position + (Sprites.PIVOT + Vector2.LEFT * Rules.TILE) * 2
 			Sprites.Fishing.slipway(self, berth, Vector2.LEFT, 2)
 		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], dst, Rect2(frame_x, 0, 64, 72))
+		if ui.panel in ["fishery", "hunting_hut"]:
+			Sprites.draw_stores(self, ui.game, ui.hut if ui.panel == "fishery" else ui.post, dst)
 		return
 	if kind in ["priest", "bard"]:
 		var frame_x := (floori(time * 2.5) % 2) * 64

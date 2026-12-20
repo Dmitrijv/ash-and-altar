@@ -65,7 +65,7 @@ static func _actor(a: Variant, kinds: Array, map: Dictionary) -> bool:
 		return false
 	if a.maxHp <= 0 or a.variant < 0 or not a.has("carrying"):
 		return false
-	if a.kind != "settler" and a.carrying != null:
+	if a.kind not in ["settler", "archer"] and a.carrying != null:
 		return false
 	if a.has("dest") and (not _fields(a, ["dest"]) or not a.has("path")):
 		return false
@@ -127,6 +127,11 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 	return not has_perch or Rules.cart_delivered(s)
 
 
+static func _meat(s: Dictionary, food: int) -> bool:
+	# Smoke curing can finish after the first pickup.
+	return food == Rules.Hunting.yield_food(s) or (Rules.is_ashlands(s.map) and food == Rules.Hunting.LIZARD_FOOD)
+
+
 static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 	if s.has("deer"):
 		s.wildlife = s.deer
@@ -137,6 +142,7 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 	if not s.wildlife is Dictionary:
 		return false
 	var kind := Rules.wildlife_kind(s.map)
+	var pending := {}
 	for id: String in s.wildlife:
 		var animal: Variant = s.wildlife[id]
 		if not _actor(animal, [kind], s.map) or not _fields(animal, ["rng"], ["graze"]):
@@ -155,6 +161,19 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if animal.moving and not animal.has("goal") and not animal.has("fleeing"):
 			return false
+		if animal.has("food") and (not animal.has("hut") or not _fields(animal, ["food"]) or not _meat(s, animal.food)):
+			return false
+		if animal.has("hut"):
+			var hut: int = s.buildings.find_custom(func(b): return b.kind == "hunting_hut" and b.id == animal.hut)
+			if animal.hp or hut < 0:
+				return false
+			if animal.has("food"):
+				if Rules.distance(animal, s.buildings[hut]) != 0:
+					return false
+			elif pending.has(hut):
+				return false
+			else:
+				pending[hut] = true
 		if not animal.hp:
 			if not s.hearth:
 				return false
@@ -226,6 +245,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if not _fields(b, ["level"], ["boost", "cooldown"]) or b.level < 1 or b.level > 3:
 			return false
+		if b.has("fish") and b.kind != "fishery":
+			return false
 		for field in ["hit", "attack", "facing"]:
 			if b.has(field) and not _number(b[field]):
 				return false
@@ -253,7 +274,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 			has_tavern = true
 		elif b.kind in ["farm", "fishery"]:
-			if Rules.research_lock(s, b.kind) or (b.kind == "fishery" and not _hut(s, b)):
+			if Rules.research_lock(s, b.kind) or (b.kind == "fishery" and not _hut(s, b, jobs)):
 				return false
 			if b.kind == "farm":
 				b.crop = b.get("crop", "wheat")
@@ -334,12 +355,29 @@ static func _water_cells(map: Dictionary, cells: Array) -> bool:
 	return true
 
 
-static func _hut(s: Dictionary, hut: Dictionary) -> bool:
+static func _hut(s: Dictionary, hut: Dictionary, jobs: Dictionary) -> bool:
 	if not Rules.land(s.map, hut.x, hut.y) or Rules.Fishing.berth(s.map, hut) < 0:
 		return false
 	if hut.level > 2 or (hut.level == 2 and Rules.Tech.BOATBUILDING not in s.tech):
 		return false
 	if hut.has("boat") and (hut.boat != true or hut.level != 2):
+		return false
+	var fish: Variant = hut.get("fish", {})
+	if not fish is Dictionary:
+		return false
+	var slots := 0
+	for slot in Rules.storage_capacity(s):
+		var id := Rules.Fishing.catch_id(hut, slot)
+		if not fish.has(id):
+			continue
+		var cargo: Variant = fish[id]
+		if not _fields(cargo, ["food"]) or cargo.get("id") != id or cargo.food not in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD]:
+			return false
+		if cargo.has("driftwood") and (cargo.driftwood != true or cargo.food != Rules.SCHOOL_FOOD):
+			return false
+		jobs[id] = "fish"
+		slots += 1
+	if slots != fish.size():
 		return false
 	if not hut.get("catches", []) is Array:
 		return false
@@ -353,6 +391,9 @@ static func _hut(s: Dictionary, hut: Dictionary) -> bool:
 
 static func _fisherman(s: Dictionary, p: Dictionary) -> bool:
 	var map: Dictionary = s.map
+	var hut: Dictionary = Rules.employed_at(s, p)
+	if (p.carrying or p.has("spot")) and Rules.hut_loads(s, hut).size() >= Rules.storage_capacity(s):
+		return false
 	if p.carrying != null and (p.carrying != "food" or p.load not in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD]):
 		return false
 	if p.has("driftwood") and (p.driftwood != true or p.load != Rules.SCHOOL_FOOD):
@@ -368,7 +409,6 @@ static func _fisherman(s: Dictionary, p: Dictionary) -> bool:
 			return false
 	if not p.has("voyage"):
 		return not p.has("leg") and not p.has("recall") and (not p.has("spot") or p.has("bank"))
-	var hut: Dictionary = Rules.employed_at(s, p)
 	if not hut.get("boat", false) or not p.has("spot") or p.has("bank") or not _fields(p, ["leg"]):
 		return false
 	if not p.voyage is Array or p.leg < 0 or p.leg >= p.voyage.size() or not _water_cells(map, p.voyage):
@@ -471,7 +511,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 					return false
 				pushers[p.job] = true
 				continue
-			if p.kind != "settler" or not jobs.has(p.job):
+			if not jobs.has(p.job) or (p.kind != "settler" and not s.wildlife.has(p.job)):
 				return false
 			var kind: String = jobs[p.job]
 			if kind == "cart":
@@ -490,9 +530,17 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 					return false
 				kind = "stone"
 			if kind in ["deer", "lizard"]:
-				# Smoke curing can finish while a settler carries an earlier catch.
-				var base := Rules.Hunting.LIZARD_FOOD if kind == "lizard" else Rules.Hunting.FOOD
-				if p.carrying != "food" or p.load not in [base, Rules.Hunting.yield_food(s)]:
+				var animal: Dictionary = s.wildlife[p.job]
+				if p.carrying != "food" or not _meat(s, p.load) or p.load != animal.get("food", p.load):
+					return false
+				if Rules.Hunting.needs_hunter(animal):
+					if p.kind != "archer" or p.get("post") != animal.hut:
+						return false
+				elif p.kind != "settler":
+					return false
+			elif kind == "fish":
+				var hut: Dictionary = Rules.employed_at(s, p)
+				if p.carrying != "food" or p.load != hut.fish[p.job].food:
 					return false
 			elif kind == "fishery":
 				if not _fisherman(s, p):

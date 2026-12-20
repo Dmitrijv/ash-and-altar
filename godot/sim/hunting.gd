@@ -1,11 +1,15 @@
 extends "res://sim/state.gd"
 
 const FOOD = 4
-const HUT_RADIUS = 13 * TILE
+const NIGHT_RADIUS = 13 * TILE
 const LIZARD_FOOD = 5
 const SPEED = 16.0
 const STRIDE = SPEED * STEP
 const CLEARANCE = 29
+
+
+static func hut_radius(s: Dictionary) -> int:
+	return NIGHT_RADIUS if night(s) else 3 * NIGHT_RADIUS
 
 
 static func _building_ahead(buildings: Array, point: Vector2, start: Vector2) -> bool:
@@ -102,27 +106,24 @@ static func _roam(s: Dictionary, animal: Dictionary) -> void:
 	animal.graze = animal.rest
 
 
-static func update(s: Dictionary, safe: bool) -> Dictionary:
-	var trips := {}
-	var free: Array = []
+static func needs_hunter(animal: Dictionary) -> bool:
+	return animal.has("hut") and not animal.has("food")
+
+
+static func update(s: Dictionary, safe: bool) -> Array:
+	var pickups := []
 	for animal: Dictionary in s.wildlife.values():
 		if animal.hp:
 			_roam(s, animal)
 			continue
 		if animal.hit > HIT_FLASH and animal.hit - STEP <= HIT_FLASH and not s.messageTime:
 			var prey := "Ash lizard" if animal.kind == "lizard" else "Deer"
-			announce(s, prey + " down  ·  Idle settlers will bring it home", "")
+			var trip := "Hunter returning to the hut" if needs_hunter(animal) else "Idle settlers will bring it home"
+			announce(s, prey + " down  ·  " + trip, "")
 		animal.hit = maxf(0, animal.hit - STEP)
-		if not safe or worker(s, animal):
-			continue
-		# Until pickup, a player order can take any idle settler off the trip.
-		if not trips:
-			free = idle(s)
-		var p: Variant = nearest(animal, free)
-		if p:
-			trips[p.id] = animal
-			free.erase(p)
-	return trips
+		if safe and not needs_hunter(animal) and not worker(s, animal):
+			pickups.append(animal)
+	return pickups
 
 
 static func yield_food(s: Dictionary) -> int:
@@ -131,9 +132,28 @@ static func yield_food(s: Dictionary) -> int:
 	return Tech.ASHLANDS[Tech.SMOKING].food if Tech.SMOKING in s.tech else LIZARD_FOOD
 
 
-static func fetch(s: Dictionary, p: Dictionary, animal: Dictionary, dt: float) -> void:
-	if not walk(s.map, p, animal, 46 * multiplier(s, Tech.BOOTS) * dt, 12):
-		return
-	p.job = animal.id
-	p.carrying = "food"
-	p.load = yield_food(s)
+static func drop_kill(s: Dictionary, hunter: Dictionary, hut: Dictionary = {}) -> void:
+	var animal: Dictionary = s.wildlife[hunter.job]
+	var spot := hut if hut else hunter
+	animal.x = spot.x
+	animal.y = spot.y
+	if hut:
+		animal.food = hunter.load
+	hunter.job = null
+	hunter.carrying = null
+	hunter.load = 0
+
+
+static func retrieve(s: Dictionary, hunter: Dictionary, hut: Dictionary, dt: float) -> bool:
+	if hunter.carrying:
+		if walk(s.map, hunter, hut, 35 * multiplier(s, Tech.PACKS) * dt, 12):
+			drop_kill(s, hunter, hut)
+		return true
+
+	for animal: Dictionary in s.wildlife.values():
+		if animal.get("hut") != hut.id or animal.has("food"):
+			continue
+		if animal.hit <= HIT_FLASH:
+			fetch_food(s, hunter, animal, yield_food(s), dt)
+		return true
+	return false
