@@ -6,7 +6,9 @@ Clear skies leave the birds and crickets audible without wind. Under scattered o
 
 ## Editing
 
-Replace the Ogg Vorbis files in [audio/tracks](../godot/audio/tracks/) and [reimport in Godot](godot.md). Keep cue names stable. Record the source and license of any new recordings in [art sources](art-sources.md).
+Replace the files in [audio/tracks](../godot/audio/tracks/) and [reimport in Godot](godot.md). Keep cue names stable. Record the source and license of any new recordings in [art sources](art-sources.md).
+
+Keep the three short bow shots as uncompressed mono WAV files so volleys need no decoding during combat. Each arrow picks a take at random, skipping the previous one. The shots share one player with up to four voices. Other tracks use Ogg Vorbis.
 
 [sound.gd](../godot/audio/sound.gd) sets the gains in `WEATHER` and blends them in `ambience()`. Tracks in `LOOPS` need seamless ends. They start at a random offset and stop once inaudible. Playback uses a separate random stream from gameplay. `CUES` lists one-shot effects and `COOLDOWN` limits repeated sounds.
 

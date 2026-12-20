@@ -4,6 +4,9 @@ const Boar = preload("res://sim/boar.gd")
 const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
 const SECOND_WAVE = DUSK + 35
+const BOW_DRAW = 0.06
+const ARROW_SPEED = 540.0
+const ARROW_FADE = 0.05
 
 # Unit, lateral offset and distance behind the lead rank, in world pixels.
 const SCOUTS = [["wolf", 0, 0], ["wraith", 0, 48], ["wolf", 0, 144]]
@@ -315,13 +318,28 @@ static func move_hero(s: Dictionary, input: Dictionary, dt: float) -> void:
 	slide(s.map, h, input.x * dt * speed, input.y * dt * speed)
 
 
-static func _impact(s: Dictionary, attacker: Dictionary, target: Dictionary, power: float, color: String, ranged: bool) -> void:
+static func _impact(s: Dictionary, attacker: Dictionary, target: Dictionary, power: float, color: String, ranged: bool) -> String:
 	_damage(target, power)
+	if attacker.get("role", attacker.kind) == "archer":
+		# Resolve damage now, but let the arrow arrive before the hit flash.
+		var span := Vector2(target.x - attacker.x, target.y - attacker.y + deck_height(s, attacker))
+		var delay := BOW_DRAW + maxf(STEP, span.length() / ARROW_SPEED)
+		target.hit += delay
+		effect(s, "arrow", attacker, target, color, delay + ARROW_FADE)
+		var arrow: Dictionary = s.effects.back()
+		arrow.facing = attacker.facing
+		arrow.target = target
+		return "bow"
 	effect(s, "bolt" if ranged else "slash", attacker, target, color, 0.18 if ranged else 0.22)
+	return "shoot" if ranged else "hit"
+
+
+static func attack_duration(attacker: Dictionary) -> float:
+	return 0.45 if attacker.has("hunter") else 0.25
 
 
 static func _wind_up(attacker: Dictionary, target: Dictionary, stats: Dictionary) -> void:
-	attacker.attack = 0.25
+	attacker.attack = attack_duration(attacker)
 	attacker.cooldown = stats.delay / (1.75 if attacker.boost > 0 else 1.0)
 	attacker.facing = -1 if target.x < attacker.x else 1
 
@@ -330,10 +348,9 @@ static func _strike(s: Dictionary, attacker: Dictionary, target: Dictionary, sta
 	if attacker.cooldown > 0:
 		return false
 	_wind_up(attacker, target, stats)
-	var ranged: bool = stats.range > 45
-	_impact(s, attacker, target, power, color, ranged)
+	var sound := _impact(s, attacker, target, power, color, stats.range > 45)
 	var hurt := is_same(target, s.hero) or is_same(target, s.hearth)
-	s.sounds.append("hurt" if hurt else ("shoot" if ranged else "hit"))
+	s.sounds.append("hurt" if hurt else sound)
 	return true
 
 
@@ -581,8 +598,6 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 		if deer:
 			_strike(s, p, deer, stats, 1, "#ffefac")
 			deer.moving = false
-			if not s.messageTime:
-				announce(s, "Deer down  ·  Idle settlers will bring it home", "")
 		return
 
 	# Measure from the tower so a retreating raider cannot draw the guard away.
@@ -610,7 +625,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 		var others: Array = s.enemies.filter(func(e): return not is_same(e, target))
 		var second: Variant = nearest(p, others, reach)
 		if second:
-			_impact(s, p, second, power, "#ffefac", true)
+			s.sounds.append(_impact(s, p, second, power, "#ffefac", true))
 
 
 static func _king_target(s: Dictionary, king: Dictionary, reach: int) -> Dictionary:
@@ -639,7 +654,6 @@ static func _flee(s: Dictionary, hunter: Dictionary, boar: Dictionary) -> void:
 	if not hunter.cooldown and distance(hunter, boar) <= 185 and _clear(s.map, hunter, boar):
 		_strike(s, hunter, boar, UNITS.archer, 5, "#ffefac")
 		hunter.cooldown = 3.0
-		hunter.attack = 0.45
 	if hunter.attack > 0:
 		hunter.moving = false
 		return
@@ -682,6 +696,10 @@ static func fight(s: Dictionary, dt: float) -> void:
 			effect(s, "ring", e, e, "#ea9dae")
 			if e.kind == "boar":
 				Boar.fallen(s, e)
+			elif e.hit > HIT_FLASH:
+				var ring: Dictionary = s.effects.back()
+				ring.life += e.hit - HIT_FLASH
+				ring.fallen = e
 			continue
 		if e.kind == "boar":
 			Boar.pursue(s, e, targets, toll and _in_toll(s, e, altar))

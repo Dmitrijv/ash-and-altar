@@ -48,6 +48,7 @@ func render_state(s: Dictionary) -> Dictionary:
 	if s.is_empty() or _previous.is_empty() or _settled != (s.hearth != null):
 		return s
 	var frame := s.duplicate()
+	frame.remainder = remainder
 	frame.hero = _interpolate(s.hero, 0)
 	var index := 1
 	for group: String in ["visitors", "people", "enemies"]:

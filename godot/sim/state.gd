@@ -2,6 +2,7 @@ extends "res://sim/movement.gd"
 
 const Valley = preload("res://sim/valley.gd")
 const HERD_SIZE = 12
+const HIT_FLASH = 0.2
 
 
 static func generate_map(seed: int) -> Dictionary:
@@ -388,7 +389,7 @@ static func _damage(a: Dictionary, amount: float) -> void:
 	if a.get("dash", 0) > 0:
 		return
 	a.hp = maxf(0, a.hp - amount)
-	a.hit = 0.2
+	a.hit = HIT_FLASH
 
 
 static func heal(a: Dictionary, amount: float) -> void:

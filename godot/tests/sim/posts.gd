@@ -452,8 +452,18 @@ static func _volley() -> String:
 	Rules.fight(s, 0)
 	if first.hp != 38 or second.hp != 38 or far.hp != 50:
 		return "two perches should hit two different targets once per volley"
-	if s.sounds != ["shoot"] or s.effects.size() != 2 or archer.cooldown != Rules.UNITS.archer.delay:
-		return "a volley needs two bolts, one sound and one normal cooldown"
+	if s.sounds != ["bow", "bow"] or archer.cooldown != Rules.UNITS.archer.delay:
+		return "a volley needs one sound per arrow and one normal cooldown"
+	if s.effects.size() != 2 or s.effects[0].kind != "arrow" or s.effects[1].kind != "arrow":
+		return "each perch should launch an arrow"
+	if not is_same(s.effects[0].target, first) or not is_same(s.effects[1].target, second):
+		return "the arrows should follow different raiders"
+	if s.effects[0].duration >= s.effects[1].duration:
+		return "the closer raider should be hit first"
+	for arrow: Dictionary in s.effects:
+		var impact: float = arrow.duration - Rules.ARROW_FADE
+		if not is_equal_approx(arrow.target.hit - Rules.HIT_FLASH, impact):
+			return "hit flash should start when each arrow lands"
 
 	second.hp = 0
 	archer.cooldown = 0.0
@@ -472,5 +482,9 @@ static func _volley() -> String:
 	tower.kind = "shrine"
 	second.hp = 50
 	s.enemies = [second, far]
+	s.sounds.clear()
+	s.effects.clear()
 	Rules.fight(s, 0)
+	if s.sounds != ["shoot"] or s.effects.size() != 1 or s.effects[0].kind != "bolt":
+		return "Night Spire should fire a single magic bolt"
 	return "Night Spire fired a second bolt" if second.hp != 18 or far.hp != 38 else ""

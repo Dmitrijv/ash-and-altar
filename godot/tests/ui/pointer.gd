@@ -482,10 +482,10 @@ func _hunting() -> void:
 	await _capture("hunting-post")
 	_key(KEY_ENTER)
 	var food: float = s.stock.food
-	for tick in 28:
+	for tick in 29:
 		app.frame(0.1)
 	await _capture("hunting-shot")
-	for tick in 82:
+	for tick in 81:
 		app.frame(0.1)
 	_expect(s.people.filter(func(p): return p.carrying == "food").size() == 2 and s.stock.food == food, "settlers bringing venison home")
 	await _capture("hunting-return")

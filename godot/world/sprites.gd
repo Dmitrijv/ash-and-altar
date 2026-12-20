@@ -66,6 +66,8 @@ static func _highlight(image: Image) -> ImageTexture:
 
 static func _deer_frame(deer: Dictionary) -> int:
 	if not deer.hp:
+		if deer.hit > Rules.HIT_FLASH:
+			return 0
 		return 6 if deer.hit > 0 else 7
 	if deer.moving:
 		# Lock hoof contact to distance, including at double speed.
@@ -98,6 +100,8 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 	if actor.kind == "deer":
 		return _deer_frame(actor)
 	if actor.attack > 0:
+		if actor.get("role", actor.kind) == "archer":
+			return 6 if Rules.attack_duration(actor) - actor.attack < Rules.BOW_DRAW else 7
 		return 6 if actor.attack > 0.15 else 7
 	var t: float = time + actor.variant * 0.19
 	return 2 + floori(t * 10) % 4 if actor.moving else floori(t * 2.5) % 2
@@ -252,7 +256,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		kind = actor.role
 	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
 	var sheet: Texture2D = ACTOR_STRIPS.get(kind, SHEET)
-	if actor.hit > 0:
+	if actor.hit > 0 and actor.hit <= Rules.HIT_FLASH:
 		sheet = _flashes[sheet]
 	elif kind == "deer" and actor.hp and not actor.moving:
 		sheet = GRAZING

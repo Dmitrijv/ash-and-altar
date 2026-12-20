@@ -20,6 +20,8 @@ The [Great Boar](../godot/art/boar.png) was drawn in JavaScript. Its [grunt](../
 
 ## External files
 
+The [bow shot](../godot/audio/tracks/bow.wav) and its [warmer](../godot/audio/tracks/bow-warm.wav) and [brighter](../godot/audio/tracks/bow-bright.wav) variations combine [Longbow Release 1](https://freesound.org/people/saturdaysoundguy/sounds/394178/) and [Longbow Release 2](https://freesound.org/people/saturdaysoundguy/sounds/394179/) by saturdaysoundguy ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) with a synthesized whistle and filtered noise. The supplied reference `free_sound_arrow_MN8UrX1W.mp3` guided the timing and frequency balance. The game contains no samples from that file.
+
 The [ambient loops](../godot/audio/tracks/) use [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) recordings from OpenGameArt. They were trimmed, filtered, mixed and crossfaded for looping, then encoded as Ogg Vorbis.
 
 | Track | Recording |

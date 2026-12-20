@@ -4,6 +4,8 @@ const Rules = preload("res://sim/rules.gd")
 const Sprites = preload("sprites.gd")
 const Carts = preload("carts.gd")
 const Terrain = preload("terrain.gd")
+const ARROW := preload("res://art/arrow.svg")
+const ARROW_GRAVITY := 600.0
 const BASE_SIZE := Vector2(640, 360)
 
 var _run: Dictionary
@@ -138,6 +140,29 @@ static func _bolt(start: Vector2, end: Vector2, fraction: float) -> Vector2:
 	return start.lerp(end, fraction) + Vector2(0, h)
 
 
+func _arrow(fx: Dictionary) -> void:
+	var age: float = fx.duration - fx.life - Rules.BOW_DRAW
+	if age < 0:
+		return
+	var bow := Vector2(fx.x + 15 * fx.facing, fx.y - 15.5)
+	var target := Vector2(fx.target.x, fx.target.y - 9)
+	var size := ARROW.get_size()
+	if bow.distance_to(target) < size.x:
+		return
+
+	age += _run.get("remainder", 0.0)
+	var flight: float = fx.duration - Rules.BOW_DRAW - Rules.ARROW_FADE
+	var t := minf(age, flight)
+	var velocity := (target - bow) / flight
+	velocity.y -= ARROW_GRAVITY * flight * 0.5
+	var tip := bow + velocity * t + Vector2.DOWN * ARROW_GRAVITY * t * t * 0.5
+	velocity.y += ARROW_GRAVITY * t
+	var alpha := 1.0 - clampf((age - flight) / Rules.ARROW_FADE, 0.0, 1.0)
+	draw_set_transform(tip - _origin, velocity.angle())
+	draw_texture(ARROW, Vector2(-size.x, -size.y * 0.5), Color(Color.WHITE, alpha))
+	draw_set_transform(-_origin)
+
+
 func _healing(fx: Dictionary, f: float) -> void:
 	var target: Dictionary = _run.hero
 	if fx.targetId:
@@ -181,6 +206,8 @@ func _healing(fx: Dictionary, f: float) -> void:
 
 func _effects() -> void:
 	for fx in _run.effects:
+		if fx.life > fx.duration:
+			continue
 		var f: float = 1 - fx.life / fx.duration
 		var c := Color(fx.color, minf(1, 2 - f * 2))
 		var start := Vector2(fx.x, fx.y)
@@ -192,6 +219,8 @@ func _effects() -> void:
 				Sprites.Fishing.landed(self, start, end, f, c)
 			"heal":
 				_healing(fx, f)
+			"arrow":
+				_arrow(fx)
 			"bolt":
 				draw_line(_bolt(start, end, maxf(0, f - 0.35)), _bolt(start, end, f), c, 2, true)
 			"slash":
@@ -309,7 +338,7 @@ func _markers() -> void:
 			_bar(visitor, 32, Color("9dffdc"), visitor.hp / visitor.maxHp)
 			_tip(visitor, 38, Color("9dffdc"), 4)
 	for deer: Dictionary in _run.deer.values():
-		if deer.hp:
+		if deer.hp or deer.hit > Rules.HIT_FLASH:
 			continue
 		var carrier: Variant = Rules.worker(_run, deer)
 		if carrier:

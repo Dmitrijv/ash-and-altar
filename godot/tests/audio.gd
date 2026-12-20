@@ -8,8 +8,19 @@ const Fixtures = preload("res://tests/fixtures.gd")
 static func run() -> Array[String]:
 	var errors: Array[String] = []
 	for name: String in Sound.CUES + Sound.LOOPS:
-		var track: AudioStreamOggVorbis = load("res://audio/tracks/%s.ogg" % name)
-		if not track or track.get_length() <= 0:
+		var track := Sound.load_stream(name)
+		if name == "bow":
+			var shots := track as AudioStreamRandomizer
+			if not shots or shots.streams_count != 3:
+				errors.append("Expected three bow sounds")
+				continue
+			var takes: Array[AudioStream] = []
+			for i in shots.streams_count:
+				var take := shots.get_stream(i)
+				if not take or take.get_length() <= 0 or take in takes:
+					errors.append("Missing or repeated bow sound")
+				takes.append(take)
+		elif not track or track.get_length() <= 0:
 			errors.append("Missing audio for " + name)
 
 	var s := Rules.create_game(471064)

@@ -106,6 +106,8 @@ static func update(s: Dictionary, safe: bool) -> Dictionary:
 		if deer.hp:
 			_roam(s, deer)
 			continue
+		if deer.hit > HIT_FLASH and deer.hit - STEP <= HIT_FLASH and not s.messageTime:
+			announce(s, "Deer down  ·  Idle settlers will bring it home", "")
 		deer.hit = maxf(0, deer.hit - STEP)
 		if not safe or worker(s, deer):
 			continue

@@ -208,6 +208,10 @@ func _draw_objects() -> void:
 	_objects.draw_set_transform(-view.position)
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + _run.sites.values() + [_run.altar] + _run.people + priority_actors
+	# A fatal shot removes the raider from combat before its death ring starts.
+	for fx: Dictionary in _run.effects:
+		if fx.has("fallen") and fx.life > fx.duration:
+			objects.append(fx.fallen)
 	for visitor in _run.visitors:
 		if visitor.has("hunter"):
 			priority_actors.append(visitor)

@@ -11,10 +11,10 @@ const WEATHER = {
 	"storm": {"gusts": 0.20, "rain": 0.18, "downpour": 0.31},
 	"snow": {"snow": 0.16},
 }
-const COOLDOWN = {"gather": 0.28, "hit": 0.14, "shoot": 0.21, "hurt": 0.34, "thunder": 1.6}
+const COOLDOWN = {"gather": 0.28, "hit": 0.14, "shoot": 0.21, "bow": 0.0, "hurt": 0.34, "thunder": 1.6}
 const CUES = [
 	"move", "confirm", "back", "error", "settle", "arrival", "dawn", "power",
-	"altar", "win", "lose", "research", "train", "build", "gather", "shoot", "hit",
+	"altar", "win", "lose", "research", "train", "build", "gather", "shoot", "bow", "hit",
 	"hurt", "thunder", "spark", "owl", "toll", "herald", "boar", "crash"
 ]
 
@@ -34,13 +34,24 @@ func _ready() -> void:
 	_load_tracks()
 
 
+static func load_stream(track: String) -> AudioStream:
+	if track == "bow":
+		var shots := AudioStreamRandomizer.new()
+		shots.playback_mode = AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS
+		for take: String in ["bow", "bow-warm", "bow-bright"]:
+			shots.add_stream(-1, load("res://audio/tracks/%s.wav" % take))
+		return shots
+
+	var stream: AudioStreamOggVorbis = load("res://audio/tracks/%s.ogg" % track)
+	stream.loop = track in LOOPS
+	return stream
+
+
 func _load_tracks() -> void:
 	for track: String in CUES + LOOPS:
 		var player := AudioStreamPlayer.new()
-		var stream: AudioStreamOggVorbis = load("res://audio/tracks/%s.ogg" % track)
-		stream.loop = track in LOOPS
-		player.stream = stream
-		player.max_polyphony = 1 if stream.loop else 4
+		player.stream = load_stream(track)
+		player.max_polyphony = 1 if track in LOOPS else 4
 		player.volume_linear = 0
 		add_child(player)
 		players[track] = player
