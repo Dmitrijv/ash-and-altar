@@ -111,7 +111,7 @@ static func _research() -> String:
 		if row.tech not in Controller.ResearchMap.NODES or "{" in row.detail:
 			return "missing layout or unfilled bonus in " + row.name
 		var area := Controller.ResearchMap.bounds(row.tech)
-		if not Rect2(0, 60, 1280, 520).encloses(area):
+		if not Rect2(Vector2.ZERO, Controller.ResearchMap.EXTENT).encloses(area):
 			return "research outside the tree at " + row.name
 		for other in areas:
 			if area.intersects(other):
@@ -129,6 +129,10 @@ static func _research() -> String:
 			ui.action(direction)
 			if not ui.on_research_tab():
 				return "direction changed the tab"
+			ui.research_map.advance(1.0)
+			var rect := ui.research_map.screen_rect(ui.rows[ui.index].tech)
+			if not Controller.ResearchMap.VIEW.encloses(rect):
+				return "camera lost focus on " + ui.rows[ui.index].name
 			if ui.index not in reachable:
 				reachable.append(ui.index)
 		visited += 1
@@ -137,7 +141,10 @@ static func _research() -> String:
 	Test.actions(ui, ["council", "map", "right", "up"])
 	if ui.rows[ui.index].tech != Rules.Tech.TALENT:
 		return "could not move between hero upgrades"
+	ui.cues.clear()
 	ui.action("left")
+	if ui.cues:
+		return "research navigation should be silent"
 	ui.action("accept")
 	if ui.panel or not ui.game.hearth.has("research"):
 		return "could not start research"
@@ -158,6 +165,12 @@ static func _research() -> String:
 	ui.action("left")
 	if ui.rows[ui.index].tech != Rules.Tech.SOWING:
 		return "did not return to the prerequisite"
+	ui.action("up")
+	if ui.rows[ui.index].tech != Rules.Tech.GREEN_THUMB or ui.rows[ui.index].locked:
+		return "Green thumb should be beside Sowing and unlocked by Farming"
+	ui.action("left")
+	if ui.rows[ui.index].tech != Rules.Tech.FARMING:
+		return "Green thumb should lead back to Farming"
 	ui.action("map")
 	return "next tab did not return to Work" if ui.tab != Menus.Tab.WORK else ""
 

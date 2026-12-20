@@ -474,8 +474,9 @@ static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 		choices.append(row("Leave the quarry", ""))
 		return choices
 	choices.append(row("Leave it growing", ""))
+	var chance := "%d%% sapling chance" % (Rules.SAPLING_CHANCE * 100)
 	choices.append(row("Uproot", "uproot", {
-		"value": "%d%% sapling chance" % (Rules.SAPLING_CHANCE * 100),
+		"value": "Guaranteed sapling" if Rules.Tech.GREEN_THUMB in s.tech else chance,
 		"issue": Rules.uproot_error(s, node)
 	}))
 	return choices

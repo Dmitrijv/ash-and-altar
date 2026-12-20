@@ -259,7 +259,7 @@ static func uproot(s: Dictionary, node: Dictionary) -> String:
 		return issue
 	node.amount = 0
 	node.erase("ripeAt")
-	if random(s) < SAPLING_CHANCE:
+	if Tech.GREEN_THUMB in s.tech or random(s) < SAPLING_CHANCE:
 		var saplings: Dictionary = s.hearth.get("saplings", {})
 		saplings[node.kind] = saplings.get(node.kind, 0) + 1
 		s.hearth.saplings = saplings

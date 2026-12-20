@@ -50,13 +50,20 @@ func _hover(pos: Vector2) -> void:
 	_send(motion)
 
 
-func _click(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT) -> void:
+func _click(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, shift := false) -> void:
 	for pressed in [true, false]:
 		var click := InputEventMouseButton.new()
 		click.button_index = button
+		click.shift_pressed = shift
 		click.position = pos
 		click.pressed = pressed
 		_send(click)
+
+
+func _research_pos(id: int) -> Vector2:
+	var ratio := root.size.x / 1280.0
+	var center: Vector2 = app.ui.research_map.screen_rect(id).get_center()
+	return center * ratio + Vector2(0, (root.size.y - 720 * ratio) * 0.5)
 
 
 func _key(code: int, frames := 0) -> void:
@@ -228,12 +235,40 @@ func _route() -> void:
 	ui.action("map")
 	ui.action("map")
 	await _capture("research")
-	_hover(Vector2(640, 294) * ratio + offset)
+	var menu_time: float = ui.game.elapsed
+	var start := _research_pos(Rules.Tech.SOWING)
+	var drag := InputEventMouseButton.new()
+	drag.button_index = MOUSE_BUTTON_LEFT
+	drag.position = start
+	drag.pressed = true
+	_send(drag.duplicate())
+	drag.position -= Vector2(320, 0) * ratio
+	_hover(drag.position)
+	drag.pressed = false
+	_send(drag)
+	_expect(ui.on_research_tab() and not ui.game.hearth.has("research") and ui.research_map.offset.x == 320,
+		"drag a ready project without starting it")
+	await _capture("research-panned")
+	_click(start, MOUSE_BUTTON_WHEEL_UP, true)
+	app.frame(0.03)
+	await _capture("research-moving")
+	_click(_research_pos(Rules.Tech.BOUNTY))
+	_expect(ui.rows[ui.index].tech == Rules.Tech.BOUNTY, "hit a moving node")
+	_click(start, MOUSE_BUTTON_WHEEL_UP, true)
+	_click(start, MOUSE_BUTTON_WHEEL_DOWN)
+	_click(start, MOUSE_BUTTON_WHEEL_DOWN)
+	app.frame(0.03)
+	_expect(ui.research_map.offset.x > 0 and ui.research_map.offset.x < 320 and ui.research_map.offset.y > 0, "smooth pan")
+	for tick in 5:
+		app.frame(0.1)
+	await _capture("research-scrolled")
+	_expect(ui.game.elapsed == menu_time, "panning advanced the world")
+	_hover(_research_pos(Rules.Tech.LEGACY))
 	_expect(ui.rows[ui.index].tech == Rules.Tech.LEGACY, "hover the hero's final upgrade")
-	_click(Vector2(394, 244) * ratio + offset)
+	_click(_research_pos(Rules.Tech.TALENT))
 	_expect(ui.on_research_tab() and ui.rows[ui.index].tech == Rules.Tech.TALENT and not ui.game.hearth.has("research"), "locked research label")
 	await _capture("research-locked")
-	_click(Vector2(53, 320) * ratio + offset)
+	_click(_research_pos(Rules.Tech.ORIGIN) - Vector2(96, 0) * ratio)
 	_expect(not ui.panel and ui.game.hearth.has("research"), "start Fire craft from the icon")
 	if failed:
 		return
@@ -242,7 +277,7 @@ func _route() -> void:
 	_key(KEY_C)
 	_key(KEY_A)
 	await _capture("research-unlocked")
-	_click(Vector2(640, 396) * ratio + offset)
+	_click(_research_pos(Rules.Tech.BEACONS))
 	_expect(not ui.panel and ui.game.hearth.research.id == Rules.Tech.BEACONS, "start Beacons")
 	for tick in 25:
 		app.frame(0.1)
@@ -320,14 +355,14 @@ func _ashlands() -> void:
 		return
 	await _capture("ashlands-wide")
 	_key(KEY_E)
-	for project in [Vector2(128, 118), Vector2(384, 144)]:
+	for project in [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.HUNTING]:
 		_key(KEY_E)
 		app.frame(0)
 		await process_frame
 		await RenderingServer.frame_post_draw
-		_hover(project)
+		_hover(_research_pos(project))
 		await _capture("ashlands-research-%d" % s.tech.size())
-		_click(project)
+		_click(_research_pos(project))
 		for tick in 60:
 			app.frame(0.1)
 	_expect(Rules.Tech.HUNTING in s.tech, "research Hunting")
@@ -470,9 +505,19 @@ func _plants() -> void:
 	_expect(ui.panel == "plant" and ui.error_text == "Research Farming" and bush.amount > 0, "locked uproot")
 	_key(KEY_ESCAPE)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	_key(KEY_C)
+	_key(KEY_A)
+	_key(KEY_RIGHT)
+	_key(KEY_UP)
+	await _capture("green-thumb")
+	_click(_research_pos(Rules.Tech.GREEN_THUMB))
+	_expect(s.hearth.get("research", {}).get("id") == Rules.Tech.GREEN_THUMB, "start Green thumb")
+	for tick in Rules.Tech.NODES[Rules.Tech.GREEN_THUMB].seconds * 30:
+		Rules.advance_research(s)
 	_key(KEY_E)
 	_key(KEY_UP)
 	await _capture("uproot")
+	_expect(ui.rows[ui.index].value == "Guaranteed sapling", "show Green thumb on Uproot")
 	_click(Vector2(640, 550))
 	_expect(not ui.panel and s.hearth.get("saplings", {}).get("berries") == 1, "recover a berry sapling")
 	if failed:
@@ -522,11 +567,11 @@ func _fishing() -> void:
 	ui.game.stock.stone = 7
 	var s: Dictionary = ui.game
 	_key(KEY_E)
-	for project in [Vector2(128, 118), Vector2(384, 144)]:
+	for project in [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FISHING]:
 		_key(KEY_C)
 		_key(KEY_A)
 		await _capture("fishing-research-%d" % s.tech.size())
-		_click(project)
+		_click(_research_pos(project))
 		for tick in 60:
 			app.frame(0.1)
 	_expect(Rules.Tech.FISHING in s.tech, "research both steps to unlock the hut")
@@ -549,7 +594,7 @@ func _fishing() -> void:
 	_key(KEY_C)
 	_key(KEY_A)
 	await _capture("boatbuilding")
-	_click(Vector2(640, 144))
+	_click(_research_pos(Rules.Tech.BOATBUILDING))
 	s.hero.x = hut.x - 19
 	s.hero.y = hut.y + 8
 	var stored := false
@@ -576,12 +621,11 @@ func _fishing() -> void:
 	await _capture("fishing-offshore")
 	_key(KEY_C)
 	_key(KEY_A)
-	_key(KEY_RIGHT)
-	_key(KEY_RIGHT)
+	_key(KEY_LEFT)
 	_key(KEY_DOWN)
 	_expect(ui.rows[ui.index].tech == Rules.Tech.STOREKEEPING, "navigate to Storekeeping")
 	await _capture("storekeeping")
-	_click(Vector2(1152, 169))
+	_click(_research_pos(Rules.Tech.STOREKEEPING))
 	_expect(s.hearth.get("research", {}).get("id") == Rules.Tech.STOREKEEPING, "start Storekeeping")
 	ui.to_title()
 
@@ -656,12 +700,14 @@ func _industry() -> void:
 	s.stock.wood = 24
 	s.stock.stone = 7
 	_key(KEY_E)
-	for project in [Vector2(128, 530), Vector2(384, 505), Vector2(384, 555)]:
+	for project in [Rules.Tech.TOOLCRAFT, Rules.Tech.MILLING, Rules.Tech.QUARRYING]:
 		_key(KEY_C)
 		_key(KEY_A)
 		_key(KEY_RIGHT if s.tech.size() == 1 else KEY_DOWN)
+		for tick in 5:
+			app.frame(0.1)
 		await _capture("industry-research-%d" % s.tech.size())
-		_click(project)
+		_click(_research_pos(project))
 		_expect(s.hearth.has("research"), "start industry project")
 		if failed:
 			return

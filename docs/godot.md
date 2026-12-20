@@ -136,4 +136,8 @@ The two regional food projects share IDs, costs, durations and prerequisites. Us
 
 Store the actual duration in seconds in `Tech.NODES[id].seconds` alongside the cost, effect and description. Use `{bonus}` in the description and read it with `bonus(s, id)` for a flat increase or `multiplier(s, id)` for a percentage in the affected rule.
 
-Set the column, center y, branch and icon in [ui/research_map.gd](../godot/ui/research_map.gd). Place every parent to the left of its children. For links that skip a column, use `via_y` to route through a gap. Up and down stay in the column. Left and right favor connected nodes. Check `res://tests/sim/research.gd`, then the full suite and the pointer captures.
+Green thumb costs four food and takes 150 seconds after Farming. It guarantees one sapling per uprooted bush. Sowing and its upgrades are independent of Green thumb.
+
+Set the column, row, branch and icon in [ui/research_map.gd](../godot/ui/research_map.gd). Place parents to the left of their children. Use a half row in `via` to route a link through a gap. For a root with several children, `aim` sets the preferred row when moving right and framing its branch.
+
+Up and down stay in the column. Left and right favor connected nodes. The view follows the selection. Drag to pan, scroll vertically or hold Shift to scroll horizontally. Check `res://tests/sim/research.gd`, `res://tests/sim/plants.gd`, the full suite and the pointer captures.

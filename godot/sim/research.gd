@@ -12,7 +12,7 @@ enum {
 	STRIDE = 26, REST = 27, FEATHER = 28,
 	SUSTAINABLE_LIVING = 29, FARMING = 30, FISHING = 31, BOATBUILDING = 32,
 	TOOLCRAFT = 33, MILLING = 34, QUARRYING = 35,
-	STOREKEEPING = 36,
+	STOREKEEPING = 36, GREEN_THUMB = 37,
 }
 
 # The two regional harvest slots share costs, times and prerequisites.
@@ -38,7 +38,11 @@ const NODES = {
 	},
 	FARMING: {
 		"name": "Farming", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},
-		"text": "Build Plantations and a Tavern. Uproot wild plants for a chance to replant them.",
+		"text": "Build Plantations and a Tavern. Uproot wild plants for a chance at a sapling.",
+	},
+	GREEN_THUMB: {
+		"name": "Green thumb", "needs": [FARMING], "seconds": 150, "cost": {"food": 4},
+		"text": "Uprooting a wild food plant always yields a sapling.",
 	},
 	FISHING: {
 		"name": "Fishing", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},

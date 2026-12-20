@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Controller = preload("res://ui/controller.gd")
+const ResearchMap = Controller.ResearchMap
 const ACTIONS = [
 	"up", "down", "left", "right", "accept", "back", "dodge", "build",
 	"power", "council", "map", "pause", "speed", "full", "rally", "visitor", "dev_console"
@@ -15,6 +16,8 @@ var device := -1
 var direction := ""
 var repeat_in := 0.0
 var pointer_idle := 0.0
+var grab := Vector2.INF
+var dragging := false
 
 
 func _init(controller: Controller) -> void:
@@ -32,6 +35,7 @@ static func stick(x: float, y: float) -> Dictionary:
 func clear() -> void:
 	held.clear()
 	axes.clear()
+	grab = Vector2.INF
 	device = -1
 	direction = ""
 	ui.move = stick(0, 0)
@@ -137,6 +141,8 @@ func movement() -> void:
 
 
 func poll(dt: float) -> void:
+	if ui.on_research_tab():
+		ui.research_map.advance(dt)
 	pointer_idle += dt
 	if pointer_idle > 2 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
@@ -151,21 +157,49 @@ func poll(dt: float) -> void:
 func pointer(event: InputEventMouse) -> void:
 	pointer_idle = 0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Wait for release over the tree so a drag can start on a research node.
+	var over_tree := ui.on_research_tab() and ResearchMap.VIEW.has_point(event.position)
+	if not ui.on_research_tab():
+		grab = Vector2.INF
+	if event is InputEventMouseMotion and grab != Vector2.INF:
+		var delta := grab - event.position
+		if dragging or delta.length() >= 5:
+			dragging = true
+			ui.research_map.pan(delta, true)
+			grab = event.position
+			Input.set_default_cursor_shape(Input.CURSOR_DRAG)
+		return
+	if event is InputEventMouseButton and not event.pressed:
+		if event.button_index != MOUSE_BUTTON_LEFT or grab == Vector2.INF:
+			return
+		grab = Vector2.INF
+		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+		if dragging or not over_tree:
+			return
 	# Viewport input already uses canvas coordinates, including the stretch transform.
 	if not CANVAS.has_point(event.position):
 		Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 		return
 	if event is InputEventMouseButton:
-		if not event.pressed:
-			return
 		ui.pad = false
 		if event.button_index == MOUSE_BUTTON_RIGHT and ui.panel:
+			grab = Vector2.INF
 			ui.action("back")
 			return
 		if ui.rows.size() > 7 and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			ui.action("up" if event.button_index == MOUSE_BUTTON_WHEEL_UP else "down")
+			var up: bool = event.button_index == MOUSE_BUTTON_WHEEL_UP
+			if over_tree:
+				var step := Vector2(ResearchMap.PITCH, 0) if event.shift_pressed else Vector2(0, 2 * ResearchMap.ROW)
+				ui.research_map.pan(-step if up else step)
+			else:
+				ui.action("up" if up else "down")
 			return
 		if event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if over_tree and event.pressed:
+			grab = event.position
+			dragging = false
+			ui.research_map.pan(Vector2.ZERO, true)
 			return
 	for hit: Dictionary in ui.targets:
 		if not hit.rect.has_point(event.position):

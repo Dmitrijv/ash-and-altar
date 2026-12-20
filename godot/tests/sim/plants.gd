@@ -117,12 +117,27 @@ static func _transplant(kind: String) -> String:
 	var rng: int = s.rng
 	if not Rules.uproot(s, node) or s.rng != rng or not node.amount:
 		return "uprooted without research"
+	if not Rules.research(s, Rules.Tech.GREEN_THUMB):
+		return "learned Green thumb without Farming"
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+
 	var failed := s.duplicate(true)
 	failed.rng = 1000
+	var guaranteed := failed.duplicate(true)
 	var other: Dictionary = Rules.find_work(failed, kind)
 	if Rules.uproot(failed, other) or Rules.node_present(other) or failed.hearth.has("saplings"):
 		return "failed roll left a plant or rewarded a sapling"
+
+	if Rules.research(guaranteed, Rules.Tech.GREEN_THUMB):
+		return "Green thumb should require only Farming"
+	for tick in Rules.Tech.NODES[Rules.Tech.GREEN_THUMB].seconds * 30:
+		Rules.advance_research(guaranteed)
+	other = Rules.find_work(guaranteed, kind)
+	if Rules.uproot(guaranteed, other) or Rules.node_present(other) or guaranteed.hearth.get("saplings", {}).get(kind) != 1:
+		return "Green thumb did not recover exactly one sapling"
+	if guaranteed.rng != 1000 or not Rules.uproot(guaranteed, other):
+		return "Green thumb rolled for a sapling or allowed a second uproot"
+
 	node.amount = 0
 	node.ripeAt = Rules.PLANTS[kind].seconds
 	if Rules.uproot(s, node) or Rules.node_present(node) or s.hearth.saplings.get(kind) != 1:

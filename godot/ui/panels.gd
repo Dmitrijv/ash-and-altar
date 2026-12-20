@@ -314,13 +314,14 @@ static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var food := "Sustainable living opens hunting. Research Farming or Fishing. Idle settlers haul fish from huts to the hearth."
-	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Replant in Build. Hunters bring deer to huts. Idle settlers haul %d food per deer to the hearth." % [c.key_name("accept"), Rules.Hunting.FOOD]]
+	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles hut storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		food = "Research Sustainable living, then Farming or Hunting. Pick berries in Work. Bushes regrow."
 		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Idle settlers haul meat from huts or tower kills to the hearth. Storekeeping doubles hut storage."]
 		research = ["Ashlands", "Cinders draw out more lizards. Smoke curing raises each catch from %d to %d food. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.Hunting.LIZARD_FOOD, Rules.Tech.ASHLANDS[Rules.Tech.SMOKING].food, Rules.MAGMA_HASTE]]
 	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
+	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
 		[
 			["Found a settlement", "Move with %s. Press %s to light the hearth. Interact with it to open Research. Time stops in menus. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.NIGHTS]],
@@ -339,7 +340,7 @@ static func guide(c: Paint) -> void:
 			["Explore the rift" if ashlands else "Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
-			["Move and interact", "%s moves your hero, building site or research focus. %s confirms. %s closes menus. %s and %s change tabs." % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map")]],
+			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
 			["Settlement", "%s opens Build.%s One idle settler builds each site. Interact to pause or resume. %s opens Work. %s shows the map." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
 			research,
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],

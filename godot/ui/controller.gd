@@ -38,6 +38,7 @@ var priest_origin: Dictionary = {}
 var guests: Array = []
 var candidate_id := 0
 var targets: Array = []
+var research_map := ResearchMap.new()
 var context: Dictionary = {}
 var camera := Vector2.ZERO
 var move := {"x": 0.0, "y": 0.0}
@@ -113,6 +114,7 @@ func _reset_selection() -> void:
 		var last: int = game.tech.back() if game.tech else Rules.Tech.ORIGIN
 		var active: int = game.hearth.get("research", {}).get("id", last)
 		index = rows.find_custom(func(row): return row.tech == active)
+		research_map.follow(active, true)
 
 
 func autosave_ready() -> bool:
@@ -195,7 +197,8 @@ func focus(next: int) -> void:
 		if panel == "journeys":
 			first_journey = clampi(first_journey, index - VISIBLE_JOURNEYS + 1, index)
 		error_time = 0
-		cues.append("move")
+		if not on_research_tab():
+			cues.append("move")
 
 
 func candidate() -> Dictionary:
@@ -513,6 +516,7 @@ func action(name: String, pointer := Vector2.INF) -> void:
 		cycle_candidate()
 	elif on_research_tab() and direction:
 		focus(ResearchMap.neighbor(rows, index, direction))
+		research_map.follow(rows[index].tech)
 	elif panel in ["council", "guide"] and (direction.x or name in ["council", "map"]):
 		if not delta:
 			delta = 1 if name == "map" else -1

@@ -1,67 +1,77 @@
 extends RefCounted
 
 const Tech = preload("res://sim/research.gd")
-const SIZE = Vector2(192, 42)
-const PITCH = 256
+const VIEW = Rect2(0, 60, 1280, 520)
+const SIZE = Vector2(244, 54)
+const PITCH = 320
+const ROW = 72
+const MARGIN = 8
+const EXTENT = Vector2(5 * PITCH, 12 * ROW + 2 * MARGIN)
 const COLORS = {
 	"Harvest": Color("91df93"), "Labor": Color("55d6ca"), "Settlement": Color("f5bd68"),
 	"Watch": Color("75baff"), "Warfare": Color("ff796d"), "Faith": Color("cda0ff"),
 	"Survival": Color("9cdce7"), "Industry": Color("ffac72"),
 }
 
-# A column and a center line locate each item. A long link can pass through a gap at via_y.
+# Roots sit together in the opening view. Aim at their children when entering a branch.
 const NODES = {
-	Tech.ORIGIN: {"column": 0, "y": 320},
-	Tech.TALENT: {"column": 1, "y": 244},
-	Tech.OATH: {"column": 1, "y": 294},
-	Tech.LEGACY: {"column": 2, "y": 294},
+	Tech.SUSTAINABLE_LIVING: {"column": 0, "row": 3, "aim": 1, "branch": "Harvest", "icon": 37},
+	Tech.FARMING: {"column": 1, "row": 1, "branch": "Harvest", "icon": 30},
+	Tech.GREEN_THUMB: {"column": 2, "row": 0, "branch": "Harvest", "icon": 38},
+	Tech.SOWING: {"column": 2, "row": 1, "branch": "Harvest", "icon": 0},
+	Tech.IRRIGATION: {"column": 3, "row": 0.5, "branch": "Harvest", "icon": 1},
+	Tech.STEW: {"column": 3, "row": 1.5, "branch": "Harvest", "icon": 2},
+	Tech.BOUNTY: {"column": 4, "row": 1, "branch": "Harvest", "icon": 3},
+	Tech.FISHING: {"column": 1, "row": 2, "branch": "Harvest", "icon": 0, "fishing": true},
+	Tech.BOATBUILDING: {"column": 2, "row": 2, "branch": "Harvest", "icon": 1, "fishing": true},
+	Tech.STOREKEEPING: {"column": 1, "row": 3, "branch": "Harvest", "icon": 39},
 
-	Tech.SUSTAINABLE_LIVING: {"column": 0, "y": 118, "branch": "Harvest", "icon": 38},
-	Tech.FARMING: {"column": 1, "y": 94, "branch": "Harvest", "icon": 30},
-	Tech.FISHING: {"column": 1, "y": 144, "branch": "Harvest", "icon": 0, "fishing": true},
-	Tech.BOATBUILDING: {"column": 2, "y": 144, "branch": "Harvest", "icon": 1, "fishing": true},
-	Tech.STOREKEEPING: {"column": 4, "y": 169, "via_y": 169, "branch": "Harvest", "icon": 39},
-	Tech.SOWING: {"column": 2, "y": 94, "branch": "Harvest", "icon": 0},
-	Tech.IRRIGATION: {"column": 3, "y": 94, "branch": "Harvest", "icon": 1},
-	Tech.STEW: {"column": 3, "y": 144, "branch": "Harvest", "icon": 2},
-	Tech.BOUNTY: {"column": 4, "y": 119, "branch": "Harvest", "icon": 3},
+	Tech.ORIGIN: {"column": 0, "row": 6},
+	Tech.TALENT: {"column": 1, "row": 5},
+	Tech.OATH: {"column": 1, "row": 6},
+	Tech.LEGACY: {"column": 2, "row": 6},
 
-	Tech.BOOTS: {"column": 1, "y": 194, "branch": "Labor", "icon": 4},
-	Tech.TOOLS: {"column": 2, "y": 194, "branch": "Labor", "icon": 5},
-	Tech.PACKS: {"column": 4, "y": 219, "branch": "Labor", "icon": 6},
+	Tech.BOOTS: {"column": 1, "row": 4, "branch": "Labor", "icon": 4},
+	Tech.TOOLS: {"column": 2, "row": 4, "branch": "Labor", "icon": 5},
+	Tech.PACKS: {"column": 3, "row": 4, "branch": "Labor", "icon": 6},
 
-	Tech.JOINERY: {"column": 2, "y": 244, "via_y": 219, "branch": "Settlement", "icon": 7},
-	Tech.MASONRY: {"column": 3, "y": 244, "branch": "Settlement", "icon": 8},
-	Tech.LANTERNS: {"column": 3, "y": 294, "branch": "Settlement", "icon": 9},
-	Tech.REKINDLE: {"column": 4, "y": 269, "branch": "Settlement", "icon": 10},
+	Tech.JOINERY: {"column": 2, "row": 5, "via": 4.5, "branch": "Settlement", "icon": 7},
+	Tech.MASONRY: {"column": 3, "row": 5, "branch": "Settlement", "icon": 8},
+	Tech.LANTERNS: {"column": 3, "row": 6, "branch": "Settlement", "icon": 9},
+	Tech.REKINDLE: {"column": 4, "row": 5.5, "branch": "Settlement", "icon": 10},
 
-	Tech.BEACONS: {"column": 2, "y": 396, "via_y": 429, "branch": "Watch", "icon": 11},
-	Tech.HIGH_GROUND: {"column": 3, "y": 346, "branch": "Watch", "icon": 12},
-	Tech.SHIELDS: {"column": 3, "y": 396, "branch": "Watch", "icon": 13},
-	Tech.SENTINELS: {"column": 4, "y": 371, "branch": "Watch", "icon": 14},
+	Tech.STRIDE: {"column": 1, "row": 7, "branch": "Survival", "icon": 22},
+	Tech.REST: {"column": 1, "row": 8, "branch": "Survival", "icon": 23},
+	Tech.FEATHER: {"column": 2, "row": 7, "branch": "Survival", "icon": 24},
 
-	Tech.DRILL: {"column": 1, "y": 453, "branch": "Warfare", "icon": 15},
-	Tech.STEEL: {"column": 2, "y": 453, "branch": "Warfare", "icon": 16},
-	Tech.WAR_HORN: {"column": 4, "y": 453, "branch": "Warfare", "icon": 17},
+	Tech.BEACONS: {"column": 2, "row": 8, "via": 8.5, "branch": "Watch", "icon": 11},
+	Tech.HIGH_GROUND: {"column": 3, "row": 7, "branch": "Watch", "icon": 12},
+	Tech.SHIELDS: {"column": 3, "row": 8, "branch": "Watch", "icon": 13},
+	Tech.SENTINELS: {"column": 4, "row": 7.5, "branch": "Watch", "icon": 14},
 
-	Tech.DEVOTION: {"column": 2, "y": 521, "via_y": 479, "branch": "Faith", "icon": 18},
-	Tech.KINDNESS: {"column": 3, "y": 496, "branch": "Faith", "icon": 19},
-	Tech.OFFERINGS: {"column": 3, "y": 546, "branch": "Faith", "icon": 20},
-	Tech.VESPERS: {"column": 4, "y": 521, "branch": "Faith", "icon": 21},
+	Tech.DRILL: {"column": 1, "row": 9, "branch": "Warfare", "icon": 15},
+	Tech.STEEL: {"column": 2, "row": 9, "branch": "Warfare", "icon": 16},
+	Tech.WAR_HORN: {"column": 3, "row": 9, "branch": "Warfare", "icon": 17},
 
-	Tech.STRIDE: {"column": 1, "y": 346, "branch": "Survival", "icon": 22},
-	Tech.REST: {"column": 1, "y": 396, "branch": "Survival", "icon": 23},
-	Tech.FEATHER: {"column": 2, "y": 346, "branch": "Survival", "icon": 24},
+	Tech.DEVOTION: {"column": 2, "row": 10.5, "via": 9.5, "branch": "Faith", "icon": 18},
+	Tech.KINDNESS: {"column": 3, "row": 10, "branch": "Faith", "icon": 19},
+	Tech.OFFERINGS: {"column": 3, "row": 11, "branch": "Faith", "icon": 20},
+	Tech.VESPERS: {"column": 4, "row": 10.5, "branch": "Faith", "icon": 21},
 
-	Tech.TOOLCRAFT: {"column": 0, "y": 530, "branch": "Industry", "icon": 0, "industry": true},
-	Tech.MILLING: {"column": 1, "y": 505, "branch": "Industry", "icon": 1, "industry": true},
-	Tech.QUARRYING: {"column": 1, "y": 555, "branch": "Industry", "icon": 2, "industry": true},
+	Tech.TOOLCRAFT: {"column": 0, "row": 9, "aim": 10, "branch": "Industry", "icon": 0, "industry": true},
+	Tech.MILLING: {"column": 1, "row": 10, "branch": "Industry", "icon": 1, "industry": true},
+	Tech.QUARRYING: {"column": 1, "row": 11, "branch": "Industry", "icon": 2, "industry": true},
 }
 
-# The painted sheet has slightly uneven cell sizes. Inset each crop to avoid bleeding at 32px.
+# The painted sheet has uneven cells. Inset each crop to prevent bleeding.
 const ICON_X = [0, 206, 406, 594, 779, 969, 1158, 1354]
 const ICON_Y = [0, 204, 402, 592, 778, 963, 1161]
 const HERO_ICONS = {"ember": 25, "warden": 29, "cantor": 33}
+
+var offset := Vector2.ZERO
+var target := Vector2.ZERO
+var _start := Vector2.ZERO
+var _elapsed := 0.0
 
 
 static func icon(hero: String, id: int) -> Rect2:
@@ -74,10 +84,52 @@ static func icon(hero: String, id: int) -> Rect2:
 	return Rect2(start, Vector2(ICON_X[x + 1], ICON_Y[y + 1]) - start).grow(-5)
 
 
+static func row_y(row: float) -> float:
+	return MARGIN + (row + 0.5) * ROW
+
+
 static func bounds(id: int) -> Rect2:
 	var node: Dictionary = NODES[id]
-	var center := Vector2((node.column + 0.5) * PITCH, node.y)
+	var center := Vector2((node.column + 0.5) * PITCH, row_y(node.row))
 	return Rect2(center - SIZE / 2, SIZE)
+
+
+func screen_rect(id: int) -> Rect2:
+	var rect := bounds(id)
+	rect.position += VIEW.position - offset.round()
+	return rect
+
+
+func follow(id: int, immediate := false) -> void:
+	var node: Dictionary = NODES[id]
+	# Keep a column of context on each side without shifting on every step.
+	var left: float = (node.column - 1) * PITCH
+	var right: float = (node.column + 2) * PITCH
+	var x := clampf(0 if immediate else target.x, right - VIEW.size.x, left)
+	var y := row_y(node.get("aim", node.row)) - VIEW.size.y / 2
+	_move_to(Vector2(x, y), immediate)
+
+
+func pan(delta: Vector2, drag := false) -> void:
+	_move_to((offset if drag else target) + delta, drag)
+
+
+func _move_to(point: Vector2, immediate: bool) -> void:
+	var next := point.clamp(Vector2.ZERO, EXTENT - VIEW.size)
+	if immediate:
+		target = next
+		offset = target
+	elif next != target:
+		_start = offset
+		target = next
+		_elapsed = 0.0
+
+
+func advance(dt: float) -> void:
+	if offset == target:
+		return
+	_elapsed += dt
+	offset = _start.lerp(target, smoothstep(0.0, 0.22, _elapsed))
 
 
 static func neighbor(rows: Array, index: int, direction: Vector2) -> int:
@@ -90,11 +142,11 @@ static func neighbor(rows: Array, index: int, direction: Vector2) -> int:
 		var other: int = rows[i].tech
 		var node: Dictionary = NODES[other]
 		var dx: int = node.column - origin.column
-		var dy: int = node.y - origin.y
+		var dy: float = node.row - origin.row
 		if direction.y:
-			if dx == 0 and dy * direction.y > 0 and absi(dy) < distance:
+			if dx == 0 and dy * direction.y > 0 and absf(dy) < distance:
 				best = i
-				distance = absi(dy)
+				distance = absf(dy)
 			continue
 		if dx * direction.x <= 0:
 			continue
@@ -102,7 +154,7 @@ static func neighbor(rows: Array, index: int, direction: Vector2) -> int:
 		var related: bool = other in Tech.NODES[id].needs or id in Tech.NODES[other].needs
 		if linked and not related:
 			continue
-		var score := absi(dy) + absi(dx) * PITCH
+		var score := absf(node.row - origin.get("aim", origin.row)) * ROW + absi(dx) * PITCH
 		if score < distance or (related and not linked):
 			best = i
 			distance = score
