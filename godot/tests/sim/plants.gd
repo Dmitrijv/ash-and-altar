@@ -19,7 +19,7 @@ static func run() -> Array[String]:
 	var issue := _saved_plants()
 	if issue:
 		errors.append(issue)
-	for kind: String in Rules.PLANTS:
+	for kind: String in ["berries", "bilberries", "hazel", "ashroot"]:
 		var error := _harvest(kind)
 		if error:
 			errors.append(kind + " harvest: " + error)
@@ -29,8 +29,8 @@ static func run() -> Array[String]:
 	return errors
 
 
-static func _camp() -> Dictionary:
-	var s := Rules.create_game(42)
+static func _camp(ashlands := false) -> Dictionary:
+	var s := Rules.create_game(42, "warden", ashlands)
 	Rules.build(s, "fire", s.hero)
 	return s
 
@@ -57,7 +57,7 @@ static func _saved_plants() -> String:
 
 
 static func _harvest(kind: String) -> String:
-	var s := _camp()
+	var s := _camp(kind == "ashroot")
 	var node: Variant = Rules.find_work(s, kind)
 	var p: Dictionary = s.people[1]
 	if not node or Rules.assign(s, node, p.id):
@@ -110,7 +110,7 @@ static func _harvest(kind: String) -> String:
 
 
 static func _transplant(kind: String) -> String:
-	var s := _camp()
+	var s := _camp(kind == "ashroot")
 	var node: Dictionary = Rules.find_work(s, kind)
 	s.hero.x = node.x
 	s.hero.y = node.y

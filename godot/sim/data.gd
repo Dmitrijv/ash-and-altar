@@ -210,10 +210,14 @@ const CHAPEL_LEVELS = [
 
 const GATHER_REACH = 32
 const SAPLING_CHANCE = 0.5
+const ROOT_FOOD = 6
+const BLOOM_SECONDS = 90
 const PLANTS = {
 	"berries": {"name": "Berry bush", "food": 8, "seconds": 90},
 	"bilberries": {"name": "Bilberry bush", "food": 6, "seconds": 75},
 	"hazel": {"name": "Hazel bush", "food": 4, "seconds": 60},
+	"ashroot": {"name": "Ashroot", "food": 2, "seconds": 120},
+	"bloom": {"name": "Cinder bloom", "food": 4},
 }
 
 const RESOURCES = {
@@ -222,6 +226,8 @@ const RESOURCES = {
 	"berries": {"name": "Berries", "verb": "Pick", "load": 4},
 	"bilberries": {"name": "Bilberries", "verb": "Pick", "load": 4},
 	"hazel": {"name": "Hazelnuts", "verb": "Gather", "load": 4},
+	"ashroot": {"name": "Ashroot", "verb": "Gather", "load": 2},
+	"bloom": {"name": "Cinder blooms", "verb": "Pick", "load": 4},
 	"relic": {"name": "Relic", "verb": "Haul", "load": 1},
 	"cart": {"name": "Cart", "verb": "Haul", "load": 1},
 	"food": {"name": "Food"},
@@ -276,7 +282,13 @@ static func walkable(tile: String) -> bool:
 
 
 static func node_present(node: Dictionary) -> bool:
-	return node.amount > 0 or node.has("ripeAt")
+	return node.amount > 0 or node.has("ripeAt") or node.kind == "bloom"
+
+
+static func bloom_time(s: Dictionary) -> int:
+	if s.weather != "cinders":
+		return 0
+	return maxi(0, ceili(BLOOM_SECONDS - (s.elapsed - s.weatherSince) - 0.000001))
 
 
 static func random(s: Dictionary) -> float:

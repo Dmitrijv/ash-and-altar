@@ -5,13 +5,15 @@ const Data = preload("res://sim/data.gd")
 const SHEET := preload("res://art/terrain.png")
 const PLANTS := preload("res://art/plants.png")
 const ASHLANDS := preload("res://art/ashlands.png")
+const ASH_PLANTS := preload("res://art/ash-plants.png")
 const FRAMES := {
 	"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31],
 	"bilberries": [32, 32], "hazel": [33, 33],
+	"ashroot": [53, 53], "bloom": [55, 55],
 }
 const ASH_FIRST := 37
 const ASH_FRAMES := {"wood": [37, 46], "stone": [47, 52]}
-const BARE := {"berries": 34, "bilberries": 35, "hazel": 36}
+const BARE := {"berries": 34, "bilberries": 35, "hazel": 36, "ashroot": 54, "bloom": 56}
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
 const SHADOW := Vector2(96, 40)
@@ -35,6 +37,8 @@ static func _cell(frame: int) -> Vector2:
 
 
 static func _source_cell(frame: int) -> Vector2:
+	if frame >= 53:
+		return _cell(frame - 53) * CELL
 	return _cell(frame - ASH_FIRST if frame >= ASH_FIRST else frame % 32) * CELL
 
 
@@ -42,12 +46,14 @@ static func _source_cell(frame: int) -> Vector2:
 # branches remain continuous.
 static func _shadows_sheet() -> ImageTexture:
 	var source := SHEET.get_image()
-	var result := Image.create_empty(768, 280, false, Image.FORMAT_RGBA8)
-	for frame in 53:
+	var result := Image.create_empty(768, 320, false, Image.FORMAT_RGBA8)
+	for frame in 57:
 		if frame == 32:
 			source = PLANTS.get_image()
 		elif frame == ASH_FIRST:
 			source = ASHLANDS.get_image()
+		elif frame == 53:
+			source = ASH_PLANTS.get_image()
 		var src := Vector2i(_source_cell(frame))
 		var dest := Vector2i(_cell(frame) * SHADOW)
 		for y in range(9, 34):
@@ -121,7 +127,9 @@ func _load_map(map: Dictionary) -> void:
 static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1) -> void:
 	var src := Rect2(_source_cell(frame), CELL)
 	var texture := SHEET if frame < 32 else PLANTS
-	if frame >= ASH_FIRST:
+	if frame >= 53:
+		texture = ASH_PLANTS
+	elif frame >= ASH_FIRST:
 		texture = ASHLANDS
 	canvas.draw_texture_rect_region(texture, Rect2(p - PIVOT * scale_by, CELL * scale_by), src, Color(Color.WHITE, opacity))
 
@@ -197,6 +205,13 @@ func draw_ground(canvas: CanvasItem, view: Rect2, time: float) -> void:
 func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float) -> void:
 	var v: Vector3i = _variants[node.id]
 	_object(canvas, Vector2(v.x, v.y), v.z if node.amount else BARE[node.kind], opacity)
+	if node.kind == "bloom" and node.amount:
+		for i in 3:
+			var t := fmod(time * 10 + i * 7 + v.x, 21) / 21.0
+			var x := roundi(v.x + sin(t * 4 + i * 2) * (3 + 6 * t))
+			var y := roundi(v.y - 16 - 21 * t)
+			var tint := Color("fff3ac").lerp(Color("ff89a3"), t)
+			canvas.draw_rect(Rect2(x, y, 1, 1), Color(tint, sin(PI * t)))
 	if node.kind == "relic":
 		for i in 3:
 			var t := fmod(time * 9 + i * 7, 21)

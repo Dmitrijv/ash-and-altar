@@ -28,12 +28,17 @@ static func run(count := 16) -> Array[String]:
 			return ["Missing rift on %d" % seed]
 		if "water" in map.tiles or map.schools or map.schoolPools or s.rng != seed:
 			return ["Water, fish, or gameplay rolls on %d" % seed]
+		if map.nodes.any(func(n): return n.kind == "berries" or (n.kind == "bloom" and n.amount)):
+			return ["Valley berries or early flowers on %d" % seed]
 		if i < 2 and (map != Rules.generate_map(seed, true) or not Saves.decode_run(Saves.encode_run(s))):
 			return ["Could not reproduce or resume %d" % seed]
 		var paths := Rules._paths(map, Rules._index(map, s.hero.x, s.hero.y))
 		if paths.count(-1) != map.tiles.count("mountain") + map.tiles.count("magma"):
 			return ["Unreachable ground on %d" % seed]
 		for site: Dictionary in map.sites:
+			for kind: String in ["ashroot", "bloom"]:
+				if not map.nodes.any(func(n): return n.kind == kind and Rules.distance(n, site) <= 6 * Rules.TILE):
+					return ["Missing %s near a clearing on %d" % [kind, seed]]
 			var issue := Valleys._settle(s.duplicate(true), site, stats)
 			if issue:
 				return ["Ashlands %d at %s: %s" % [seed, site, issue]]
@@ -42,7 +47,7 @@ static func run(count := 16) -> Array[String]:
 		if (i + 1) % 250 == 0:
 			print("Checked ", i + 1, " rifts")
 	print("Ashlands ", count, ", waves ", stats.waves, ", longest first deliveries ", stats.delivery)
-	for check in [_hunt, _tower, _forge, _weather]:
+	for check in [_hunt, _tower, _forge, _weather, _dig, _blooms]:
 		var result: Variant = check.call()
 		if result == null or result:
 			errors.append("Ashlands %s: %s" % [check.get_method(), result])
@@ -53,6 +58,88 @@ static func _camp() -> Dictionary:
 	var s := Rules.create_game(471064, "ember", true)
 	Rules.build(s, "fire", s.hero)
 	return s
+
+
+static func _dig() -> String:
+	var s := _camp()
+	var root: Dictionary = Rules.find_work(s, "ashroot")
+	if not Rules.assign(s, root, 1, true):
+		return "dug a distant root"
+	s.hero.x = root.x
+	s.hero.y = root.y
+	var food: float = s.stock.food
+	if Rules.assign(s, root, 1, true) or Rules.release(s, s.people[0]) or s.people[0].has("dig"):
+		return "failed to cancel before digging"
+	if Rules.assign(s, root, 1, true) or not Saves.decode_run(Saves.encode_run(s)):
+		return "lost the order to dig"
+	for tick in 360:
+		Rules.step(s)
+		if s.people[0].carrying:
+			break
+	if Rules.node_present(root) or s.stock.food != food or s.people[0].load != Rules.ROOT_FOOD:
+		return "digging should remove the plant and require delivery"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "lost a dug root in transit"
+	root = Rules.employed_at(s, s.people[0])
+	for tick in 240:
+		Rules.step(s)
+	if s.people[0].job or s.people[0].has("dig") or s.stock.food != food + Rules.ROOT_FOOD:
+		return "wrong root delivery"
+	s.elapsed = 200
+	Rules.ripen_plants(s)
+	if Rules.node_present(root) or s.hearth.has("saplings"):
+		return "eating the root also yielded a plant"
+	return ""
+
+
+static func _blooms() -> String:
+	var s := _camp()
+	if Rules.find_work(s, "bloom"):
+		return "blooms ready without cinders"
+	s.nextWeather = 0.0
+	Rules.step(s)
+	var plant: Dictionary = Rules.find_work(s, "bloom")
+	if not plant or Rules.assign(s, plant, 1):
+		return "first cinders did not open the flowers"
+	var food: float = s.stock.food
+	for tick in 360:
+		Rules.step(s)
+		if s.people[0].carrying:
+			break
+	var late: Dictionary = Rules.find_work(s, "bloom")
+	if not s.people[0].carrying or Rules.assign(s, late, 2):
+		return "could not gather two blooms at once"
+	s.elapsed = s.weatherSince + Rules.BLOOM_SECONDS - Rules.STEP
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "lost a bloom before closing"
+	Rules.step(s)
+	if Rules.find_work(s, "bloom") or s.people[1].job or not s.people[0].carrying:
+		return "closing must recall late pickers but preserve harvested loads"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "lost picked flowers after closing"
+	for tick in 240:
+		Rules.step(s)
+	if s.stock.food != food + Rules.PLANTS.bloom.food or s.people[0].job:
+		return "closed bloom did not deliver exactly once"
+	for front in 8:
+		s.elapsed = s.nextWeather
+		Rules._update_weather(s)
+		if s.weather == "cinders":
+			break
+	if not Rules.find_work(s, "bloom"):
+		return "blooms never reopened"
+	plant = Rules.find_work(s, "bloom")
+	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FARMING, Tech.GREEN_THUMB]
+	s.hero.x = plant.x
+	s.hero.y = plant.y
+	if Rules.uproot(s, plant) or Rules.plant(s, "bloom", plant) or s.map.nodes.back().amount:
+		return "transplanting a bloom should wait for fresh cinders"
+	if not Saves.decode_run(Saves.encode_run(s)):
+		return "could not resume a dormant transplant"
+	return ""
 
 
 static func _hunt() -> String:

@@ -45,6 +45,16 @@ static func _ashlands() -> String:
 	s.hero.y = s.wildlife.lizard0.y
 	if Menus.nearby(s).get("target") == s.wildlife.lizard0:
 		return "live game should not intercept interaction"
+	var root: Dictionary = Rules.find_work(s, "ashroot")
+	s.hero.x = root.x
+	s.hero.y = root.y
+	Test.actions(ui, ["accept", "down", "build", "accept"])
+	if ui.panel or s.people[1].job != root.id or not s.people[1].has("dig"):
+		return "did not send the selected settler to dig"
+	Rules.release(s, s.people[1])
+	Test.actions(ui, ["accept", "accept"])
+	if ui.panel or s.people[0].job != root.id or s.people[0].has("dig"):
+		return "ordinary gathering must preserve the plant"
 	s.hero.hp = 0
 	Rules.step(s)
 	ui.open("lost")

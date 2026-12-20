@@ -224,6 +224,10 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if node.kind in Rules.PLANTS and node.amount > Rules.PLANTS[node.kind].food:
 			return false
+		if node.kind in ["ashroot", "bloom"] and not ashlands:
+			return false
+		if node.kind == "bloom" and (node.has("ripeAt") or (node.amount and not Rules.bloom_time(s))):
+			return false
 		if node.has("ripeAt"):
 			if node.kind not in Rules.PLANTS or node.amount or not _fields(node, ["ripeAt"]):
 				return false
@@ -257,6 +261,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				if not b.saplings is Dictionary or Rules.Tech.FARMING not in s.tech:
 					return false
 				for kind: String in b.saplings:
+					if kind in ["ashroot", "bloom"] and not ashlands:
+						return false
 					if kind not in Rules.PLANTS or not _fields(b.saplings, [kind]) or b.saplings[kind] < 0:
 						return false
 			if b.has("research") and not _project(s, b.research):
@@ -501,6 +507,8 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			post.filled.append(slot)
 		if p.carrying == null and p.load != 0:
 			return false
+		if p.has("dig") and (p.dig != true or jobs.get(p.job) != "ashroot"):
+			return false
 		if p.has("mill"):
 			# Earlier journeys only recorded timber trips to a mill.
 			p.dropoff = p.mill
@@ -561,13 +569,17 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			elif p.carrying != null:
 				if kind in ["farm", "construction"] or p.carrying != ("food" if kind in Rules.PLANTS else kind):
 					return false
-				if p.load < 1 or p.load > Rules.load_limit(p, kind):
+				if p.has("dig"):
+					if p.load != Rules.ROOT_FOOD:
+						return false
+				elif p.load < 1 or p.load > Rules.load_limit(p, kind):
 					return false
 			if kind in Rules.PLANTS:
 				var plant: Dictionary = Rules.employed_at(s, p)
-				if (not plant.amount and not p.carrying) or plant.amount + p.load > Rules.PLANTS[kind].food:
+				var yield_limit: int = Rules.ROOT_FOOD if p.has("dig") else Rules.PLANTS[kind].food
+				if (not plant.amount and not p.carrying) or plant.amount + p.load > yield_limit:
 					return false
-				if not plant.amount and not plant.has("ripeAt"):
+				if not plant.amount and plant.has("ripeAt") != (kind != "bloom" and not p.has("dig")):
 					return false
 			jobs.erase(p.job)
 		elif p.carrying != null:

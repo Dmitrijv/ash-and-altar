@@ -19,6 +19,10 @@ In the Ashlands, basalt crossings link the banks of the Ember Rift. The Ember's 
 
 Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting marks ash lizards on the map. Each lizard yields five food, or eight with Smoke curing at pickup. When cinders start falling and every minute they continue, one missing lizard can emerge near the hero in safe daylight.
 
+New Ashlands maps have Ashroot and Cinder blooms near both starting clearings. Older journeys keep their saved plants. **Forage** gathers Ashroot shoots for two food. The shoots regrow in 120 seconds. At a ripe plant, **Dig up root** sends a worker for six food and destroys the plant. **Transplant** uses the usual Farming and Green thumb rules and gives no food.
+
+Cinder blooms open for the first 90 seconds of each fall of cinders. Each yields four food once. Work favors open blooms within 12 tiles of the hearth. The clock and map show the time left. At closing, workers keep picked flowers and abandon unfinished trips. Transplanted blooms wait for the next fall.
+
 ## Forward Campfire
 
 Open **Build** after lighting the hearth. The mint outline shows the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.

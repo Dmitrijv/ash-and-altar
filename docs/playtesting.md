@@ -18,6 +18,8 @@ On seed 471064 press **M** or **RB / R1** on hero selection and choose the Ember
 
 Try the first night without a plantation. Gather stone for Fire craft and leave a settler free to fetch game. Look for another lizard each minute of safe daylight during cinders. Compare the suggested Sun Forge site with one inland. Check the hunt, heat bonus and cinders in the `ui/ashlands-*` pointer captures.
 
+On a fresh **471064** rift, inspect a ripe Ashroot with **E** or **A / Cross**. Pick shoots, dig up the root or transplant it after Farming. At the first cinders, open Work and send several foragers to the pink blooms. Compare the countdown on the map and clock. Check that the petals close after 90 seconds and that picked flowers still arrive.
+
 ## Campaign pacing
 
 On valley 471064, light the hearth and place a Cottage and a Watchtower. Check that two settlers walk to the sites and the gold bars start filling only on arrival. Interact with a site to pause, save, reload and resume. Check that beds and tower sight appear only when each building is ready. With no idle settlers, the next site should show an exclamation mark until a worker is free.

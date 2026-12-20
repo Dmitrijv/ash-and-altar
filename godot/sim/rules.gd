@@ -8,7 +8,7 @@ const FORECASTS = {
 }
 const ASH_FORECASTS = {
 	"clear": "Smoke clears over the rift", "scattered": "Smoke rises from the fissures",
-	"cloudy": "Ash clouds hide the sun", "cinders": "Cinders fall  ·  Ash lizards stir near you",
+	"cloudy": "Ash clouds hide the sun", "cinders": "Cinder blooms open for %ds  ·  Gather in Work" % BLOOM_SECONDS,
 }
 const STILL = {"x": 0.0, "y": 0.0}
 
@@ -50,6 +50,8 @@ static func _update_weather(s: Dictionary) -> void:
 		s.previousWeather = s.weather
 		s.weatherSince = s.elapsed
 		s.weather = _next_weather(s)
+		if s.weather == "cinders" or s.previousWeather == "cinders":
+			set_blooms(s, s.weather == "cinders")
 		s.front += 1
 		var span := WEATHER_DURATION.y - WEATHER_DURATION.x + 1
 		s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)
@@ -57,6 +59,8 @@ static func _update_weather(s: Dictionary) -> void:
 		announce(s, forecasts(s.map)[s.weather], "move")
 	if s.weather == "cinders":
 		var ticks := roundi((s.elapsed - s.weatherSince) / STEP)
+		if ticks == roundi(BLOOM_SECONDS / STEP):
+			set_blooms(s, false)
 		if ticks % roundi(60.0 / STEP) == 0 and hunting_safe(s):
 			spawn_wildlife(s, Rect2(), true)
 	if s.weather == "storm" and weather_blend(s) == 1 and random(s) < STEP / THUNDER_INTERVAL:

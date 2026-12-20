@@ -328,6 +328,8 @@ func _route() -> void:
 		if not failed:
 			await _ashlands()
 		if not failed:
+			await _ash_food()
+		if not failed:
 			await _expedition()
 		if not failed:
 			ui.open("journeys")
@@ -470,6 +472,48 @@ func _ashlands() -> void:
 	await _capture("ashlands-night")
 	ui.open("guide")
 	await _capture("ashlands-guide")
+	ui.options.wide = true
+	ui.to_title()
+
+
+func _ash_food() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("ember", 471064, true)
+	var s: Dictionary = ui.game
+	_key(KEY_E)
+	ui.options.wide = false
+	var plant: Dictionary = Rules.find_work(s, "ashroot")
+	s.hero.x = plant.x
+	s.hero.y = plant.y
+	_key(KEY_E)
+	await _capture("ashlands-shoots")
+	_key(KEY_DOWN)
+	_key(KEY_B)
+	await _capture("ashlands-dig")
+	_expect(ui.rows[ui.index].get("dig", false) and ui.candidate().id == 2, "choose a digger")
+	_key(KEY_ESCAPE)
+	s.hero.x = s.hearth.x
+	s.hero.y = s.hearth.y
+	s.nextWeather = s.elapsed
+	app.frame(0.1)
+	for tick in 140:
+		app.frame(0.1)
+	var bloom: Dictionary = Rules.find_work(s, "bloom")
+	s.hero.x = bloom.x
+	s.hero.y = bloom.y + 2 * Rules.TILE
+	_expect(Rules.land(s.map, s.hero.x, s.hero.y), "dry approach to the flowers")
+	app.frame(0.1)
+	await _capture("ashlands-blooms")
+	_key(KEY_M)
+	await _capture("ashlands-bloom-map")
+	_key(KEY_M)
+	_key(KEY_C)
+	for i in 3:
+		_key(KEY_DOWN)
+	await _capture("ashlands-bloom-work")
+	_expect(ui.rows[ui.index].kind == "bloom", "nearby blooms take priority in Work")
+	_click(Vector2(343, 380))
+	_expect(s.people[0].job and Rules.employed_at(s, s.people[0]).kind == "bloom", "click to gather blooms")
 	ui.options.wide = true
 	ui.to_title()
 

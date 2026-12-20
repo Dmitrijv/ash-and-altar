@@ -90,6 +90,8 @@ static func clock(c: Paint, s: Dictionary) -> void:
 	c.frame(958, 28, 284, 92)
 	c.icon("moon" if dark else "sun", 1002, 66, 5)
 	var label := "%s %d   /   %s" % ["Night" if dark else "Day", s.day, s.weather.capitalize()]
+	if Rules.bloom_time(s):
+		label = "%s %d  /  Blooms %ds" % ["Night" if dark else "Day", s.day, Rules.bloom_time(s)]
 	c.text(label, 1045, 58, 28, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 180)
 	c.text("%s in %d:%02d" % [until, floori(left / 60.0), left % 60] if s.hearth else "Morning", 1045, 87, 24, Paint.CORAL if left <= 10 else Paint.MUTED)
 	var progress: float = (s.clock - Rules.DUSK) / (Rules.CYCLE - Rules.DUSK) if dark else s.clock / float(Rules.DUSK)

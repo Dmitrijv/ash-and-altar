@@ -64,6 +64,8 @@ static func run() -> Array[String]:
 		errors.append("Plants need two fruiting crops and three bare plants")
 	if Terrain.ASHLANDS.get_size() != Vector2(512, 160):
 		errors.append("Ashlands need two logs, eight trees and six stone deposits")
+	if Terrain.ASH_PLANTS.get_size() != Vector2(256, 80):
+		errors.append("Ashroot and Cinder blooms need ripe and bare frames")
 	for strip in [World.Carts.SHEET, World.Carts.LOADS, World.Carts.ENDS]:
 		if strip.get_size() != Vector2(128, 80):
 			errors.append("Expected two cart frames in " + strip.resource_path)

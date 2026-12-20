@@ -286,6 +286,10 @@ static func uproot(s: Dictionary, node: Dictionary) -> String:
 		return issue
 	node.amount = 0
 	node.erase("ripeAt")
+	if node.kind == "bloom":
+		# Dormant blooms otherwise return at the next fall of cinders.
+		s.map.nodes = s.map.nodes.filter(func(n): return n.id != node.id)
+		index_resources(s.map)
 	if Tech.GREEN_THUMB in s.tech or random(s) < SAPLING_CHANCE:
 		var saplings: Dictionary = s.hearth.get("saplings", {})
 		saplings[node.kind] = saplings.get(node.kind, 0) + 1
@@ -297,7 +301,27 @@ static func uproot(s: Dictionary, node: Dictionary) -> String:
 
 
 static func start_growth(s: Dictionary, node: Dictionary) -> void:
-	node.ripeAt = ceili(s.elapsed) + PLANTS[node.kind].seconds
+	if node.kind != "bloom":
+		node.ripeAt = ceili(s.elapsed) + PLANTS[node.kind].seconds
+
+
+static func lose_harvest(s: Dictionary, node: Dictionary) -> void:
+	node.amount = 0
+	var person: Variant = worker(s, node)
+	if person and not person.carrying:
+		person.job = null
+		person.work = 0.0
+		person.erase("dig")
+
+
+static func set_blooms(s: Dictionary, open: bool) -> void:
+	for node: Dictionary in s.map.nodes:
+		if node.kind != "bloom":
+			continue
+		if not open:
+			lose_harvest(s, node)
+		elif not worker(s, node):
+			node.amount = PLANTS.bloom.food
 
 
 static func plant(s: Dictionary, kind: String, pos: Dictionary) -> String:
@@ -560,9 +584,11 @@ static func toggle_autocast(s: Dictionary, priest: Dictionary, spell: String) ->
 	return ""
 
 
-static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> String:
+static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig := false) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
+	if dig and (target.kind != "ashroot" or distance(s.hero, target) > GATHER_REACH):
+		return "Approach a ripe Ashroot"
 	if target.has("remaining"):
 		return "Still under construction"
 	if target.kind in ["deer", "lizard"]:
@@ -592,6 +618,10 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0) -> Str
 		return "Settler unavailable" if person_id else "No idle settlers"
 	p.job = target.id
 	p.work = 0.0
+	if dig:
+		p.dig = true
+		announce(s, p.name + " will dig up the Ashroot")
+		return ""
 	var label: String = BUILDINGS[target.kind].name if target.kind in BUILDINGS else RESOURCES[target.kind].name
 	announce(s, p.name + " assigned  ·  " + label)
 	return ""
@@ -613,6 +643,7 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		return ""
 	if p.carrying:
 		return "Wait for delivery"
+	p.erase("dig")
 	if p.has("voyage"):
 		p.recall = true
 		p.work = 0.0
@@ -998,6 +1029,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 				announce(s, "%s delivered  ·  +%d food" % [meat, p.load], "")
 		elif not node.amount:
 			p.job = null
+			p.erase("dig")
 			if node.kind == "quarry":
 				announce(s, "Quarry exhausted  ·  " + p.name + " is free")
 		p.carrying = null
@@ -1018,7 +1050,9 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 	p.load = mini(node.amount, load_limit(p, resource))
 	node.amount -= p.load
 	_choose_dropoff(s, p)
-	if not node.amount and node.kind in PLANTS:
+	if p.has("dig"):
+		p.load = ROOT_FOOD
+	elif not node.amount and node.kind in PLANTS:
 		start_growth(s, node)
 
 
@@ -1065,6 +1099,8 @@ static func return_cargo(s: Dictionary, p: Dictionary) -> void:
 		Hunting.drop_kill(s, p)
 		return
 	var node: Dictionary = employed_at(s, p)
+	if node.kind == "bloom" and not bloom_time(s):
+		return
 	if node.has("amount"):
-		node.amount += p.load
+		node.amount += PLANTS.ashroot.food if p.has("dig") else p.load
 		node.erase("ripeAt")

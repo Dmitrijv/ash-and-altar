@@ -94,9 +94,17 @@ static func modal(c: Paint) -> void:
 			var plant: Dictionary = Rules.PLANTS[kind]
 			title = plant.name
 			var person := ui.candidate()
-			if ui.rows[ui.index].action == "uproot":
-				body = "Remove the bush and lose any food left on it."
+			if ui.rows[ui.index].get("dig", false):
+				body = "%s digs up the whole root" % person.name if person else "Dig up the whole root"
+				totals = "Destroys the plant  ·  No sapling"
+			elif ui.rows[ui.index].action == "uproot":
+				body = "Remove the plant and lose any food on it."
 				totals = "Replant recovered saplings in Build"
+			elif kind == "bloom":
+				body = Menus.bloom_label(s, ui.plant)
+				totals = "One harvest per fall of cinders"
+				if person:
+					totals = person.name + " must pick it before it closes"
 			elif ui.plant.has("ripeAt"):
 				body = Menus.growth_label(s, ui.plant)
 				totals = "Grows without a worker"
@@ -328,9 +336,9 @@ static func guide(c: Paint) -> void:
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles hut storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
-		food = "Research Sustainable living, then Farming or Hunting. Pick berries in Work. Bushes regrow."
+		food = "Pick Ashroot shoots for %d food every %ds or dig up the plant once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
 		hunt = ["Hunt ash lizards", "Hunting marks lizards on the map. Idle settlers haul meat from huts or tower kills. Storekeeping doubles hut storage."]
-		research = ["Ashlands", "Cinders draw out more lizards. Smoke curing raises each catch from %d to %d food. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.Hunting.LIZARD_FOOD, Rules.Tech.ASHLANDS[Rules.Tech.SMOKING].food, Rules.MAGMA_HASTE]]
+		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
 	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
@@ -522,10 +530,14 @@ static func valley(c: Paint) -> void:
 			c.box(x, y, cell, 3, Color("939fad") if ashlands else Color("a19d92"))
 	var wood := Color("101420") if ashlands else Color("272e24")
 	var colors := {"wood": wood, "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
+	var petals := Color("ff8fc9")
 	for node: Dictionary in map.nodes:
 		if node.amount:
 			var color: Color = colors.berries if node.kind in Rules.PLANTS else colors[node.kind]
-			marker(c, node, 7 if node.kind == "relic" else cell >> 1, color)
+			if node.kind == "bloom":
+				marker(c, node, 5, petals)
+			else:
+				marker(c, node, 7 if node.kind == "relic" else cell >> 1, color)
 	if tracking:
 		for animal: Dictionary in s.wildlife.values():
 			if animal.hp:
@@ -557,8 +569,10 @@ static func valley(c: Paint) -> void:
 	c.rule(legend - 104, 187, 208)
 	var labels := [
 		["Hero", Paint.CREAM], ["Relic", Paint.GOLD], ["Stone", colors.stone],
-		["Berries" if ashlands else "Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
+		["Ashroot" if ashlands else "Berries & nuts", colors.berries], ["Raiders", Color("ec3239")]
 	]
+	if Rules.bloom_time(s):
+		labels.append(["Blooms  %ds" % Rules.bloom_time(s), petals])
 	if tracking:
 		labels.append(["Ash lizard", Paint.MINT])
 	if s.altar.discovered:

@@ -49,16 +49,28 @@ func _wilds() -> void:
 		if i < 22:
 			_place(x, y, "relic")
 		elif i < 40:
-			_place(x, y, "berries")
+			_place(x, y, "ashroot")
 		elif _height[cell] > 0.08:
 			_patch(x, y, 2, 1, "stone")
 		elif _moisture[cell] > 0.03:
 			_patch(x, y, 2, 2, "wood")
 
+	for site: Vector2i in [_shelter, _open]:
+		_supply(site, "bloom")
+	for i in 28:
+		_patch(_pick(COLS), _pick(ROWS), 1, 1, "bloom")
+
 
 func generate(seed: int) -> Dictionary:
 	var map := super.generate(seed)
 	map.biome = "ashlands"
+	# Both the shared clearing supplies and the fallback map start with berries.
+	for node: Dictionary in map.nodes:
+		if node.kind == "berries":
+			node.kind = "ashroot"
+			node.amount = PLANTS.ashroot.food
+		elif node.kind == "bloom":
+			node.amount = 0
 	if map.has("generator"):
 		map.layout = "Ember Rift"
 		# Begin beside the rift, with the second clearing further inland.

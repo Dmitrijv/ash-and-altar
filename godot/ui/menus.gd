@@ -62,8 +62,12 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = "Quarry  ·  %d stone left" % target.amount if target.amount else "Quarry exhausted"
 	elif target.kind in Rules.PLANTS:
 		label = Rules.PLANTS[target.kind].name
-		if target.has("ripeAt"):
+		if target.kind == "bloom":
+			label += "  ·  " + bloom_label(s, target)
+		elif target.has("ripeAt"):
 			label += "  ·  " + growth_label(s, target)
+		elif target.kind == "ashroot":
+			label += "  ·  Pick shoots or dig up the root"
 		else:
 			label += "  ·  %d food" % target.amount
 	elif target.kind == "farm":
@@ -81,6 +85,12 @@ static func nearby(s: Dictionary) -> Dictionary:
 
 static func growth_label(s: Dictionary, plant: Dictionary) -> String:
 	return "Ripe in %ds" % maxi(0, ceili(plant.ripeAt - s.elapsed))
+
+
+static func bloom_label(s: Dictionary, plant: Dictionary) -> String:
+	if not plant.amount:
+		return "Opens when cinders start falling"
+	return "%d food  ·  Closes in %ds" % [plant.amount, Rules.bloom_time(s)]
 
 
 static func resource_action(kind: String) -> String:
@@ -209,9 +219,12 @@ static func construction(s: Dictionary) -> Array:
 				if not count:
 					continue
 				var plant: Dictionary = Rules.PLANTS[crop]
+				var description := "Opens for %ds at the next fall of cinders." % Rules.BLOOM_SECONDS
+				if crop != "bloom":
+					description = "Pick %d food after %ds." % [plant.food, plant.seconds]
 				result.append(row("Plant " + Rules.RESOURCES[crop].name.to_lower(), "place", {
 					"kind": crop, "value": "× %d" % count,
-					"detail": "Use one sapling on open ground. Pick %d food after %ds." % [plant.food, plant.seconds]
+					"detail": "Use one sapling on open ground. " + description
 				}))
 	return result
 
@@ -245,10 +258,18 @@ static func work(s: Dictionary) -> Array:
 		var unavailable := "No free sites"
 		match kind:
 			"forage":
-				kind = target.kind if target else "berries"
+				if Rules.bloom_time(s):
+					var bloom: Variant = Rules.find_work(s, "bloom")
+					if bloom and Rules.distance(s.hearth, bloom) <= 12 * Rules.TILE:
+						target = bloom
+				kind = target.kind if target else ("ashroot" if Rules.is_ashlands(s.map) else "berries")
 				title = "Forage  ·  " + Rules.RESOURCES[kind].name if target else "Forage"
-				detail = "Gather food from the nearest ripe bush."
-				if target:
+				detail = "Gather food from the nearest ripe plant."
+				if kind == "bloom":
+					detail = "Pick %d food in the next %ds. The trip home can finish later." % [target.amount, Rules.bloom_time(s)]
+				elif kind == "ashroot":
+					detail = "Pick shoots for %d food. Regrows in %ds. Visit the plant to dig up the root." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds]
+				elif target:
 					detail = "Gather %d food from the nearest ripe bush. Ready again in %ds." % [target.amount, Rules.PLANTS[kind].seconds]
 				unavailable = "No ripe plants available"
 			"farm":
@@ -323,6 +344,7 @@ static func roster(s: Dictionary) -> Array:
 				"fishery": role = "Fisherman" if person.job == job.id else "Fish  ·  +%d food" % person.load
 				"deer": role = "Venison  ·  +%d food" % person.load
 				"lizard": role = "Lizard  ·  +%d food" % person.load
+				"ashroot": role = "Digging Ashroot" if person.has("dig") else "Ashroot shoots"
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
 				"wood": role = "Timber to mill" if dropoff == "mill" else "Timber"
@@ -472,15 +494,22 @@ static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 		}))
 	elif node.amount:
 		var action := "Assign a miner" if node.kind == "quarry" else resource_action(node.kind)
+		if node.kind == "ashroot":
+			action = "Pick shoots"
 		choices.append(row(action, "assign", {
 			"target": node, "issue": "" if Rules.idle(s) else "No idle settlers"
 		}))
+		if node.kind == "ashroot":
+			choices[0].value = "%d food" % node.amount
+			choices.append(row("Dig up root", "assign", {
+				"target": node, "dig": true, "value": "%d food" % Rules.ROOT_FOOD, "issue": choices[0].issue
+			}))
 	if node.kind == "quarry":
 		choices.append(row("Leave the quarry", ""))
 		return choices
 	choices.append(row("Leave it growing", ""))
 	var chance := "%d%% sapling chance" % (Rules.SAPLING_CHANCE * 100)
-	choices.append(row("Uproot", "uproot", {
+	choices.append(row("Transplant" if node.kind in ["ashroot", "bloom"] else "Uproot", "uproot", {
 		"value": "Guaranteed sapling" if Rules.Tech.GREEN_THUMB in s.tech else chance,
 		"issue": Rules.uproot_error(s, node)
 	}))

@@ -119,7 +119,7 @@ static func _settle(s: Dictionary, site: Dictionary, stats: Dictionary) -> Strin
 
 # Time a specialist's first round trip from the hearth, including gathering.
 static func _delivery(s: Dictionary, kind: String) -> float:
-	var node: Variant = Rules.find_work(s, kind)
+	var node: Variant = Rules.find_work(s, "ashroot" if kind == "berries" and Rules.is_ashlands(s.map) else kind)
 	if not node:
 		return -1
 	var p: Dictionary = s.people[Rules.TRADES.find(kind)]

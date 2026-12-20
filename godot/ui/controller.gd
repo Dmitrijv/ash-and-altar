@@ -564,7 +564,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 				point(pointer)
 			cursor.kind = row.kind
 			open("place")
-		"assign": resolve(Rules.assign(game, row.target, candidate_id))
+		"assign": resolve(Rules.assign(game, row.target, candidate_id, row.get("dig", false)))
 		"dispatch": resolve(Rules.Cart.dispatch(game, cart, row.puller.id, row.pusher.id))
 		"uproot": resolve(Rules.uproot(game, plant))
 		"release": resolve(Rules.release(game, row.target))
