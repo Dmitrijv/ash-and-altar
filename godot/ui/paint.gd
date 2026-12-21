@@ -282,9 +282,9 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		if ui.panel in ["fishery", "hunting_hut"]:
 			Sprites.draw_stores(self, ui.game, ui.hut if ui.panel == "fishery" else ui.post, dst)
 		return
-	if kind in ["priest", "bard"]:
+	if kind in ["priest", "bard", "merchant"]:
 		var frame_x := (floori(time * 2.5) % 2) * 64
-		var top := y - 156 if kind == "bard" else y - 168
+		var top := y - 168 if kind == "priest" else y - 156
 		draw_texture_rect_region(Sprites.ACTOR_STRIPS[kind], Rect2(x - 136, top, 256, 288), Rect2(frame_x, 0, 64, 72))
 		return
 	if kind == "fire":

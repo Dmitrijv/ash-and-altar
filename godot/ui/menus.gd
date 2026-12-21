@@ -62,7 +62,7 @@ static func nearby(s: Dictionary) -> Dictionary:
 	elif target.kind in Rules.FORTIFICATIONS:
 		label = "%s  ·  %d / %d" % [Rules.BUILDINGS[target.kind].name, target.hp, Rules.BUILDINGS[target.kind].health]
 	elif target.kind == "visitor":
-		label = "Speak to bard" if target.role == "bard" else "Speak to traveler"
+		label = "Speak to " + (target.role if target.role in ["bard", "merchant"] else "traveler")
 	elif target.kind == "forge" and Rules.magma_forge(s.map, target):
 		label = "Sun Forge  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
 	elif target.kind == "cart":
@@ -264,7 +264,7 @@ static func departure(s: Dictionary) -> String:
 static func _auto_welcome(s: Dictionary) -> Dictionary:
 	return row("Auto-accept workers", "toggle_welcome", {
 		"kind": "visitor", "value": "On" if s.autoWelcome else "Off",
-		"detail": "Workers join when a bed is free. You decide whether to enlist veterans or hire a bard."
+		"detail": "Workers join when a bed is free. You decide on veterans, songs and trades."
 	})
 
 
@@ -652,6 +652,14 @@ static func menu(ui: RefCounted) -> Array:
 		"farm": return farm_choices(s, ui.farm)
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
+			if visitor.role == "merchant":
+				var give := Rules.Tavern.lot(visitor.give)
+				var receive := Rules.Tavern.lot(visitor.receive)
+				return [
+					row("Decide later", "", {"value": departure(s)}),
+					row("Trade %s for %s" % [give, receive], "barter", {"issue": Rules.barter_error(s, visitor)}),
+					row("Wave the merchant on", "refuse")
+				]
 			if visitor.role == "bard":
 				var cost := Rules.Tavern.SONG_COST
 				return [

@@ -642,5 +642,6 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			else:
 				_reset_selection()
 		"song": resolve(Rules.hire_bard(game, guests[tab]))
+		"barter": resolve(Rules.barter(game, guests[tab]))
 		"sacrifice": resolve(Rules.sacrifice(game))
 		_: open(row.action)

@@ -69,12 +69,12 @@ static func travelers(c: Paint, s: Dictionary) -> void:
 	var width := 234
 	if role:
 		detail = role.capitalize() + "  ·  " + detail
-		width = 284
+		width = 312 if role == "merchant" else 284
 	if s.get("visitorsLeaveAt", INF) - s.elapsed <= 30:
 		color = Paint.CORAL
 	c.frame(38, y, width, 68, not role.is_empty())
-	if role == "bard":
-		c.draw_texture_rect_region(Paint.Sprites.BARD, Rect2(42, y + 4, 58, 60), Rect2(20, 24, 29, 30))
+	if role in ["bard", "merchant"]:
+		c.draw_texture_rect_region(Paint.Sprites.ACTOR_STRIPS[role], Rect2(42, y + 4, 58, 60), Rect2(20, 24, 29, 30))
 	else:
 		var row: int = Paint.ROWS[role if role else "visitor"]
 		c.draw_texture_rect_region(Paint.ACTORS, Rect2(46, y + 9, 52, 52), Rect2(19, row * 72 + 31, 26, 26))

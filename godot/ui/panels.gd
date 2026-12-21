@@ -244,6 +244,10 @@ static func modal(c: Paint) -> void:
 			if visitor.has("hunter"):
 				title = "The wounded hunter"
 				body = "%s binds a torn leg. “I owe you a watch.”" % name
+			elif visitor.role == "merchant":
+				title = "The traveling merchant"
+				body = "“One trade, then I’m off.”"
+				totals = "In store   ·   %d timber   ·   %d stone   ·   %d food" % [s.stock.wood, s.stock.stone, floori(s.stock.food)]
 			elif visitor.role == "bard":
 				title = "The traveling bard"
 				body = "The bard eyes the pantry. “A song for supper? Mind the benches on the chorus.”"
@@ -359,7 +363,7 @@ static func guide(c: Paint) -> void:
 			["Feed the camp", food],
 			hunt,
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans cost 3 food, a bed and no training slot. Tavern fare draws more." % [c.key_name("visitor"), c.key_name("build")]],
+			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans need 3 food, a bed and no training slot. Tavern merchants trade once." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[

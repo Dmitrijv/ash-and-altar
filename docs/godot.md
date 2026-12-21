@@ -116,7 +116,9 @@ Each Plantation saves its own crop. New plots and older saves start with wheat. 
 
 The [Tavern](../godot/sim/tavern.gd) saves the food types served since the last party set out, the keg and any song in progress. The first worker still sets out alone at 2:00. Later groups start with a 30% chance of a pair and a 12.5% veteran chance per recruit. The Tavern and each distinct food type cut 45 seconds off the wait and add five percentage points to both chances. Beer counts twice. Weather, raids and night can still delay arrivals.
 
-One keg brings a bard alongside the recruits. Paying three food adds two minutes to the other guests' wait. The song ends after 30 seconds. The valley seed and bard's ID determine whether crops grow twice as fast for a minute (60%), a brawl costs up to two timber (20%) or the bard steals up to four food (20%).
+One keg brings a bard alongside the recruits. The keg clears when the bard sets out. Paying three food adds two minutes to the other guests' wait. They toast the bard during the 30-second song. The valley seed and bard's ID determine whether crops grow twice as fast for a minute (60%), a brawl costs up to two timber (20%) or the bard steals up to four food (20%). Only a brawl that costs timber breaks the bench. It takes 12 seconds to mend.
+
+After the first worker, a party without a bard has a one-in-three chance to bring a merchant if there is room beside the Tavern and a trade to make. One lot is three timber, two stone or four food. The merchant asks for one lot of the most plentiful supply (at least two lots) and brings one of the scarcest (less than one lot). The offer is fixed when the party departs. Meet the merchant with **V** or **LT** to trade once, decide later or wave them on. The awning reserves no ground and uses no salvage cart.
 
 New journeys mark the Old Altar on the map once the hero comes within six tiles, including while scouting. The save records `altar.discovered`. Older journeys keep their original altar location and marker. Loading removes the retired Rain Bell and returns one relic if the bell was armed.
 

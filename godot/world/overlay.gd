@@ -518,4 +518,5 @@ func _draw() -> void:
 		if not _run.enemies:
 			for visitor in _run.visitors:
 				if visitor.waiting:
-					_tip(visitor, 33 if visitor.role else 25, Color("9dffdc"), 3)
+					var height := 33 if visitor.role else 25
+					_tip(visitor, 55 if visitor.role == "merchant" else height, Color("9dffdc"), 3)

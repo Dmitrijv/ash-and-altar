@@ -83,6 +83,8 @@ The [Windmill](../godot/art/windmill.png) uses three rows of eight standard buil
 
 The [Tavern](../godot/art/tavern.png) and [bard](../godot/art/bard.png) use eight 64 × 72 frames with the standard pivot. Keep the tankard sign fixed and the door clear for the performance. The bard uses frames 1–2 at rest, 3–6 to walk and 7–8 to strum with his feet planted. Two 12 × 12 [music notes](../godot/art/music-notes.png) rise and fade during a song.
 
+The [merchant](../godot/art/merchant.png) and [Tavern props](../godot/art/tavern-props.png) use the same grid. The merchant idles in frames 1–2 and walks in 3–6. On the props strip, frames 1–4 show the bench breaking. The keg, cup, striped awning and laden counter follow. The merchant stands between the awning and counter.
+
 ## Priest and Chapel
 
 The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.

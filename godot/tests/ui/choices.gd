@@ -11,11 +11,45 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _fortifications, _stone_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch]:
+	for check in [_construction, _fortifications, _stone_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
 	return errors
+
+
+static func _merchant() -> String:
+	var ui := Controller.new(Test.Memory.new())
+	ui.start_fresh("warden", 471064)
+	var s := ui.game
+	ui.action("accept")
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	Fixtures.build(s, "tavern", Rules.suggested_site(s, "tavern"))
+	s.stock.wood = 18
+	s.stock.stone = 0
+	s.visitorsResolved = 1
+	s.rng = s.seed
+	Rules._arrive(s)
+	for tick in 900:
+		Rules.step(s)
+	var input := Controls.new(ui)
+	Test._tap(input, KEY_V)
+	if ui.panel != "visitor" or ui.rows[ui.index].action or ui.rows[1].action != "barter":
+		return "merchant must default to deciding later"
+	Test._tap(input, KEY_ENTER)
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_LEFT
+	trigger.axis_value = 1
+	input.handle(trigger)
+	for code: JoyButton in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A]:
+		var button := InputEventJoypadButton.new()
+		button.button_index = code
+		for pressed in [true, false]:
+			button.pressed = pressed
+			input.handle(button)
+	if ui.panel or s.stock.wood != 15 or s.stock.stone != 2 or s.visitors.size() != 1:
+		return "gamepad trade changed the other guest or charged the wrong stock"
+	return ""
 
 
 static func _ashlands() -> String:

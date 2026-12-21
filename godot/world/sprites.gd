@@ -4,6 +4,7 @@ const Fishing = preload("res://world/fishing.gd")
 const Fields = preload("res://world/fields.gd")
 const Carts = preload("res://world/carts.gd")
 const Streets = preload("res://world/streets.gd")
+const Tavern = preload("res://world/tavern.gd")
 const Rules = preload("res://sim/rules.gd")
 const SHEET := preload("res://art/actors.png")
 const CANTOR := preload("res://art/cantor-actor.png")
@@ -17,6 +18,7 @@ const GRAZING := preload("res://art/deer-graze.png")
 const HUT_STORES := preload("res://art/hut-stores.svg")
 const ACTOR_STRIPS := {
 	"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK,
+	"merchant": preload("res://art/merchant.png"),
 	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png"),
 	"crab": preload("res://art/magma-crab.png")
 }
@@ -415,6 +417,8 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	if kind == "shrine":
 		_spire_walls(canvas, map, building, dst, tiles, Color(Color.WHITE, opacity))
 	canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), Color(Color.WHITE, opacity))
+	if kind == "tavern" and building.has("id"):
+		Tavern.forecourt(canvas, building, pos, time, opacity)
 	if building.kind in ["fishery", "hunting_hut"] and building.has("id"):
 		draw_stores(canvas, run, building, dst, opacity)
 	if kind == "forge" and Rules.magma_forge(map, building):
@@ -566,6 +570,9 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		return
 
 	var frame := actor_frame(actor, time)
+	if actor.kind == "visitor" and actor.waiting and Tavern.guest(canvas, actor, run, pos - origin, sheet, _cell(row, frame)):
+		canvas.draw_set_transform(-origin)
+		return
 	var dest := Rect2(-PIVOT, CELL)
 	var facing := -1 if actor.facing < 0 else 1
 	if kind == "crab" and actor.hp and actor.life > Rules.Crab.VISIT_TIME - Rules.Crab.EMERGE_TIME:
