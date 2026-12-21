@@ -25,6 +25,7 @@ var _snow := Precipitation.new(true)
 var _overlay := Overlay.new()
 var _placement := Placement.new()
 var _run: Dictionary
+var _structures: Dictionary
 var _ui: Dictionary
 var view: Rect2
 var _time: float
@@ -143,6 +144,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	_snow.update_view(run, view, _time)
 	_placement.update_view(run, ui, view)
 	_overlay.update_view(run, ui, settings, view, dark, _terrain.nodes)
+	_structures = Sprites.structure_tiles(run, _overlay.structure_preview)
 	_ground.queue_redraw()
 	_schools.queue_redraw()
 	_objects.queue_redraw()
@@ -157,7 +159,7 @@ func _range() -> void:
 		radius = Rules.toll_radius(_run) if _run.hero.kind == "cantor" else Rules.POWER_RADIUS
 	elif kind in Rules.COMMON_ALTARS:
 		radius = Rules.COMMON_ALTAR_RADIUS
-	elif kind == "tower":
+	elif kind in Rules.TOWERS:
 		radius = Rules.sight_radius(_run, _ui.cursor)
 		Overlay.post_ring(self, pos, Rules.post_radius(_run, "archer"), Color("addec6"))
 	elif kind == "hunting_hut":
@@ -173,8 +175,11 @@ func _range() -> void:
 static func _obscures(object: Dictionary, targets: Array) -> bool:
 	var x: float = Rules.site_rect(object).get_center().x if object.kind == "mill" else object.x
 	var reach := 31 if object.kind == "mill" else 20
+	var height := FADE_HEIGHT
+	if object.kind in Rules.FORTIFICATIONS:
+		height = 27 if object.kind in Rules.GATES else 20
 	for p in targets:
-		if object.y < p.y or object.y - p.y >= FADE_HEIGHT:
+		if object.y < p.y or object.y - p.y >= height:
 			continue
 		if object.kind == "cart" and p.get("job") == object.id:
 			# The rear worker leans over the load when travelling south.
@@ -226,6 +231,10 @@ func _draw() -> void:
 	if not _run:
 		return
 	draw_set_transform(-view.position)
+	# Decks stay above water and magma, underneath every crossing actor.
+	for piece: Dictionary in _run.map.structures.values():
+		if piece.kind in Rules.BRIDGES and _in_view(piece):
+			Sprites.draw_building(self, piece, _time, 1.0, _run, _structures)
 	if _ui.panel == "place":
 		_range()
 	elif _ui.context.get("target"):
@@ -258,12 +267,20 @@ func _draw_objects() -> void:
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
 	visible_through_trees.append_array(_run.sites.values())
+	var preview := _overlay.structure_preview
+	if preview:
+		objects.append(preview)
+		visible_through_trees.append(preview)
+	for piece: Dictionary in _run.map.structures.values():
+		if piece.kind not in Rules.BRIDGES and _in_view(piece):
+			objects.append(piece)
+			visible_through_trees.append(piece)
 	for animal: Dictionary in _run.wildlife.values():
 		if _in_view(animal) and (animal.hp or (not animal.has("food") and not Rules.worker(_run, animal))):
 			objects.append(animal)
 			visible_through_trees.append(animal)
 	for building in _run.buildings:
-		if building.kind in ["mill", "quarry", "campfire"]:
+		if building.kind in Rules.TOWERS or building.kind in ["mill", "quarry", "campfire", "shrine"]:
 			visible_through_trees.append(building)
 	for cart in _run.map.get("carts", {}).values():
 		if cart.amount or cart.has("trail"):
@@ -288,15 +305,18 @@ func _draw_objects() -> void:
 		var opacity := 1.0
 		if object.kind == "wood" and faded.has(object.id):
 			opacity = 0.47
-		elif (object.kind == "cart" or object.has("level") or object.has("remaining")) and _obscures(object, priority_actors):
-			opacity = 0.47
-		if object.kind == "cart":
+		elif object.kind == "cart" or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
+			if _obscures(object, priority_actors):
+				opacity = 0.47
+		if is_same(object, preview):
+			Sprites.draw_building(_objects, object, _time, 0.8, _run, _structures)
+		elif object.kind == "cart":
 			var worker: Variant = Rules.worker(_run, object) if object.has("trail") else null
 			Carts.draw(_objects, object, worker, view.position, _time, opacity)
 		elif object.has("remaining"):
 			Sprites.draw_site(_objects, object, opacity)
-		elif object.has("level"):
-			Sprites.draw_building(_objects, object, _time, opacity, _run)
+		elif object.has("level") or object.kind in Rules.FORTIFICATIONS:
+			Sprites.draw_building(_objects, object, _time, opacity, _run, _structures)
 		elif object.has("amount"):
 			_terrain.draw_node(_objects, object, _time, opacity)
 		else:

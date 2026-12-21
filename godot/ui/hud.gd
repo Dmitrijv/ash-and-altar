@@ -122,14 +122,21 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 	if c.ui.error_time:
 		c.notice(c.ui.error_text, 576, Paint.CORAL)
 	if c.ui.panel == "place":
+		var repeat: bool = c.ui.cursor.kind in Rules.FORTIFICATIONS
 		var issue := Rules.site_error(s, c.ui.cursor)
 		if not c.ui.error_time:
 			var kind: String = c.ui.cursor.kind
 			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
-			if kind == "campfire":
+			if repeat:
+				if c.ui.cursor.get("queued", false):
+					issue = ""
+					label += " queued  ·  Move to place another"
+				elif not issue:
+					issue = Rules.missing(s, Rules.BUILDINGS[kind].cost)
+			elif kind == "campfire":
 				label += "  ·  Up to %d tiles past the mint line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
-			elif kind in ["tower", "hunting_hut"]:
-				if kind == "tower":
+			elif kind in Rules.TOWERS or kind == "hunting_hut":
+				if kind in Rules.TOWERS:
 					label += "  ·  Night sight  %d  ·  Bow range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "archer")]
 				else:
 					label += "  ·  Hunting radius  %d" % Rules.Hunting.hut_radius(s)
@@ -151,11 +158,12 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 				label += "  ·  %d stone" % Rules.bonus(s, Rules.Tech.QUARRYING)
 			c.notice(issue if issue else label, 590, Paint.CORAL if issue else Paint.CREAM)
 		if c.ui.cursor.has("mouse_camera"):
-			c.text("Left-click to place    ·    Right-click to cancel", 640, 669, 26, Paint.CREAM, CENTER)
+			var hint := "Left-click to place    ·    Right-click to finish" if repeat else "Left-click to place    ·    Right-click to cancel"
+			c.text(hint, 640, 669, 26, Paint.CREAM, CENTER)
 		else:
 			c.hint("move", "Move site", 317, 667)
 			c.hint("accept", "Place", 573, 667)
-			c.hint("back", "Cancel", 806, 667)
+			c.hint("back", "Done" if repeat else "Cancel", 806, 667)
 		return
 	var h: Dictionary = s.hero
 	var power: String = "%ds" % ceili(h.power) if h.power else Rules.hero_data(s).power
@@ -309,6 +317,8 @@ static func construction(c: Paint, s: Dictionary) -> void:
 		if site.has("paused"):
 			label = "II"
 			color = Paint.CREAM
+		elif Rules.waiting_for_bridge(s, site):
+			label = "..."
 		elif not Rules.worker(s, site):
 			label = "!"
 			color = Paint.CORAL

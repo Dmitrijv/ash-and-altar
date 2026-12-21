@@ -29,6 +29,10 @@ Keep the proportions of the [troop reference](art/troops.png). Including equipme
 
 The [cart haulers](../godot/art/cart-haulers.svg) use the actor grid and pivot, one row per settler in the same order. The first two cells show the back and front. The next three overlay the puller's arms and straps from behind, in front and facing right. The renderer mirrors the side view over the walk cycle and draws the pusher's arms separately.
 
+The [fortifications sheet](../godot/art/fortifications.svg) uses the actor grid and pivot. Each pair of rows has wood above stone. In rows 1–2, columns 1–2 show straight walls, 3–6 show each gate closed and open, and 7–9 show bridge previews. Columns 10–13 anchor landings at the west, east, north and south tile edges. Columns 14–15 continue or end a wall just below a gate.
+
+Rows 3–4 hold walls and 5–6 hold decks. From column zero, add 1 for west, 2 for east, 4 for north and 8 for south. A wall extends toward each connection. A bridge leaves those edges open and rails the rest. Cover the full 24 × 24 deck beneath crossing actors. Keep highlights above and to the left on both axes.
+
 The [construction sheet](../godot/art/construction.svg) uses the same grid and pivot. Rows cover the large foundation, single tile and mill. The first three columns show the foundation, posts and beams. Column four overlays the hammer from windup to impact. Keep the hammer head 12 pixels from the feet at impact so it meets the posts on either side.
 
 The [gathering sheet](../godot/art/gathering.png) uses the actor grid and pivot. Rows 1–4 show the settlers chopping wood. Rows 5–8 show them mining stone in the same order. Keep the boots planted. Match frame 6 to the sound of the axe or pick landing. Quarries use the mining rows.
@@ -73,9 +77,13 @@ The [Tavern](../godot/art/tavern.png) and [bard](../godot/art/bard.png) use eigh
 
 The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.
 
-## Watchtower and second perch
+## Towers and second perch
 
-Keep all eight frames in row 23 within the middle 24 pixels of each cell. The archer or priest stands on the open deck at (32, 28), 26 pixels above the ground pivot. Keep the space above the rear rail clear. The lamp flickers beneath the deck.
+Rows 7–8 of the fortifications sheet hold the wooden Watchtower backing and the Stone Tower in column 1. Columns 2 and 3 extend the adjoining wall or gate behind the tower on the left and right. Column 5 caps a wall against the tower to its north. Match each joint to the wall material. Both decks use the same crew position and second perch.
+
+Columns 6–9 reach the wider Night Spire base from the west, east, north and south. Draw them one tile out, behind the crystal and its supports. Columns 10–11 reuse the bridge ramps as west and east steps for vertical gates. Skip the step on any side that meets a bridge.
+
+Keep all eight timber Watchtower frames in row 23 within the middle 24 pixels of each cell. The archer or priest stands on the open deck at (32, 28), 26 pixels above the ground pivot. Keep the space above the rear rail clear. The lamp flickers beneath the deck.
 
 The [second perch](../godot/art/perch.png) is a transparent 64 × 72 overlay with the same pivot. Its lower gallery and green banner fit between the supports without widening the tower.
 

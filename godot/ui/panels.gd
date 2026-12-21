@@ -9,7 +9,7 @@ const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "delete": "Delete journey?",
 	"discard": "Save failed", "visitor": "At the hearth",
 	"altar": "The Old Altar", "farm": "Plantation", "tavern": "Tavern",
-	"tower": "Watchtower", "fishery": "Fisherman's Hut", "quarry": "Quarry",
+	"fishery": "Fisherman's Hut", "quarry": "Quarry",
 	"lost": "Ashes remain", "won": "A new dawn"
 }
 
@@ -89,6 +89,11 @@ static func modal(c: Paint) -> void:
 	var totals := ""
 	var title: String = TITLES.get(ui.panel, "")
 	match ui.panel:
+		"barrier":
+			kind = ui.barrier.kind
+			title = Rules.BUILDINGS[kind].name
+			body = "%d / %d health" % [ui.barrier.hp, Rules.BUILDINGS[kind].health]
+			totals = "Dismantling returns no materials."
 		"plant":
 			kind = ui.plant.kind
 			var plant: Dictionary = Rules.PLANTS[kind]
@@ -197,7 +202,8 @@ static func modal(c: Paint) -> void:
 				body = "Archers defend the camp on foot."
 				totals = "Bow range  %d" % Rules.UNITS.archer.range
 		"tower":
-			kind = "tower"
+			kind = ui.post.kind
+			title = Rules.BUILDINGS[kind].name
 			var guard := Rules.posted_troop(s, ui.post, "guard")
 			show_guard = not guard.is_empty()
 			crew = Rules.posted_troop(s, ui.post, "deck").get("kind", "")
@@ -276,7 +282,7 @@ static func modal(c: Paint) -> void:
 	var group := ui.panel == "visitor" and ui.guests.size() > 1
 	c.frame(342, y, 596, h, true)
 	c.text(title, 640, y + 57, 35, Paint.CREAM, CENTER, true)
-	c.rule(403, y + (90 if kind in ["tower", "campfire", "hunting_hut", "fishery", "bard", "tavern"] else 98), 474)
+	c.rule(403, y + (90 if kind in Rules.TOWERS or kind in ["campfire", "hunting_hut", "fishery", "bard", "tavern"] else 98), 474)
 	if kind:
 		c.preview(kind, 640, y + 155, crew, show_guard)
 	if kind == "tavern":
@@ -322,18 +328,19 @@ static func tabs(c: Paint, labels: Array) -> void:
 		c.text(key, x, 152, 24, Paint.CREAM, CENTER)
 		ui.targets.append({"rect": Rect2(x - 30, 120, 60, 60), "action": action})
 	for i in labels.size():
-		var x := 396 + i * 244
+		var x := 474 + i * 332 if labels.size() == 2 else 396 + i * 244
 		var active: bool = ui.tab == i
 		c.text(labels[i], x, 151, 28, Paint.GOLD if active else Paint.MUTED, CENTER, true)
 		if active:
 			c.rule(x - 78, 182, 156)
 		else:
 			var action := "map" if (ui.tab + 1) % labels.size() == i else "council"
-			ui.targets.append({"rect": Rect2(x - 105, 119, 210, 60), "action": action})
+			var half := 132 if labels.size() == 2 else 105
+			ui.targets.append({"rect": Rect2(x - half, 119, half * 2, 60), "action": action})
 
 
 static func guide(c: Paint) -> void:
-	var mouse_build := "" if c.ui.pad else " Left-click to place a building. Right-click to cancel."
+	var mouse_build := "" if c.ui.pad else " Click to place. Right-click to go back."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var food := "Sustainable living opens hunting. Research Farming or Fishing. Idle settlers fetch fish from huts."
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
@@ -354,16 +361,16 @@ static func guide(c: Paint) -> void:
 			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
 		],
 		[
-			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal."],
+			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
 			["Campfires and Toolcraft", "Dots mark open sites. Campfires can go %d tiles past the mint line and take deliveries. Milling adds timber. Quarries mine a limited supply of mountain stone." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests pray to refill mana. Toggle spells in People. Upgrade the Chapel in Train troops for more priests, spells and prayer slots."],
-			["Hold a post", "Lookouts spot raids and migrants. Tower archers and priests gain %d range and shield the guard below from %d%% of damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
+			["Hold a post", "Wood and stone towers spot raids and migrants when staffed. Archers and priests gain %d range and shield guards from %d%% damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
 			["Explore the rift" if ashlands else "Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
 			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
-			["Settlement", "%s opens Build.%s One idle settler builds each site. Interact to pause or resume. %s opens Work. %s shows the map." % [c.key_name("build"), mouse_build, c.key_name("council"), c.key_name("map")]],
+			["Settlement", "%s opens Build. %s opens Work. %s shows the map.%s One settler per site. Interact to pause or resume. Start bridges at a bank. Only stone spans magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
@@ -392,8 +399,10 @@ static func detail(c: Paint) -> void:
 	c.frame(147, 106, 986, 516, true)
 	if ui.panel == "council":
 		tabs(c, Menus.TABS)
+	elif ui.panel == "build":
+		tabs(c, Menus.BUILD_TABS)
 	else:
-		var title := "Construction" if ui.panel == "build" else "Train troops"
+		var title := "Train troops"
 		if ui.panel == "priest":
 			title = ui.priest.name + "  ·  Autocast"
 		c.text(title, 640, 154, 36, Paint.GOLD, CENTER, true, 760)
@@ -548,6 +557,8 @@ static func valley(c: Paint) -> void:
 				marker(c, animal, 4, Paint.MINT)
 	for building: Dictionary in s.buildings:
 		marker(c, building, 5, Color("d08b52"))
+	for piece: Dictionary in map.structures.values():
+		marker(c, piece, 4, Paint.CREAM if piece.kind in Rules.BRIDGES else Color("b18c64"))
 	for site: Dictionary in s.sites.values():
 		marker(c, site, 4, Paint.GOLD)
 	if s.hearth:

@@ -1,0 +1,936 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="576" viewBox="0 0 1024 576">
+  <defs>
+    <!-- Half spans meet at the post on bends and at the tile edge on straight runs. -->
+    <g id="shade">
+      <path fill="#100f15" opacity=".39" d="M-12 0H12v8h-24z"/>
+      <path fill="#130f14" opacity=".64" d="M-12 0H12v6h-24z"/>
+    </g>
+    <g id="stake">
+      <path fill="#28191b" d="M0 0v-18h1v-2h1v-2h2v2h1v2h1V0z"/>
+      <path fill="#613123" d="M1 -17h4V-1H1z"/>
+      <path fill="#a4572c" d="M1 -17h3v7H3v4H2v4H1zM3 -8h1v4H3z"/>
+      <path fill="#cf8041" d="M1 -16h1v9H1zM3 -14h1v2H3z"/>
+      <path fill="#8b4526" d="M4 -16h1v3H4zM1 -4h1v2H1z"/>
+      <path fill="#de8f43" d="M1 -17h1v-2h2v2h1v2H3v1H1z"/>
+      <path fill="#ffcd73" d="M1 -17h1v-3h1v4H1z"/>
+      <path fill="#ffe5ab" d="M2 -20h1v2H2z"/>
+    </g>
+    <g id="poles">
+      <path fill="#361e1b" d="M0 -12H12V5H0z"/>
+      <use href="#stake" y="5"/><use href="#stake" x="6" y="4"/>
+      <path fill="#261818" d="M0 -11H12v5H0zM0 0H12v3H0z"/>
+      <path fill="#763821" d="M0 -10H12v3H0zM0 1H12v1H0z"/>
+      <path fill="#b66833" d="M0 -10H12v1H0zM2 -9h6v1H2zM0 1h5v1H0z"/>
+      <path fill="#e29a50" d="M0 -10h7v1H0zM9 -10h3v1H9z"/>
+      <path fill="#381e1c" d="M7 -11h3v4H7zM2 -9h1v1H2z"/>
+      <path fill="#a68a62" d="M8 -10h1v3H8z"/>
+      <path fill="#f3cd86" d="M8 -10h1v1H8z"/>
+    </g>
+    <g id="woodW">
+      <path fill="#130e16" opacity=".45" d="M-12 0H0v8h-12z"/>
+      <use href="#poles" x="-12"/>
+    </g>
+    <g id="woodE">
+      <path fill="#130e16" opacity=".45" d="M0 0H12v8H0z"/>
+      <use href="#poles"/>
+      <path fill="#d18342" d="M2 -5h1v3H2zM7 -12h1v1H7z"/>
+      <path fill="#763421" d="M1 -14h2v2H1zM8 -5h2v3H8z"/>
+    </g>
+    <g id="woodPost">
+      <path fill="#191217" opacity=".56" d="M-4 0H6v7H4v2h-7V7h-1z"/>
+      <path fill="#22171b" d="M-4 5v-24h1v-2h6v2h1V5z"/>
+      <path fill="#68321f" d="M-3 -18h6V4h-6z"/>
+      <path fill="#b56634" d="M-3 -18h3V-5h-1v6h-2zM1 -10h1v4H1z"/>
+      <path fill="#e39951" d="M-3 -17h1v6h-1zM-2 -7h1v3h-1z"/>
+      <path fill="#d18648" d="M-3 -19h1v-1h4v1h1v2h-6z"/>
+      <path fill="#ffce76" d="M-2 -20h4v1h-4zM-3 -19h1v1h-1z"/>
+      <path fill="#8b4e2c" d="M-1 -19h2v1h-2z"/>
+      <use href="#iron" x="-3" y="-16"/><use href="#iron" x="-3" y="-3"/>
+    </g>
+    <g id="sidePale">
+      <path fill="#29191b" d="M-4 0v-7h1v-1h1v-2h1v-1h2v1h1v2h1v1h1v7z"/>
+      <path fill="#6a3221" d="M-3 -6h6v5h-6z"/>
+      <path fill="#bc652e" d="M-3 -7h2v-2h2v2h1v2H0v2h-3z"/>
+      <path fill="#e69a4c" d="M-3 -7h1v-1h1v-1h2v2H0v1h-1v1h-2z"/>
+      <path fill="#ecc275" d="M-2 -7h1v-2h1v2h-1v1h-1z"/>
+      <path fill="#53271d" d="M2 -6h1v3H2zM-2 -4h1v1h-1z"/>
+    </g>
+    <g id="sidePoles">
+      <path fill="#120f16" opacity=".42" d="M-4 0H7v12H-4z"/>
+      <path fill="#29191a" d="M-5 -16H5V0H-5z"/>
+      <path fill="#743b26" d="M-4 -16H4V0h-8z"/>
+      <path fill="#bb7137" d="M-4 -16h1V0h-1zM3 -12h1v6H3z"/>
+      <use href="#sidePale" y="-7"/>
+      <path fill="#8d4825" d="M-2 -15h3v2h-3z"/>
+      <use href="#sidePale" y="-1"/>
+      <path fill="#4a271d" d="M-2 -7h5v2h-5z"/>
+      <path fill="#b76a31" d="M-2 -7h2v1h-2z"/>
+      <path fill="#341f20" d="M-5 -13h2v3h-2zM3 -13h2v3H3z"/>
+      <path fill="#dbab66" d="M-4 -12h1v1h-1zM3 -12h1v1H3z"/>
+    </g>
+    <g id="woodCorner">
+      <use href="#woodPost"/>
+      <use href="#woodS"/>
+      <path fill="#2c1a19" d="M-5 -21H5v9H-5z"/>
+      <path fill="#a45229" d="M-4 -20H4v7H-4z"/>
+      <path fill="#e19951" d="M-4 -20H4v4H-4z"/>
+      <path fill="#ffd281" d="M-4 -20H3v1h-6v2h-1z"/>
+      <path fill="#a0582c" d="M-2 -18h4v1h-4z"/>
+      <use href="#iron" x="-3" y="-16"/>
+    </g>
+    <g id="woodN"><use href="#sidePoles" y="-12"/>
+      <path fill="#d5934b" d="M-1 -27h2v1h-2zM-2 -21h1v1h-1z"/>
+      <path fill="#21191b" d="M-5 -19H5v3H-5z"/>
+      <path fill="#5c4a46" d="M-4 -18H4v1H-4z"/>
+      <path fill="#cfa966" d="M-4 -18h2v1h-2zM2 -18h1v1H2z"/>
+    </g>
+    <g id="woodS">
+      <path fill="#29191a" d="M-4 -12H4V6H-4z"/>
+      <use href="#sidePoles"/>
+    </g>
+    <g id="woodFront">
+      <path fill="#161117" opacity=".47" d="M-4 0H7v13H-4z"/>
+      <use href="#stake" x="-3" y="11"/>
+      <use href="#iron" x="-3" y="-2"/><use href="#iron" x="-3" y="6"/>
+    </g>
+
+    <g id="ashlar">
+      <path fill="#554f59" d="M0 0h7v4H0z"/>
+      <path fill="#787379" d="M0 0h6v3H0z"/>
+      <path fill="#9e9589" d="M0 0h5v1H0zM0 1h1v2H0zM5 2h1v1H5z"/>
+      <path fill="#baae98" d="M1 0h2v1H1z"/>
+    </g>
+    <g id="merlon">
+      <path fill="#211e27" d="M0 -12v-8h1v-1h7v1h1v8z"/>
+      <path fill="#67616a" d="M1 -20h7v7H1z"/>
+      <path fill="#9f978b" d="M1 -20h7v4H1zM1 -15h2v2H1z"/>
+      <path fill="#c8bda2" d="M1 -20h6v2H2v1H1zM1 -16h6v1H1z"/>
+      <path fill="#f1ddb5" d="M1 -20h4v1H1z"/>
+      <path fill="#453e4b" d="M7 -17h1v4H6v-1h1z"/>
+    </g>
+    <g id="course">
+      <path fill="#201d28" d="M0 -16H12V6H0z"/>
+      <path fill="#544e58" d="M0 -16H12v5H0zM0 3H12v2H0z"/>
+      <path fill="#968f85" d="M0 -15H12v2H0zM0 -12H12v1H0z"/>
+      <path fill="#ccbea2" d="M0 -15H12v1H0z"/>
+      <use href="#merlon" x="2"/>
+      <path fill="#756d68" d="M3 -12h2v1H3zM8 -16h1v1H8z"/>
+      <path fill="#45404a" d="M9 -14h1v1H9z"/>
+    </g>
+    <g id="stoneW">
+      <path fill="#100e17" opacity=".52" d="M-12 0H0v9h-12z"/>
+      <use href="#course" x="-12"/>
+      <path fill="#867e74" d="M-8 -18h2v1h-2zM-5 -15h1v1h-1z"/>
+      <path fill="#b8a990" d="M-7 -19h2v1h-2z"/>
+      <use href="#ashlar" x="-12" y="-8"/><use href="#ashlar" x="-8" y="-3"/>
+      <path fill="#645f67" d="M-4 -8H0v4h-4zM-12 -3h3v4h-3z"/>
+      <path fill="#a69987" d="M-4 -8H0v1h-4zM-12 -3h2v1h-2z"/>
+      <path fill="#706b6d" d="M-12 2h7v2h-7zM-4 2h4v2h-4z"/>
+      <path fill="#878366" d="M-9 0h3v1h-3zM-10 2h3v1h-3z"/>
+    </g>
+    <g id="stoneE">
+      <path fill="#100e17" opacity=".52" d="M0 0H12v9H0z"/>
+      <use href="#course"/>
+      <use href="#ashlar" x="4" y="-8"/><use href="#ashlar" y="-3"/>
+      <path fill="#645f67" d="M0 -8h3v4H0zM8 -3h4v4H8z"/>
+      <path fill="#a69987" d="M0 -8h2v1H0zM8 -3h4v1H8z"/>
+      <path fill="#7c7674" d="M0 2h3v2H0zM4 2h7v2H4z"/>
+      <path fill="#544d56" d="M4 -2h2v2H4zM8 -7h1v1H8zM4 -15h2v1H4z"/>
+    </g>
+    <g id="cap">
+      <path fill="#1e1a25" d="M-6 0v-7h1v-1H5v1h1v7z"/>
+      <path fill="#66616b" d="M-5 -7H5v6H-5z"/>
+      <path fill="#a49a8c" d="M-5 -7H5v4H-5zM-5 -2h2v1h-2z"/>
+      <path fill="#d2c4a6" d="M-5 -7H4v1h-9zM-5 -6h2v3h-2zM-3 -4h6v1h-6z"/>
+      <path fill="#f9e3b4" d="M-5 -7h4v1h-4zM-5 -6h1v1h-1z"/>
+      <path fill="#524b58" d="M4 -5h1v4H3v-1h1zM0 -5h2v1H0z"/>
+    </g>
+    <g id="pier">
+      <path fill="#211e29" d="M-5 -18H5V0H-5z"/>
+      <use href="#ashlar" x="-4" y="-16"/><use href="#ashlar" x="-4" y="-11"/><use href="#ashlar" x="-4" y="-6"/>
+      <path fill="#433e4d" d="M2 -16h2v4H2zM2 -11h2v4H2zM2 -6h2v4H2z"/>
+      <path fill="#282531" d="M-6 -3H6V1H-6z"/>
+      <path fill="#726b6b" d="M-5 -2H5v2H-5z"/>
+      <path fill="#b3a896" d="M-5 -2h6v1h-6z"/>
+      <use href="#cap" y="-16"/>
+    </g>
+    <g id="stonePost">
+      <path fill="#15111a" opacity=".5" d="M-6 0H9v8H6v2H-5V8h-1z"/>
+      <use href="#pier" y="3"/>
+      <use href="#cap" y="-16"/>
+    </g>
+    <g id="sideStone">
+      <path fill="#0b0b11" opacity=".5" d="M-5 0H9v12H-5z"/>
+      <path fill="#201e2b" d="M-5 -16H5V0H-5z"/>
+      <path fill="#77717a" d="M-4 -16H4V0h-8z"/>
+      <path fill="#c1b399" d="M-4 -16h2V0h-2z"/>
+      <path fill="#494351" d="M2 -16h2V0H2z"/>
+      <use href="#cap" y="-7"/>
+    </g>
+    <g id="stoneN"><use href="#sideStone" y="-12"/></g>
+    <g id="stoneS">
+      <path fill="#25202c" d="M-5 -12H5V4H-5z"/>
+      <use href="#sideStone"/>
+    </g>
+    <g id="stoneCorner">
+      <use href="#stonePost"/>
+      <use href="#stoneS"/>
+      <use href="#cap" y="-15"/>
+    </g>
+    <g id="quoin">
+      <path fill="#201c28" d="M0 -17h3V6H0z"/>
+      <path fill="#847d7d" d="M1 -15h2v5H1zM1 -8h2v4H1zM1 -3h2v4H1zM1 2h2v2H1z"/>
+      <path fill="#bcb19b" d="M1 -15h2v1H1zM1 -8h2v1H1zM1 -3h2v1H1zM1 2h2v1H1z"/>
+    </g>
+    <g id="stoneEnd">
+      <use href="#stoneW"/><use href="#stoneE"/>
+      <use href="#quoin" x="-12"/><use href="#quoin" transform="translate(12 0) scale(-1 1)"/>
+    </g>
+    <g id="stoneFront">
+      <path fill="#100e17" opacity=".58" d="M-5 0H8v14H-5z"/>
+      <use href="#pier" y="10"/>
+    </g>
+
+    <g id="iron">
+      <path fill="#201b22" d="M0 0h6v4H0z"/>
+      <path fill="#555365" d="M1 1h4v2H1z"/>
+      <path fill="#a5a494" d="M1 1h3v1H1z"/>
+      <path fill="#ffe199" d="M2 1h1v1H2z"/>
+    </g>
+    <g id="lantern">
+      <path fill="#412019" d="M-2 -3h5v6h-5z"/>
+      <path fill="#c4792a" d="M-1 -2h3v4h-3z"/>
+      <path fill="#ffe17b" d="M-1 -2h2v3h-2z"/>
+      <path fill="#fff5ce" d="M0 -1h1v2H0z"/>
+    </g>
+    <!-- Gate leaves sit behind the arch. -->
+    <g id="doorStrap">
+      <path fill="#1b151c" d="M0 0h5v1h2v1H5v1H0z"/>
+      <path fill="#706776" d="M0 1h5v1H0z"/>
+      <path fill="#edb85b" d="M1 1h1v1H1zM4 1h1v1H4z"/>
+    </g>
+    <g id="oakLeaf">
+      <path fill="#24141a" d="M0 -21h8V5H0z"/>
+      <path fill="#6a2c1e" d="M0 -19h7V3H0z"/>
+      <path fill="#a04d25" d="M0 -16h2V1H0zM3 -18h3V2H3z"/>
+      <path fill="#cb6f30" d="M1 -15h1v9H1zM3 -16h1v6H3zM4 -16h1v3H4zM4 -3h1v4H4z"/>
+      <path fill="#5a231b" d="M2 -9h1v6H2zM4 -13h1v2H4zM1 -4h1v4H1z"/>
+      <path fill="#d78a42" d="M6 -18h1V2H6zM0 -13h1v3H0z"/>
+      <use href="#doorStrap" y="-13"/><use href="#doorStrap" y="-2"/>
+    </g>
+    <g id="ironLeaf">
+      <path fill="#141823" d="M0 -23h8V5H0z"/>
+      <path fill="#233347" d="M0 -19h7V3H0z"/>
+      <path fill="#3d596c" d="M1 -17h2V2H1zM4 -19h2V2H4z"/>
+      <path fill="#56818b" d="M1 -14h1v8H1zM4 -17h1v5H4zM5 -4h1v5H5z"/>
+      <path fill="#8d5130" d="M6 -18h1V3H6zM0 2h7v1H0z"/>
+      <path fill="#d39a4b" d="M6 -16h1v6H6zM6 -3h1v5H6zM1 2h1v1H1z"/>
+      <path fill="#221d28" d="M1 -14v-2h1v-1h1v-1h1v-1h2v3H5v1H4v1z"/>
+      <path fill="#df9d44" d="M2 -15h1v-1h1v-1h1v-1h1v2H5v1H4v1H2z"/>
+      <use href="#doorStrap" y="-13"/><use href="#doorStrap" y="-2"/>
+    </g>
+    <g id="openLeaf">
+      <path fill="#130f17" opacity=".48" d="M-13 3h7v7h-5V8h-2z"/>
+      <path fill="#19151c" d="M-8 -15h3V10h-3V8h-1V3h1z"/>
+      <path fill="#82472e" d="M-8 -13h2V8h-2z"/>
+      <path fill="#df8b42" d="M-7 -12h1v8h-1zM-7 0h1v5h-1z"/>
+      <path fill="#2c242c" d="M-8 -11h2v4h-2zM-8 2h2v4h-2z"/>
+      <path fill="#bba788" d="M-8 -10h2v1h-2zM-8 3h2v1h-2z"/>
+      <path fill="#e1ae58" d="M-6 -4h1v3h-1z"/>
+    </g>
+    <g id="openDoors">
+      <use href="#openLeaf"/><use href="#openLeaf" transform="scale(-1 1)"/>
+    </g>
+    <g id="openIron">
+      <use href="#openDoors"/>
+      <path fill="#30465d" d="M-7 -13h1V8h-1zM6 -13h1V8H6z"/>
+      <path fill="#76a0ac" d="M-7 -9h1v4h-1zM6 -9h1v4H6zM-7 1h1v4h-1zM6 1h1v4H6z"/>
+    </g>
+    <g id="gateLight">
+      <path fill="#231721" d="M-1 -5h3v1h1v1h1v2H3v4H2v1h-3V3h-1v-4h-1v-2h1v-1h1z"/>
+      <path fill="#bb7137" d="M-1 -4h3v1h1v1h-5v-1h1zM-1 3h3v1h-3z"/>
+      <path fill="#ffe595" d="M0 -4h1v1H0zM-2 -3h2v1h-2z"/>
+      <use href="#lantern" y="1"/>
+      <path fill="#da5621" d="M-1 2h3v1h-3z"/>
+    </g>
+    <g id="gateSeal">
+      <path fill="#271c23" d="M-1 -5h2v1h2v1h1v5H3v1H2v1H1v1h-2V4h-1V3h-1V2h-1v-5h1v-1h2z"/>
+      <path fill="#ac5c2d" d="M-1 -4h2v1h2v5H2v1H1v1h-2V3h-1V2h-1v-5h2z"/>
+      <path fill="#f3b856" d="M-1 -4h2v1h2v1h-5v4h-1v-5h2zM-1 2h2v1h-2z"/>
+      <path fill="#48222a" d="M-2 -2h4v3H1v1h-2V1h-1z"/>
+      <path fill="#ff9338" d="M-1 -2h1v1h1v2h-2z"/>
+      <path fill="#fff8b6" d="M-1 -1h1v2h-1zM-2 -3h2v1h-2z"/>
+    </g>
+
+    <g id="oakJamb">
+      <path fill="#22151a" d="M-13 -21h6V6h-6z"/>
+      <path fill="#77381f" d="M-12 -20h4V5h-4z"/>
+      <path fill="#ad5928" d="M-12 -17h2V3h-2z"/>
+      <path fill="#e69a4b" d="M-12 -14h1V0h-1zM-9 -5h1v2h-1z"/>
+      <path fill="#3c2020" d="M-12 -20h4v4h-4zM-10 -7h1v5h-1z"/>
+      <use href="#iron" x="-13" y="-17"/><use href="#iron" x="-13" y="-1"/>
+      <use href="#gateLight" x="-10" y="-9"/>
+    </g>
+    <g id="gable">
+      <path fill="#19171f" d="M-16 -23h2v-2h3v-2h4v-2h4v-2h3v11h-16z"/>
+      <path fill="#234549" d="M-14 -22h2v-2h3v-2h4v-2h3v-2h2v10h-14z"/>
+      <path fill="#427671" d="M-13 -23h3v-2h4v-2h4v-2h2v2h-1v2h-5v2h-4v1h-3zM-9 -22h4v-1h5v2h-9z"/>
+      <path fill="#86ad8b" d="M-12 -24h3v1h-3zM-9 -26h3v1h-3zM-5 -28h3v1h-3zM-7 -22h2v1h-2z"/>
+      <path fill="#182c36" d="M-10 -23h1v2h-1zM-6 -25h1v2h-1zM-4 -23h1v2h-1z"/>
+      <path fill="#21181b" d="M-15 -25h3v2h2v2h-4v-1h-1z"/>
+      <path fill="#dfa658" d="M-14 -24h1v2h-1zM-13 -23h1v1h-1z"/>
+    </g>
+    <g id="timberArch">
+      <use href="#oakJamb"/><use href="#oakJamb" transform="scale(-1 1)"/>
+      <path fill="#24151b" d="M-14 -22h28v6h-4v3H7v-2H5v-2H-5v2h-2v2h-3v-3h-4z"/>
+      <path fill="#8b4628" d="M-13 -20h26v3h-26zM-9 -17h3v1h-1v1h-2zM6 -17h3v2H7v-1H6z"/>
+      <path fill="#de8d46" d="M-13 -20H13v1h-26zM-8 -18h4v1h-4zM4 -18h2v1H4z"/>
+      <path fill="#f3c679" d="M-9 -20h3v1h-3zM8 -20h3v1H8z"/>
+      <use href="#gable"/><use href="#gable" transform="scale(-1 1)"/>
+      <path fill="#b77537" d="M-13 -19h26v1h-26z"/>
+      <path fill="#ffdc8c" d="M-12 -19h3v1h-3zM7 -19h2v1H7z"/>
+      <use href="#gateSeal" y="-23"/>
+    </g>
+
+    <g id="stoneJamb">
+      <path fill="#1e1b28" d="M-14 -23h7V6h-7z"/>
+      <path fill="#605968" d="M-13 -20h5v4h-5zM-13 -15h5v4h-5zM-13 -10h5v4h-5zM-13 -5h5v4h-5z"/>
+      <path fill="#938980" d="M-13 -15h3v4h-3zM-13 -10h2v4h-2zM-13 -5h4v4h-4z"/>
+      <path fill="#cab99c" d="M-13 -15h2v3h-2zM-13 -5h2v3h-2zM-11 -5h3v1h-3z"/>
+      <path fill="#211c29" d="M-14 -2h7v8h-7zM-14 -19h9v4h-9z"/>
+      <path fill="#595462" d="M-13 -1h5v5h-5zM-13 -18h7v2h-7z"/>
+      <path fill="#988e86" d="M-13 -1h5v2h-5zM-13 2h2v2h-2zM-13 -18h5v1h-5z"/>
+      <path fill="#e2cfa9" d="M-13 -1h3v1h-3zM-13 -18h3v1h-3z"/>
+      <use href="#gateLight" x="-10" y="-10"/>
+      <use href="#battlement" x="-14" y="-18"/>
+      <path fill="#201d28" d="M-14 -23h6v4h-6z"/>
+      <path fill="#716a78" d="M-13 -22h4v2h-4z"/>
+      <path fill="#c0ac95" d="M-13 -22h2v1h-2z"/>
+    </g>
+    <g id="archStones">
+      <path fill="#201d28" d="M-11 -16v-6h2v-3h3v-2h3v-2h3v9h-3v1h-2v2h-1v2h-1v2h-1v-3z"/>
+      <path fill="#615b6a" d="M-10 -17v-5h2v-2h3v-2h3v-2h2v7h-3v1h-2v2h-2v2h-1v-1z"/>
+      <path fill="#aca092" d="M-10 -18v-4h2v1h2v2h-2v2h-1v-1zM-8 -23h2v-1h1v1h1v2h-2v-1h-2zM-5 -25h3v3h-1v-1h-1v-1h-1z"/>
+      <path fill="#ebd5ac" d="M-10 -21h1v2h-1zM-8 -23h2v1h-2zM-5 -25h2v1h-2z"/>
+      <path fill="#373040" d="M-8 -22h1v1h1v1h1v1h-2v-1h-1zM-5 -24h1v1h1v2h-1v-1h-1z"/>
+    </g>
+    <g id="stoneArch">
+      <use href="#stoneJamb"/><use href="#stoneJamb" transform="scale(-1 1)"/>
+      <use href="#archStones"/><use href="#archStones" transform="scale(-1 1)"/>
+      <path fill="#231e2b" d="M-4 -30h8v6h-8z"/>
+      <path fill="#b7a995" d="M-3 -29h6v4h-6z"/>
+      <path fill="#f3dfb2" d="M-3 -29h5v1h-5z"/>
+      <use href="#gateSeal" y="-24"/>
+    </g>
+
+    <!-- The near gatepost meets the wall running south. -->
+    <g id="postShade">
+      <path fill="#16121a" opacity=".32" d="M-7 -4h4v-2H5v2h4v4H6v3H-4V1h-3z"/>
+      <path fill="#130f17" opacity=".55" d="M-5 -3H6V1H-5z"/>
+    </g>
+    <g id="woodHood">
+      <path fill="#17161e" d="M-7 0v-4h2v-3h3v-2h4v2h3v3h2v4z"/>
+      <path fill="#22464a" d="M-6 -2v-2h2v-2h3v-2h2v2h3v2h2v2z"/>
+      <path fill="#4a8076" d="M-5 -4h2v-2h2v-1h2v2H0v2h-5zM2 -5h1v2H2z"/>
+      <path fill="#a2c39a" d="M-3 -6h2v1h-2zM-5 -4h2v1h-2z"/>
+      <path fill="#8f4928" d="M-6 -2H6v1H-6z"/>
+      <path fill="#f3a945" d="M-6 -2h4v1h-4zM-1 -8h2v2h-2zM-1 -3h2v2h-2z"/>
+    </g>
+    <g id="woodGatePost">
+      <use href="#postShade"/>
+      <path fill="#23171a" d="M-5 -17H5V0H-5z"/>
+      <path fill="#81402a" d="M-4 -16H4V-1H-4z"/>
+      <path fill="#bd682e" d="M-4 -14h3v13h-3zM2 -14h1v9H2z"/>
+      <path fill="#f0a350" d="M-4 -13h1v8h-1zM-2 -7h1v3h-1z"/>
+      <path fill="#241920" d="M-5 -17H5v4H-5zM-5 -6H5v4H-5z"/>
+      <path fill="#5c5664" d="M-4 -16h8v2h-8zM-4 -5h8v2h-8z"/>
+      <path fill="#ffda87" d="M-4 -15h1v1h-1zM2 -15h1v1H2zM-4 -5h1v1h-1zM2 -5h1v1H2z"/>
+      <use href="#woodHood" y="-13"/>
+      <use href="#gateLight" x="-1" y="-10"/>
+    </g>
+    <g id="stoneGatePost">
+      <use href="#postShade"/>
+      <path fill="#221d28" d="M-5 -18H5V0H-5z"/>
+      <use href="#ashlar" x="-4" y="-11"/><use href="#ashlar" x="-4" y="-6"/>
+      <path fill="#433e4d" d="M2 -11h2v4H2zM2 -6h2v4H2z"/>
+      <use href="#cap" y="-14"/>
+      <path fill="#25212d" d="M-7 -18v-4h1v-1h3v3h6v-3h3v1h1v4z"/>
+      <path fill="#8a8180" d="M-6 -22h2v3h-2zM-3 -19h6v1h-6zM4 -22h2v3H4z"/>
+      <path fill="#eddab6" d="M-6 -22h2v1h-2zM-6 -21h1v1h-1zM4 -22h2v1H4zM-2 -19h3v1h-3z"/>
+      <use href="#gateLight" x="-1" y="-10"/>
+      <path fill="#382737" d="M-3 -16h6v3h-6z"/>
+      <path fill="#cf8c4a" d="M-2 -15h4v1h-4z"/>
+      <path fill="#f8d873" d="M-2 -15h2v1h-2z"/>
+    </g>
+    <g id="edgeIron">
+      <path fill="#181722" d="M-6 -3H6v6H-6z"/>
+      <path fill="#585260" d="M-5 -2H5v1H-5zM-5 1H5v1H-5z"/>
+      <path fill="#efcd83" d="M-5 -2h1v1h-1zM4 -2h1v1H4zM-5 1h1v1h-1zM4 1h1v1H4z"/>
+      <path fill="#311820" d="M-1 -5h2v1h1v1h1v6H2v1H1v1h-2V4h-1V3h-1v-6h1v-1h1z"/>
+      <path fill="#ae5924" d="M-1 -4h2v2h1v4H1v2h-2V2h-1v-4h1z"/>
+      <path fill="#ffc05a" d="M-1 -4h2v2h1v1h-3v3H0v1h-1V2h-1v-4h1z"/>
+      <path fill="#fff5c3" d="M-1 -3h1v2h-1zM-2 -2h1v1h-1z"/>
+      <path fill="#4a2021" d="M-1 -1h2v2h-2z"/>
+    </g>
+    <g id="oakEdges">
+      <path fill="#25181d" d="M-5 -22H5V0H-5z"/>
+      <path fill="#9e4724" d="M-4 -21H4V0H-4z"/>
+      <path fill="#d27b31" d="M-4 -21h2V-1h-2zM1 -20h1v14H1z"/>
+      <path fill="#ffb75c" d="M-4 -21h1v4h-1zM-4 -12h1v6h-1z"/>
+      <use href="#edgeIron" y="-16"/>
+    </g>
+    <g id="ironEdges">
+      <path fill="#171824" d="M-5 -22H5V0H-5z"/>
+      <path fill="#30465d" d="M-4 -21H4V0H-4z"/>
+      <path fill="#59899a" d="M-4 -21h2V-1h-2zM1 -20h1v14H1z"/>
+      <path fill="#d6a559" d="M-4 -21h1v4h-1zM-4 -12h1v6h-1z"/>
+      <use href="#edgeIron" y="-16"/>
+    </g>
+    <g id="openHinges">
+      <path fill="#1c171e" d="M-12 -14h4v-1h5v3h-4v1h-5zM-12 -5h4v-1h5v3h-4v1h-5z"/>
+      <path fill="#b9a581" d="M-11 -13h3v1h-3zM-7 -14h2v1h-2zM-11 -4h3v1h-3zM-7 -5h2v1h-2z"/>
+      <path fill="#ffd46f" d="M-11 -13h1v1h-1zM-11 -4h1v1h-1z"/>
+    </g>
+    <g id="openEdge">
+      <path fill="#130f17" opacity=".48" d="M-13 -2h9v4h-6v1h-3z"/>
+      <path fill="#1b1621" d="M-12 0v-16h2v-1h4v-1h4v17h-6v1z"/>
+    </g>
+    <g id="oakWing">
+      <use href="#openEdge"/>
+      <path fill="#82361e" d="M-11 -15h2v-1h5v14h-5v1h-2z"/>
+      <path fill="#d48039" d="M-11 -15h1v13h-1zM-8 -15h1v12h-1z"/>
+      <path fill="#eba554" d="M-9 -16h4v1h-4zM-11 -11h1v3h-1z"/>
+      <use href="#openHinges"/>
+    </g>
+    <g id="ironWing">
+      <use href="#openEdge"/>
+      <path fill="#2b374d" d="M-11 -15h2v-1h5v14h-5v1h-2z"/>
+      <path fill="#4a7483" d="M-10 -15h1v13h-1zM-8 -15h1v12h-1z"/>
+      <path fill="#d9a758" d="M-9 -16h4v1h-4zM-11 -15h1v13h-1z"/>
+      <use href="#openHinges"/>
+    </g>
+    <g id="oakOpen">
+      <use href="#oakWing" y="-13"/><use href="#oakWing" y="13"/>
+    </g>
+    <g id="ironOpen">
+      <use href="#ironWing" y="-13"/><use href="#ironWing" y="13"/>
+    </g>
+
+    <!-- The walking surface stays in the tile. Rails and piers rise above the back edge
+         and cast their shadows below the front edge, even on a north-south span. -->
+    <g id="boards">
+      <path fill="#48291f" d="M-12 -12H12V12H-12z"/>
+      <path fill="#9d5931" d="M-12 -12h5v24h-5zM0 -12h5v24H0z"/>
+      <path fill="#ad6736" d="M-6 -12h5v24h-5zM6 -12h5v24H6z"/>
+      <path fill="#bd793f" d="M-12 -12h3v24h-3zM-6 -12h4v24h-4zM0 -12h4v24H0zM6 -12h3v24H6z"/>
+      <path fill="#dc9952" d="M-12 -12h1v24h-1zM-6 -12h1v24h-1zM0 -12h1v24H0zM6 -12h1v24H6z"/>
+      <path fill="#e1a562" d="M-11 -7h1v9h-1zM-4 -1h1v7h-1zM2 -5h1v4H2zM7 1h1v4H7z"/>
+      <path fill="#904827" d="M-10 3h1v3h-1zM-3 -7h1v5h-1zM1 3h1v2H1zM8 -5h1v4H8z"/>
+      <path fill="#6a3824" d="M-10 -7h1v1h-1zM-4 -7h1v1h-1zM2 -7h1v1H2zM8 -7h1v1H8zM-10 5h1v1h-1zM-4 5h1v1h-1zM2 5h1v1H2zM8 5h1v1H8z"/>
+    </g>
+    <g id="crossBoards">
+      <path fill="#48291f" d="M-12 -12H12V12H-12z"/>
+      <path fill="#9d5931" d="M-12 -12H12v5H-12zM-12 0H12v5H-12z"/>
+      <path fill="#ad6736" d="M-12 -6H12v5H-12zM-12 6H12v5H-12z"/>
+      <path fill="#bd793f" d="M-12 -12H12v3H-12zM-12 -6H12v4H-12zM-12 0H12v4H-12zM-12 6H12v3H-12z"/>
+      <path fill="#e4a661" d="M-12 -12H12v1H-12zM-12 -6H12v1H-12zM-12 0H12v1H-12zM-12 6H12v1H-12z"/>
+      <path fill="#d78c47" d="M-4 -10h6v1h-6zM0 -4h5v1H0zM-6 2h7v1h-7zM0 7h3v1H0z"/>
+      <path fill="#884328" d="M3 -9h4v1H3zM-4 -5h3v1h-3zM4 3h3v1H4zM-6 9h6v1h-6z"/>
+      <path fill="#5c3320" d="M-7 -10h1v1h-1zM-7 -4h1v1h-1zM-7 2h1v1h-1zM-7 8h1v1h-1zM6 -10h1v1H6zM6 -4h1v1H6zM6 2h1v1H6zM6 8h1v1H6z"/>
+    </g>
+    <g id="peg">
+      <path fill="#24191b" d="M-3 -6h1v-1h4v1h1v8h-6z"/>
+      <path fill="#884024" d="M-2 -5h4v6h-4z"/>
+      <path fill="#bc6731" d="M-2 -4h2v5h-2z"/>
+      <path fill="#e3a15c" d="M-2 -6h4v3h-4z"/>
+      <path fill="#ffda91" d="M-2 -6h3v1h-3zM-2 -5h1v1h-1z"/>
+      <path fill="#985431" d="M0 -5h1v1H0z"/>
+      <path fill="#392023" d="M-2 -2h4v2h-4z"/>
+      <path fill="#b09a78" d="M-2 -2h2v1h-2z"/>
+    </g>
+    <g id="handrail">
+      <path fill="#281919" d="M-12 -2H12v4h-24z"/>
+      <path fill="#8a4628" d="M-12 -1H12v2h-24z"/>
+      <path fill="#d98c45" d="M-12 -1H12v1h-24z"/>
+      <path fill="#ffca78" d="M-9 -1h6v1h-6zM4 -1h3v1H4z"/>
+      <use href="#peg" y="3"/>
+    </g>
+    <g id="woodRailN">
+      <path fill="#371e1e" d="M-12 -12H12v3h-24z"/>
+      <path fill="#3a1c19" opacity=".55" d="M-12 -9H12v2h-24z"/>
+      <use href="#handrail" y="-13"/>
+    </g>
+    <g id="woodRailS">
+      <path fill="#0b1017" opacity=".41" d="M-12 11H12v4H4v2h-8v-2h-8z"/>
+      <path fill="#301c1c" d="M-12 9H12v4H4v3h-8v-3h-8z"/>
+      <path fill="#754127" d="M-12 10H12v1h-24zM-3 12h5v2h-5z"/>
+      <path fill="#af602d" d="M-2 12h2v2h-2z"/>
+      <use href="#handrail" y="7"/>
+    </g>
+    <g id="sideRail">
+      <path fill="#25181b" d="M-2 -12h4v24h-4z"/>
+      <path fill="#9e552c" d="M-1 -12h2v24h-2z"/>
+      <path fill="#eda656" d="M-1 -12h1v24h-1z"/>
+      <use href="#peg" y="2"/>
+    </g>
+    <g id="woodRailW">
+      <path fill="#3e1b14" opacity=".45" d="M-8 -12h2v24h-2z"/>
+      <use href="#sideRail" x="-10"/>
+    </g>
+    <g id="woodRailE">
+      <path fill="#0c0e18" opacity=".44" d="M12 -12h3v24h-3z"/>
+      <use href="#sideRail" x="10"/>
+    </g>
+
+    <g id="flag">
+      <path fill="#827b77" d="M0 0h7v5H0z"/>
+      <path fill="#a29683" d="M0 0h7v3H6v1H0z"/>
+      <path fill="#c6b89a" d="M0 0h6v1H1v2H0z"/>
+      <path fill="#91867e" d="M3 2h2v1H3zM6 3h1v1H6z"/>
+    </g>
+    <g id="flagCourse">
+      <use href="#flag" x="-12"/><use href="#flag" x="-4"/><use href="#flag" x="4"/>
+      <use href="#flag" x="-8" y="6"/><use href="#flag" y="6"/>
+      <path fill="#827b77" d="M-12 6h3v5h-3zM8 6h4v5H8z"/>
+      <path fill="#a29683" d="M-12 6h3v3h-3zM8 6h4v4H8z"/>
+      <path fill="#c6b89a" d="M-12 6h2v1h-2zM8 6h4v1H8zM8 7h1v2H8z"/>
+    </g>
+    <g id="pavers">
+      <path fill="#504955" d="M-12 -12H12V12H-12z"/>
+      <use href="#flagCourse" y="-12"/><use href="#flagCourse"/>
+      <path fill="#897f78" d="M-4 -5h2v2h-2zM-2 2h3v2h-3zM5 1h2v2H5zM-6 7h2v2h-2z"/>
+      <path fill="#d0bb97" d="M1 -6h3v1H1zM-4 0h4v1h-4zM-6 -3h2v1h-2z"/>
+      <path fill="#685e5c" d="M-3 -5h1v1h-1zM6 2h1v1H6zM5 3h1v1H5z"/>
+    </g>
+    <g id="bollard">
+      <path fill="#211e27" d="M-3 -6h6v8h-6z"/>
+      <path fill="#514955" d="M-2 -5h4v6h-4z"/>
+      <path fill="#a29179" d="M-2 -5h4v2h-4zM-2 -2h1v2h-1z"/>
+      <path fill="#f3d9a8" d="M-2 -5h3v1h-3z"/>
+      <path fill="#be7733" d="M-1 -2h2v2h-2z"/>
+      <path fill="#ffda75" d="M-1 -2h1v1h-1z"/>
+    </g>
+    <g id="curb">
+      <path fill="#262131" d="M-12 -3H12v5h-24z"/>
+      <path fill="#605966" d="M-12 -2H12v3h-24z"/>
+      <path fill="#b0a496" d="M-12 -2H12v1h-24z"/>
+      <path fill="#ddd0af" d="M-8 -2h5v1h-5zM3 -2h3v1H3z"/>
+      <path fill="#35303e" d="M-9 -2h1v3h-1zM7 -2h1v3H7z"/>
+      <use href="#bollard"/>
+    </g>
+    <g id="stoneRailN">
+      <path fill="#261d2a" opacity=".58" d="M-12 -11H12v4h-24z"/>
+      <use href="#curb" y="-11"/>
+    </g>
+    <g id="stoneRailS">
+      <path fill="#110e1b" opacity=".48" d="M-12 10H12v4H8v1H5v2H-5v-2h-3v-1h-4z"/>
+      <path fill="#211d28" d="M-12 9H12v3H8v1H6v2H4v2H-4v-2h-2v-2h-2v-1h-4z"/>
+      <path fill="#514854" d="M-12 10H12v1H7v1H5v2H3v2H-3v-2h-2v-2h-2v-1h-5z"/>
+      <path fill="#847675" d="M-6 11h3v1h-2v1h-1zM-3 13h2v2h-2zM3 11h2v1H3z"/>
+      <use href="#curb" y="8"/>
+    </g>
+    <g id="stoneSideRail">
+      <path fill="#221e2a" d="M-2 -12h4v24h-4z"/>
+      <path fill="#6a6471" d="M-1 -12h2v24h-2z"/>
+      <path fill="#c6b9a2" d="M-1 -12h1v24h-1z"/>
+      <path fill="#37313f" d="M-1 -8h2v1h-2zM-1 7h2v1h-2z"/>
+      <use href="#bollard" y="2"/>
+    </g>
+    <g id="stoneRailW">
+      <path fill="#36283a" opacity=".46" d="M-8 -12h2v24h-2z"/>
+      <use href="#stoneSideRail" x="-10"/>
+    </g>
+    <g id="stoneRailE">
+      <path fill="#130f1a" opacity=".5" d="M12 -12h3v24h-3z"/>
+      <use href="#stoneSideRail" x="10"/>
+    </g>
+
+    <!-- Landings are anchored on the shore seam, with broken edges on the dry side. -->
+    <g id="sill">
+      <path fill="#19151a" opacity=".48" d="M-5 -9H6v19H4v2h-8v-2h-1z"/>
+      <path fill="#312020" d="M-4 -9H4v18H-4z"/>
+      <path fill="#8d512e" d="M-3 -8h6V8h-6z"/>
+      <path fill="#c68547" d="M-3 -7h2V7h-2zM0 -7h2v13H0z"/>
+      <path fill="#e1ae67" d="M-3 -7h1v9h-1zM0 -4h1v9H0z"/>
+      <path fill="#5b3122" d="M-2 -6h1v1h-1zM1 -6h1v1H1zM-2 5h1v1h-1zM1 5h1v1H1z"/>
+      <use href="#peg" y="-10"/><use href="#peg" y="10"/>
+    </g>
+    <g id="abutment">
+      <path fill="#1e1b24" opacity=".51" d="M-5 -9H6V9H4v3h-8V9h-1z"/>
+      <path fill="#302b38" d="M-4 -10H4v20H-4z"/>
+      <use href="#flag" x="-4" y="-8"/><use href="#flag" x="-4" y="-2"/><use href="#flag" x="-4" y="4"/>
+      <use href="#bollard" y="-10"/><use href="#bollard" y="10"/>
+    </g>
+    <g id="footing">
+      <path fill="#181419" opacity=".39" d="M1 -10h6v1h2v3h1v4h2v6h-2v4H8v2H5v1H1zM10 -8h2v2h-2zM10 6h2v2h-2z"/>
+      <path fill="#483b35" d="M2 -10h4v1h2v3h-2v12h2v3H6v1H2z"/>
+      <path fill="#827466" d="M4 -9h2v1h1v2H4zM4 6h3v2H6v1H4z"/>
+      <path fill="#c1aa89" d="M4 -9h2v1H4zM4 6h2v1H4zM10 -8h1v1h-1zM10 6h1v1h-1z"/>
+      <path fill="#8b8067" d="M10 -7h2v1h-2zM10 7h1v1h-1z"/>
+    </g>
+    <g id="woodRamp">
+      <use href="#footing"/>
+      <path fill="#483225" d="M2 -7h5v2h2v3h1v6H8v3H2z"/>
+      <path fill="#8d502e" d="M3 -6h3V6H3zM7 -4h1v3h1v4H8v2H7z"/>
+      <path fill="#b6733e" d="M4 -6h2V5H4zM7 -3h1v6H7z"/>
+      <path fill="#d99858" d="M4 -5h1v8H4zM7 -2h1v2H7z"/>
+      <path fill="#674227" d="M5 -4h1v1H5zM5 3h1v1H5zM8 -1h1v2H8z"/>
+      <path fill="#ad9462" d="M8 3h2v1H8zM9 -3h1v1H9z"/>
+    </g>
+    <g id="stoneRamp">
+      <use href="#footing"/>
+      <path fill="#403940" d="M2 -7h6v1h1v3H8v6h1v3H7v1H2zM8 -2h3v4H8z"/>
+      <path fill="#867b70" d="M3 -6h5v3H3zM3 -2h4v4H3zM3 3h5v2H7v1H3zM8 -1h2v3H8z"/>
+      <path fill="#b3a78d" d="M3 -6h4v1H3zM3 -2h3v1H3zM3 3h4v1H3zM8 -1h2v1H8z"/>
+      <path fill="#685e59" d="M6 -4h2v1H6zM4 1h2v1H4zM7 5h1v1H7z"/>
+    </g>
+    <g id="woodStep">
+      <path fill="#1c171a" opacity=".53" d="M-10 -4H10v10H-10z"/>
+      <path fill="#34201b" d="M-10 -4H10v8H-10z"/>
+      <path fill="#985930" d="M-9 -3H9v6H-9z"/>
+      <path fill="#c88849" d="M-8 -3H8v2H-8zM-8 0H8v2H-8z"/>
+      <path fill="#e8b36b" d="M-7 -3H5v1H-7zM-5 0H7v1H-5z"/>
+      <path fill="#573221" d="M-7 -2h1v1h-1zM6 -2h1v1H6zM-7 1h1v1h-1zM6 1h1v1H6z"/>
+      <use href="#peg" x="-10" y="3"/><use href="#peg" x="10" y="3"/>
+    </g>
+    <g id="stoneStep">
+      <path fill="#18141b" opacity=".57" d="M-11 -3H11v8h-22z"/>
+      <path fill="#3c3540" d="M-10 -4H10v8H-10z"/>
+      <path fill="#8c8076" d="M-9 -3H9v2H-9zM-9 0H9v3H-9z"/>
+      <path fill="#caba99" d="M-9 -3H9v1H-9zM-9 0H9v1H-9z"/>
+      <path fill="#5b5360" d="M-5 -3h1v2h-1zM4 -3h1v2H4zM0 0h1v3H0z"/>
+      <use href="#bollard" x="-10" y="3"/><use href="#bollard" x="10" y="3"/>
+    </g>
+
+    <g id="woodRampW"><use href="#woodRamp" transform="scale(-1 1)"/></g>
+    <g id="woodRampE"><use href="#woodRamp"/></g>
+    <g id="woodRampN"><use href="#woodRamp" transform="rotate(-90)"/></g>
+    <g id="woodRampS"><use href="#woodRamp" transform="rotate(90)"/></g>
+
+    <!-- wood connections in bit order: west, east, north, south -->
+    <g id="woodWall0"><use href="#woodW"/><use href="#woodE"/><use href="#woodPost" x="-8"/><use href="#woodPost" x="8"/></g>
+    <g id="woodWall1"><use href="#woodW"/><use href="#woodE"/><use href="#woodPost" x="8"/></g>
+    <g id="woodWall2"><use href="#woodW"/><use href="#woodE"/><use href="#woodPost" x="-8"/></g>
+    <g id="woodWall3"><use href="#woodW"/><use href="#woodE"/></g>
+    <g id="woodWall4"><use href="#woodN"/><use href="#woodS"/><use href="#woodFront"/></g>
+    <g id="woodWall5"><use href="#woodN"/><use href="#woodW"/><use href="#woodPost"/></g>
+    <g id="woodWall6"><use href="#woodN"/><use href="#woodE"/><use href="#woodPost"/></g>
+    <g id="woodWall7"><use href="#woodN"/><use href="#woodW"/><use href="#woodE"/><use href="#woodPost"/></g>
+    <g id="woodWall8"><use href="#woodN"/><use href="#woodS"/></g>
+    <g id="woodWall9"><use href="#woodW"/><use href="#woodCorner"/></g>
+    <g id="woodWall10"><use href="#woodE"/><use href="#woodCorner"/></g>
+    <g id="woodWall11"><use href="#woodW"/><use href="#woodE"/><use href="#woodCorner"/></g>
+    <g id="woodWall12"><use href="#woodN"/><use href="#woodS"/></g>
+    <g id="woodWall13"><use href="#woodN"/><use href="#woodW"/><use href="#woodCorner"/></g>
+    <g id="woodWall14"><use href="#woodN"/><use href="#woodE"/><use href="#woodCorner"/></g>
+    <g id="woodWall15"><use href="#woodN"/><use href="#woodW"/><use href="#woodE"/><use href="#woodCorner"/></g>
+    <g id="woodDeck0"><use href="#boards"/><use href="#woodRailW"/><use href="#woodRailE"/><use href="#woodRailN"/><use href="#woodRailS"/></g>
+    <g id="woodDeck1"><use href="#boards"/><use href="#woodRailE"/><use href="#woodRailN"/><use href="#woodRailS"/></g>
+    <g id="woodDeck2"><use href="#boards"/><use href="#woodRailW"/><use href="#woodRailN"/><use href="#woodRailS"/></g>
+    <g id="woodDeck3"><use href="#boards"/><use href="#woodRailN"/><use href="#woodRailS"/></g>
+    <g id="woodDeck4"><use href="#crossBoards"/><use href="#woodRailW"/><use href="#woodRailE"/><use href="#woodRailS"/></g>
+    <g id="woodDeck5"><use href="#boards"/><use href="#woodRailE"/><use href="#woodRailS"/><use href="#peg" x="10" y="10"/></g>
+    <g id="woodDeck6"><use href="#boards"/><use href="#woodRailW"/><use href="#woodRailS"/><use href="#peg" x="-10" y="10"/></g>
+    <g id="woodDeck7"><use href="#boards"/><use href="#woodRailS"/></g>
+    <g id="woodDeck8"><use href="#crossBoards"/><use href="#woodRailW"/><use href="#woodRailE"/><use href="#woodRailN"/></g>
+    <g id="woodDeck9"><use href="#boards"/><use href="#woodRailE"/><use href="#woodRailN"/><use href="#peg" x="10" y="-10"/></g>
+    <g id="woodDeck10"><use href="#boards"/><use href="#woodRailW"/><use href="#woodRailN"/><use href="#peg" x="-10" y="-10"/></g>
+    <g id="woodDeck11"><use href="#boards"/><use href="#woodRailN"/></g>
+    <g id="woodDeck12"><use href="#crossBoards"/><use href="#woodRailW"/><use href="#woodRailE"/></g>
+    <g id="woodDeck13"><use href="#boards"/><use href="#woodRailE"/></g>
+    <g id="woodDeck14"><use href="#boards"/><use href="#woodRailW"/></g>
+    <g id="woodDeck15"><use href="#boards"/></g>
+
+    <g id="stoneRampW"><use href="#stoneRamp" transform="scale(-1 1)"/></g>
+    <g id="stoneRampE"><use href="#stoneRamp"/></g>
+    <g id="stoneRampN"><use href="#stoneRamp" transform="rotate(-90)"/></g>
+    <g id="stoneRampS"><use href="#stoneRamp" transform="rotate(90)"/></g>
+
+    <!-- stone connections in bit order: west, east, north, south -->
+    <g id="stoneWall0"><use href="#stoneEnd"/></g>
+    <g id="stoneWall1"><use href="#stoneW"/><use href="#stoneE"/><use href="#stonePost" x="6"/></g>
+    <g id="stoneWall2"><use href="#stoneW"/><use href="#stoneE"/><use href="#stonePost" x="-6"/></g>
+    <g id="stoneWall3"><use href="#stoneW"/><use href="#stoneE"/></g>
+    <g id="stoneWall4"><use href="#stoneN"/><use href="#stoneS"/><use href="#stoneFront"/></g>
+    <g id="stoneWall5"><use href="#stoneN"/><use href="#stoneW"/><use href="#stonePost"/></g>
+    <g id="stoneWall6"><use href="#stoneN"/><use href="#stoneE"/><use href="#stonePost"/></g>
+    <g id="stoneWall7"><use href="#stoneN"/><use href="#stoneW"/><use href="#stoneE"/><use href="#stonePost"/></g>
+    <g id="stoneWall8"><use href="#stoneN"/><use href="#stoneS"/></g>
+    <g id="stoneWall9"><use href="#stoneW"/><use href="#stoneCorner"/></g>
+    <g id="stoneWall10"><use href="#stoneE"/><use href="#stoneCorner"/></g>
+    <g id="stoneWall11"><use href="#stoneW"/><use href="#stoneE"/><use href="#stoneCorner"/></g>
+    <g id="stoneWall12"><use href="#stoneN"/><use href="#stoneS"/></g>
+    <g id="stoneWall13"><use href="#stoneN"/><use href="#stoneW"/><use href="#stoneCorner"/></g>
+    <g id="stoneWall14"><use href="#stoneN"/><use href="#stoneE"/><use href="#stoneCorner"/></g>
+    <g id="stoneWall15"><use href="#stoneN"/><use href="#stoneW"/><use href="#stoneE"/><use href="#stoneCorner"/></g>
+    <g id="stoneDeck0"><use href="#pavers"/><use href="#stoneRailW"/><use href="#stoneRailE"/><use href="#stoneRailN"/><use href="#stoneRailS"/></g>
+    <g id="stoneDeck1"><use href="#pavers"/><use href="#stoneRailE"/><use href="#stoneRailN"/><use href="#stoneRailS"/></g>
+    <g id="stoneDeck2"><use href="#pavers"/><use href="#stoneRailW"/><use href="#stoneRailN"/><use href="#stoneRailS"/></g>
+    <g id="stoneDeck3"><use href="#pavers"/><use href="#stoneRailN"/><use href="#stoneRailS"/></g>
+    <g id="stoneDeck4"><use href="#pavers"/><use href="#stoneRailW"/><use href="#stoneRailE"/><use href="#stoneRailS"/></g>
+    <g id="stoneDeck5"><use href="#pavers"/><use href="#stoneRailE"/><use href="#stoneRailS"/><use href="#bollard" x="10" y="10"/></g>
+    <g id="stoneDeck6"><use href="#pavers"/><use href="#stoneRailW"/><use href="#stoneRailS"/><use href="#bollard" x="-10" y="10"/></g>
+    <g id="stoneDeck7"><use href="#pavers"/><use href="#stoneRailS"/></g>
+    <g id="stoneDeck8"><use href="#pavers"/><use href="#stoneRailW"/><use href="#stoneRailE"/><use href="#stoneRailN"/></g>
+    <g id="stoneDeck9"><use href="#pavers"/><use href="#stoneRailE"/><use href="#stoneRailN"/><use href="#bollard" x="10" y="-10"/></g>
+    <g id="stoneDeck10"><use href="#pavers"/><use href="#stoneRailW"/><use href="#stoneRailN"/><use href="#bollard" x="-10" y="-10"/></g>
+    <g id="stoneDeck11"><use href="#pavers"/><use href="#stoneRailN"/></g>
+    <g id="stoneDeck12"><use href="#pavers"/><use href="#stoneRailW"/><use href="#stoneRailE"/></g>
+    <g id="stoneDeck13"><use href="#pavers"/><use href="#stoneRailE"/></g>
+    <g id="stoneDeck14"><use href="#pavers"/><use href="#stoneRailW"/></g>
+    <g id="stoneDeck15"><use href="#pavers"/></g>
+
+    <!-- The parapet surrounds the same deck point as the timber Watchtower (0, -26). -->
+    <g id="towerStone">
+      <path fill="#484351" d="M0 0h8v4H0z"/>
+      <path fill="#756f73" d="M0 0h7v3H0z"/>
+      <path fill="#a09688" d="M0 0h5v1H1v2H0zM6 2h1v1H6z"/>
+      <path fill="#c6b99f" d="M1 0h2v1H1z"/>
+    </g>
+    <g id="battlement">
+      <path fill="#201d28" d="M0 0v-7h1v-1h4v1h1v7z"/>
+      <path fill="#676273" d="M1 -7h4v6H1z"/>
+      <path fill="#928a83" d="M1 -7h4v3H1zM1 -3h1v2H1z"/>
+      <path fill="#dfceaa" d="M1 -7h4v1H1zM1 -6h1v2H1z"/>
+      <path fill="#ffeecc" d="M1 -7h2v1H1z"/>
+      <path fill="#423c4a" d="M4 -4h1v3H4z"/>
+    </g>
+    <g id="towerDeck">
+      <path fill="#1e1b25" d="M-12 -22v-11h2v-3h20v3h2v11z"/>
+      <path fill="#807a7b" d="M-11 -24v-8h2v-3H9v3h2v8z"/>
+      <path fill="#d5c8ae" d="M-11 -32h2v7h-2zM-9 -35H9v1H-9zM8 -32h2v6H8z"/>
+      <use href="#battlement" x="-11" y="-32"/>
+      <use href="#battlement" x="-3" y="-32"/>
+      <use href="#battlement" x="5" y="-32"/>
+      <path fill="#35232a" d="M-9 -32H9v9H-9z"/>
+      <path fill="#885036" d="M-8 -31H8v2H-8zM-8 -28H8v2H-8zM-8 -25H8v2H-8z"/>
+      <path fill="#be854d" d="M-7 -31h9v1h-9zM-5 -28H6v1H-5zM-7 -25H4v1H-7z"/>
+      <path fill="#693b2c" d="M-4 -28h2v1h-2zM2 -30h2v1H2zM4 -25h3v1H4z"/>
+      <path fill="#211e27" d="M-12 -24H12v5h-24z"/>
+      <path fill="#736b71" d="M-11 -23H11v3h-22z"/>
+      <path fill="#ccc0a2" d="M-11 -23H11v1h-22z"/>
+      <path fill="#514955" d="M-5 -23h1v3h-1zM3 -23h1v3H3z"/>
+      <use href="#battlement" x="-12" y="-23"/><use href="#battlement" x="6" y="-23"/>
+      <path fill="#2f2938" d="M-12 -20H12v2h-24z"/>
+      <path fill="#918583" d="M-11 -20H11v1h-22z"/>
+      <path fill="#decaa7" d="M-11 -20h6v1h-6zM0 -20h5v1H0z"/>
+    </g>
+    <g id="towerLeg">
+      <path fill="#211f2b" d="M-10 -19h5V5h-7V0h1v-9h1z"/>
+      <path fill="#55505c" d="M-9 -18h3v4h-3zM-9 -13h3v4h-3zM-10 -8h4v4h-4zM-10 -3h4v4h-4zM-11 2h5v2h-5z"/>
+      <path fill="#898180" d="M-9 -12h2v3h-2zM-10 -8h3v3h-3zM-10 -3h2v4h-2zM-11 2h4v1h-4z"/>
+      <path fill="#b9ac96" d="M-9 -13h2v1h-2zM-10 -8h3v1h-3zM-10 -3h3v1h-3zM-11 2h2v1h-2z"/>
+      <path fill="#362738" d="M-11 -18h6v5h-6z"/>
+      <path fill="#514c58" d="M-10 -17h4v3h-4z"/>
+    </g>
+    <g id="towerArch">
+      <path fill="#211c26" d="M-6 4V-6h1v-2h2v-2h6v2h2v2h1V4z"/>
+      <path fill="#756f72" d="M-5 -1v-5h1v-2h2v2h-1v5zM3 -6H2v-2h2v2h1v5H3z"/>
+      <path fill="#b8a78d" d="M-5 -6h2v1h-2zM-4 -8h2v1h-2zM2 -8h2v1H2zM3 -6h2v1H3z"/>
+      <path fill="#403445" d="M-5 -4h2v1h-2zM3 -4h2v1H3z"/>
+      <path fill="#908982" d="M-2 -10h4v3h-4z"/>
+      <path fill="#d7c6a5" d="M-2 -10h4v1h-4z"/>
+      <path fill="#45261f" d="M-3 3v-7h1v-1h4v1h1v7z"/>
+      <path fill="#874528" d="M-2 -4h1v7h-1zM0 -4h2v7H0z"/>
+      <path fill="#be6e34" d="M-2 -4h1v3h-1zM0 -4h1v4H0z"/>
+      <path fill="#271c20" d="M-3 -2h6v1h-6zM-3 1h6v1h-6z"/>
+      <path fill="#e1ae57" d="M1 -1h1v1H1z"/>
+      <path fill="#443d49" d="M-5 3H5v3H-5z"/>
+      <path fill="#958979" d="M-4 3h7v1h-7zM-5 5h4v1h-4zM0 5h5v1H0z"/>
+    </g>
+    <g id="stoneTower">
+      <path fill="#100f19" opacity=".47" d="M-12 -1H12v9H8v2H-9V8h-3z"/>
+      <path fill="#13111b" opacity=".65" d="M-12 -3H12V6h-24z"/>
+      <path fill="#24202c" d="M-10 -22H10V5H-10z"/>
+      <use href="#towerStone" x="-8" y="-18"/><use href="#towerStone" x="1" y="-18"/>
+      <use href="#towerStone" x="-4" y="-13"/>
+      <use href="#towerStone" x="-8" y="-8"/><use href="#towerStone" x="1" y="-8"/>
+      <use href="#towerStone" x="-8" y="-3"/><use href="#towerStone" x="1" y="-3"/>
+      <path fill="#413949" d="M-6 -19H6v3H-6zM-6 -14h2v5h-2zM4 -14h2v5H4z"/>
+      <path fill="#171521" d="M-2 -17h4v6h-4z"/>
+      <path fill="#95502d" d="M-1 -16h2v4h-2z"/>
+      <path fill="#ffb143" d="M-1 -15h1v3h-1z"/>
+      <use href="#towerLeg"/><use href="#towerLeg" transform="scale(-1 1)"/>
+      <path fill="#211d2c" opacity=".35" d="M7 -13h3v12H7zM6 0h5v4H6z"/>
+      <use href="#towerArch"/>
+      <use href="#towerDeck"/>
+      <use href="#lantern" x="-8" y="-15"/><use href="#lantern" x="7" y="-15"/>
+    </g>
+    <!-- Split the rear wall behind the floating crystal, down to the two pylons. -->
+    <g id="spireAbutment">
+      <path fill="#19151f" d="M-5 -9H5v3h4v3h4v3h3v17H-16V0h3v-3h4v-3h4z"/>
+      <path fill="#443b4c" d="M-4 -8H4v3h4v3h4v3h3v15H-15V1h3v-3h4v-3h4z"/>
+      <path fill="#736770" d="M-4 -8H4v2h-8zM-8 -5h4v2h-4zM4 -5h4v2H4zM-12 -2h4v2h-4zM8 -2h4v2H8z"/>
+      <path fill="#a18b83" d="M-8 -5h3v1h-3zM-12 -2h3v1h-3zM5 -5h2v1H5zM9 -2h2v1H9z"/>
+      <path fill="#292132" d="M-12 1H12v3H-12zM-14 5h28v12h-28z"/>
+      <path fill="#53415e" d="M-12 3h4v11h-4zM8 3h4v11H8z"/>
+      <path fill="#876392" d="M-12 3h3v1h-3zM9 3h3v1H9zM-11 5h1v5h-1zM10 5h1v5h-1z"/>
+      <path fill="#342639" d="M-12 8h4v1h-4zM8 8h4v1H8z"/>
+    </g>
+    <g id="timberBacking">
+      <path fill="#291a1c" d="M-9 -20H9V3H-9z"/>
+      <path fill="#603121" d="M-7 -17h4V1h-4zM-2 -17h4V1h-4zM3 -17h4V1H3z"/>
+      <path fill="#8d4727" d="M-6 -16h1v12h-1zM-1 -16h1v14h-1zM3 -15h1v10H3z"/>
+      <path fill="#452323" d="M-8 -10H8v3H-8zM-8 -2H8v3H-8z"/>
+    </g>
+  </defs>
+
+  <g transform="translate(32 54)">
+    <use href="#woodWall0"/>
+    <use href="#woodWall12" x="64"/>
+    <g transform="translate(128 0)">
+      <use href="#shade"/>
+      <use href="#oakLeaf" x="-8"/><use href="#oakLeaf" x="-8" transform="scale(-1 1)"/>
+      <use href="#timberArch"/>
+    </g>
+    <g transform="translate(192 0)">
+      <use href="#shade"/><use href="#openDoors"/><use href="#timberArch"/>
+    </g>
+    <g transform="translate(256 0)">
+      <use href="#woodGatePost" y="-16"/><use href="#oakEdges"/><use href="#woodGatePost" y="12"/>
+    </g>
+    <g transform="translate(320 0)">
+      <path fill="#48291f" d="M-5 -12H5v4H-5z"/>
+      <path fill="#aa683a" d="M-4 -11h4v3h-4zM1 -10h3v2H1z"/>
+      <use href="#oakOpen"/><use href="#woodGatePost" y="-16"/><use href="#woodGatePost" y="12"/>
+    </g>
+    <use href="#woodDeck3" x="384"/>
+    <use href="#woodDeck12" x="448"/>
+    <use href="#woodDeck6" x="512"/>
+    <g transform="translate(576 0)"><use href="#woodRampW"/><use href="#sill"/></g>
+    <g transform="translate(640 0)"><use href="#woodRampE"/><use href="#sill"/></g>
+    <g transform="translate(704 0)"><use href="#woodRampN"/><use href="#woodStep"/></g>
+    <g transform="translate(768 0)"><use href="#woodRampS"/><use href="#woodStep"/></g>
+    <use href="#woodS" x="832"/>
+    <g transform="translate(896 0)"><use href="#woodS"/><use href="#woodFront"/></g>
+
+    <use href="#woodWall0" y="144"/>
+    <use href="#woodWall1" x="64" y="144"/>
+    <use href="#woodWall2" x="128" y="144"/>
+    <use href="#woodWall3" x="192" y="144"/>
+    <use href="#woodWall4" x="256" y="144"/>
+    <use href="#woodWall5" x="320" y="144"/>
+    <use href="#woodWall6" x="384" y="144"/>
+    <use href="#woodWall7" x="448" y="144"/>
+    <use href="#woodWall8" x="512" y="144"/>
+    <use href="#woodWall9" x="576" y="144"/>
+    <use href="#woodWall10" x="640" y="144"/>
+    <use href="#woodWall11" x="704" y="144"/>
+    <use href="#woodWall12" x="768" y="144"/>
+    <use href="#woodWall13" x="832" y="144"/>
+    <use href="#woodWall14" x="896" y="144"/>
+    <use href="#woodWall15" x="960" y="144"/>
+
+    <use href="#woodDeck0" y="288"/>
+    <use href="#woodDeck1" x="64" y="288"/>
+    <use href="#woodDeck2" x="128" y="288"/>
+    <use href="#woodDeck3" x="192" y="288"/>
+    <use href="#woodDeck4" x="256" y="288"/>
+    <use href="#woodDeck5" x="320" y="288"/>
+    <use href="#woodDeck6" x="384" y="288"/>
+    <use href="#woodDeck7" x="448" y="288"/>
+    <use href="#woodDeck8" x="512" y="288"/>
+    <use href="#woodDeck9" x="576" y="288"/>
+    <use href="#woodDeck10" x="640" y="288"/>
+    <use href="#woodDeck11" x="704" y="288"/>
+    <use href="#woodDeck12" x="768" y="288"/>
+    <use href="#woodDeck13" x="832" y="288"/>
+    <use href="#woodDeck14" x="896" y="288"/>
+    <use href="#woodDeck15" x="960" y="288"/>
+  </g>
+  <g transform="translate(32 126)">
+    <use href="#stoneWall0"/>
+    <use href="#stoneWall12" x="64"/>
+    <g transform="translate(128 0)">
+      <use href="#shade"/>
+      <use href="#ironLeaf" x="-8"/><use href="#ironLeaf" x="-8" transform="scale(-1 1)"/>
+      <use href="#stoneArch"/>
+    </g>
+    <g transform="translate(192 0)">
+      <use href="#shade"/><use href="#openIron"/><use href="#stoneArch"/>
+    </g>
+    <g transform="translate(256 0)">
+      <use href="#stoneGatePost" y="-16"/><use href="#ironEdges"/><use href="#stoneGatePost" y="12"/>
+    </g>
+    <g transform="translate(320 0)">
+      <path fill="#393440" d="M-4 -12H4v4H-4z"/>
+      <path fill="#918578" d="M-3 -11h6v2h-6z"/>
+      <use href="#ironOpen"/><use href="#stoneGatePost" y="-16"/><use href="#stoneGatePost" y="12"/>
+    </g>
+    <use href="#stoneDeck3" x="384"/>
+    <use href="#stoneDeck12" x="448"/>
+    <use href="#stoneDeck6" x="512"/>
+    <g transform="translate(576 0)"><use href="#stoneRampW"/><use href="#abutment"/></g>
+    <g transform="translate(640 0)"><use href="#stoneRampE"/><use href="#abutment"/></g>
+    <g transform="translate(704 0)"><use href="#stoneRampN"/><use href="#stoneStep"/></g>
+    <g transform="translate(768 0)"><use href="#stoneRampS"/><use href="#stoneStep"/></g>
+    <use href="#stoneS" x="832"/>
+    <g transform="translate(896 0)"><use href="#stoneS"/><use href="#stoneFront"/></g>
+
+    <use href="#stoneWall0" y="144"/>
+    <use href="#stoneWall1" x="64" y="144"/>
+    <use href="#stoneWall2" x="128" y="144"/>
+    <use href="#stoneWall3" x="192" y="144"/>
+    <use href="#stoneWall4" x="256" y="144"/>
+    <use href="#stoneWall5" x="320" y="144"/>
+    <use href="#stoneWall6" x="384" y="144"/>
+    <use href="#stoneWall7" x="448" y="144"/>
+    <use href="#stoneWall8" x="512" y="144"/>
+    <use href="#stoneWall9" x="576" y="144"/>
+    <use href="#stoneWall10" x="640" y="144"/>
+    <use href="#stoneWall11" x="704" y="144"/>
+    <use href="#stoneWall12" x="768" y="144"/>
+    <use href="#stoneWall13" x="832" y="144"/>
+    <use href="#stoneWall14" x="896" y="144"/>
+    <use href="#stoneWall15" x="960" y="144"/>
+
+    <use href="#stoneDeck0" y="288"/>
+    <use href="#stoneDeck1" x="64" y="288"/>
+    <use href="#stoneDeck2" x="128" y="288"/>
+    <use href="#stoneDeck3" x="192" y="288"/>
+    <use href="#stoneDeck4" x="256" y="288"/>
+    <use href="#stoneDeck5" x="320" y="288"/>
+    <use href="#stoneDeck6" x="384" y="288"/>
+    <use href="#stoneDeck7" x="448" y="288"/>
+    <use href="#stoneDeck8" x="512" y="288"/>
+    <use href="#stoneDeck9" x="576" y="288"/>
+    <use href="#stoneDeck10" x="640" y="288"/>
+    <use href="#stoneDeck11" x="704" y="288"/>
+    <use href="#stoneDeck12" x="768" y="288"/>
+    <use href="#stoneDeck13" x="832" y="288"/>
+    <use href="#stoneDeck14" x="896" y="288"/>
+    <use href="#stoneDeck15" x="960" y="288"/>
+  </g>
+
+  <g transform="translate(32 486)">
+    <use href="#timberBacking"/>
+    <use href="#woodW" x="64"/><use href="#woodE" x="128"/>
+    <use href="#woodWall3" x="320"/><use href="#woodWall3" x="384"/>
+    <use href="#woodWall12" x="448"/><use href="#spireAbutment" x="448"/>
+    <use href="#woodS" x="512"/>
+    <use href="#woodRampW" x="575" y="-5"/><use href="#woodRampE" x="641" y="-4"/>
+    <g transform="translate(256 -24)">
+      <path fill="#21181b" d="M-6 -7H6V0H5v2H-5V0h-1z"/>
+      <path fill="#6a3828" d="M-5 -6H5v5H-5z"/>
+      <path fill="#ab5f34" d="M-5 -6H5v2H-5zM-4 -3h6v1h-6z"/>
+      <path fill="#e7a757" d="M-5 -6h6v1h-6zM3 -6h2v1H3z"/>
+      <path fill="#514955" d="M-5 -4h2v3h-2zM3 -4h2v3H3zM-4 0h8v1h-8z"/>
+      <path fill="#f3cc81" d="M-5 -4h1v1h-1zM3 -4h1v1H3z"/>
+    </g>
+  </g>
+  <g transform="translate(32 558)">
+    <use href="#stoneTower"/>
+    <use href="#stoneW" x="64"/><use href="#stoneE" x="128"/>
+    <use href="#stoneWall3" x="320"/><use href="#stoneWall3" x="384"/>
+    <use href="#stoneWall12" x="448"/><use href="#spireAbutment" x="448"/>
+    <use href="#stoneS" x="512"/>
+    <use href="#stoneRampW" x="575" y="-5"/><use href="#stoneRampE" x="641" y="-4"/>
+    <g transform="translate(256 -24)">
+      <path fill="#211e27" d="M-6 -7H6v7H5v2H-5V0h-1z"/>
+      <path fill="#554f5d" d="M-5 -6H5v5H-5zM-4 0h8v1h-8z"/>
+      <path fill="#8a8280" d="M-5 -6h10v3H-5zM-5 -3h2v2h-2z"/>
+      <path fill="#c6b89f" d="M-5 -6H4v1H-5zM-5 -5h2v2h-2zM-2 -4h4v1h-4z"/>
+      <path fill="#edd6ad" d="M-5 -6h3v1h-3z"/>
+    </g>
+  </g>
+</svg>

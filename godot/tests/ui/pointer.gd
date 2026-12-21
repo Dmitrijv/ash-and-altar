@@ -320,6 +320,7 @@ func _route() -> void:
 		await _hunting()
 		await _industry()
 		await _campfire()
+		await _fortifications()
 		await _travelers()
 		await _tavern()
 		await _chapel()
@@ -831,6 +832,68 @@ func _industry() -> void:
 			break
 	_expect(not quarry.amount and not s.people[2].job, "quarry ran dry and released its miner")
 	await _capture("quarry-exhausted")
+	ui.options.wide = true
+	ui.to_title()
+
+
+func _fortifications() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 471064, true)
+	var s: Dictionary = ui.game
+	s.stock.stone = 15
+	_key(KEY_E)
+	_key(KEY_B)
+	await _capture("fortifications-tabs")
+	_click(Vector2(806, 150))
+	await _capture("fortifications-build")
+	_expect(ui.tab == 1 and ui.rows[0].kind == "wood_wall", "open Fortifications")
+	if failed:
+		return
+	var camp := Vector2(s.hearth.x, s.hearth.y)
+	var line := {
+		"wood_wall": [Vector2(-3, 2), Vector2(-2, 2), Vector2(-1, 2), Vector2(1, 2), Vector2(2, 2)],
+		"stone_wall": [Vector2(-1, -3), Vector2(0, -3), Vector2(1, -3), Vector2(2, -3), Vector2(2, -4)],
+		"wood_gate": [Vector2(0, 2)],
+		"stone_gate": [Vector2(2, -2)],
+		"stone_bridge": [Vector2(3, -2), Vector2(4, -2), Vector2(5, -2), Vector2(6, -2)]
+	}
+	for kind: String in line:
+		_click(Vector2(325, 235 + Menus.DEFENSES.find(kind) * 48))
+		_expect(ui.panel == "place" and ui.cursor.kind == kind, "select " + kind)
+		for tile: Vector2 in line[kind]:
+			var screen: Vector2 = camp + tile * Rules.TILE - ui.camera
+			_hover(screen)
+			if kind == "stone_bridge" and tile.x == 4:
+				await _capture("fortifications-preview")
+			_click(screen)
+			_expect(ui.cursor.get("queued", false) and not ui.error_time, "queue %s at %s" % [kind, tile])
+		_click(Vector2(640, 360), MOUSE_BUTTON_RIGHT)
+		await _capture("fortifications-" + kind)
+		if failed:
+			return
+	_click(Vector2(325, 235 + Menus.DEFENSES.find("stone_tower") * 48))
+	var tower_site: Vector2 = camp + Vector2(-2, -3) * Rules.TILE - ui.camera
+	_hover(tower_site)
+	await _capture("fortifications-tower")
+	_click(tower_site)
+	_expect(not ui.panel and s.sites.size() == 17 and not s.elapsed, "place a tower against the planned wall")
+	ui.options.wide = false
+	for tick in 330:
+		app.frame(0.1)
+		if not s.sites:
+			break
+	_expect(s.map.structures.size() == 16 and not s.sites, "finish both defenses and span the rift")
+	_expect(s.buildings.back().kind == "stone_tower", "finish the Stone Tower")
+	for tick in 35:
+		app.frame(0.1)
+	await _capture("fortifications-close")
+	_key(KEY_D, 2)
+	_key(KEY_S, 4)
+	_expect(Rules._index(s.map, s.hero.x, s.hero.y) == Rules._index(s.map, camp.x, camp.y + 2 * Rules.TILE), "walk into the gate")
+	await _capture("fortifications-open")
+	_key(KEY_E)
+	await _capture("fortifications-inspect")
+	_expect(ui.panel == "barrier", "inspect a gate")
 	ui.options.wide = true
 	ui.to_title()
 

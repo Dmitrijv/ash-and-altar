@@ -166,6 +166,7 @@ static func run() -> Array[String]:
 		if shore.water_mask.get_pixel(36, y).r >= 0.7 or shore.water_mask.get_pixel(12, y).r < 0.7:
 			errors.append("The magma shader must leave basalt crossings clear")
 
+	_fortifications(errors)
 	_hauling(errors)
 	_gathering(errors)
 	_tree_fades(errors)
@@ -175,6 +176,53 @@ static func run() -> Array[String]:
 	_weather(errors)
 	_firelight(errors)
 	return errors
+
+
+static func _fortifications(errors: Array[String]) -> void:
+	var sheet := Sprites.FORTIFICATIONS.get_image()
+	for kind in Rules.BRIDGES:
+		for links in 16:
+			var frame := Sprites.structure_region(kind, links, Sprites.DECK_ROW)
+			var center := Vector2i(frame.position + Sprites.PIVOT)
+			var deck := Rect2i(center - Vector2i(12, 12), Vector2i(24, 24))
+			if sheet.get_region(deck).detect_alpha() != Image.ALPHA_NONE:
+				errors.append("%s frame %d exposes water through the deck" % [kind, links])
+
+	if not Sprites._gate_vertical(Sprites.NORTH, Sprites.WEST, 0):
+		errors.append("A side tower should not turn a gate away from its wall")
+	if not Sprites._gate_vertical(0, Sprites.WEST, Sprites.EAST):
+		errors.append("A gate facing a bridge should keep the crossing open")
+	if Sprites._gate_vertical(0, Sprites.HORIZONTAL, 0) or not Sprites._gate_vertical(0, Sprites.VERTICAL, 0):
+		errors.append("A gate between towers should follow their axis")
+
+	# A preview and a queued tower join walls without becoming saved barriers.
+	var s := Rules.create_game(42)
+	var cell := Rules._index(s.map, s.hero.x, s.hero.y)
+	var tower := Rules.cell_center(s.map, cell)
+	tower.kind = "stone_tower"
+	var wall := Rules.cell_center(s.map, cell + 1)
+	wall.kind = "wood_wall"
+	s.sites.test = tower
+	var tiles := Sprites.structure_tiles(s, wall)
+	if tiles.get(cell) != tower or tiles.get(cell + 1) != wall or s.map.structures:
+		errors.append("Planned joins must stay in the renderer")
+	s.sites.clear()
+	tower.kind = "shrine"
+	s.buildings.append(tower)
+	tiles = Sprites.structure_tiles(s)
+	for edge in Rules.neighbors(s.map, cell):
+		if tiles.get(edge) != tower:
+			errors.append("A Night Spire should meet walls on all four sides")
+
+	var shore := Sprites.NORTH | Sprites.EAST
+	if Sprites._bridge_landings(Sprites.WEST, shore) != Sprites.EAST:
+		errors.append("A straight bridge should meet the facing bank on a diagonal shore")
+	if Sprites._bridge_landings(Sprites.WEST, Sprites.NORTH) != Sprites.NORTH:
+		errors.append("The last deck should turn onto the only bank")
+	if Sprites._bridge_landings(Sprites.HORIZONTAL, Sprites.NORTH):
+		errors.append("A bank beside a span should not interrupt its rail")
+	if Sprites._bridge_landings(0, Sprites.VERTICAL | Sprites.WEST) != Sprites.VERTICAL:
+		errors.append("A single deck should connect opposite banks")
 
 
 static func _firelight(errors: Array[String]) -> void:

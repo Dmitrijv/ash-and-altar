@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _people, _research, _industry, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch]:
+	for check in [_construction, _fortifications, _stone_tower, _people, _research, _industry, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -73,6 +73,61 @@ static func _settle() -> Controller:
 	ui.game.stock.stone = 7
 	ui.action("accept")
 	return ui
+
+
+static func _fortifications() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.stock.wood = 2
+	Test.actions(ui, ["build", "map"])
+	if ui.rows.map(func(option): return option.kind) != Rules.WALLS + Rules.GATES + Rules.TOWERS + Rules.BRIDGES:
+		return "missing fortification choices"
+	ui.action("accept")
+	if ui.panel != "place" or ui.cursor.kind != "wood_wall":
+		return "wall selection"
+	ui.move_site(s.hearth.x + 48, s.hearth.y)
+	Test.actions(ui, ["accept", "down", "accept"])
+	if ui.panel != "place" or s.sites.size() != 2 or s.stock.wood:
+		return "could not queue consecutive wall tiles"
+	Test.actions(ui, ["down", "accept"])
+	if not ui.error_time or s.sites.size() != 2 or s.stock.wood:
+		return "charged for an unaffordable wall"
+	ui.action("back")
+	if ui.panel != "build" or ui.tab != 1 or not ui.rows[0].issue:
+		return "lost selection or stale cost after placing walls"
+	ui.action("back")
+	Fixtures.finish(s)
+	s.hero.x = s.hearth.x + 33
+	s.hero.y = s.hearth.y
+	Test.actions(ui, ["accept", "accept"])
+	if ui.panel or s.map.structures.size() != 2:
+		return "dismantling should default to leaving"
+	Test.actions(ui, ["accept", "down", "accept"])
+	if ui.panel or s.map.structures.size() != 1 or s.stock.wood:
+		return "could not open a path through the wall"
+	return ""
+
+
+static func _stone_tower() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.stock.stone = 4
+	Test.actions(ui, ["build", "map", "up", "up", "up", "accept", "back"])
+	if ui.panel != "build" or ui.tab != 1 or ui.rows[ui.index].kind != "stone_tower":
+		return "cancelling a tower should keep its Fortifications selection"
+	ui.action("accept")
+	ui.move_site(s.hearth.x + 48, s.hearth.y)
+	ui.action("accept")
+	if ui.panel or s.sites.size() != 1 or s.stock.stone:
+		return "a stone tower should reserve one site for four stone"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or Rules.build(s, "wood_wall", {"x": s.hearth.x + 72, "y": s.hearth.y}):
+		return "a wall should fit against the unfinished tower after reload"
+	Fixtures.finish(s)
+	var tower: Dictionary = s.buildings.back()
+	if tower.kind != "stone_tower" or Rules.sight_radius(s, tower) != Rules.TOWER_SIGHT:
+		return "the stone tower should grant Watchtower sight"
+	return ""
 
 
 static func _construction() -> String:
@@ -506,8 +561,8 @@ static func _perch() -> String:
 	var ui := _settle()
 	var s := ui.game
 	s.stock.stone = 8
-	for i in 2:
-		Fixtures.build(s, "tower", Rules.suggested_site(s))
+	for kind: String in Rules.TOWERS:
+		Fixtures.build(s, kind, Rules.suggested_site(s, kind))
 	s.day = Rules.Cart.LOADS.reliquary.day
 	ui.start(Saves.decode_run(Saves.encode_run(s)))
 	s = ui.game
@@ -547,4 +602,8 @@ static func _perch() -> String:
 	ui.action("accept")
 	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 4 or s.stock != stock:
 		return "double confirm should reopen at Leave without another upgrade"
-	return ""
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.buildings.back().level != 2 or Rules.perch_available(s):
+		return "reloading an upgraded stone tower should keep the plans spent"
+	s.buildings[1].level = 2
+	return "accepted a second perch on both materials" if Saves.decode_run(Saves.encode_run(s)) else ""

@@ -38,6 +38,7 @@ const BUILDING_STRIPS := {
 }
 const PERCH := preload("res://art/perch.png")
 const CONSTRUCTION := preload("res://art/construction.svg")
+const FORTIFICATIONS := preload("res://art/fortifications.svg")
 const GATHERING := preload("res://art/gathering.png")
 const QUARRY_FACE := preload("res://art/quarry-face.png")
 const CELL := Vector2(64, 72)
@@ -47,6 +48,16 @@ const ROWS := [
 	"guard", "archer", "wolf", "wraith", "brute", "wood", "stone", "food", "relic",
 	"fire1", "fire2", "fire3", "farm", "house", "barracks", "tower", "grove", "forge", "shrine", "altar",
 ]
+
+enum { WEST = 1, EAST = 2, NORTH = 4, SOUTH = 8 }
+const WALL_ROW := 2
+const DECK_ROW := 4
+const TOWER_ROW := 6
+const SPIRE_FRAME := 5
+const LANDING_FRAME := 9
+const HORIZONTAL := WEST | EAST
+const VERTICAL := NORTH | SOUTH
+const DIRECTIONS := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 
 enum { RAISE, SWING, HIT, WINDUP }
 var _flashes := {}
@@ -168,7 +179,170 @@ static func draw_stores(canvas: CanvasItem, run: Dictionary, hut: Dictionary, ds
 	canvas.draw_texture_rect_region(HUT_STORES, basket, source, Color(Color.WHITE, opacity))
 
 
-static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float, run: Dictionary) -> void:
+static func _bridge_landings(links: int, banks: int) -> int:
+	# Continue straight across a diagonal shore. Turn onto the bank if the span ends beside it.
+	if links == 0:
+		if (banks & HORIZONTAL) == HORIZONTAL:
+			return HORIZONTAL
+		if (banks & VERTICAL) == VERTICAL:
+			return VERTICAL
+		return banks
+	if links not in [WEST, EAST, NORTH, SOUTH]:
+		return 0
+	var axis := HORIZONTAL if links & HORIZONTAL else VERTICAL
+	var opposite := banks & axis
+	return opposite if opposite else banks
+
+
+static func structure_region(kind: String, frame: int, row := 0) -> Rect2:
+	if Rules.BUILDINGS[kind].cost.has("stone"):
+		row += 1
+	return Rect2(Vector2(frame, row) * CELL, CELL)
+
+
+static func joins_walls(kind: String) -> bool:
+	return kind in Rules.WALLS or kind in Rules.GATES or kind in Rules.TOWERS or kind == "shrine"
+
+
+# Towers keep their building IDs. Only the renderer treats them as part of the wall.
+static func structure_tiles(run: Dictionary, preview: Dictionary = {}) -> Dictionary:
+	var tiles: Dictionary = run.map.structures.duplicate()
+	for building: Dictionary in run.buildings:
+		if building.kind in Rules.TOWERS or building.kind == "shrine":
+			_add_structure(tiles, run.map, building)
+	for site: Dictionary in run.sites.values():
+		if joins_walls(site.kind) or site.kind in Rules.BRIDGES:
+			_add_structure(tiles, run.map, site)
+	if preview:
+		_add_structure(tiles, run.map, preview)
+	return tiles
+
+
+static func _add_structure(tiles: Dictionary, map: Dictionary, piece: Dictionary) -> void:
+	var cell := Rules._index(map, piece.x, piece.y)
+	if piece.kind == "shrine":
+		# Walls stop one tile farther out around the Night Spire's wide plinth.
+		for edge in Rules.neighbors(map, cell):
+			tiles[edge] = piece
+	else:
+		tiles[cell] = piece
+
+
+static func _spire_walls(canvas: CanvasItem, map: Dictionary, spire: Dictionary, dst: Rect2,
+		tiles: Dictionary, tint: Color) -> void:
+	for i in DIRECTIONS.size():
+		var step: Vector2 = DIRECTIONS[i] * Rules.TILE
+		var cell := Rules._index(map, spire.x + 2 * step.x, spire.y + 2 * step.y)
+		var other: Variant = tiles.get(cell)
+		if not other or (other.kind not in Rules.WALLS and other.kind not in Rules.GATES):
+			continue
+		var joint := dst
+		joint.position += step
+		var region := structure_region(other.kind, SPIRE_FRAME + i, TOWER_ROW)
+		canvas.draw_texture_rect_region(FORTIFICATIONS, joint, region, tint)
+
+
+static func draw_tower(canvas: CanvasItem, kind: String, dst: Rect2, time: float, perch: bool, tint := Color.WHITE) -> void:
+	if kind == "stone_tower":
+		canvas.draw_texture_rect_region(FORTIFICATIONS, dst, structure_region(kind, 0, TOWER_ROW), tint)
+	else:
+		var frame := floori(time * 5) % 8
+		canvas.draw_texture_rect_region(SHEET, dst, _cell(kind, frame), tint)
+	if perch:
+		canvas.draw_texture_rect(PERCH, dst, false, tint)
+
+
+static func _gate_vertical(walls: int, towers: int, decks: int) -> bool:
+	# A flanking tower must not turn a gate across its wall or bridge.
+	if walls:
+		return (walls & VERTICAL) != 0 and not (walls & HORIZONTAL)
+	if decks:
+		return (decks & HORIZONTAL) != 0
+	return (towers & VERTICAL) != 0 and not (towers & HORIZONTAL)
+
+
+static func _draw_structure(canvas: CanvasItem, run: Dictionary, piece: Dictionary, dst: Rect2,
+		tint: Color, time: float, tiles: Dictionary) -> void:
+	var map: Dictionary = run.map
+	var cell := Rules._index(map, piece.x, piece.y)
+	var walls := 0
+	var towers := 0
+	var gates := 0
+	var banks := 0
+	var decks := 0
+	if cell >= 0:
+		for next in Rules.neighbors(map, cell):
+			var side := WEST if next < cell else EAST
+			if absi(next - cell) > 1:
+				side = NORTH if next < cell else SOUTH
+			var other: Variant = tiles.get(next)
+			if not other:
+				if piece.kind in Rules.BRIDGES and Rules.walkable(map.tiles[next]):
+					banks |= side
+				continue
+			if other.kind in Rules.BRIDGES:
+				decks |= side
+				continue
+			if other.kind == "shrine" and piece.kind in Rules.TOWERS:
+				continue
+			if other.kind in Rules.TOWERS or other.kind == "shrine":
+				towers |= side
+			else:
+				walls |= side
+				if other.kind in Rules.GATES:
+					gates |= side
+			if piece.kind in Rules.TOWERS and side & HORIZONTAL:
+				var arm := structure_region(other.kind, side, TOWER_ROW)
+				canvas.draw_texture_rect_region(FORTIFICATIONS, dst, arm, tint)
+
+	if piece.kind in Rules.TOWERS:
+		if (walls or towers) and piece.kind == "tower":
+			canvas.draw_texture_rect_region(FORTIFICATIONS, dst, structure_region(piece.kind, 0, TOWER_ROW), tint)
+		draw_tower(canvas, piece.kind, dst, time, piece.get("level", 1) == 2, tint)
+		return
+
+	if piece.kind in Rules.BRIDGES:
+		var landings := gates | _bridge_landings(decks, banks | gates | towers)
+		var deck := structure_region(piece.kind, decks | landings, DECK_ROW)
+		canvas.draw_texture_rect_region(FORTIFICATIONS, dst, deck, tint)
+		for i in DIRECTIONS.size():
+			if not (landings & (1 << i)):
+				continue
+			var bank := dst
+			bank.position += DIRECTIONS[i] * (Rules.TILE * 0.5)
+			var approach := structure_region(piece.kind, LANDING_FRAME + i)
+			canvas.draw_texture_rect_region(FORTIFICATIONS, bank, approach, tint)
+		return
+
+	if piece.kind in Rules.GATES:
+		var vertical := _gate_vertical(walls, towers, decks)
+		if vertical:
+			# A bridge already supplies the landing on its side of the gate.
+			for i in 2:
+				if not (decks & (1 << i)):
+					var step := structure_region(piece.kind, LANDING_FRAME + i, TOWER_ROW)
+					canvas.draw_texture_rect_region(FORTIFICATIONS, dst, step, tint)
+		var open := piece.has("hp") and Rules.nearest(piece, [run.hero] + run.people + run.visitors, 19) != null
+		var gate := structure_region(piece.kind, (4 if vertical else 2) + int(open))
+		canvas.draw_texture_rect_region(FORTIFICATIONS, dst, gate, tint)
+		return
+
+	walls |= towers
+	var region: Rect2
+	if gates & NORTH and not (walls & HORIZONTAL):
+		# The gate already supplies the near post. Start the wall below its lantern.
+		region = structure_region(piece.kind, 13 if walls & SOUTH else 14)
+	else:
+		region = structure_region(piece.kind, walls, WALL_ROW)
+	canvas.draw_texture_rect_region(FORTIFICATIONS, dst, region, tint)
+	if towers & NORTH:
+		# Seat the receding wall against the tower above it, over the first stake or stone.
+		var joint := structure_region(piece.kind, NORTH, TOWER_ROW)
+		canvas.draw_texture_rect_region(FORTIFICATIONS, dst, joint, tint)
+
+
+static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float,
+		run: Dictionary, tiles: Dictionary = {}) -> void:
 	var map: Dictionary = run.map
 	var kind: String = building.kind
 	if kind == "fishery" and building.get("level", 1) == 2:
@@ -180,6 +354,12 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 		pos = Rules.site_rect(building).get_center()
 	if building.get("hit", 0) > 0 and kind != "fire":
 		pos.x += roundf(6 * building.hit * sin(building.hit * 55))
+	if kind in Rules.FORTIFICATIONS or kind in Rules.TOWERS:
+		if not tiles:
+			tiles = structure_tiles(run)
+		var tint := Color("ffac8c") if building.get("hit", 0) > 0 else Color.WHITE
+		_draw_structure(canvas, run, building, Rect2(pos - PIVOT, CELL), Color(tint, opacity), time, tiles)
+		return
 	if kind == "fire":
 		draw_hearth(canvas, building, Rect2(pos - PIVOT, CELL), time, opacity)
 		return
@@ -200,6 +380,8 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 			canvas.draw_texture_rect_region(QUARRY_FACE, Rect2(anchor - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
 	var dst := Rect2(pos - PIVOT, CELL)
+	if kind == "shrine":
+		_spire_walls(canvas, map, building, dst, tiles, Color(Color.WHITE, opacity))
 	canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), Color(Color.WHITE, opacity))
 	if building.kind in ["fishery", "hunting_hut"] and building.has("id"):
 		draw_stores(canvas, run, building, dst, opacity)
@@ -214,8 +396,6 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 		var stage := Rect2(bard - PIVOT, CELL)
 		canvas.draw_texture_rect_region(BARD, stage, _cell("bard", 6 + frame % 2), Color(Color.WHITE, opacity))
 		_music_notes(canvas, bard, Rules.Tavern.SONG_LENGTH - building.cooldown, opacity)
-	if kind == "tower" and building.get("level", 1) == 2:
-		canvas.draw_texture(PERCH, pos - PIVOT, Color(Color.WHITE, opacity))
 
 
 static func _music_notes(canvas: CanvasItem, pos: Vector2, elapsed: float, opacity: float) -> void:

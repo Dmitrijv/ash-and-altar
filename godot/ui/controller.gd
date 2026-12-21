@@ -28,6 +28,7 @@ var index := 0
 var tab := 0
 var cursor: Dictionary = {}
 var post: Dictionary = {}
+var barrier: Dictionary = {}
 var hut: Dictionary = {}
 var farm: Dictionary = {}
 var quarry: Dictionary = {}
@@ -78,7 +79,8 @@ func open(destination: String, target: Dictionary = {}) -> void:
 	panel = destination
 	targets.clear()
 	context = {}
-	tab = 0
+	if panel != "place":
+		tab = 0
 	if panel == "visitor" and target:
 		tab = guests.find(target)
 	elif panel == "council":
@@ -86,6 +88,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 	candidate_id = 0
 	farm = target if panel == "farm" else {}
 	post = target if panel in Rules.POST_SLOTS else {}
+	barrier = target if panel == "barrier" else {}
 	if panel != "fishery":
 		hut = {}
 	if panel != "quarry":
@@ -324,8 +327,12 @@ func move_site(x: float, y: float) -> void:
 
 func point(position: Vector2) -> void:
 	var world := camera + position / world_scale()
-	cursor.x = Rules.center(world.x)
-	cursor.y = Rules.center(world.y)
+	var x := Rules.center(world.x)
+	var y := Rules.center(world.y)
+	if cursor.get("x") != x or cursor.get("y") != y:
+		cursor.erase("queued")
+	cursor.x = x
+	cursor.y = y
 	cursor.mouse_camera = camera
 	error_time = 0
 
@@ -333,7 +340,13 @@ func point(position: Vector2) -> void:
 func back() -> void:
 	cues.append("back")
 	match panel:
-		"place": open("build")
+		"place":
+			var build_tab := tab
+			open("build")
+			if build_tab == 1:
+				tab = build_tab
+				rows = Menus.menu(self)
+				index = Menus.DEFENSES.find(cursor.kind)
 		"delete":
 			open("journeys")
 			index = mini(delete_index, maxi(0, journeys.size() - 1))
@@ -384,6 +397,9 @@ func interact() -> void:
 			tab = Menus.Tab.PEOPLE
 			_reset_selection()
 		return
+	if target.kind in Rules.FORTIFICATIONS:
+		open("barrier", target)
+		return
 	if target.kind in Rules.PLANTS:
 		plant = target
 		open("plant")
@@ -395,7 +411,8 @@ func interact() -> void:
 		"cart":
 			cart = target
 			open("cart")
-		"tower", "hunting_hut", "campfire": open(target.kind, target)
+		"tower", "stone_tower": open("tower", target)
+		"hunting_hut", "campfire": open(target.kind, target)
 		"fishery":
 			hut = target
 			open("fishery")
@@ -454,7 +471,13 @@ func place(name: String, direction: Vector2i) -> void:
 	if direction:
 		move_site(cursor.x + direction.x * Rules.TILE, cursor.y + direction.y * Rules.TILE)
 	elif name == "accept":
-		resolve(Rules.build(game, cursor.kind, cursor))
+		var issue := Rules.build(game, cursor.kind, cursor)
+		if issue or cursor.kind not in Rules.FORTIFICATIONS:
+			resolve(issue)
+		else:
+			cursor.queued = true
+			cues.append("confirm")
+			error_time = 0
 
 
 func on_research_tab() -> bool:
@@ -517,10 +540,11 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	elif on_research_tab() and direction:
 		focus(ResearchMap.neighbor(rows, index, direction))
 		research_map.follow(rows[index].tech)
-	elif panel in ["council", "guide"] and (direction.x or name in ["council", "map"]):
+	elif panel in ["council", "guide", "build"] and (direction.x or name in ["council", "map"]):
 		if not delta:
 			delta = 1 if name == "map" else -1
-		tab = posmod(tab + delta, Menus.TABS.size())
+		var count := Menus.BUILD_TABS.size() if panel == "build" else Menus.TABS.size()
+		tab = posmod(tab + delta, count)
 		candidate_id = 0
 		targets.clear()
 		error_time = 0
@@ -558,6 +582,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"adjust": adjust(1)
 		"fullscreen": fullscreen()
 		"place":
+			cursor = {}
 			if pointer == Vector2.INF or row.kind == "quarry":
 				cursor = Rules.suggested_site(game, row.kind)
 			else:
@@ -565,6 +590,9 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			cursor.kind = row.kind
 			open("place")
 		"assign": resolve(Rules.assign(game, row.target, candidate_id, row.get("dig", false)))
+		"dismantle":
+			Rules.remove_barrier(game, barrier)
+			open("")
 		"dispatch": resolve(Rules.Cart.dispatch(game, cart, row.puller.id, row.pusher.id))
 		"uproot": resolve(Rules.uproot(game, plant))
 		"release": resolve(Rules.release(game, row.target))

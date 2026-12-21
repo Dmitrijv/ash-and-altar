@@ -70,7 +70,7 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float, magma: Tex
 		if x < -radius or x > size.x + radius or y < -radius or y > size.y + 12 + radius:
 			continue
 		if dark and b.kind != "altar" and lights.size() < 128:
-			lights.append(Vector4(x, y, radius, 1.0 if fire else (0.45 if b.kind == "tower" else 0.63)))
+			lights.append(Vector4(x, y, radius, 1.0 if fire else (0.45 if b.kind in Rules.TOWERS else 0.63)))
 		if fire:
 			glow = Rect2(x, y - 12, 0, 0).grow(69 + 6 * b.level + 24 * dark + flicker)
 		elif halos.size() < 96 and (magic or (dark and b.kind != "farm")):

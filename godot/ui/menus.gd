@@ -3,6 +3,8 @@ extends RefCounted
 const Rules = preload("res://sim/rules.gd")
 enum Tab { RESEARCH, WORK, PEOPLE }
 const TABS = ["Research", "Work", "People"]
+const BUILD_TABS = ["Buildings", "Fortifications"]
+const DEFENSES = Rules.WALLS + Rules.GATES + Rules.TOWERS + Rules.BRIDGES
 
 
 static func nearby(s: Dictionary) -> Dictionary:
@@ -22,6 +24,11 @@ static func nearby(s: Dictionary) -> Dictionary:
 			if b.kind == "mill":
 				sites.append({"x": b.x + Rules.TILE, "y": b.y, "building": b})
 		target = Rules.nearest(s.hero, sites, 37)
+		for piece in s.map.structures.values():
+			if piece.kind in Rules.BRIDGES or Rules.distance(s.hero, piece) > 26:
+				continue
+			if not target or Rules.distance(s.hero, piece) < Rules.distance(s.hero, target):
+				target = piece
 		# Prefer a resource on ties.
 		var reach := minf(Rules.GATHER_REACH, Rules.distance(s.hero, target)) if target else float(Rules.GATHER_REACH)
 		var area := Rect2(s.hero.x - reach, s.hero.y - reach, reach * 2, reach * 2)
@@ -48,8 +55,12 @@ static func nearby(s: Dictionary) -> Dictionary:
 			label = "Resume " + label
 		elif Rules.worker(s, target):
 			label = "Pause " + label + " construction"
+		elif Rules.waiting_for_bridge(s, target):
+			label += "  ·  Waiting for the next section"
 		else:
 			label += "  ·  Free a settler in People"
+	elif target.kind in Rules.FORTIFICATIONS:
+		label = "%s  ·  %d / %d" % [Rules.BUILDINGS[target.kind].name, target.hp, Rules.BUILDINGS[target.kind].health]
 	elif target.kind == "visitor":
 		label = "Speak to bard" if target.role == "bard" else "Speak to traveler"
 	elif target.kind == "forge" and Rules.magma_forge(s.map, target):
@@ -123,7 +134,7 @@ static func objective(s: Dictionary) -> String:
 	if Rules.night(s):
 		return "Hold until dawn"
 	for site in s.sites.values():
-		if not site.has("paused") and not Rules.worker(s, site):
+		if not site.has("paused") and not Rules.worker(s, site) and not Rules.waiting_for_bridge(s, site):
 			return "Free a settler in People to build the " + Rules.BUILDINGS[site.kind].name
 	for site in s.sites.values():
 		if site.has("paused"):
@@ -165,7 +176,7 @@ static func objective(s: Dictionary) -> String:
 				return "Build an Archery Range to train a hunter"
 			return "Train or recall an archer for the Hunter's Hut"
 		return "Assign a farmer in Work" if ashlands else "Assign a farmer or fisherman in Work"
-	if not has_building(s, "tower"):
+	if not s.buildings.any(func(b): return b.kind in Rules.TOWERS):
 		return "Build a Watchtower to see farther at night"
 	if not s.tech and not s.hearth.has("research"):
 		return "Explore Research in the council"
@@ -176,15 +187,17 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 	return {"name": label, "action": action, "issue": "", "detail": "", "cost": {}}.merged(extra, true)
 
 
-static func construction(s: Dictionary) -> Array:
+static func construction(s: Dictionary, defenses := false) -> Array:
 	var result := []
 	var hero := Rules.hero_data(s)
 	var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
-	var kinds := ["farm", "tower", "barracks", "archery", "house", "fishery"]
-	if hero.has("building"):
-		kinds.append(hero.building)
-	kinds.append_array(["tavern", "hunting_hut", "mill", "quarry", "campfire", "shrine", "chapel", hero.altar])
-	kinds.append_array(Rules.COMMON_ALTARS)
+	var kinds := DEFENSES
+	if not defenses:
+		kinds = ["farm", "tower", "barracks", "archery", "house", "fishery"]
+		if hero.has("building"):
+			kinds.append(hero.building)
+		kinds.append_array(["tavern", "hunting_hut", "mill", "quarry", "campfire", "shrine", "chapel", hero.altar])
+		kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
 		if Rules.research_lock(s, kind):
 			continue
@@ -194,10 +207,12 @@ static func construction(s: Dictionary) -> Array:
 		if issue.is_empty():
 			issue = Rules.missing(s, definition.cost)
 		var detail: String = definition.text
+		if definition.has("health"):
+			detail = "%d health. " % definition.health + detail
 		match kind:
 			"barracks": detail = detail % Rules.troop_limit(s, "guard")
 			"archery": detail = detail % Rules.troop_limit(s, "archer")
-			"tower": detail = detail % prey
+			"tower", "stone_tower": detail = detail % prey
 			"hunting_hut": detail = detail % ("lizards and fallen crabs" if Rules.is_ashlands(s.map) else prey)
 			"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
 			"forge":
@@ -461,7 +476,7 @@ static func priest_choices(s: Dictionary, p: Dictionary) -> Array:
 
 
 static func post_choices(s: Dictionary, post: Dictionary) -> Array:
-	var place: String = {"tower": "tower", "hunting_hut": "hut", "campfire": "campfire"}[post.kind]
+	var place: String = {"tower": "tower", "stone_tower": "tower", "hunting_hut": "hut", "campfire": "campfire"}[post.kind]
 	var choices := [row("Leave the " + place, "")]
 	var slots: Dictionary = Rules.POST_SLOTS[post.kind]
 	for kind: String in slots:
@@ -484,7 +499,7 @@ static func post_choices(s: Dictionary, post: Dictionary) -> Array:
 			choices.append(row("Post " + troops[0].name, "post", {
 				"kind": kind, "value": Rules.UNITS[kind].name, "target": troops[0], "troops": troops
 			}))
-	if post.kind == "tower" and Rules.perch_available(s):
+	if post.kind in Rules.TOWERS and Rules.perch_available(s):
 		choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, post)}))
 	return choices
 
@@ -606,7 +621,9 @@ static func menu(ui: RefCounted) -> Array:
 				row("Back", "back")
 			]
 		"build":
-			return construction(s)
+			return construction(s, ui.tab == 1)
+		"barrier":
+			return [row("Leave standing", ""), row("Dismantle", "dismantle")]
 		"council":
 			match ui.tab:
 				Tab.RESEARCH: return research(s)

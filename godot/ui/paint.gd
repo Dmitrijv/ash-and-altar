@@ -10,7 +10,6 @@ const CANTOR = preload("res://art/cantor.png")
 const Sprites = preload("res://world/sprites.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Carts = preload("res://world/carts.gd")
-const PERCH = preload("res://art/perch.png")
 
 const INK = Color("141415")
 const CREAM = Color("eee5d3")
@@ -37,7 +36,7 @@ const BUTTON_COLORS = {"A": "96e8a4", "B": "ff9382", "X": "98caff", "Y": "ffdc7f
 const SHAPE_COLORS = {"Cross": "96caff", "Circle": "ff897c", "Square": "f992bc", "Triangle": "7cf3d2"}
 const ROWS = {
 	"settler": 2, "visitor": 6, "guard": 7, "archer": 8, "brute": 11,
-	"fire": 16, "farm": 19, "house": 20, "barracks": 21, "tower": 22, "grove": 23,
+	"fire": 16, "farm": 19, "house": 20, "barracks": 21, "grove": 23,
 	"forge": 24, "shrine": 25, "altar": 26
 }
 const ICONS = {
@@ -239,6 +238,20 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	if kind == "cart":
 		Carts.preview(self, ui.cart.id, Vector2(x, y))
 		return
+	if kind in Rules.FORTIFICATIONS:
+		var frame := 0
+		var zoom := 4
+		var offset := 34
+		if kind in Rules.GATES:
+			frame = 2
+			zoom = 3
+			offset = 44 if ui.panel == "barrier" else 34
+		elif kind in Rules.BRIDGES:
+			frame = 6
+			offset = 0
+		var dst := Rect2(Vector2(x, y + offset) - Sprites.PIVOT * zoom, Sprites.CELL * zoom)
+		draw_texture_rect_region(Sprites.FORTIFICATIONS, dst, Sprites.structure_region(kind, frame))
+		return
 	if kind in Sprites.BUILDING_STRIPS:
 		var frame_x := (floori(time * 5) % 8) * 64
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
@@ -274,29 +287,32 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	if kind == "fire":
 		Sprites.draw_hearth(self, ui.game.hearth, Rect2(x - 64, y + ui.game.hearth.level * 10 - 108, 128, 144), time)
 		return
+	if kind in Rules.TOWERS:
+		var height := 25 if ui.panel == "tower" else 17
+		var dst := Rect2(x - 64, y + (height - 54) * 2, 128, 144)
+		var perch: bool = ui.panel == "tower" and (ui.post.level == 2 or ui.rows[ui.index].action == "perch")
+		Sprites.draw_tower(self, kind, dst, time, perch)
+		for troop: String in [crew, "guard" if guard else ""]:
+			if not troop:
+				continue
+			var offset := Vector2(18, 3) if troop == "guard" else Vector2(0, -Rules.DECK_HEIGHT)
+			var frame_x := (floori(time * 2.5) % 2) * 64
+			var sheet: Texture2D = Sprites.ACTOR_STRIPS.get(troop, ACTORS)
+			var src := Rect2(frame_x, ROWS.get(troop, 0) * 72, 64, 72)
+			draw_texture_rect_region(sheet, Rect2(dst.position + offset * 2, dst.size), src)
+		return
 	if kind not in ROWS:
 		icon(kind, x, y, 7)
 		return
 	var row: int = ROWS[kind]
 	var ratio := 2.0 if row >= 16 else (3.0 if kind == "brute" else 4.0)
 	var height := 12 if row >= 16 else (15 if kind == "brute" else 9)
-	match kind:
-		"tower": height = 25 if ui.panel == "tower" else 17
-		"grove": height = 17
+	if kind == "grove":
+		height = 17
 	var fps := 10 if kind == "forge" else 5
 	var column := floori(time * fps) % 8 if row >= 16 else floori(time * 2.5) % 2
 	var dst := Rect2(x - 32 * ratio, y + (height - 54) * ratio, 64 * ratio, 72 * ratio)
 	draw_texture_rect_region(ACTORS, dst, Rect2(column * 64, row * 72, 64, 72))
-	if kind == "tower" and ui.panel == "tower" and (ui.post.level == 2 or ui.rows[ui.index].action == "perch"):
-		draw_texture_rect(PERCH, dst, false)
-	for troop: String in [crew, "guard" if guard else ""]:
-		if not troop:
-			continue
-		var offset := Vector2(18, 3) if troop == "guard" else Vector2(0, -Rules.DECK_HEIGHT)
-		var frame_x := (floori(time * 2.5) % 2) * 64
-		var sheet: Texture2D = Sprites.ACTOR_STRIPS.get(troop, ACTORS)
-		var src := Rect2(frame_x, ROWS.get(troop, 0) * 72, 64, 72)
-		draw_texture_rect_region(sheet, Rect2(dst.position + offset * ratio, dst.size), src)
 
 
 func key_name(action: String) -> String:

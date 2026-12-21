@@ -33,6 +33,16 @@ Place a Forward Campfire on one open tile inside the mint outline or up to five 
 
 Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Lumber Mill for its bonus. Cart crews still return to the hearth.
 
+## Fortifications
+
+In **Build**, select **Fortifications** with **D** or **RB / R1**. Confirm each wall, gate or bridge tile, then go back to choose another piece. Close Build to let settlers start work. A wall or bridge section costs one timber or one stone. A gate costs two.
+
+A Watchtower costs four timber and a Stone Tower costs four stone. Place either one tile at a time. Both join walls and gates of either material, allow passage and give the same lookout range. The Watchtower is also available under **Buildings**.
+
+Walls stop everyone. Gates open for allies and travelers. Raiders break through both, and stone withstands more hits. Interact with a wall or gate to check its health or dismantle it without a refund.
+
+Start a bridge at the bank and extend it one tile at a time. Builders work from land or finished sections. Anyone can cross a finished deck. Wood spans water. Only stone spans magma.
+
 ## Hunting
 
 Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer.
@@ -92,7 +102,7 @@ The save format uses `campaign: true` to identify supported journeys. The marker
 
 Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
 
-Placement pays for a building and reserves its footprint. The `sites` dictionary stores unfinished work in placement order. Each builder takes the site's ID as a job. Progress starts on arrival and survives recall, death and reload. Only completed structures enter `buildings`. Lighting the hearth and planting saplings are immediate.
+Placement pays for a building and reserves its footprint. The `sites` dictionary stores unfinished work in placement order. Each builder takes the site's ID as a job. Progress starts on arrival and survives recall, death and reload. Completed walls, gates and bridges live in `map.structures`, indexed by tile on load. Losing a wall leaves the building IDs in `buildings` intact. Lighting the hearth and planting saplings are immediate.
 
 Haulers bound for a mill or campfire save the building index in `dropoff`. Loading an older timber delivery converts its `mill` index to `dropoff`.
 
@@ -108,7 +118,7 @@ In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart
 
 The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. The crew brings 24 food to the hearth and keeps the cart intact. The spent entry prevents another chase.
 
-Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. One level 2 Watchtower records that the plans were used. One guard and one archer or priest can share a Watchtower. Each posted troop keeps its building ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
+Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. A single level 2 tower of either material records that the plans were used. One guard and one archer or priest can share either tower. Each posted troop keeps its building ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
 
 Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. Earlier saves did not distinguish veterans, so all existing troops count toward their limits. They stay in service even above the limit. Training new archers requires an Archery Range.
 

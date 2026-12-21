@@ -6,6 +6,7 @@ const MINT := Color("a1ffda")
 const GOLD := Color("ffcd69")
 
 var _kind := ""
+var _site_count := 0
 var _area := {}
 var _open := {}
 var _extra := {}
@@ -20,9 +21,9 @@ func update_view(run: Dictionary, ui: Dictionary, view: Rect2) -> void:
 		_kind = ""
 		return
 
-	# Placement pauses the world. Only the proposed camp changes as the cursor moves.
-	if kind != _kind:
+	if kind != _kind or run.sites.size() != _site_count:
 		_kind = kind
+		_site_count = run.sites.size()
 		_last = Vector2i(-1, -1)
 		_extra.clear()
 		_area = {} if kind == "quarry" else Rules.build_area(run.map, run.buildings)

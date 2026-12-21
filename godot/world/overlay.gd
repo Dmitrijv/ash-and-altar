@@ -16,6 +16,8 @@ var _dark: float
 var _flashes: bool
 var _time: float
 var ground_rings := Node2D.new()
+var structure_preview: Dictionary
+var _placement_issue: String
 var _sky := Node2D.new()
 var _vignette := _radial(760, Color("0a0c0d00"), Color("0a0c0d82"), 130.0 / 380)
 var _glow := _radial(256, Color.WHITE, Color(0, 0, 0, 0))
@@ -62,6 +64,17 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 	_dark = dark
 	_flashes = settings.flashes
 	_time = ui.time
+
+	# Connected pieces need the world's depth order. Keep blocked previews above it.
+	structure_preview = {}
+	if ui.get("panel") == "place" and not ui.cursor.get("queued", false):
+		var kind: String = ui.cursor.kind
+		var connected := Sprites.joins_walls(kind)
+		_placement_issue = Rules.site_error(run, ui.cursor)
+		if not _placement_issue and (connected or kind in Rules.BRIDGES):
+			_placement_issue = Rules.missing(run, Rules.BUILDINGS[kind].cost)
+		if not _placement_issue and connected:
+			structure_preview = ui.cursor
 
 	var assigned: Array[Dictionary] = []
 	var jobs := {}
@@ -377,8 +390,14 @@ func _markers() -> void:
 				_prayer(unit)
 		if unit.hp < unit.maxHp:
 			_bar(unit, height, Color("94efaf"), unit.hp / float(unit.maxHp))
+	for piece in _run.map.structures.values():
+		if piece.kind in Rules.BRIDGES:
+			continue
+		var health: int = Rules.BUILDINGS[piece.kind].health
+		if piece.hp < health:
+			_bar(piece, 34 if piece.kind in Rules.GATES else 28, Color("ffbf58"), piece.hp / float(health))
 	for building in _run.buildings:
-		if building.kind == "tower":
+		if building.kind in Rules.TOWERS:
 			_watchtower(building)
 		var vacant := false
 		if building.kind == "hunting_hut":
@@ -477,15 +496,18 @@ func _draw() -> void:
 		_brackets(Rules.site_rect(pos), Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
-		if cursor.kind in ["tower", "hunting_hut"]:
+		if cursor.kind in Rules.TOWERS or cursor.kind == "hunting_hut":
 			for animal: Dictionary in Rules.prey_in_range(_run, cursor):
 				_tip(animal, 35, Color("addec6"))
-		var color := Color("ff7570") if Rules.site_error(_run, cursor) else Color("a9ffb2")
 		var base := Rules.site_rect(cursor)
+		if cursor.get("queued", false):
+			_brackets(base, Color("ffdf86"))
+			return
+		var color := Color("ff7570") if _placement_issue else Color("a9ffb2")
 		draw_rect(base.grow(-2), Color(color, 66.0 / 255))
 		if cursor.kind in Rules.PLANTS:
 			Terrain.preview_plant(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
-		else:
+		elif not structure_preview:
 			Sprites.draw_building(self, cursor, _time, 0.8, _run)
 		_brackets(base, color)
 	else:
