@@ -83,12 +83,17 @@ const WALLS = ["wood_wall", "stone_wall"]
 const GATES = ["wood_gate", "stone_gate"]
 const BRIDGES = ["wood_bridge", "stone_bridge"]
 const FORTIFICATIONS = WALLS + GATES + BRIDGES
+const WINDMILL_BONUS = 20
 
 const BUILDINGS = {
 	"fire": {"name": "Hearth", "cost": {}},
 	"farm": {
 		"name": "Plantation", "cost": {"wood": 5},
 		"text": "One farmer grows %s food every %ds. Choose wheat, rye or cabbage on the plot.",
+	},
+	"windmill": {
+		"name": "Windmill", "cost": {"wood": 6, "stone": 1},
+		"text": "Wheat grows %d%% faster along each full side. Only one Windmill helps each plot.",
 	},
 	"fishery": {
 		"name": "Fisherman's Hut", "cost": {"wood": 5},

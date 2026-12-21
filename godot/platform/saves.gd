@@ -303,7 +303,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				if b.crop not in Rules.CROPS:
 					return false
 			jobs[b.id] = b.kind
-		elif b.kind in ["mill", "quarry", "campfire"]:
+		elif b.kind in ["mill", "windmill", "quarry", "campfire"]:
 			if b.has("offcuts") and (b.kind != "mill" or not _fields(b, ["offcuts"]) or b.offcuts < 0 or b.offcuts >= 100):
 				return false
 			if b.level != 1 or Rules.research_lock(s, b.kind) or not Rules.land(valley, b.x, b.y):

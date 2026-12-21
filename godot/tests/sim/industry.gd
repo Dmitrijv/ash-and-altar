@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_toolcraft, _mill_site, _mill, _routes, _quarry, _remote]:
+	for check in [_toolcraft, _mill_site, _mill, _windmill, _routes, _quarry, _remote]:
 		var error: String = check.call()
 		if error:
 			errors.append("Industry %s: %s" % [check.get_method(), error])
@@ -53,6 +53,56 @@ static func _toolcraft() -> String:
 		Rules.feed_and_work(s, p, 1)
 		if p.work != (1.0 if kind == "berries" else 1.25):
 			return "incorrect gathering speed for " + kind
+	return ""
+
+
+static func _windmill() -> String:
+	var s := _camp()
+	var center := {"x": s.hearth.x + 4 * Rules.TILE, "y": s.hearth.y}
+	if not Rules.locked(s, "windmill"):
+		return "Windmill available before Farming"
+	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FARMING]
+	s.stock.wood = 60
+	s.map.nodes.clear()
+	Rules.index_resources(s.map)
+	for direction in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN, Vector2i.ONE]:
+		var site := {"x": center.x + direction.x * 48, "y": center.y + direction.y * 48}
+		if Fixtures.build(s, "farm", site):
+			return "could not place field at " + str(direction)
+	if Fixtures.build(s, "windmill", center):
+		return "could not place Windmill between four fields"
+	var mill: Dictionary = s.buildings.back()
+	var plot: Dictionary = s.buildings[1]
+	if Rules.windmill_plots(s, mill).size() != 4 or Rules.windmill_active(s, mill) or not Rules.assign(s, mill):
+		return "diagonal plot counted or unstaffed Windmill running"
+	if Rules.assign(s, plot) or not Rules.windmill_active(s, mill):
+		return "farmer did not start the Windmill"
+	var farmer: Dictionary = Rules.worker(s, plot)
+	farmer.x = plot.x + 12
+	farmer.y = plot.y + 10
+	var food: float = s.stock.food
+	Rules.feed_and_work(s, farmer, 24.9)
+	if s.stock.food != food:
+		return "early wheat harvest"
+	Rules.feed_and_work(s, farmer, 0.11)
+	if s.stock.food != food + Rules.harvest(s) or not is_equal_approx(Rules.food_balance(s) + s.people.size(), Rules.MEAL * Rules.harvest(s) / 25.0):
+		return "wheat harvest and forecast disagree"
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not Rules.windmill_active(saved, saved.buildings.back()):
+		return "Windmill lost on reload"
+	var second := {"x": plot.x, "y": plot.y - 48}
+	if Rules.windmill_plots(s, second) or Fixtures.build(s, "windmill", second) or Rules.windmill_active(s, s.buildings.back()):
+		return "second Windmill promised an extra bonus"
+	s.tech.append_array([Tech.SOWING, Tech.IRRIGATION])
+	s.weather = "rain"
+	plot.boost = 60.0
+	var rate := 1.2 * Rules.RAIN_GROWTH * 2.0
+	if not is_equal_approx(Rules._growth_rate(s, plot), rate * 1.2):
+		return "mill stacked twice or displaced Irrigation, rain or chorus"
+	for crop in ["rye", "cabbage"]:
+		Rules.select_crop(s, plot, crop)
+		if Rules.windmill_active(s, mill) or not is_equal_approx(Rules._growth_rate(s, plot), rate):
+			return "mill boosted " + crop
 	return ""
 
 

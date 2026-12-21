@@ -56,7 +56,7 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 
 
 static func research_lock(s: Dictionary, kind: String) -> String:
-	if kind in ["farm", "tavern"] and Tech.FARMING not in s.tech:
+	if kind in ["farm", "windmill", "tavern"] and Tech.FARMING not in s.tech:
 		return "Research Farming"
 	if kind == "hunting_hut":
 		var tech := Tech.HUNTING if is_ashlands(s.map) else Tech.SUSTAINABLE_LIVING
@@ -285,7 +285,10 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 				if not blocked and issue == "Clear resources first":
 					blocked = pos
 				continue
-			if not prefer_magma or magma_forge(s.map, pos):
+			if kind == "windmill":
+				if windmill_plots(s, pos):
+					return pos
+			elif not prefer_magma or magma_forge(s.map, pos):
 				return pos
 			if not fallback:
 				fallback = pos
@@ -663,6 +666,8 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 		return "Choose a Fisherman's Hut"
 	if target.kind == "mill":
 		return "Assign a worker to a tree"
+	if target.kind == "windmill":
+		return "Assign a farmer to nearby wheat"
 	if target.kind == "tavern":
 		return "Grow rye at a plantation"
 	if target.kind == "quarry" and not s.buildings.any(func(b): return is_same(b, target)):
@@ -974,8 +979,40 @@ static func select_crop(s: Dictionary, plot: Dictionary, crop: String) -> String
 	return ""
 
 
+static func _shares_edge(a: Dictionary, b: Dictionary) -> bool:
+	return (a.x == b.x and absf(a.y - b.y) == 2 * TILE) or (a.y == b.y and absf(a.x - b.x) == 2 * TILE)
+
+
+static func windmill_for(s: Dictionary, plot: Dictionary) -> Dictionary:
+	for b in s.buildings:
+		if b.kind == "windmill" and _shares_edge(b, plot):
+			return b
+	return {}
+
+
+static func windmill_plots(s: Dictionary, mill: Dictionary) -> Array:
+	var plots := []
+	for b in s.buildings:
+		if b.kind != "farm" or b.crop != "wheat" or not _shares_edge(mill, b):
+			continue
+		# The first completed mill keeps the field. A preview only claims unserved wheat.
+		var existing := windmill_for(s, b)
+		if not existing or is_same(existing, mill):
+			plots.append(b)
+	return plots
+
+
+static func windmill_active(s: Dictionary, mill: Dictionary) -> bool:
+	for plot in windmill_plots(s, mill):
+		if worker(s, plot):
+			return true
+	return false
+
+
 static func _growth_rate(s: Dictionary, plot: Dictionary) -> float:
 	var growth := multiplier(s, Tech.IRRIGATION)
+	if plot.crop == "wheat" and windmill_for(s, plot):
+		growth *= 1.0 + WINDMILL_BONUS / 100.0
 	if s.weather == "rain":
 		growth *= RAIN_GROWTH
 	return growth * (2.0 if plot.boost > 0 else 1.0)

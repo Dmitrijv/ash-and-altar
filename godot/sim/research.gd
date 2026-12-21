@@ -38,7 +38,7 @@ const NODES = {
 	},
 	FARMING: {
 		"name": "Farming", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},
-		"text": "Build Plantations and a Tavern. Uproot wild plants for a chance at a sapling.",
+		"text": "Build Plantations, Windmills and a Tavern. Uproot wild plants for a chance at a sapling.",
 	},
 	GREEN_THUMB: {
 		"name": "Green thumb", "needs": [FARMING], "seconds": 150, "cost": {"food": 4},
