@@ -3,6 +3,7 @@ extends RefCounted
 const Fishing = preload("res://world/fishing.gd")
 const Fields = preload("res://world/fields.gd")
 const Carts = preload("res://world/carts.gd")
+const Streets = preload("res://world/streets.gd")
 const Rules = preload("res://sim/rules.gd")
 const SHEET := preload("res://art/actors.png")
 const CANTOR := preload("res://art/cantor-actor.png")
@@ -262,9 +263,7 @@ static func _gate_vertical(walls: int, towers: int, decks: int) -> bool:
 	return (towers & VERTICAL) != 0 and not (towers & HORIZONTAL)
 
 
-static func _draw_structure(canvas: CanvasItem, run: Dictionary, piece: Dictionary, dst: Rect2,
-		tint: Color, time: float, tiles: Dictionary) -> void:
-	var map: Dictionary = run.map
+static func _connections(map: Dictionary, piece: Dictionary, tiles: Dictionary) -> Dictionary:
 	var cell := Rules._index(map, piece.x, piece.y)
 	var walls := 0
 	var towers := 0
@@ -292,11 +291,30 @@ static func _draw_structure(canvas: CanvasItem, run: Dictionary, piece: Dictiona
 				walls |= side
 				if other.kind in Rules.GATES:
 					gates |= side
-			if piece.kind in Rules.TOWERS and side & HORIZONTAL:
-				var arm := structure_region(other.kind, side, TOWER_ROW)
-				canvas.draw_texture_rect_region(FORTIFICATIONS, dst, arm, tint)
+	return {"walls": walls, "towers": towers, "gates": gates, "banks": banks, "decks": decks}
+
+
+static func gate_vertical(map: Dictionary, piece: Dictionary, tiles: Dictionary) -> bool:
+	var links := _connections(map, piece, tiles)
+	return _gate_vertical(links.walls, links.towers, links.decks)
+
+
+static func _draw_structure(canvas: CanvasItem, run: Dictionary, piece: Dictionary, dst: Rect2,
+		tint: Color, time: float, tiles: Dictionary) -> void:
+	var links := _connections(run.map, piece, tiles)
+	var walls: int = links.walls
+	var towers: int = links.towers
+	var gates: int = links.gates
+	var banks: int = links.banks
+	var decks: int = links.decks
 
 	if piece.kind in Rules.TOWERS:
+		var cell := Rules._index(run.map, piece.x, piece.y)
+		for side in [WEST, EAST]:
+			if (walls | towers) & side:
+				var other: Dictionary = tiles[cell - 1 if side == WEST else cell + 1]
+				var arm := structure_region(other.kind, side, TOWER_ROW)
+				canvas.draw_texture_rect_region(FORTIFICATIONS, dst, arm, tint)
 		if (walls or towers) and piece.kind == "tower":
 			canvas.draw_texture_rect_region(FORTIFICATIONS, dst, structure_region(piece.kind, 0, TOWER_ROW), tint)
 		draw_tower(canvas, piece.kind, dst, time, piece.get("level", 1) == 2, tint)
@@ -369,6 +387,15 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 		draw_hearth(canvas, building, Rect2(pos - PIVOT, CELL), time, opacity)
 		return
 	var frame := floori(time * (10 if kind in ["forge", "campfire"] else 5)) % 8
+	if kind == "house":
+		var variant := Streets.cottage(map, building, run.clock)
+		var tint := Color(Color.WHITE, opacity)
+		var dst := Rect2(pos - PIVOT, CELL)
+		canvas.draw_texture_rect_region(Streets.COTTAGES, dst, Rect2(Vector2(variant) * CELL, CELL), tint)
+		var smoke := Rect2(_cell("house", (frame + variant.x * 3) % 8).position + Vector2(39, 0), Vector2(12, 12))
+		var plume := Rect2(dst.position + Streets.SMOKE[variant.x], smoke.size)
+		canvas.draw_texture_rect_region(SHEET, plume, smoke, tint)
+		return
 	if kind == "quarry":
 		var spent: bool = building.get("amount", 1) == 0
 		if spent:
@@ -391,6 +418,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	if building.kind in ["fishery", "hunting_hut"] and building.has("id"):
 		draw_stores(canvas, run, building, dst, opacity)
 	if kind == "forge" and Rules.magma_forge(map, building):
+		Streets.firebox(canvas, pos, building.get("attack", 0), opacity)
 		for i in 6:
 			var t := fposmod(time * 0.85 + i / 6.0, 1)
 			var spark := Vector2(11 + sin(t * 7 + i) * 3 + 8 * t, -52 - 22 * t)

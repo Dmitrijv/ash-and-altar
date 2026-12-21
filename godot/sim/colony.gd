@@ -123,16 +123,20 @@ static func quarry_face(map: Dictionary, pos: Dictionary) -> int:
 
 
 static func magma_forge(map: Dictionary, pos: Dictionary) -> bool:
+	return magma_bank(map, pos) >= 0
+
+
+static func magma_bank(map: Dictionary, pos: Dictionary) -> int:
 	if not is_ashlands(map):
-		return false
+		return -1
 	# Check the tile centers just beyond the four sides of the footprint.
 	for side: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 		for offset in range(-1, 2):
 			var tile := side * 2 + Vector2i(side.y, side.x) * offset
 			var i := _index(map, pos.x + tile.x * TILE, pos.y + tile.y * TILE)
 			if i >= 0 and map.tiles[i] == "magma":
-				return true
-	return false
+				return i
+	return -1
 
 
 static func _placement_radius(source: String, kind: String) -> int:

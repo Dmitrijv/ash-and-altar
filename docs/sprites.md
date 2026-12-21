@@ -63,6 +63,12 @@ The [mill](../godot/art/lumber-mill.png) and [hoist](../godot/art/quarry.png) us
 
 The [quarry face](../godot/art/quarry-face.png) is anchored on the adjacent mountain tile. The first four cells face west, east, north and south from the hoist. The last four show the same cuts boarded up after the final load leaves.
 
+## Cottages and streets
+
+The [Cottages](../godot/art/cottages.png) use three 64 × 72 cells per row with the actor pivot. Keep the steep gable, low thatch and split roof in that order. Rows 1–2 show the Valley by day and night, rows 3–4 the Ashlands. Keep the steps and lower windows aligned. Row 21 of the actor sheet supplies the menu icon and animated smoke.
+
+The [street details](../godot/art/streets.png) use centered 96 × 96 cells, Valley above Ashlands. Columns 1–4 join doorsteps 48 and 72 pixels apart, first eastward then southward. Columns 5–6 carry wheel ruts east and south. Center the last cell between the two Lumber Mill tiles.
+
 ## Archery Range
 
 The [Archery Range](../godot/art/archery-range.png) uses eight 64 × 72 frames. Keep the target to the right of the entrance and the green pennant above the eaves. The Barracks, Archery Range and Chapel display troop counts at (32, 21) on the roof.

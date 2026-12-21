@@ -6,6 +6,9 @@ const Terrain = preload("res://world/terrain.gd")
 const Ground = preload("res://world/ground.gd")
 const Sprites = preload("res://world/sprites.gd")
 const Fields = preload("res://world/fields.gd")
+const Streets = preload("res://world/streets.gd")
+const Saves = preload("res://platform/saves.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 
 
 static func run() -> Array[String]:
@@ -177,6 +180,7 @@ static func run() -> Array[String]:
 	_night_sight(errors)
 	_weather(errors)
 	_firelight(errors)
+	_streets(errors)
 	return errors
 
 
@@ -199,6 +203,42 @@ static func _fields(errors: Array[String]) -> void:
 	farmer.job = null
 	if Fields.crop_frame(run, plot, 12) != 0 or Fields.crop_frame(run, {"kind": "farm"}, 12) != 4:
 		errors.append("Empty plots should stay cut and placement should show ripe wheat")
+
+
+static func _streets(errors: Array[String]) -> void:
+	if Streets.COTTAGES.get_size() != Sprites.CELL * Vector2(3, 4):
+		errors.append("Cottages need three roofs by day and night in both regions")
+	if Streets.SURFACES.get_size() != Streets.DECAL * Vector2(7, 2):
+		errors.append("Street details need paths, ruts and mill chips for each region")
+	for ashlands in [false, true]:
+		var s := Rules.create_game(471064, "ember", ashlands)
+		Rules.build(s, "fire", s.hero)
+		var site := Rules.suggested_site(s, "house")
+		var preview := Streets.cottage(s.map, site, s.clock)
+		if preview.y != 2 * int(ashlands) or preview.x == Streets.cottage({"seed": s.seed + 1}, site, s.clock).x:
+			errors.append("Cottage appearance must follow region and seed")
+		if Fixtures.build(s, "house", site) or Streets.cottage(s.map, s.buildings.back(), s.clock) != preview:
+			errors.append("The finished Cottage changed from its preview")
+			continue
+		s = Saves.decode_run(Saves.encode_run(s))
+		if not s or Streets.cottage(s.map, s.buildings.back(), s.clock) != preview:
+			errors.append("The Cottage changed after reload")
+			continue
+		for axis: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+			var roofs := {}
+			var lamps := [0, 0, 0]
+			for i in 3:
+				var pos := Vector2i(site.x, site.y) + axis * i * (2 * Rules.TILE)
+				var door := {"x": pos.x, "y": pos.y}
+				roofs[Streets.cottage(s.map, door, s.clock).x] = true
+				for t in 3:
+					lamps[t] += Streets.cottage(s.map, door, Rules.DUSK - 9 + t * 3).y % 2
+			if roofs.size() != 3 or lamps != [1, 2, 3]:
+				errors.append("Adjoining Cottages need three roofs and staggered lights")
+		var forge := Rules.suggested_site(s, "forge")
+		var bank := Rules.magma_bank(s.map, forge)
+		if (bank >= 0) != ashlands or (bank >= 0 and s.map.tiles[bank] != "magma"):
+			errors.append("A Sun Forge should draw from the bank that powers it")
 
 
 static func _fortifications(errors: Array[String]) -> void:

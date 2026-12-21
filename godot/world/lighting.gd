@@ -2,6 +2,7 @@ extends ColorRect
 
 const Rules = preload("res://sim/rules.gd")
 const Wind = preload("wind.gd")
+const Streets = preload("streets.gd")
 const LIGHTING := preload("lighting.gdshader")
 # Noise threshold, shadow opacity and firelight boost under each sky.
 const CLOUDS := {
@@ -71,6 +72,8 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float, magma: Tex
 			continue
 		if dark and b.kind != "altar" and lights.size() < 128:
 			lights.append(Vector4(x, y, radius, 1.0 if fire else (0.45 if b.kind in Rules.TOWERS else 0.63)))
+		if b.kind == "house" and Streets.cottage(s.map, b, s.clock).y % 2 == 0:
+			continue
 		if fire:
 			glow = Rect2(x, y - 12, 0, 0).grow(69 + 6 * b.level + 24 * dark + flicker)
 		elif halos.size() < 96 and (magic or (dark and b.kind != "farm")):

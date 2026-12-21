@@ -4,6 +4,7 @@ const Rules = preload("res://sim/rules.gd")
 const Terrain = preload("terrain.gd")
 const Carts = preload("carts.gd")
 const Sprites = preload("sprites.gd")
+const Streets = preload("streets.gd")
 const Fishing = preload("fishing.gd")
 const Lighting = preload("lighting.gd")
 const Precipitation = preload("precipitation.gd")
@@ -217,6 +218,10 @@ func _draw_ground() -> void:
 	if _run:
 		_ground.draw_set_transform(-view.position)
 		_terrain.draw_ground(_ground, view, _time)
+		for piece: Dictionary in _run.map.structures.values():
+			if piece.kind in Rules.GATES and _in_view(piece):
+				var vertical := Sprites.gate_vertical(_run.map, piece, _structures)
+				Streets.ruts(_ground, Vector2(piece.x, piece.y), vertical, Rules.is_ashlands(_run.map))
 
 
 func _draw_schools() -> void:
@@ -231,6 +236,7 @@ func _draw() -> void:
 	if not _run:
 		return
 	draw_set_transform(-view.position)
+	Streets.draw(self, _run, view)
 	# Decks stay above water and magma, underneath every crossing actor.
 	for piece: Dictionary in _run.map.structures.values():
 		if piece.kind in Rules.BRIDGES and _in_view(piece):
