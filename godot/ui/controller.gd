@@ -419,6 +419,12 @@ func interact() -> void:
 		"quarry":
 			quarry = target
 			open("quarry")
+		"windmill":
+			for plot in Rules.windmill_plots(game, target):
+				if not Rules.worker(game, plot):
+					open("farm", plot)
+					return
+			open("council")
 		"mill":
 			open("council")
 			index = rows.find_custom(func(row): return row.kind == "wood")

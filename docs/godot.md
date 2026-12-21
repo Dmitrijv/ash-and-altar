@@ -33,6 +33,12 @@ Place a Forward Campfire on one open tile inside the mint outline or up to five 
 
 Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Lumber Mill for its bonus. Cart crews still return to the hearth.
 
+## Windmills
+
+Farming unlocks a Windmill for six timber and one stone. Place it beside wheat. Gold corners mark plots that share a full side and have no Windmill yet. A farmer on one of those plots starts the sails. Interact with the mill to staff a free wheat plot.
+
+Wheat grows 20% faster, taking 25 seconds at base speed. Rain, Irrigation and temporary boosts still apply. The first mill to serve a plot keeps it. Switching to rye or cabbage keeps progress and ends the bonus.
+
 ## Fortifications
 
 In **Build**, select **Fortifications** with **D** or **RB / R1**. Confirm each wall, gate or bridge tile, then go back to choose another piece. Close Build to let settlers start work. A wall or bridge section costs one timber or one stone. A gate costs two.

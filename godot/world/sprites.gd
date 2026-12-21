@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Fishing = preload("res://world/fishing.gd")
+const Fields = preload("res://world/fields.gd")
 const Carts = preload("res://world/carts.gd")
 const Rules = preload("res://sim/rules.gd")
 const SHEET := preload("res://art/actors.png")
@@ -347,13 +348,17 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	var kind: String = building.kind
 	if kind == "fishery" and building.get("level", 1) == 2:
 		kind = "boathouse"
-	if kind == "farm" and building.get("crop", "wheat") != "wheat":
-		kind = building.crop
 	var pos := Vector2(roundi(building.x), roundi(building.y))
 	if kind == "mill":
 		pos = Rules.site_rect(building).get_center()
 	if building.get("hit", 0) > 0 and kind != "fire":
 		pos.x += roundf(6 * building.hit * sin(building.hit * 55))
+	if kind == "farm":
+		Fields.draw_plot(canvas, run, building, pos, time, opacity)
+		return
+	if kind == "windmill":
+		Fields.draw_windmill(canvas, pos, run.elapsed, opacity, Rules.windmill_active(run, building))
+		return
 	if kind in Rules.FORTIFICATIONS or kind in Rules.TOWERS:
 		if not tiles:
 			tiles = structure_tiles(run)

@@ -238,6 +238,9 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 	if kind == "cart":
 		Carts.preview(self, ui.cart.id, Vector2(x, y))
 		return
+	if kind == "windmill":
+		draw_texture_rect_region(Sprites.Fields.WINDMILL, Rect2(x - 64, y - 64, 128, 144), Rect2(0, 0, 64, 72))
+		return
 	if kind in Rules.FORTIFICATIONS:
 		var frame := 0
 		var zoom := 4

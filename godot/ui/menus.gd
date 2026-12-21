@@ -69,6 +69,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = Rules.Cart.LOADS[target.id].name
 	elif target.kind == "mill":
 		label = "Lumber Mill  ·  Chop nearby timber"
+	elif target.kind == "windmill":
+		label = "Windmill  ·  Grow wheat along its sides"
+		if Rules.windmill_active(s, target):
+			label = "Windmill  ·  Wheat grows %d%% faster" % Rules.WINDMILL_BONUS
 	elif target.kind == "quarry":
 		label = "Quarry  ·  %d stone left" % target.amount if target.amount else "Quarry exhausted"
 	elif target.kind in Rules.PLANTS:
@@ -83,6 +87,8 @@ static func nearby(s: Dictionary) -> Dictionary:
 			label += "  ·  %d food" % target.amount
 	elif target.kind == "farm":
 		label = "Plantation  ·  " + target.crop.capitalize()
+		if target.crop == "wheat" and Rules.windmill_for(s, target):
+			label += "  ·  Windmill +%d%%" % Rules.WINDMILL_BONUS
 	elif target.has("amount"):
 		var person: Variant = Rules.worker(s, target)
 		if person:
@@ -196,7 +202,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 		kinds = ["farm", "tower", "barracks", "archery", "house", "fishery"]
 		if hero.has("building"):
 			kinds.append(hero.building)
-		kinds.append_array(["tavern", "hunting_hut", "mill", "quarry", "campfire", "shrine", "chapel", hero.altar])
+		kinds.append_array(["tavern", "windmill", "hunting_hut", "mill", "quarry", "campfire", "shrine", "chapel", hero.altar])
 		kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
 		if Rules.research_lock(s, kind):
@@ -221,6 +227,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 			"chapel": detail = detail % Rules.troop_limit(s, "priest")
 			"house": detail = detail % Rules.cottage_beds(s)
 			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
+			"windmill": detail = detail % Rules.WINDMILL_BONUS
 			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
 			"mercy_altar", "wrath_altar": detail = detail % Rules.altar_strength(s, kind)
 			"farm":

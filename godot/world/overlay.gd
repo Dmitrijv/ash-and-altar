@@ -509,6 +509,9 @@ func _draw() -> void:
 			Terrain.preview_plant(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
 		elif not structure_preview:
 			Sprites.draw_building(self, cursor, _time, 0.8, _run)
+		if not _placement_issue and cursor.kind == "windmill":
+			for plot in Rules.windmill_plots(_run, cursor):
+				_brackets(Rules.site_rect(plot).grow(-2), Color("ffdf86"))
 		_brackets(base, color)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))

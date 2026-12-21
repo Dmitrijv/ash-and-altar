@@ -69,7 +69,11 @@ The [Archery Range](../godot/art/archery-range.png) uses eight 64 × 72 frames. 
 
 ## Plantations, Tavern and bard
 
-Wheat uses row 20 of the actor sheet. [Rye](../godot/art/rye.png) and [cabbage](../godot/art/cabbage.png) use matching eight-frame strips. Keep the fence and scarecrow aligned so changing crops leaves the plot in place.
+Plantation menus use wheat from row 20 of the actor sheet and the [rye](../godot/art/rye.png) and [cabbage](../godot/art/cabbage.png) strips.
+
+The [fields sheet](../godot/art/fields.png) has eight 48 × 64 cells per row with pivot (24, 40). Rows 1–2 hold soil and fences. Starting at cell zero, add 1 for a Plantation to the west, 2 east, 4 north and 8 south. Continue the furrows through each shared edge. Rows 3–5 show wheat, rye and cabbage. Column 1 shows cut stems, 2 shoots, 3–4 filling rows and 5–8 ripe crops. Row 6 holds the scarecrow, basket and sheaf.
+
+The [Windmill](../godot/art/windmill.png) uses three rows of eight standard building cells. Keep the hub at (32, 26). The sails make a quarter turn in 24 frames at 16 fps. Frame one parks them when no wheat benefits.
 
 The [Tavern](../godot/art/tavern.png) and [bard](../godot/art/bard.png) use eight 64 × 72 frames with the standard pivot. Keep the tankard sign fixed and the door clear for the performance. The bard uses frames 1–2 at rest, 3–6 to walk and 7–8 to strum with his feet planted. Two 12 × 12 [music notes](../godot/art/music-notes.png) rise and fade during a song.
 

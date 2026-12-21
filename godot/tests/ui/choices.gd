@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _fortifications, _stone_tower, _people, _research, _industry, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch]:
+	for check in [_construction, _fortifications, _stone_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -272,6 +272,32 @@ static func _industry() -> String:
 	ui.action("accept")
 	if mill.kind != "mill" or ui.panel != "council" or ui.rows[ui.index].target != Rules.find_work(s, "wood", mill):
 		return "mill did not offer nearby timber"
+	return ""
+
+
+static func _windmill() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	Test.actions(ui, ["build", "accept", "accept"])
+	Fixtures.finish(s)
+	var plot: Dictionary = s.buildings.back()
+	ui.action("build")
+	var row := ui.rows.find_custom(func(option): return option.kind == "windmill")
+	if row < 0:
+		return "Farming did not unlock the Windmill"
+	for i in row:
+		ui.action("down")
+	ui.action("accept")
+	if ui.panel != "place" or Rules.windmill_plots(s, ui.cursor) != [plot]:
+		return "placement did not highlight the wheat"
+	ui.action("accept")
+	_visit_finished(ui)
+	if ui.panel != "farm" or ui.farm != plot:
+		return "Windmill did not offer to staff the neighboring plot"
+	ui.action("accept")
+	if ui.panel or not Rules.windmill_active(s, s.buildings.back()):
+		return "assigning a farmer did not turn the sails"
 	return ""
 
 

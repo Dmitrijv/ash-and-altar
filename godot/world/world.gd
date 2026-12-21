@@ -280,7 +280,7 @@ func _draw_objects() -> void:
 			objects.append(animal)
 			visible_through_trees.append(animal)
 	for building in _run.buildings:
-		if building.kind in Rules.TOWERS or building.kind in ["mill", "quarry", "campfire", "shrine"]:
+		if building.kind in Rules.TOWERS or building.kind in ["mill", "windmill", "quarry", "campfire", "shrine"]:
 			visible_through_trees.append(building)
 	for cart in _run.map.get("carts", {}).values():
 		if cart.amount or cart.has("trail"):

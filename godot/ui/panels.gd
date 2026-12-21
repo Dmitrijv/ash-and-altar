@@ -144,6 +144,8 @@ static func modal(c: Paint) -> void:
 				var dish := "greens" if crop == "cabbage" else "grain"
 				body = "Each harvest yields %s food." % String.num(Rules.harvest(s)).trim_suffix(".0")
 				totals = "Adds %s to the Tavern menu." % dish
+			if crop == "wheat" and Rules.windmill_for(s, ui.farm):
+				totals = "Windmill  ·  Wheat grows %d%% faster." % Rules.WINDMILL_BONUS
 		"quarry":
 			kind = "quarry"
 			var left: int = ui.quarry.amount
@@ -342,14 +344,14 @@ static func tabs(c: Paint, labels: Array) -> void:
 static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Click to place. Right-click to go back."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
-	var food := "Sustainable living opens hunting. Research Farming or Fishing. Idle settlers fetch fish from huts."
+	var food := "Research Farming or Fishing. Idle settlers fetch fish from huts."
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles hut storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
-		food = "Pick Ashroot shoots for %d food every %ds or dig up the plant once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
+		food = "Pick Ashroot for %d food every %ds or dig it up once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
 		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. Fight one, then let a posted hunter butcher it for %d food. Leave a settler free to haul." % Rules.Hunting.CRAB_FOOD]
 		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
-	food += " Each person eats every %ds. Two missed meals kill." % Rules.MEAL
+	food += " Windmills boost wheat on each full side. Eat every %ds. Two missed meals kill." % Rules.MEAL
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
 		[

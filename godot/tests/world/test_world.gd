@@ -5,6 +5,7 @@ const World = preload("res://world/world.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Ground = preload("res://world/ground.gd")
 const Sprites = preload("res://world/sprites.gd")
+const Fields = preload("res://world/fields.gd")
 
 
 static func run() -> Array[String]:
@@ -166,6 +167,7 @@ static func run() -> Array[String]:
 		if shore.water_mask.get_pixel(36, y).r >= 0.7 or shore.water_mask.get_pixel(12, y).r < 0.7:
 			errors.append("The magma shader must leave basalt crossings clear")
 
+	_fields(errors)
 	_fortifications(errors)
 	_hauling(errors)
 	_gathering(errors)
@@ -176,6 +178,27 @@ static func run() -> Array[String]:
 	_weather(errors)
 	_firelight(errors)
 	return errors
+
+
+static func _fields(errors: Array[String]) -> void:
+	if Fields.FIELDS.get_size() != Fields.CELL * Vector2(8, 6) or Fields.WINDMILL.get_size() != Sprites.CELL * Vector2(8, 3):
+		errors.append("Plantation layers or Windmill frames changed size")
+	var plot := {"kind": "farm", "id": "b1", "x": 108, "y": 108, "crop": "wheat"}
+	var farmer := {"id": 1, "job": "b1", "work": 0.0}
+	var run := {"people": [farmer], "buildings": [
+		plot, {"kind": "farm", "x": 60, "y": 108}, {"kind": "farm", "x": 108, "y": 156},
+		{"kind": "farm", "x": 156, "y": 132}, {"kind": "windmill", "x": 108, "y": 60},
+	]}
+	if Fields.links(run, plot) != (Fields.WEST | Fields.SOUTH):
+		errors.append("Only full sides between Plantations should lose their fences")
+	for stage in 4:
+		farmer.work = Rules.HARVEST_TIME * [0.0, 0.2, 0.5, 0.9][stage]
+		plot.crop = Rules.CROPS[stage % 3]
+		if Fields.crop_frame(run, plot, 0) != [0, 1, 2, 4][stage]:
+			errors.append("Crop art missed harvest stage %d" % stage)
+	farmer.job = null
+	if Fields.crop_frame(run, plot, 12) != 0 or Fields.crop_frame(run, {"kind": "farm"}, 12) != 4:
+		errors.append("Empty plots should stay cut and placement should show ripe wheat")
 
 
 static func _fortifications(errors: Array[String]) -> void:
