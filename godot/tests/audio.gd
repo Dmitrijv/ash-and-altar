@@ -9,16 +9,17 @@ static func run() -> Array[String]:
 	var errors: Array[String] = []
 	for name: String in Sound.CUES + Sound.LOOPS:
 		var track := Sound.load_stream(name)
-		if name == "bow":
-			var shots := track as AudioStreamRandomizer
-			if not shots or shots.streams_count != 3:
-				errors.append("Expected three bow sounds")
+		if name in ["bow", "chop", "mine"]:
+			var variations := track as AudioStreamRandomizer
+			if not variations or variations.streams_count != 3 \
+					or variations.playback_mode != AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS:
+				errors.append("Expected three non-repeating sounds for " + name)
 				continue
 			var takes: Array[AudioStream] = []
-			for i in shots.streams_count:
-				var take := shots.get_stream(i)
+			for i in variations.streams_count:
+				var take := variations.get_stream(i)
 				if not take or take.get_length() <= 0 or take in takes:
-					errors.append("Missing or repeated bow sound")
+					errors.append("Missing or repeated sound for " + name)
 				takes.append(take)
 		elif not track or track.get_length() <= 0:
 			errors.append("Missing audio for " + name)

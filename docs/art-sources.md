@@ -20,6 +20,8 @@ The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune 
 
 The [Great Boar](../godot/art/boar.png) was drawn in JavaScript. Its [grunt](../godot/audio/tracks/boar.ogg) and [impact](../godot/audio/tracks/crash.ogg) use synthesized tones and filtered noise. FFmpeg encoded the sprite strip and both cues.
 
+The three [axe](../godot/audio/tracks/chop.wav) and three [pickaxe](../godot/audio/tracks/mine.wav) impacts were synthesized in Python with damped tones and filtered noise.
+
 ## External files
 
 The [bow shot](../godot/audio/tracks/bow.wav) and its [warmer](../godot/audio/tracks/bow-warm.wav) and [brighter](../godot/audio/tracks/bow-bright.wav) variations combine [Longbow Release 1](https://freesound.org/people/saturdaysoundguy/sounds/394178/) and [Longbow Release 2](https://freesound.org/people/saturdaysoundguy/sounds/394179/) by saturdaysoundguy ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)) with a synthesized whistle and filtered noise. The supplied reference `free_sound_arrow_MN8UrX1W.mp3` guided the timing and frequency balance. The game contains no samples from that file.

@@ -1000,6 +1000,11 @@ static func _choose_dropoff(s: Dictionary, p: Dictionary) -> void:
 		p.dropoff = s.buildings.find(destination)
 
 
+# Whole numbers mark contact after the initial windup.
+static func tool_swing(resource: String, work: float) -> float:
+	return work / (1.15 if resource == "wood" else 1.5) - 0.6
+
+
 static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> void:
 	if p.carrying:
 		var speed := 50.0 if p.carrying == "relic" and trade(p) == "relic" else 35.0
@@ -1041,12 +1046,19 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 	if not walk(s.map, p, node, approach * dt, 12):
 		return
 	var resource: String = "stone" if node.kind == "quarry" else node.kind
-	p.work += dt * multiplier(s, Tech.TOOLCRAFT) if resource in ["wood", "stone"] else dt
+	var previous: float = p.work
+	var uses_tool := resource in ["wood", "stone"]
+	p.work += dt * multiplier(s, Tech.TOOLCRAFT) if uses_tool else dt
+
 	var duration: float = Tech.NODES[Tech.TOOLS].gather if Tech.TOOLS in s.tech else 2.3
 	if resource in GATHER_SCALE:
 		duration *= GATHER_SCALE[resource]
 	if p.work + 0.000001 < duration:
+		if uses_tool and floori(tool_swing(resource, p.work)) > floori(tool_swing(resource, previous)) \
+				and distance(s.hero, p) <= 12 * TILE:
+			s.sounds.append("chop" if resource == "wood" else "mine")
 		return
+
 	p.work = 0.0
 	p.carrying = "food" if resource in PLANTS else resource
 	p.load = mini(node.amount, load_limit(p, resource))
