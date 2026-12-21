@@ -73,7 +73,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 		_placement_issue = Rules.site_error(run, ui.cursor)
 		if not _placement_issue and (connected or kind in Rules.BRIDGES):
 			_placement_issue = Rules.missing(run, Rules.BUILDINGS[kind].cost)
-		if not _placement_issue and connected:
+		if not _placement_issue and (connected or kind in ["farm", "windmill"]):
 			structure_preview = ui.cursor
 
 	var assigned: Array[Dictionary] = []
@@ -509,9 +509,10 @@ func _draw() -> void:
 			Terrain.preview_plant(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
 		elif not structure_preview:
 			Sprites.draw_building(self, cursor, _time, 0.8, _run)
-		if not _placement_issue and cursor.kind == "windmill":
-			for plot in Rules.windmill_plots(_run, cursor):
-				_brackets(Rules.site_rect(plot).grow(-2), Color("ffdf86"))
+		if not _placement_issue and cursor.kind in ["farm", "windmill"]:
+			for plot in Rules.windmill_preview(_run, cursor):
+				if not is_same(plot, cursor):
+					_brackets(Rules.site_rect(plot).grow(-2), Color("ffdf86"))
 		_brackets(base, color)
 	else:
 		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))

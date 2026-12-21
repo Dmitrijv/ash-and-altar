@@ -219,7 +219,7 @@ static func structure_tiles(run: Dictionary, preview: Dictionary = {}) -> Dictio
 	for site: Dictionary in run.sites.values():
 		if joins_walls(site.kind) or site.kind in Rules.BRIDGES:
 			_add_structure(tiles, run.map, site)
-	if preview:
+	if preview and joins_walls(preview.kind):
 		_add_structure(tiles, run.map, preview)
 	return tiles
 
@@ -379,7 +379,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 		Fields.draw_plot(canvas, run, building, pos, time, opacity)
 		return
 	if kind == "windmill":
-		Fields.draw_windmill(canvas, pos, run.elapsed, opacity, Rules.windmill_active(run, building))
+		Fields.draw_windmill(canvas, run, building, pos, time, opacity)
 		return
 	if kind in Rules.FORTIFICATIONS or kind in Rules.TOWERS:
 		if not tiles:

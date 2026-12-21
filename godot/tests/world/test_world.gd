@@ -195,6 +195,13 @@ static func _fields(errors: Array[String]) -> void:
 	]}
 	if Fields.links(run, plot) != (Fields.WEST | Fields.SOUTH):
 		errors.append("Only full sides between Plantations should lose their fences")
+	var across := {"kind": "farm", "x": 108, "y": 12, "crop": "wheat"}
+	run.buildings.append(across)
+	if Fields.links(run, plot) != (Fields.WEST | Fields.SOUTH | Fields.NORTH) or Fields.links(run, across) != Fields.SOUTH:
+		errors.append("Opposite wheat plots should open both inner fences")
+	across.crop = "cabbage"
+	if Fields.links(run, plot) & Fields.NORTH or Fields.links(run, across) & Fields.SOUTH:
+		errors.append("Switching crops should close both inner fences")
 	for stage in 4:
 		farmer.work = Rules.HARVEST_TIME * [0.0, 0.2, 0.5, 0.9][stage]
 		plot.crop = Rules.CROPS[stage % 3]

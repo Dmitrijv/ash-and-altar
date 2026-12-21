@@ -70,9 +70,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 	elif target.kind == "mill":
 		label = "Lumber Mill  ·  Chop nearby timber"
 	elif target.kind == "windmill":
-		label = "Windmill  ·  Grow wheat along its sides"
-		if Rules.windmill_active(s, target):
-			label = "Windmill  ·  Wheat grows %d%% faster" % Rules.WINDMILL_BONUS
+		var pairs := Rules.windmill_pairs(s, target)
+		label = "Windmill  ·  Staff wheat on opposite sides"
+		if pairs:
+			label = "Windmill  ·  %d wheat plots  ·  +%d%% growth" % [pairs.size(), Rules.windmill_bonus(pairs)]
 	elif target.kind == "quarry":
 		label = "Quarry  ·  %d stone left" % target.amount if target.amount else "Quarry exhausted"
 	elif target.kind in Rules.PLANTS:
@@ -87,8 +88,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 			label += "  ·  %d food" % target.amount
 	elif target.kind == "farm":
 		label = "Plantation  ·  " + target.crop.capitalize()
-		if target.crop == "wheat" and Rules.windmill_for(s, target):
-			label += "  ·  Windmill +%d%%" % Rules.WINDMILL_BONUS
+		if target.crop == "wheat":
+			var bonus := Rules.wheat_bonus(s, target)
+			if bonus:
+				label += "  ·  Windmill +%d%%" % bonus
 	elif target.has("amount"):
 		var person: Variant = Rules.worker(s, target)
 		if person:
@@ -227,7 +230,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 			"chapel": detail = detail % Rules.troop_limit(s, "priest")
 			"house": detail = detail % Rules.cottage_beds(s)
 			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
-			"windmill": detail = detail % Rules.WINDMILL_BONUS
+			"windmill": detail = detail % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS]
 			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
 			"mercy_altar", "wrath_altar": detail = detail % Rules.altar_strength(s, kind)
 			"farm":

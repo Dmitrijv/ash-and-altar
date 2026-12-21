@@ -324,14 +324,23 @@ static func _windmill() -> String:
 		ui.action("down")
 	ui.action("accept")
 	if ui.panel != "place" or Rules.windmill_plots(s, ui.cursor) != [plot]:
-		return "placement did not highlight the wheat"
+		return "Windmill placement missed nearby wheat"
 	ui.action("accept")
 	_visit_finished(ui)
 	if ui.panel != "farm" or ui.farm != plot:
 		return "Windmill did not offer to staff the neighboring plot"
 	ui.action("accept")
-	if ui.panel or not Rules.windmill_active(s, s.buildings.back()):
-		return "assigning a farmer did not turn the sails"
+	var mill: Dictionary = s.buildings.back()
+	if ui.panel or Rules.windmill_active(s, mill):
+		return "a single farmer turned the sails"
+	Test.actions(ui, ["build", "accept"])
+	if ui.panel != "place" or Rules.windmill_preview(s, ui.cursor).size() != 2:
+		return "Plantation placement did not suggest the opposite side"
+	ui.action("accept")
+	Fixtures.finish(s)
+	Test.actions(ui, ["accept", "accept"])
+	if ui.panel or not Rules.windmill_active(s, mill) or "+20%" not in Menus.nearby(s).label:
+		return "staffing the second farm through the mill did not start the pair"
 	return ""
 
 

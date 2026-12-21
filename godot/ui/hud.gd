@@ -152,13 +152,12 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 					label += "  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
 				else:
 					label += "  ·  Place beside magma for faster fire"
-			elif kind == "windmill":
-				var fields := Rules.windmill_plots(s, c.ui.cursor).size()
-				label += "  ·  Align a full side with wheat"
-				if fields:
-					label = "Windmill  ·  +%d%% growth on %d wheat %s" % [Rules.WINDMILL_BONUS, fields, "plot" if fields == 1 else "plots"]
-			elif kind == "farm" and Rules.windmill_for(s, c.ui.cursor):
-				label += "  ·  Windmill  ·  Wheat grows %d%% faster" % Rules.WINDMILL_BONUS
+			elif kind == "windmill" or (kind == "farm" and Rules.windmill_for(s, c.ui.cursor)):
+				var pairs := Rules.windmill_preview(s, c.ui.cursor)
+				if pairs:
+					label += "  ·  +%d%% wheat growth with %d farmers" % [Rules.windmill_bonus(pairs), pairs.size()]
+				else:
+					label += "  ·  Plant wheat on opposite sides of the mill"
 			elif kind == "mill":
 				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
 			elif kind == "quarry":

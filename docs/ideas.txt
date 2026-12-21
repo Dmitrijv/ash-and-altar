@@ -121,12 +121,28 @@ some debuff to nearby enemues (some aoe curse thing)
     could also mean they start a fire, turn settlers against one another or rob the outpost before morning
     turning them away in harsh weather might weigh on settlers who care about fairness
 
--- farm plots should have a variety of optional boosting building in the middle
-    (think Anno 1404 optimal farming layut patterns)
+-- make the middle of a farm earn its space
+    (Anno 1404 in idea images, especially the waterwheels in scree_utc0fRt and the 4Fields / 6Fields layouts)
+    one fence around the outside, crops right up to the buildings, a worn path to each door
+    show the joined rows and the bonus while placing the last piece
+
+ - wheat | Windmill | wheat, across or down
+    lose the two inside fences and fill the mill yard with wheat under the turning sails
+    each side ripens and gets cut with its own plot, leaving a strip of stubble to the door
+    two staffed opposite sides grow 20% faster. a third plot grows at normal speed
+    all four staffed sides grow 30% faster in total, just ahead of five plain plots with one fewer farmer
+
+ - rye on two adjoining sides of the Tavern, leaving the front open for guests
+    tuck a malt kiln under the eaves, hang blue-green sheaves along both walls
+    when a harvest fills the keg, light the kiln and bake bread with the spent grain (+2 food)
+
+ - cabbage in a 2 by 2 square
+    a stone well with a red tile roof fits where the four corners meet
+    each harvest lifts the bucket and sends water down the furrows between the beds
+    try giving the two plots sharing an edge with the cut bed three seconds of growth each if staffed
+
  - irrigator: converts barren land to meadow (lets you grow in harsh envirment)
- - wind mill: boost wheat production
  - slim totem like structures that give bonuses
- - placing farm plots around these should look natural and neat, may require texture update
 
 -- carts should be a collectable item and should be able to be dispatched to bring 
 heavy loads or stashes of resources

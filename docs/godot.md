@@ -35,9 +35,11 @@ Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can als
 
 ## Windmills
 
-Farming unlocks a Windmill for six timber and one stone. Place it beside wheat. Gold corners mark plots that share a full side and have no Windmill yet. A farmer on one of those plots starts the sails. Interact with the mill to staff a free wheat plot.
+Farming unlocks a Windmill for six timber and one stone. Line up two wheat Plantations on opposite sides, across or down, sharing full edges with the mill. Gold corners show which fields can work together. Interact with the mill to assign a farmer. It offers to complete a staffed pair first.
 
-Wheat grows 20% faster, taking 25 seconds at base speed. Rain, Irrigation and temporary boosts still apply. The first mill to serve a plot keeps it. Switching to rye or cabbage keeps progress and ends the bonus.
+Both farmers start the sails and grow wheat 20% faster (25 seconds at base speed). A third plot grows at normal speed. Staff all four sides for 30% faster growth on all four (about 23 seconds). Rain, Irrigation and temporary boosts still apply. The first mill to serve a plot keeps it.
+
+Switching a crop preserves progress. Changing away from wheat or recalling a farmer breaks that pair immediately. A remaining pair keeps its 20% bonus.
 
 ## Fortifications
 

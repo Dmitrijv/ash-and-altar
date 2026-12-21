@@ -281,6 +281,8 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 		distances.reverse()
 	var blocked := {}
 	var fallback := {}
+	var best_wheat := 0
+	var plan_wheat: bool = kind == "windmill" or (kind == "farm" and s.buildings.any(func(b): return b.kind == "windmill"))
 	var prefer_magma := kind == "forge" and is_ashlands(s.map)
 	for d2 in distances:
 		for pos in by_distance[d2]:
@@ -289,9 +291,13 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 				if not blocked and issue == "Clear resources first":
 					blocked = pos
 				continue
-			if kind == "windmill":
-				if windmill_plots(s, pos):
+			if plan_wheat:
+				var count := _wheat_fit(s, pos, kind)
+				if count == 4:
 					return pos
+				if count > best_wheat:
+					best_wheat = count
+					fallback = pos
 			elif not prefer_magma or magma_forge(s.map, pos):
 				return pos
 			if not fallback:
@@ -1048,7 +1054,7 @@ static func windmill_for(s: Dictionary, plot: Dictionary) -> Dictionary:
 static func windmill_plots(s: Dictionary, mill: Dictionary) -> Array:
 	var plots := []
 	for b in s.buildings:
-		if b.kind != "farm" or b.crop != "wheat" or not _shares_edge(mill, b):
+		if b.kind != "farm" or b.get("crop", "wheat") != "wheat" or not _shares_edge(mill, b):
 			continue
 		# The first completed mill keeps the field. A preview only claims unserved wheat.
 		var existing := windmill_for(s, b)
@@ -1057,17 +1063,69 @@ static func windmill_plots(s: Dictionary, mill: Dictionary) -> Array:
 	return plots
 
 
+static func windmill_pairs(s: Dictionary, mill: Dictionary, staffed := true, planned: Dictionary = {}) -> Array:
+	var plots := windmill_plots(s, mill)
+	if planned and planned not in plots:
+		plots.append(planned)
+	var row := []
+	var column := []
+	for plot in plots:
+		if staffed and (not plot.has("id") or not worker(s, plot)):
+			continue
+		if plot.y == mill.y:
+			row.append(plot)
+		else:
+			column.append(plot)
+	if row.size() == 2 and column.size() == 2:
+		return row + column
+	if row.size() == 2:
+		return row
+	return column if column.size() == 2 else []
+
+
+static func windmill_bonus(pairs: Array) -> int:
+	if pairs.size() == 4:
+		return FULL_WINDMILL_BONUS
+	return WINDMILL_BONUS if pairs else 0
+
+
+static func windmill_preview(s: Dictionary, site: Dictionary) -> Array:
+	if site.kind == "windmill":
+		return windmill_pairs(s, site, false)
+	var mill := windmill_for(s, site)
+	if not mill:
+		return []
+	var pairs := windmill_pairs(s, mill, false, site)
+	return pairs if site in pairs else []
+
+
+static func _wheat_fit(s: Dictionary, pos: Dictionary, kind: String) -> int:
+	# Prefer a complete layout, then an opposite pair, then room to start one.
+	var site := {"kind": kind, "x": pos.x, "y": pos.y}
+	var matched := windmill_preview(s, site)
+	if matched:
+		return matched.size()
+	if kind == "farm":
+		return 1 if windmill_for(s, site) else 0
+	return 1 if windmill_plots(s, site) else 0
+
+
 static func windmill_active(s: Dictionary, mill: Dictionary) -> bool:
-	for plot in windmill_plots(s, mill):
-		if worker(s, plot):
-			return true
-	return false
+	return not windmill_pairs(s, mill).is_empty()
+
+
+static func wheat_bonus(s: Dictionary, plot: Dictionary) -> int:
+	var mill := windmill_for(s, plot)
+	if not mill:
+		return 0
+	var pairs := windmill_pairs(s, mill)
+	return windmill_bonus(pairs) if plot in pairs else 0
 
 
 static func _growth_rate(s: Dictionary, plot: Dictionary) -> float:
 	var growth := multiplier(s, Tech.IRRIGATION)
-	if plot.crop == "wheat" and windmill_for(s, plot):
-		growth *= 1.0 + WINDMILL_BONUS / 100.0
+	if plot.crop == "wheat":
+		growth *= 1.0 + wheat_bonus(s, plot) / 100.0
 	if s.weather == "rain":
 		growth *= RAIN_GROWTH
 	return growth * (2.0 if plot.boost > 0 else 1.0)

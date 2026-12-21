@@ -420,7 +420,14 @@ func interact() -> void:
 			quarry = target
 			open("quarry")
 		"windmill":
-			for plot in Rules.windmill_plots(game, target):
+			var pairs := Rules.windmill_pairs(game, target, false)
+			for i in range(0, pairs.size(), 2):
+				var first: bool = Rules.worker(game, pairs[i]) != null
+				var second: bool = Rules.worker(game, pairs[i + 1]) != null
+				if first != second:
+					open("farm", pairs[i + 1] if first else pairs[i])
+					return
+			for plot in pairs + Rules.windmill_plots(game, target):
 				if not Rules.worker(game, plot):
 					open("farm", plot)
 					return

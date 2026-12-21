@@ -274,9 +274,14 @@ func _draw_objects() -> void:
 	var visible_through_trees := priority_actors.duplicate()
 	visible_through_trees.append_array(_run.sites.values())
 	var preview := _overlay.structure_preview
+	var draw_run := _run
 	if preview:
 		objects.append(preview)
 		visible_through_trees.append(preview)
+		if preview.kind in ["farm", "windmill"]:
+			# Let adjoining fields join the preview without reserving the site.
+			draw_run = _run.duplicate()
+			draw_run.buildings = _run.buildings + [preview]
 	for piece: Dictionary in _run.map.structures.values():
 		if piece.kind not in Rules.BRIDGES and _in_view(piece):
 			objects.append(piece)
@@ -315,14 +320,14 @@ func _draw_objects() -> void:
 			if _obscures(object, priority_actors):
 				opacity = 0.47
 		if is_same(object, preview):
-			Sprites.draw_building(_objects, object, _time, 0.8, _run, _structures)
+			Sprites.draw_building(_objects, object, _time, 0.8, draw_run, _structures)
 		elif object.kind == "cart":
 			var worker: Variant = Rules.worker(_run, object) if object.has("trail") else null
 			Carts.draw(_objects, object, worker, view.position, _time, opacity)
 		elif object.has("remaining"):
 			Sprites.draw_site(_objects, object, opacity)
 		elif object.has("level") or object.kind in Rules.FORTIFICATIONS:
-			Sprites.draw_building(_objects, object, _time, opacity, _run, _structures)
+			Sprites.draw_building(_objects, object, _time, opacity, draw_run, _structures)
 		elif object.has("amount"):
 			_terrain.draw_node(_objects, object, _time, opacity)
 		else:

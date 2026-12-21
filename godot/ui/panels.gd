@@ -145,7 +145,14 @@ static func modal(c: Paint) -> void:
 				body = "Each harvest yields %s food." % String.num(Rules.harvest(s)).trim_suffix(".0")
 				totals = "Adds %s to the Tavern menu." % dish
 			if crop == "wheat" and Rules.windmill_for(s, ui.farm):
-				totals = "Windmill  ·  Wheat grows %d%% faster." % Rules.WINDMILL_BONUS
+				var bonus := Rules.wheat_bonus(s, ui.farm)
+				var pairs := Rules.windmill_preview(s, ui.farm)
+				if bonus:
+					totals = "Windmill  ·  Wheat grows %d%% faster." % bonus
+				elif pairs:
+					totals = "Windmill  ·  +%d%% with %d wheat farmers." % [Rules.windmill_bonus(pairs), pairs.size()]
+				else:
+					totals = "Plant wheat opposite this plot for a boost."
 		"quarry":
 			kind = "quarry"
 			var left: int = ui.quarry.amount
@@ -355,7 +362,7 @@ static func guide(c: Paint) -> void:
 		food = "Pick Ashroot for %d food every %ds or dig it up once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
 		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. Fight one, then let a posted hunter butcher it for %d food. Leave a settler free to haul." % Rules.Hunting.CRAB_FOOD]
 		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
-	food += " Windmills boost wheat on each full side. Eat every %ds. Two missed meals kill." % Rules.MEAL
+	food += " Windmill wheat grows +%d%% on two opposite sides, +%d%% on four. Eat every %ds. Two missed meals kill." % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS, Rules.MEAL]
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
 		[

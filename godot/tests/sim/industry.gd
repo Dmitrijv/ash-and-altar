@@ -75,8 +75,17 @@ static func _windmill() -> String:
 	var plot: Dictionary = s.buildings[1]
 	if Rules.windmill_plots(s, mill).size() != 4 or Rules.windmill_active(s, mill) or not Rules.assign(s, mill):
 		return "diagonal plot counted or unstaffed Windmill running"
-	if Rules.assign(s, plot) or not Rules.windmill_active(s, mill):
-		return "farmer did not start the Windmill"
+	var east: Dictionary = s.buildings[2]
+	var north: Dictionary = s.buildings[3]
+	var south: Dictionary = s.buildings[4]
+	if Rules.assign(s, plot) or Rules.windmill_active(s, mill) or Rules._growth_rate(s, plot) != 1.0:
+		return "a lone farm powered the Windmill"
+	if Rules.assign(s, north) or Rules.windmill_active(s, mill):
+		return "two farms around a corner formed a pair"
+	if Rules.assign(s, east) or not Rules.windmill_active(s, mill):
+		return "opposite farmers did not start the Windmill"
+	if Rules._growth_rate(s, north) != 1.0 or Rules._growth_rate(s, east) != 1.2:
+		return "only the opposite pair should benefit with three farmers"
 	var farmer: Dictionary = Rules.worker(s, plot)
 	farmer.x = plot.x + 12
 	farmer.y = plot.y + 10
@@ -85,14 +94,35 @@ static func _windmill() -> String:
 	if s.stock.food != food:
 		return "early wheat harvest"
 	Rules.feed_and_work(s, farmer, 0.11)
-	if s.stock.food != food + Rules.harvest(s) or not is_equal_approx(Rules.food_balance(s) + s.people.size(), Rules.MEAL * Rules.harvest(s) / 25.0):
+	var production := Rules.MEAL * Rules.harvest(s) / Rules.HARVEST_TIME
+	if s.stock.food != food + Rules.harvest(s) or not is_equal_approx(Rules.food_balance(s) + s.people.size(), production * 3.4):
 		return "wheat harvest and forecast disagree"
-	var saved := Saves.decode_run(Saves.encode_run(s))
-	if not saved or not Rules.windmill_active(saved, saved.buildings.back()):
-		return "Windmill lost on reload"
 	var second := {"x": plot.x, "y": plot.y - 48}
 	if Rules.windmill_plots(s, second) or Fixtures.build(s, "windmill", second) or Rules.windmill_active(s, s.buildings.back()):
 		return "second Windmill promised an extra bonus"
+	if Rules.assign(s, south) or not is_equal_approx(Rules.food_balance(s) + s.people.size(), production * 5.2):
+		return "four farmers did not receive 30% each"
+	for field in [plot, east, north, south]:
+		if not is_equal_approx(Rules._growth_rate(s, field), 1.3):
+			return "four-sided Windmill missed a field"
+	var southern: Dictionary = Rules.worker(s, south)
+	southern.x = south.x + 12
+	southern.y = south.y + 10
+	food = s.stock.food
+	Rules.feed_and_work(s, southern, 23.07)
+	if s.stock.food != food:
+		return "early four-sided harvest"
+	Rules.feed_and_work(s, southern, 0.01)
+	if s.stock.food != food + Rules.harvest(s):
+		return "late four-sided harvest"
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not is_equal_approx(Rules.food_balance(saved), Rules.food_balance(s)):
+		return "Windmill lost on reload"
+	Rules.select_crop(s, east, "rye")
+	if Rules._growth_rate(s, plot) != 1.0 or Rules._growth_rate(s, south) != 1.2:
+		return "breaking one pair did not leave the other running"
+	Rules.select_crop(s, east, "wheat")
+	Rules.release(s, southern)
 	s.tech.append_array([Tech.SOWING, Tech.IRRIGATION])
 	s.weather = "rain"
 	plot.boost = 60.0
@@ -103,6 +133,8 @@ static func _windmill() -> String:
 		Rules.select_crop(s, plot, crop)
 		if Rules.windmill_active(s, mill) or not is_equal_approx(Rules._growth_rate(s, plot), rate):
 			return "mill boosted " + crop
+		if not is_equal_approx(Rules._growth_rate(s, east), rate / 2):
+			return "opposite plot kept the bonus after switching crops"
 	return ""
 
 
