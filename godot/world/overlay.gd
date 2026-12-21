@@ -244,9 +244,9 @@ func _effects() -> void:
 				var power: bool = fx.kind == "power"
 				var r: float = (Rules.POWER_RADIUS if power else 25) * f
 				if power:
-					draw_arc(start, r, 0, TAU, 96, c, 3, true)
+					draw_arc(start, r, 0, TAU, 96, Color(c, c.a * 0.7), 2, true)
 					var bounds := Rect2(start, Vector2.ZERO).grow(r + 1)
-					draw_texture_rect(_glow, bounds, false, Color(c, c.a * 115 / 255))
+					draw_texture_rect(_glow, bounds, false, Color(c, c.a * 0.22))
 				else:
 					ellipse(self, start, r, c, 0.6)
 				for i in 12:

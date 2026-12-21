@@ -81,7 +81,9 @@ static func _highlight(image: Image) -> ImageTexture:
 		for x in image.get_width():
 			var pixel := image.get_pixel(x, y)
 			if pixel.a > 0:
-				image.set_pixel(x, y, Color(pixel.lerp(HIGHLIGHT, 189.0 / 255.0), pixel.a))
+				# Keep dark outlines intact through repeated hits.
+				var flash := 0.72 * smoothstep(0.10, 0.47, pixel.get_luminance())
+				image.set_pixel(x, y, Color(pixel.lerp(HIGHLIGHT, flash), pixel.a))
 	return ImageTexture.create_from_image(image)
 
 
