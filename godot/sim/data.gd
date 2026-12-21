@@ -283,8 +283,12 @@ const NAMES = [
 
 const CAPACITY = 6
 # Both the hearth and Tavern have dry ground just south of the entrance.
-const VISITOR_SPOTS = [Vector2i(24, 30), Vector2i(-24, 30), Vector2i(0, 24)]
+const VISITOR_SPOTS = [
+	Vector2i(24, 30), Vector2i(-24, 30), Vector2i(0, 24),
+	Vector2i(48, 0), Vector2i(-48, 0), Vector2i(48, 24), Vector2i(-48, 24),
+]
 const BARD_SPOT = 2
+const FIRST_STALL = 3
 const PAIR_CHANCE = 0.3
 const VETERAN_CHANCE = 0.125
 const REPAIR = {"wood": 3}

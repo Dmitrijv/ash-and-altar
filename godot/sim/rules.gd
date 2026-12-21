@@ -144,7 +144,23 @@ static func _arrive(s: Dictionary) -> void:
 	var inn := Tavern.find(s) if s.visitorsResolved else {}
 	var bonus_chance := Tavern.appeal(inn) * Tavern.CHANCE
 	var migrants := 2 if s.visitorsResolved and roll >= 1.0 - PAIR_CHANCE - bonus_chance else 1
-	var count := migrants + (1 if inn and inn.brew == "beer" else 0)
+	var roles: Array[String] = []
+	for i in migrants:
+		var role := ""
+		if s.visitorsResolved and draw.call() < VETERAN_CHANCE + bonus_chance:
+			role = "guard" if draw.call() < 0.5 else "archer"
+		roles.append(role)
+	var offer := {}
+	var stall := -1
+	if inn and inn.brew == "beer":
+		roles.append("bard")
+	elif inn and draw.call() >= 1.0 - Tavern.MERCHANT_CHANCE:
+		offer = Tavern.offer(s.stock)
+		if offer:
+			stall = _stall(s, inn)
+			if stall >= 0:
+				roles.append("merchant")
+	var count := roles.size()
 	var toward := Vector2.from_angle(random(s) * TAU)
 	var view := _spawn_view(s)
 	# Search outward from the hearth so the entire group has a route home.
@@ -168,13 +184,14 @@ static func _arrive(s: Dictionary) -> void:
 		s.nextId += 1
 		visitor.variant = i
 		visitor.waiting = false
-		visitor.role = ""
-		if i == migrants:
-			visitor.role = "bard"
+		visitor.role = roles[i]
+		if visitor.role == "bard":
 			visitor.variant = BARD_SPOT
 			inn.brew = ""
-		elif s.visitorsResolved and draw.call() < VETERAN_CHANCE + bonus_chance:
-			visitor.role = "guard" if draw.call() < 0.5 else "archer"
+		elif visitor.role == "merchant":
+			visitor.variant = stall
+			visitor.merge(offer)
+			visitor.cooldown = Tavern.UNFOLD
 		s.visitors.append(visitor)
 	if inn:
 		inn.fare.clear()
@@ -216,6 +233,8 @@ static func _travelers(s: Dictionary) -> void:
 	var destination: Dictionary = inn if inn else s.hearth
 	for visitor in s.visitors:
 		if visitor.waiting:
+			if visitor.role == "merchant":
+				visitor.cooldown = maxf(0, visitor.cooldown - STEP)
 			continue
 		var spot: Vector2i = VISITOR_SPOTS[visitor.variant]
 		var goal := {"x": destination.x + spot.x, "y": destination.y + spot.y}
@@ -231,7 +250,8 @@ static func _travelers(s: Dictionary) -> void:
 	if s.has("visitorsLeaveAt") and s.elapsed + 0.000001 >= s.visitorsLeaveAt:
 		var who := "The travelers"
 		if s.visitors.size() == 1:
-			who = "The bard" if s.visitors[0].role == "bard" else settler_name(s.visitors[0].id)
+			var last: Dictionary = s.visitors[0]
+			who = "The " + last.role if last.role in ["bard", "merchant"] else settler_name(last.id)
 		announce(s, who + (" moved on" if inn else " moved on after waiting a day"), "back")
 		while s.visitors:
 			_resolve_visit(s, s.visitors.back())

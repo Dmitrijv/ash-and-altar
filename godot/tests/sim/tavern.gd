@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_plots, _harvest, _party, _bard]:
+	for check in [_plots, _harvest, _party, _bard, _merchant]:
 		var issue: Variant = check.call()
 		if issue == null or issue:
 			errors.append("Tavern %s: %s" % [check.get_method(), issue])
@@ -200,12 +200,69 @@ static func _bard() -> String:
 		Tavern.finish_song(stocked, stage)
 	if stocked.stock.food != 6 or stocked.stock.wood != 3:
 		return "theft or brawl took the wrong supplies"
+	if stage.cooldown != Tavern.BENCH_REPAIR:
+		return "timber lost without breaking the bench"
+	stocked = Saves.decode_run(Saves.encode_run(stocked))
+	if not stocked or Tavern.find(stocked).cooldown != Tavern.BENCH_REPAIR:
+		return "lost the broken bench during reload"
 	for outcome in ["theft", "brawl", "chorus"]:
 		inn.song = outcome
 		inn.cooldown = Rules.STEP
 		Rules.step(saved)
-		if inn.has("song") or saved.stock.food < 0 or saved.stock.wood < 0:
+		if inn.has("song") or inn.cooldown or saved.stock.food < 0 or saved.stock.wood < 0:
 			return "song failed with empty stores"
 	if saved.buildings[1].boost != 60:
 		return "chorus did not improve growth"
+	return ""
+
+
+static func _merchant() -> String:
+	var s := _camp()
+	s.visitorsResolved = 1
+	s.rng = s.seed
+	s.stock.wood = 18
+	s.stock.stone = 0
+	s.stock.food = 12
+	var no_shortage := s.duplicate(true)
+	no_shortage.stock.stone = 3
+	Rules._arrive(no_shortage)
+	Rules._arrive(s)
+	if no_shortage.visitors.size() != 1 or s.rng != no_shortage.rng or s.visitors.size() != 2:
+		return "merchant probability, stock or shared roll"
+	var trader: Dictionary = s.visitors.back()
+	if trader.role != "merchant" or trader.give != "wood" or trader.receive != "stone" or not Rules.barter(s, trader):
+		return "wrong terms or traded on the road"
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or s.visitors.back().give != "wood":
+		return "lost the incoming merchant"
+	s.autoWelcome = true
+	for tick in 900:
+		Rules.step(s)
+	if s.visitors.size() != 1 or not s.visitors[0].waiting or s.visitors[0].cooldown:
+		return "merchant did not set up or was auto-recruited"
+	var gate := s.duplicate(true)
+	var stall: Dictionary = gate.visitors[0]
+	if Rules.build(gate, "wood_gate", stall):
+		return "the stall blocked gate placement"
+	if gate.visitors and (stall.waiting or stall.variant == s.visitors[0].variant):
+		return "the stall obstructed a new gate"
+	s.stock.wood = 2
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s:
+		return "waiting merchant failed to load"
+	trader = s.visitors[0]
+	if not Rules.barter(s, trader) or s.stock.wood != 2 or s.stock.stone or not Rules.welcome(s, trader, true):
+		return "unaffordable trade or merchant recruitment"
+	var refused := s.duplicate(true)
+	if Rules.welcome(refused, refused.visitors[0], false) or refused.visitors or refused.stock != s.stock:
+		return "waving the merchant on"
+	var invalid := s.duplicate(true)
+	invalid.visitors[0].receive = "relic"
+	if Saves.decode_run(Saves.encode_run(invalid)) or not Rules.barter(invalid, invalid.visitors[0]):
+		return "accepted invalid goods"
+	s.stock.wood = 3
+	if not Rules.barter(s, trader.duplicate()) or Rules.barter(s, trader) or not Rules.barter(s, trader):
+		return "trade must use the waiting guest exactly once"
+	if s.visitors or s.stock.wood != 0 or s.stock.stone != 2 or s.stock.food != 12:
+		return "trade did not exchange one lot"
 	return ""

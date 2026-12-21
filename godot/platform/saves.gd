@@ -292,7 +292,10 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			for dish in b.fare:
 				if dish not in Rules.Tavern.dishes(valley) or b.fare.count(dish) != 1:
 					return false
-			if b.has("song") and (b.song not in Rules.Tavern.SONGS or b.cooldown < 0 or b.cooldown > Rules.Tavern.SONG_LENGTH):
+			if b.has("song") and b.song not in Rules.Tavern.SONGS:
+				return false
+			var duration: float = Rules.Tavern.SONG_LENGTH if b.has("song") else Rules.Tavern.BENCH_REPAIR
+			if b.cooldown < 0 or b.cooldown > duration:
 				return false
 			has_tavern = true
 		elif b.kind in ["farm", "fishery"]:
@@ -651,11 +654,12 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 			chase = true
 	var spots := {}
+	var performer_or_trader := false
 	var inn := Rules.Tavern.find(s)
 	for v: Variant in s.visitors:
 		if not _actor(v, ["visitor"], s.map) or not _fields(v, ["id"]) or not v.get("waiting") is bool:
 			return false
-		if ids.has(v.id) or v.id < 1 or v.id >= s.nextId or v.get("role") not in ["", "guard", "archer", "bard"]:
+		if ids.has(v.id) or v.id < 1 or v.id >= s.nextId or v.get("role") not in ["", "guard", "archer", "bard", "merchant"]:
 			return false
 		if v.has("hunter"):
 			if v.hunter != true or v.role != "archer" or s.visitors.size() != 1:
@@ -666,7 +670,15 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if (v.role == "bard") != (v.variant == Rules.BARD_SPOT):
 			return false
-		if v.role == "bard" and (not inn or inn.has("song")):
+		if v.role == "bard" and inn.has("song"):
+			return false
+		if (v.role == "merchant") != (v.variant >= Rules.FIRST_STALL):
+			return false
+		if v.role in ["merchant", "bard"]:
+			if performer_or_trader or not inn:
+				return false
+			performer_or_trader = true
+		if v.role == "merchant" and (not Rules.Tavern.valid_offer(v) or v.cooldown < 0 or v.cooldown > Rules.Tavern.UNFOLD):
 			return false
 		if v.variant >= Rules.VISITOR_SPOTS.size() or spots.has(v.variant):
 			return false

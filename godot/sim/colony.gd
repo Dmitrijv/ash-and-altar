@@ -425,6 +425,7 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	var id := "site" + str(_index(s.map, pos.x, pos.y))
 	var site := {"id": id, "kind": kind, "x": pos.x, "y": pos.y, "remaining": float(build_seconds(kind))}
 	s.sites[id] = site
+	_clear_stall(s, site)
 	staff_sites(s)
 	var builder: Variant = worker(s, site)
 	if builder:
@@ -915,16 +916,66 @@ static func enlist(s: Dictionary, visitor: Dictionary) -> String:
 static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 	if visitor not in s.visitors or not visitor.waiting:
 		return "No traveler waiting"
-	if visitor.role == "bard" and accept:
-		return "The bard is only visiting"
+	if visitor.role in ["bard", "merchant"] and accept:
+		return "The %s is only visiting" % visitor.role
 	if accept:
 		if s.people.size() >= capacity(s):
 			return "Build a cottage first"
 		var p := add_settler(s, visitor, visitor.id)
 		announce(s, p.name + " joins the settlement", "arrival")
+	elif visitor.role == "merchant":
+		announce(s, "The merchant folds the awning", "back")
 	else:
 		announce(s, "The bard packs up the lute" if visitor.role == "bard" else "The traveler heads into the wilds", "back")
 	_resolve_visit(s, visitor)
+	return ""
+
+
+static func _stall(s: Dictionary, inn: Dictionary) -> int:
+	# Check the awning like a building, but never reserve the ground.
+	for i in range(FIRST_STALL, VISITOR_SPOTS.size()):
+		var spot: Vector2i = VISITOR_SPOTS[i]
+		var pos := {"x": inn.x + spot.x, "y": inn.y + spot.y}
+		if not site_error(s, pos, "tavern"):
+			return i
+	return -1
+
+
+static func _clear_stall(s: Dictionary, site: Dictionary) -> void:
+	for guest in s.visitors:
+		if guest.role != "merchant":
+			continue
+		var inn := Tavern.find(s)
+		var spot: Vector2i = VISITOR_SPOTS[guest.variant]
+		var stall := {"x": inn.x + spot.x, "y": inn.y + spot.y}
+		if not site_rect(site).intersects(site_rect(stall)):
+			return
+		var next := _stall(s, inn)
+		if next < 0:
+			_resolve_visit(s, guest)
+			return
+		guest.variant = next
+		guest.waiting = false
+		guest.cooldown = Tavern.UNFOLD
+		return
+
+
+static func barter_error(s: Dictionary, guest: Dictionary) -> String:
+	if not s.visitors.any(func(v): return is_same(v, guest)) or not guest.waiting or guest.role != "merchant":
+		return "No merchant waiting"
+	if not Tavern.find(s) or not Tavern.valid_offer(guest):
+		return "No trade available"
+	return missing(s, {guest.give: Tavern.LOTS[guest.give]})
+
+
+static func barter(s: Dictionary, guest: Dictionary) -> String:
+	var issue := barter_error(s, guest)
+	if issue:
+		return issue
+	s.stock[guest.give] -= Tavern.LOTS[guest.give]
+	s.stock[guest.receive] += Tavern.LOTS[guest.receive]
+	_resolve_visit(s, guest)
+	announce(s, "Traded %s for %s" % [Tavern.lot(guest.give), Tavern.lot(guest.receive)], "gather")
 	return ""
 
 

@@ -7,6 +7,10 @@ const SONG_COST = {"food": 3}
 const SONG_LENGTH = 30
 const EXTRA_STAY = 120
 const SONGS = ["chorus", "brawl", "theft"]
+const BENCH_REPAIR = 12.0
+const MERCHANT_CHANCE = 1.0 / 3.0
+const LOTS = {"wood": 3, "stone": 2, "food": 4}
+const UNFOLD = 0.8
 
 
 static func dishes(map: Dictionary) -> Array:
@@ -37,8 +41,35 @@ static func will_brew(inn: Dictionary, plot: Dictionary) -> bool:
 	return inn and (inn.brew == "rye" or (plot.crop == "rye" and not inn.brew))
 
 
+static func offer(stock: Dictionary) -> Dictionary:
+	var most := 0.0
+	var least := 1.0
+	var give := ""
+	var receive := ""
+	for kind: String in LOTS:
+		var lots: float = float(stock[kind]) / LOTS[kind]
+		if lots > most:
+			most = lots
+			give = kind
+		if lots < least:
+			least = lots
+			receive = kind
+	if most < 2 or not receive:
+		return {}
+	return {"give": give, "receive": receive}
+
+
+static func valid_offer(guest: Dictionary) -> bool:
+	return guest.get("give") in LOTS and guest.get("receive") in LOTS and guest.give != guest.receive
+
+
+static func lot(kind: String) -> String:
+	return "%d %s" % [LOTS[kind], RESOURCES[kind].name.to_lower()]
+
+
 static func finish_song(s: Dictionary, inn: Dictionary) -> void:
 	var message: String
+	inn.cooldown = 0.0
 	match inn.song:
 		"chorus":
 			for plot in s.buildings:
@@ -48,9 +79,10 @@ static func finish_song(s: Dictionary, inn: Dictionary) -> void:
 		"brawl":
 			var timber := mini(s.stock.wood, 2)
 			s.stock.wood -= timber
-			message = "A brawl broke out. The benches held."
+			message = "A brawl broke out. The bench held."
 			if timber:
-				message = "A brawl broke the benches  ·  Lost %d timber" % timber
+				inn.cooldown = BENCH_REPAIR
+				message = "A brawl broke the bench  ·  Lost %d timber" % timber
 		"theft":
 			var food := mini(floori(s.stock.food), 4)
 			s.stock.food -= food
