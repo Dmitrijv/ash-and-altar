@@ -94,11 +94,33 @@ static func visible_state(run: Dictionary) -> Dictionary:
 	return scene
 
 
+func _gathering_poses(run: Dictionary) -> Dictionary:
+	var scene := run
+	for i in run.people.size():
+		var worker: Dictionary = run.people[i]
+		if worker.kind != "settler" or not worker.job or run.sites.has(worker.job) or not _in_view(worker):
+			continue
+		var target: Dictionary = Rules.employed_at(run, worker)
+		if target.kind not in ["wood", "stone", "quarry"]:
+			continue
+		var distance := Rules.distance(worker, target)
+		if distance >= Rules.HAUL_REACH + Rules.TILE:
+			continue
+
+		# Line up with the drawn trunk or rock without changing the route or delivery time.
+		var foot := Vector2(target.x, target.y) if target.kind == "quarry" else _terrain.node_position(target)
+		var blend := smoothstep(Rules.HAUL_REACH, Rules.HAUL_REACH + Rules.TILE, distance)
+		if is_same(scene, run):
+			scene = run.duplicate()
+			scene.people = run.people.duplicate()
+		scene.people[i] = Sprites.gathering_pose(run, worker, target, foot, blend)
+	return scene
+
+
 func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	visible = not run.is_empty()
 	if not visible:
 		return
-	_run = run
 	_ui = ui
 	var size := get_viewport_rect().size / scale
 	var pixels := Sprites.pixel_scale(self)
@@ -106,6 +128,8 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	view = Rect2(camera(run, ui, size, pixels), size)
 	_time = ui.time
 	_terrain.prepare(run.map, view)
+	run = _gathering_poses(run)
+	_run = run
 	_magma.visible = Rules.is_ashlands(run.map)
 	if _magma.visible:
 		_magma.texture = _terrain.water_mask
@@ -230,7 +254,7 @@ func _draw_objects() -> void:
 			priority_actors.append(visitor)
 	for person in _run.people:
 		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
-				or person.carrying == "food" or _run.sites.has(person.job):
+				or person.carrying == "food" or person.has("gathering") or _run.sites.has(person.job):
 			priority_actors.append(person)
 	var visible_through_trees := priority_actors.duplicate()
 	visible_through_trees.append_array(_run.sites.values())

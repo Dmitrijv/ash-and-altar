@@ -31,6 +31,8 @@ The [cart haulers](../godot/art/cart-haulers.svg) use the actor grid and pivot, 
 
 The [construction sheet](../godot/art/construction.svg) uses the same grid and pivot. Rows cover the large foundation, single tile and mill. The first three columns show the foundation, posts and beams. Column four overlays the hammer from windup to impact. Keep the hammer head 12 pixels from the feet at impact so it meets the posts on either side.
 
+The [gathering sheet](../godot/art/gathering.png) uses the actor grid and pivot. Rows 1–4 show the settlers chopping wood. Rows 5–8 show them mining stone in the same order. Keep the boots planted. Match frame 6 to the sound of the axe or pick landing. Quarries use the mining rows.
+
 The [Great Boar](../godot/art/boar.png) uses the actor grid. Frames 1–2 idle, 3–6 run, 7 lowers the tusks for a charge or stun and 8 lies on the ground. The cart uses that last frame for its load. Keep the three arrows clear of the health bar.
 
 ## Cantor and altars

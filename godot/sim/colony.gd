@@ -5,6 +5,7 @@ const Fishing = preload("res://sim/fishing.gd")
 const Hunting = preload("res://sim/hunting.gd")
 const Tavern = preload("res://sim/tavern.gd")
 const ENLIST_COST = {"food": 3}
+const HAUL_REACH = 12
 const TRADES = ["wood", "berries", "stone", "relic"]
 const TRADE_NAMES = {"wood": "Woodcutter", "berries": "Forager", "stone": "Miner", "relic": "Courier"}
 
@@ -1043,7 +1044,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		p.load = 0
 		return
 	var approach := 46 * multiplier(s, Tech.BOOTS)
-	if not walk(s.map, p, node, approach * dt, 12):
+	if not walk(s.map, p, node, approach * dt, HAUL_REACH):
 		return
 	var resource: String = "stone" if node.kind == "quarry" else node.kind
 	var previous: float = p.work

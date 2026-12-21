@@ -75,6 +75,8 @@ static func run() -> Array[String]:
 		errors.append("Watchtower perch must use one building cell")
 	if Sprites.CONSTRUCTION.get_size() != Vector2(256, 216):
 		errors.append("Construction needs three building stages and a column for the hammer")
+	if Sprites.GATHERING.get_size() != Sprites.CELL * 8:
+		errors.append("Gathering needs eight poses for each tool and settler")
 	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
 		errors.append("Rowboat must use two layers of eight frames")
 	if Sprites.Fishing.BOAT_ENDS.get_size() != Vector2(128, 72):
@@ -165,6 +167,7 @@ static func run() -> Array[String]:
 			errors.append("The magma shader must leave basalt crossings clear")
 
 	_hauling(errors)
+	_gathering(errors)
 	_tree_fades(errors)
 	_assignment_rings(errors)
 	_rowing(errors)
@@ -235,6 +238,47 @@ static func _weather(errors: Array[String]) -> void:
 		layer.free()
 
 
+static func _gathering(errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	var world := World.new()
+	world.view = Rect2(World.camera(s), Vector2(640, 360))
+	world._terrain.prepare(s.map, world.view)
+	var worker: Dictionary = s.people[1]
+	for kind: String in ["wood", "stone", "quarry"]:
+		if kind == "quarry":
+			s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.QUARRYING]
+			preload("res://tests/fixtures.gd").build(s, kind, Rules.suggested_site(s, kind))
+		var target: Dictionary = Rules.find_work(s, kind)
+		Rules.assign(s, target, worker.id)
+		worker.x = target.x
+		worker.y = target.y - 10
+		var cue := "chop" if kind == "wood" else "mine"
+		var row := 1 if kind == "wood" else 5
+		var seen := {}
+		var previous := -1
+		for tick in 90:
+			s.sounds.clear()
+			Rules.feed_and_work(s, worker, Rules.STEP)
+			var pose: Dictionary = world._gathering_poses(s).people[1]
+			var frame: Vector2 = pose.gathering.position / Sprites.CELL
+			if worker.has("gathering") or (target.x - pose.x) * pose.facing <= 0 or frame.y != row:
+				errors.append("Incorrect worker pose at " + kind)
+				break
+			var impact := frame.x == 5 and previous != 5
+			if s.sounds != ([cue] if impact else []):
+				errors.append("Expected one " + cue + " on contact at " + kind)
+				break
+			seen[frame.x] = true
+			previous = int(frame.x)
+		if seen.size() != 8:
+			errors.append("Missing swing poses for " + kind)
+		Rules.release(s, worker)
+		if world._gathering_poses(s).people[1].has("gathering"):
+			errors.append("Recalled worker kept swinging at " + kind)
+	world.free()
+
+
 static func _tree_fades(errors: Array[String]) -> void:
 	var map := {"cols": 9, "rows": 9, "tiles": [], "nodes": []}
 	map.tiles.resize(81)
@@ -276,6 +320,10 @@ static func _assignment_rings(errors: Array[String]) -> void:
 		var tip := ring.transform * Vector2(16, 0)
 		if ring.radius != 16 or not tip.is_equal_approx(Vector2(156, 81.6)):
 			errors.append("Ring rotation must keep the original ellipse and camera offset")
+	worker.gathering = Rect2()
+	overlay.update_view(run, ui, {"flashes": false}, view, 0, nodes)
+	if overlay._sky.get_child(0).visible or not overlay.ground_rings.get_child(0).visible:
+		errors.append("The assignment ring should stay behind a working settler")
 	worker.job = null
 	overlay.update_view(run, ui, {"flashes": false}, view, 0, nodes)
 	if overlay.ground_rings.get_child(0).visible or overlay._sky.get_child(0).visible:

@@ -38,6 +38,7 @@ const BUILDING_STRIPS := {
 }
 const PERCH := preload("res://art/perch.png")
 const CONSTRUCTION := preload("res://art/construction.svg")
+const GATHERING := preload("res://art/gathering.png")
 const QUARRY_FACE := preload("res://art/quarry-face.png")
 const CELL := Vector2(64, 72)
 const PIVOT := Vector2(32, 54)
@@ -53,6 +54,7 @@ var _flashes := {}
 
 func _init() -> void:
 	_flashes[Carts.HAULERS] = _highlight(Carts.HAULERS.get_image())
+	_flashes[GATHERING] = _highlight(GATHERING.get_image())
 	_flashes[SHEET] = _highlight(SHEET.get_image().get_region(Rect2i(0, 0, 512, 16 * 72)))
 	for strip in ACTOR_STRIPS.values():
 		_flashes[strip] = _highlight(strip.get_image())
@@ -248,6 +250,34 @@ static func _draw_builder(canvas: CanvasItem, pos: Vector2, actor: Dictionary, s
 	canvas.draw_texture_rect_region(CONSTRUCTION, dest, Rect2(tool * CELL, CELL))
 
 
+static func gathering_pose(run: Dictionary, worker: Dictionary, target: Dictionary, foot: Vector2, blend: float) -> Dictionary:
+	const CHOP = [5, 5, 6, 6, 7, 7, 7, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 3, 4]
+	const MINE = [5, 5, 6, 6, 7, 7, 7, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4]
+	var timber: bool = target.kind == "wood"
+	var reach := 18 if timber else 21
+	var facing := 1 if run.hearth.x < target.x else -1
+	if not Rules.land(run.map, foot.x - facing * reach, foot.y + 4):
+		facing = -facing
+	var stance := foot + Vector2(-reach * facing, 4)
+	if not Rules.land(run.map, stance.x, stance.y):
+		stance.x = target.x - facing * 11
+
+	var pose := worker.duplicate()
+	var pos := stance.lerp(Vector2(worker.x, worker.y), blend)
+	pose.x = pos.x
+	pose.y = pos.y
+	if not worker.work:
+		return pose
+
+	pose.facing = facing
+	var cycle: Array = CHOP if timber else MINE
+	var phase := fposmod(Rules.tool_swing(target.kind, worker.work), 1.0)
+	var frame: int = cycle[floori(phase * cycle.size())]
+	var row := int(worker.variant) % 4 + (0 if timber else 4)
+	pose.gathering = Rect2(Vector2(frame, row) * CELL, CELL)
+	return pose
+
+
 static func pixel_scale(canvas: CanvasItem) -> Vector2:
 	return canvas.get_viewport().get_stretch_transform().get_scale() * canvas.get_global_transform().get_scale()
 
@@ -284,6 +314,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		kind = actor.role
 	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
 	var sheet: Texture2D = ACTOR_STRIPS.get(kind, SHEET)
+	if actor.has("gathering"):
+		sheet = GATHERING
 	if actor.hit > 0 and actor.hit <= Rules.HIT_FLASH:
 		sheet = _flashes[sheet]
 	elif kind == "deer" and actor.hp and not actor.moving:
@@ -333,7 +365,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		canvas.draw_set_transform(pos - origin, 0, Vector2(-facing, 1))
 		canvas.draw_texture_rect_region(ACTOR_STRIPS[prey], shoulders, _cell(prey, 7))
 	canvas.draw_set_transform(pos - origin, 0, Vector2(facing, 1))
-	var source := _cell(row, frame)
+	var source: Rect2 = actor.gathering if actor.has("gathering") else _cell(row, frame)
 	source.size = dest.size
 	canvas.draw_texture_rect_region(sheet, dest, source)
 	if actor.carrying and kind != "archer":

@@ -202,6 +202,11 @@ func draw_ground(canvas: CanvasItem, view: Rect2, time: float) -> void:
 		canvas.draw_texture_rect_region(_shadows, dest, src)
 
 
+func node_position(node: Dictionary) -> Vector2:
+	var v: Vector3i = _variants[node.id]
+	return Vector2(v.x, v.y)
+
+
 func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float) -> void:
 	var v: Vector3i = _variants[node.id]
 	_object(canvas, Vector2(v.x, v.y), v.z if node.amount else BARE[node.kind], opacity)

@@ -20,7 +20,7 @@ The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune 
 
 The [Great Boar](../godot/art/boar.png) was drawn in JavaScript. Its [grunt](../godot/audio/tracks/boar.ogg) and [impact](../godot/audio/tracks/crash.ogg) use synthesized tones and filtered noise. FFmpeg encoded the sprite strip and both cues.
 
-The three [axe](../godot/audio/tracks/chop.wav) and three [pickaxe](../godot/audio/tracks/mine.wav) impacts were synthesized in Python with damped tones and filtered noise.
+The [gathering poses](../godot/art/gathering.png) were drawn in JavaScript using the settler palettes. The three [axe](../godot/audio/tracks/chop.wav) and three [pickaxe](../godot/audio/tracks/mine.wav) impacts were synthesized in Python with damped tones and filtered noise.
 
 ## External files
 

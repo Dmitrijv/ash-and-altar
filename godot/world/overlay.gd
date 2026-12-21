@@ -67,7 +67,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 	var jobs := {}
 	for person in run.people:
 		if person.job:
-			jobs[person.job] = true
+			jobs[person.job] = person
 	if jobs:
 		for node in nodes:
 			if jobs.has(node.id) and Rules.node_present(node):
@@ -80,7 +80,8 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 				assigned.append(cart)
 
 	_place_rings(ground_rings, assigned)
-	_place_rings(_sky, assigned)
+	# Keep the foreground arc off a swinging tool.
+	_place_rings(_sky, assigned.filter(func(node: Dictionary) -> bool: return not jobs[node.id].has("gathering")))
 	_sky.queue_redraw()
 	queue_redraw()
 
@@ -366,6 +367,8 @@ func _markers() -> void:
 			if source.kind == "fishery" and unit.job != source.id:
 				_tip(unit, 36 if unit.hp < unit.maxHp else 25, Color("ffae85"), 4)
 		var height := 26 if unit.kind == "settler" else 32 + Rules.deck_height(_run, unit)
+		if unit.has("gathering"):
+			height = 33
 		if unit.kind == "priest":
 			height += 2 # Clear the mitre.
 			_bar(unit, height, Color("6ebdff"), unit.mana / float(Rules.UNITS.priest.mana))
