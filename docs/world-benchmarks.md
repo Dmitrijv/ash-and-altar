@@ -1,0 +1,150 @@
+# World size and performance
+
+**At 360 × 240, a town of 100 people and 100 buildings averaged 59.97 FPS against ten attackers and 44.04 FPS against 100 on a desktop.** The lighter fight still had a 35 ms autosave frame. Opening Work took 217 ms. A separate arrival test took 22.76 seconds to draw the first frame and 72.83 ms to issue the raid warning. The [roadmap](roadmap.md) starts at 240 × 160 and keeps the final size open.
+
+## Test setup
+
+Measured 21–22 December 2026 on isolated copies of `a360d79` with local edits. Godot 4.8 Windows x86-64 release, Compatibility renderer, Ryzen 7 5800X3D, RTX 3080 Ti. Only the Valley was measured. These results establish neither Ashlands performance nor a Steam Deck or console budget. The tests included no NPC outposts, new event system or teleportation.
+
+**Rebuild the comparison.** Start with the [Windows performance checks](godot.md#performance-checks) and [battle driver](../godot/tests/world/battle.gd). After a release export, run `./tools/godot-battle-test.ps1` and repeat with `-Realtime`. Those commands cover the shipping size. The larger builds and experimental drivers were local, outside the game. Use separate profiles and change one variable at a time.
+
+**Scale density.** In each test copy set `VALLEY_SIZE` and translate the [Valley origin](../godot/sim/valley.gd) by half the extra columns and rows. Subtract that offset when sampling elevation and moisture to keep the starting landscape comparable. Multiply the [wild resource attempts](../godot/sim/map.gd) (420 and the first 22), the 24 attempts per plant type and the herd size of 12 by the area ratio, rounding to whole counts. Actual resource counts vary. Tune gameplay density separately.
+
+**Draw frames.** Use the Ember, seed 471064, storm, Wide at 1280 × 720, 2× speed, VSync off, dummy audio and a hidden window. Raise health to keep everyone fighting. Warm up with 12 draws at zero elapsed time. Measure 480 intervals between draws per case. Uncapped runs feed 1/60 s per frame. Capped runs use elapsed time, including the limiter and catch-up ticks. Neither measures the physical display. Small differences between runs can reflect other machine activity.
+
+**Correct the arrival window.** The original scripted case ended at game time `395 + 85/30 + 480 × 2/60 ≈ 413.83` seconds, before the warning at 415 and spawn at 425. Discard that run. After the 85 setup ticks, set day 50 and `s.clock = Rules.SECOND_WAVE - 13.0`, then recalculate `elapsed` and the weather deadline before queuing the wave. Require both events in the sample. The measurements below used this correction in isolation.
+
+## Terrain and camera
+
+One run per size. Creation times cover `Rules.create_game`. The opening save and cold first draw were timed separately in the eight-building arrival case. Peak RAM is the process working set across both cases. Pan measures the median of 22 calls to `Terrain.prepare` alternating 75 pixels left and right in the working settlement.
+
+| Tiles | Nodes | Deer | Create ms | Opening save ms | First draw s | Peak MiB | Pan ms |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 120 × 80 | 2,181 | 12 | 44 | 28 | 2.49 | 346 | 0.41 |
+| 180 × 120 | 4,929 | 27 | 90 | 65 | 5.73 | 530 | 0.92 |
+| 240 × 160 | 8,453 | 48 | 158 | 97 | 10.55 | 744 | 1.56 |
+| 360 × 240 | 17,981 | 108 | 338 | 226 | 22.76 | 1,440 | 3.61 |
+| 480 × 320 | 31,292 | 192 | 649 | 429 | 42.01 | 2,483 | 5.90 |
+
+[Ground](../godot/world/ground.gd) already paints strips on worker threads, waits for all of them and assembles full-world images. [Terrain](../godot/world/terrain.gd) uploads the ground and mask. At 360 × 240, two base images alone need about 237 MiB (8640 × 5760 pixels at four RGBA bytes plus one mask byte), before temporary strips, mipmaps or GPU copies. A 64-pixel margin delays the next visibility refresh, which still scans all resources and motes.
+
+**Proposed test.** Start with 32 × 32 tile chunks, a bounded cache and a margin ahead of movement. Bake from stable world coordinates with neighbor data at borders. Limit uploads per frame and discard stale work when changing journeys. Measure cold start, rapid reversals, peak RAM and GPU memory. Inspect seams, mountains, water, Ashlands magma, weather and fortifications at both zooms. Chunk size is untested.
+
+The [map panel](../godot/ui/panels.gd) floors `480 / rows` for terrain but uses the fractional scale for markers. At 480 × 320 these are 1 and 1.5 pixels per tile. Above 480 rows the terrain cell becomes zero. Use one projection for ground, markers and selection, then test distant edges.
+
+## Raids and ordinary ticks
+
+One uncapped run per case and size. Both have 65 colonists, including 40 troops, and 100 attackers. **Arrival** has eight buildings and 25 idle settlers. **Battle** starts with all attackers in sight, 21 buildings and 25 assigned gatherers. All times are milliseconds per rendered frame. Late means over 16.67 ms. Autosave is the whole frame that launched it.
+
+| Tiles | Arrival warning | Arrival spawn | Battle median | p95 | p99 | Worst | Late / 480 | Autosave |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 120 × 80 | 16.88 | 14.30 | 14.06 | 15.22 | 21.24 | 24.02 | 16 | 15.64 |
+| 180 × 120 | 24.10 | 13.61 | 13.84 | 15.08 | 19.73 | 24.22 | 9 | 17.76 |
+| 240 × 160 | 36.44 | 13.90 | 13.89 | 16.31 | 21.35 | 24.35 | 21 | 20.88 |
+| 360 × 240 | 72.83 | 15.86 | 14.36 | 17.59 | 22.09 | 31.06 | 30 | 31.06 |
+| 480 × 320 | 126.96 | 15.83 | 14.80 | 16.73 | 21.68 | 43.16 | 24 | 43.16 |
+
+**Headless first day.** Run the Ember on seeds 471064, 42 and 2048. Light the hearth at spawn, provide 1,000 food, assign two woodcutters, a miner and a forager, order a tower at its suggested site and stand still. Clear the cached route field before timing 14,400 calls to `Rules.step` at 30 Hz. Each range spans the three seeds. In all 15 cases the worst tick was the first warning, zero-based tick 10,799.
+
+| Tiles | Step p95 ms | Worst tick ms |
+|---|---:|---:|
+| 120 × 80 | 0.117–0.140 | 8.243–9.416 |
+| 180 × 120 | 0.156–0.161 | 17.222–17.811 |
+| 240 × 160 | 0.192–0.199 | 28.855–29.859 |
+| 360 × 240 | 0.326–0.364 | 66.448–67.891 |
+| 480 × 320 | 0.568–0.617 | 122.781–135.146 |
+
+## Sprawling settlement
+
+Extend the 21-building battle with four diagonal chains of four Forward Campfires, 35 staffed Plantations and 28 Cottages. Use seed 42 for site selection. The resulting 100 buildings support 40 troops, 25 gatherers and 35 extra farmers. Ten attackers match the size of the second wave on night 15, when 20 split evenly across dusk and the second wave. Both fights are staged.
+
+One real-time run per fight at 360 × 240, 108 deer, 2× and a 60 FPS cap. The slowest span covers 60 consecutive frames. Frame times include the limiter.
+
+| Attackers | Average FPS | Slowest span FPS | p95 ms | p99 ms | Worst ms | Autosave ms |
+|---|---:|---:|---:|---:|---:|---:|
+| 10 | 59.97 | 58.96 | 18.48 | 21.19 | 35.23 | 35.23 |
+| 100 | 44.04 | 40.51 | 28.72 | 42.42 | 47.90 | 38.11 |
+
+Two uncapped runs per row. Values are in run order.
+
+| Tiles | Attackers | Median ms | p95 ms | Late / 480 |
+|---|---:|---:|---:|---:|
+| 240 × 160 | 100 | 20.31 / 20.27 | 23.60 / 31.77 | 480 / 480 |
+| 360 × 240 | 10 | 14.38 / 14.43 | 21.90 / 25.55 | 79 / 102 |
+| 360 × 240 | 100 | 20.58 / 20.38 | 28.29 / 23.38 | 480 / 480 |
+
+Cutting the map from 86,400 to 38,400 tiles barely moved the median in this stress case. Every frame missed the target. Improving first draw and raid planning still leaves sustained combat to profile.
+
+## Work and placement
+
+Median of five [Work menu](../godot/ui/menus.gd) builds in the 21-building battle, measured outside the frame sample.
+
+| Tiles | 120 × 80 | 180 × 120 | 240 × 160 | 360 × 240 | 480 × 320 |
+|---|---:|---:|---:|---:|---:|
+| Work ms | 16.22 | 37.17 | 62.67 | 160.51 | 240.39 |
+
+**Work.** In the 360 × 240 town with 100 buildings, opening Work took 216.71 ms. Four separate `find_work` calls for wood, stone, forage and relics took 211.38 ms. A GDScript prototype collected assigned job IDs once, grouped available resources in one ordered pass and called `nearest` per group. It returned the same four targets in **12.64 ms** on this seed. This timed just those lookups. Test other origins, reserved jobs, empty stock and replanting. Equal distances favor the last eligible item in map order.
+
+**Placement.** At 240 × 160, going from 21 to 100 buildings grew the Cottage preview from 277 candidates in 6.6 ms to 1,767 in about 150 ms. At 360 × 240, `build_area` plus `site_error` checked 1,755 candidates, 246 valid, in 152.84 ms. Finding a suggested site separately took 11.31 ms (medians of three). Cache footprints and affected build areas. Check unfinished sites, removal, campfire reach and the Quarry exception against [colony rules](../godot/sim/colony.gd).
+
+**Local queries.** Reuse [`nodeByCell` and `resources_in`](../godot/sim/state.gd) for bounded searches. Preserve global nearest choices where the job has no range limit. Update the index on additions, moves, removals and reordering. Amount changes alone leave positions intact. Profile `ripen_plants` separately. It still scans all nodes every whole second. A queue of regrowth deadlines could skip inactive plants.
+
+## Hearth routes
+
+The [cached route field](../godot/sim/movement.gd) runs a breadth-first search outward from the hearth. The first raid warning pays for a full rebuild if the cache is cold. Precomputing at settlement shifts that work earlier. Each range below spans three seed medians, in milliseconds per rebuild. Times exclude preparing the byte mask for the packed and native variants.
+
+| Tiles | Game GDScript | Packed GDScript | C++ | Rust | Mask preparation |
+|---|---:|---:|---:|---:|---:|
+| 120 × 80 | 6.61–7.65 | 2.65–3.07 | 0.069–0.095 | 0.075–0.086 | 1.63–1.65 |
+| 180 × 120 | 14.34–18.61 | 6.15–6.56 | 0.168–0.172 | 0.186–0.189 | 3.40–3.53 |
+| 240 × 160 | 27.25–28.06 | 10.93–11.62 | 0.305–0.313 | 0.336–0.349 | 5.93–6.10 |
+| 360 × 240 | 62.78–63.26 | 25.76–27.45 | 0.625–0.634 | 0.800–0.818 | 13.42–15.71 |
+| 480 × 320 | 120.08–122.89 | 43.57–46.33 | 1.078–1.119 | 1.002–1.017 | 24.42–24.69 |
+| 600 × 400 | 176.16–186.06 | — | 1.733–1.758 | 1.574–2.035 | 45.63–46.20 |
+| 960 × 640 | 469.35–474.98 | — | 5.073–5.177 | 5.290–5.329 | 99.45–101.29 |
+
+**Method.** Use the first-day setup before any fortifications. Erase `raidPaths` before each of five `_hearth_paths` runs. Time packing separately once per seed. Export columns, rows and hearth index as little-endian 32-bit integers, one walkability byte per cell, then the signed 32-bit parent and distance arrays. Set unseen entries to −1, home parent to home and home distance to zero. Visit left, right, up, down without row wrapping.
+
+Preallocate the queue, parents and distances in packed GDScript (seven runs). Use standalone C++17 (MSVC `/O2`) and Rust (`rustc -O`, edition 2021) with one warm-up and 51 timed runs each. Packed GDScript matched every parent and distance on 15 maps. Both native implementations matched on all 21. An earlier Rust run at 360 × 240 took 0.760–0.792 ms. The table uses the repeat alongside C++. Neither native result includes the Godot boundary or returning data to the engine.
+
+**Port decision.** Both languages handled this search quickly. Prefer C++ for [Godot's official binding](https://docs.godotengine.org/en/4.8/tutorials/scripting/cpp/about_godot_cpp.html) and fewer toolchain assumptions on future ports. [Rust bindings](https://godot-rust.github.io/book/) are community maintained. Confirm [console support](https://godotengine.org/consoles/) with each port provider, including dynamic or static linking. No console toolchain was tested here.
+
+Keep the search independent of Godot. Use a thin `godot-cpp` GDExtension adapter and pass whole packed buffers. Building a fresh mask at 360 × 240 already consumes most of a frame. Cache it, patch changed cells and invalidate the field through `routes_changed`. Match breach planning, ally gates, bridges and destroyed defenses. Compare exact paths, targets and replays against GDScript. Include conversion, transfer and invalidation in the integrated timing.
+
+## Autosaves
+
+The [clock](../godot/app/clock.gd) requests an autosave every six real seconds during play. [Saves](../godot/platform/saves.gd) already has a single writer thread. The main thread first deep-copies the run with `run.duplicate(true)`. The writer encodes JSON, writes a temporary file, reads it back, parses and validates it, then replaces the old file with backup and rollback. Passing live state to that thread would lose the point-in-time guarantee.
+
+**Paired headless test.** All fixtures had 100 attackers. Values in milliseconds show current → prototype. Handoff ends when the worker starts. Total includes waiting for the worker and disk. Cache creation happens once at load.
+
+| Tiles | People / buildings | Pairs | Cache build | Handoff median | Handoff p95 | Total median |
+|---|---:|---:|---:|---:|---:|---:|
+| 120 × 80 | 65 / 21 | 9 | 1.27 | 1.55 → 0.44 | 1.97 → 0.65 | 31 → 30 |
+| 360 × 240 | 100 / 100 | 21 | 15.20 | 17.73 → 1.16 | 20.11 → 1.50 | 256 → 234 |
+| 480 × 320 | 65 / 21 | 9 | 26.54 | 32.86 → 1.10 | 33.49 → 1.48 | 459 → 398 |
+
+For each pair, change 100 wood records and alternate which implementation runs first. Immediately after queuing each save, change live stock, a resource and a worker's hunger before joining. **All 78 writes** reloaded with the hearth referencing the actual building and produced the expected pre-mutation JSON on re-encoding. The 93% reduction at 360 × 240 applies to median handoff. Rendered FPS with the prototype remains unmeasured. Pause, quit and other blocking saves can still wait for the writer.
+
+**Snapshot design.** Keep a private immutable copy of tiles and resource records per journey. Replace changed records and shallow-copy their ordered list for each save. Deep-copy the remaining mutable state, including actors. Omit effects, sounds, `raidPaths`, the duplicate hearth reference and derived indexes (`nodeByCell`, `schoolPools`, `schoolChange`, `finCells`). Rebuild indexes and restore the hearth reference on load. Keep the existing JSON and verification path.
+
+The experiment knew which records changed. Production must track pickup, depletion, returned cargo, `ripeAt`, bloom changes, uprooting, replanting, removal and ordering. Never mutate records visible to a pending write. Test changes during a write, failed writes and retries, slot switches, immediate reads, pause, disconnect, suspend and quit. Extend the [storage tests](../godot/tests/platform/storage.gd) to keep the last valid save and prevent an older write from replacing a newer one.
+
+## Save capacity
+
+The snapshot optimization leaves file size unchanged. The [reader](../godot/platform/saves.gd) caps files at **4 MiB (4,194,304 bytes)** and checks the exact map dimensions. Initial JSON sizes cover three seeds after opening orders but before the first tick. Battle sizes come from the separate 21-building fixture. These are UTF-8 bytes before adding the save timestamp.
+
+| Tiles | Area | Initial JSON bytes | Battle JSON bytes | Initial saves passed |
+|---|---:|---:|---:|---:|
+| 120 × 80 | 1× | 192,143–223,732 | 269,022 | 3/3 |
+| 180 × 120 | 2.25× | 451,500–506,925 | 552,017 | 3/3 |
+| 240 × 160 | 4× | 827,877–882,459 | 927,419 | 3/3 |
+| 360 × 240 | 9× | 1,862,043–1,920,158 | 1,965,489 | 3/3 |
+| 480 × 320 | 16× | 3,326,548–3,392,472 | 3,437,634 | 3/3 |
+| 600 × 400 | 25× | 5,143,621–5,337,803 | — | 0/3 |
+| 960 × 640 | 64× | 13,444,077–13,689,056 | — | 0/3 |
+
+The two largest cases only tested generation, routes and saves headlessly. They generated in about 1.0 and 2.6–2.8 seconds with 300 and 768 deer respectively. All six saves exceeded the limit. The largest successful initial size, 480 × 320, still needs a late-game and endless save test.
+
+**Before shipping a larger map**, decide whether to retain old dimensions or require a new journey. Changing `VALLEY_SIZE` alone would reject current Valley and Ashlands campaigns and their endless continuations. Leave files and settings intact and state any restart requirement in [release notes](release.md#journey-compatibility). The experiments changed no player format.
+
+If full saves become too large, version the generator and store region, dimensions, seed and changes to the generated world. Preserve removals, additions, IDs, order, timers, random streams and all live state. Test regeneration against a full snapshot across upgrades. A seed alone cannot reproduce a map after its generation rules change.

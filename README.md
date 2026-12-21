@@ -14,4 +14,6 @@ Ash & Altar is a 2D colony defense game built with Godot 4.8 Standard, typed GDS
 
 ## Development
 
+Start with the [main roadmap](docs/roadmap.md) for the larger world, settlement life and performance targets. The [world benchmarks](docs/world-benchmarks.md) cover map sizes, battles, saves and pathfinding.
+
 See the [Windows build guide](docs/godot.md) for command-line setup, tests, exports and save locations. See also the [codebase map](AGENTS.md) and [asset credits and licenses](docs/art-sources.md).

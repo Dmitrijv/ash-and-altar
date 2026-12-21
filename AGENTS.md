@@ -8,6 +8,8 @@ Prefer self-explanatory code. Only comment non-obvious intent, constraints, trad
 
 ## Where to work
 
+The [main roadmap](docs/roadmap.md) sets development priorities. Its [world benchmarks](docs/world-benchmarks.md) distinguish measured limits from proposed changes.
+
 From the repo root, `rg -n -t gdscript '\bplant\(' godot` finds definitions and calls without printing single-line JSON fixtures. For broad searches, start with `-l`. Inspect individual fixture fields with `ConvertFrom-Json`.
 
 | Area | Entry points under [godot/](godot/project.godot) |

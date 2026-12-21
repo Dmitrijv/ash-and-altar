@@ -148,6 +148,8 @@ Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place
 
 ### Performance checks
 
+Use the [world benchmarks](world-benchmarks.md) for the [roadmap](roadmap.md) workloads. Check the [arrival window](world-benchmarks.md#test-setup) before comparing warning or spawn times. A run that misses either event cannot measure its cost.
+
 Reproduce the slow action before changing it. Keep the seed, hero, route, worker assignments, raid size and speed fixed. Time one change at a time. Compare median and p95 milliseconds across repeated runs and record which events coincide with the longest frames. Measure first use separately. Precomputing hearth paths, for example, moves work from the first raid warning to settlement.
 
 For simulation costs, time `Rules.step` with `Time.get_ticks_usec()`. A useful first-day check runs the Ember on seeds 471064, 42 and 2048. Light the hearth at spawn, assign two woodcutters, a miner and a forager, build a tower at its suggested site and step 14,400 times without moving. Provide enough food for all eight meals to avoid ending the run early. Check the first raid warning and ticks when `map.schoolChange.at` matches `elapsed`. Time `Menus.nearby` and placement separately since they run outside the simulation.
