@@ -75,7 +75,7 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, lake: PackedIn
 			if not land(s.map, pos.x, pos.y) or not _clear(s.map, hut, pos):
 				continue
 			var bank := _index(s.map, pos.x, pos.y)
-			if bank == p.get("bank") or occupied.has(bank):
+			if bank == p.get("bank") or occupied.has(bank) or s.map.structures.has(bank):
 				continue
 			for spot in neighbors(s.map, bank):
 				if lake[spot] < 0:

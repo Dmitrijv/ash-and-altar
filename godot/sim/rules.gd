@@ -295,6 +295,10 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		a.cooldown = maxf(0, a.cooldown - STEP)
 		a.boost = maxf(0, a.boost - STEP)
 
+	for piece in s.map.structures.values():
+		if piece.get("hit", 0) > 0:
+			piece.hit = maxf(0, piece.hit - STEP)
+
 	move_hero(s, input, STEP)
 	if not s.altar.discovered and distance(s.hero, s.altar) <= sight_radius(s, s.hero):
 		s.altar.discovered = true

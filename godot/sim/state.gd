@@ -8,6 +8,7 @@ const HIT_FLASH = 0.2
 
 static func generate_map(seed: int, ashlands := false) -> Dictionary:
 	var map := Ashlands.new().generate(seed) if ashlands else Valley.new().generate(seed)
+	map.structures = {}
 	index_resources(map)
 	index_water(map, true)
 	spawn_schools(map)
@@ -130,7 +131,7 @@ static func spawn_schools(map: Dictionary) -> void:
 
 
 static func pasture(s: Dictionary, cell: int) -> bool:
-	if cell < 0 or not walkable(s.map.tiles[cell]):
+	if cell < 0 or not walkable(s.map.tiles[cell]) or s.map.structures.has(cell):
 		return false
 	var index: int = s.map.nodeByCell[cell]
 	return index < 0 or not node_present(s.map.nodes[index])
@@ -407,7 +408,7 @@ static func manning_deck(s: Dictionary, p: Dictionary) -> bool:
 	if not p.has("post") or p.kind == "guard":
 		return false
 	var post := assigned_post(s, p)
-	return post.get("kind") == "tower" and p.x == post.x and p.y == post.y
+	return post.get("kind") in TOWERS and p.x == post.x and p.y == post.y
 
 
 # The deck raises the sprite and its effects. Combat still uses ground coordinates.
@@ -435,6 +436,13 @@ static func _damage(a: Dictionary, amount: float) -> void:
 		return
 	a.hp = maxf(0, a.hp - amount)
 	a.hit = HIT_FLASH
+
+
+static func remove_barrier(s: Dictionary, piece: Dictionary) -> void:
+	s.map.structures.erase(_index(s.map, piece.x, piece.y))
+	routes_changed(s)
+	effect(s, "ring", piece, piece, "#ffb384")
+	announce(s, BUILDINGS[piece.kind].name + " destroyed", "crash")
 
 
 static func heal(a: Dictionary, amount: float) -> void:

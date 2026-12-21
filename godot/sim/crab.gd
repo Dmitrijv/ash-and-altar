@@ -18,12 +18,12 @@ static func shore(map: Dictionary, root: Dictionary) -> Dictionary:
 			if tiles > SCENT:
 				continue
 			var cell := _index(map, root.x + x * TILE, root.y + y * TILE)
-			if cell < 0 or not walkable(map.tiles[cell]) or not preferred_habitat(map, cell):
+			if cell < 0 or not walkable(map.tiles[cell]) or map.structures.has(cell) or not preferred_habitat(map, cell):
 				continue
 			var point := cell_center(map, cell)
 			# Leave room for a visible approach even if the plant grows on the bank.
 			var gap := absf(tiles - 2)
-			if gap < score and _clear(map, point, root):
+			if gap < score and _clear(map, point, root, Travel.HOSTILE):
 				best = point
 				score = gap
 	return best
@@ -76,7 +76,7 @@ static func forage(s: Dictionary, crab: Dictionary, targets: Array, held: bool) 
 	if crab.feeding > 0:
 		var reach := 5 * TILE if crab.hp < crab.maxHp else 3 * TILE
 		var victim: Variant = nearest(crab, targets, reach)
-		if victim and distance(victim, crab.shore) <= TERRITORY and _clear(s.map, crab, victim):
+		if victim and distance(victim, crab.shore) <= TERRITORY and _clear(s.map, crab, victim, Travel.HOSTILE):
 			return victim
 	if held:
 		crab.moving = false
@@ -90,7 +90,9 @@ static func forage(s: Dictionary, crab: Dictionary, targets: Array, held: bool) 
 				start_growth(s, root)
 		return null
 	crab.feeding = 0.0
-	if walk(s.map, crab, crab.shore, UNITS.crab.speed * STEP):
+	# If construction cuts off the bank, burrow away here.
+	if not land(s.map, crab.shore.x, crab.shore.y, Travel.HOSTILE) \
+			or walk(s.map, crab, crab.shore, UNITS.crab.speed * STEP) or crab.has("blocked"):
 		effect(s, "ring", crab, crab, "#ff9742")
 		crab.hp = 0
 	return null

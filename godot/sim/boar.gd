@@ -74,7 +74,12 @@ static func _rush(s: Dictionary, boar: Dictionary, targets: Array) -> void:
 	var previous := _index(s.map, boar.x, boar.y)
 	var x: float = boar.x + charge.dx * stride
 	var y: float = boar.y + charge.dy * stride
-	if not land(s.map, x, y):
+	if not land(s.map, x, y, Travel.HOSTILE):
+		var barrier: Variant = s.map.structures.get(_index(s.map, x, y))
+		if barrier:
+			_damage(barrier, 28)
+			if not barrier.hp:
+				remove_barrier(s, barrier)
 		_stop(s, boar, STUN)
 		return
 	boar.x = x
@@ -135,7 +140,7 @@ static func pursue(s: Dictionary, boar: Dictionary, targets: Array, halted: bool
 	var blocker: Variant = nearest(boar, targets, 78)
 	if blocker:
 		prey = blocker
-	if boar.cooldown > 0 or distance(boar, prey) > 112 or not _clear(s.map, boar, prey):
+	if boar.cooldown > 0 or distance(boar, prey) > 112 or not _clear(s.map, boar, prey, Travel.BREACH):
 		walk(s.map, boar, prey, 52 * STEP, 24, s)
 		return
 	var aim := Vector2(prey.x - boar.x, prey.y - boar.y).normalized()

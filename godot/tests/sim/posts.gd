@@ -29,12 +29,12 @@ static func run() -> Array[String]:
 
 static func _camp() -> Dictionary:
 	var s := Rules.create_game(42)
-	s.stock.stone = 15
+	s.stock.stone = 19
 	s.stock.wood = 40
 	Rules.build(s, "fire", s.hero)
 	Fixtures.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	Fixtures.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
-	Fixtures.build(s, "tower", {"x": s.hearth.x - 48, "y": s.hearth.y})
+	Fixtures.build(s, "stone_tower", {"x": s.hearth.x - 48, "y": s.hearth.y})
 	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
 	s.hero.x += 48
 	return s
@@ -306,7 +306,7 @@ static func _deck() -> String:
 	if Rules.deck_height(s, s.people[0]) or Rules.deck_height(s, s.people[1]):
 		return "ranged troops must walk to their posts"
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.people[0].post != east.id or s.people[1].post != west.id:
+	if not s or s.buildings[3].kind != "stone_tower" or s.people[0].post != east.id or s.people[1].post != west.id:
 		return "lost orders on the way to the towers"
 	for tick in 90:
 		Rules.step(s)

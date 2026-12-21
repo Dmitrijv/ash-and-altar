@@ -1,5 +1,7 @@
 extends "res://sim/data.gd"
 
+enum Travel { ALLY, HOSTILE, BREACH }
+
 
 static func _length(x: float, y: float) -> float:
 	# Match Math.hypot's scaling before comparing equal-distance candidates.
@@ -41,28 +43,52 @@ static func _index(map: Dictionary, x: float, y: float) -> int:
 	return row * map.cols + col
 
 
-static func land(map: Dictionary, x: float, y: float) -> bool:
+static func _passable(tiles: Array, structures: Dictionary, cell: int, mode: Travel) -> bool:
+	if not structures.has(cell):
+		return walkable(tiles[cell])
+	# Raiders plan through breakable defenses, but cannot step through them.
+	var kind: String = structures[cell].kind
+	return kind in BRIDGES or mode == Travel.BREACH or (kind in GATES and mode == Travel.ALLY)
+
+
+static func land(map: Dictionary, x: float, y: float, mode := Travel.ALLY) -> bool:
 	var i := _index(map, x, y)
-	return i >= 0 and walkable(map.tiles[i])
+	return i >= 0 and _passable(map.tiles, map.get("structures", {}), i, mode)
+
+
+static func routes_changed(s: Dictionary) -> void:
+	s.erase("raidPaths")
+	for actor in s.people + s.enemies + s.visitors + s.wildlife.values():
+		actor.erase("dest")
+		actor.erase("stuck")
+		actor.erase("blocked")
+	for b in s.buildings:
+		if b.has("search"):
+			b.erase("search")
 
 
 static func center(value: float) -> float:
 	return floori(value / TILE) * TILE + TILE * 0.5
 
 
-static func slide(map: Dictionary, a: Dictionary, dx: float, dy: float) -> void:
+static func slide(map: Dictionary, a: Dictionary, dx: float, dy: float, mode := Travel.ALLY) -> void:
 	if absf(dx) > 0.01:
 		a.facing = 1 if dx > 0 else -1
 	var x: float = a.x
 	var y: float = a.y
-	if land(map, x + dx, y):
+	# Someone standing on a new wall can still leave its tile.
+	var structures: Dictionary = map.get("structures", {})
+	var cell := _index(map, x, y)
+	var next := _index(map, x + dx, y)
+	if next >= 0 and (next == cell or _passable(map.tiles, structures, next, mode)):
 		a.x += dx
-	if land(map, a.x, y + dy):
+	next = _index(map, a.x, y + dy)
+	if next >= 0 and (next == cell or _passable(map.tiles, structures, next, mode)):
 		a.y += dy
 	a.moving = x != a.x or y != a.y
 
 
-static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
+static func _clear(map: Dictionary, a: Dictionary, b: Dictionary, mode := Travel.ALLY) -> bool:
 	var steps := ceilf(distance(a, b) / 5.0)
 	var x: float = a.x
 	var y: float = a.y
@@ -71,6 +97,7 @@ static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 	var cols: int = map.cols
 	var rows: int = map.rows
 	var tiles: Array = map.tiles
+	var structures: Dictionary = map.get("structures", {})
 	var last := -1
 	for i: int in range(1, int(steps)):
 		var col := floori((x + dx * i / steps) / TILE)
@@ -78,7 +105,7 @@ static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 		if col < 0 or col >= cols or row < 0 or row >= rows:
 			return false
 		var cell := row * cols + col
-		if cell != last and not walkable(tiles[cell]):
+		if cell != last and not _passable(tiles, structures, cell, mode):
 			return false
 		last = cell
 	return true
@@ -87,6 +114,7 @@ static func _clear(map: Dictionary, a: Dictionary, b: Dictionary) -> bool:
 static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable, rotation: int = 0, toward := Vector2.ZERO) -> Dictionary:
 	var cols: int = map.cols
 	var occupied := {}
+	var structures: Dictionary = map.get("structures", {})
 	for node in map.nodes:
 		occupied[node.id] = true
 	var start := _index(map, origin.x, origin.y)
@@ -114,7 +142,7 @@ static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable
 		i += 1
 		var x := (here % cols + 0.5) * TILE
 		var y := (floori(here / float(cols)) + 0.5) * TILE
-		if not occupied.has("n" + str(here)) and accepts.call(x, y):
+		if not structures.has(here) and not occupied.has("n" + str(here)) and accepts.call(x, y):
 			if toward == Vector2.ZERO:
 				return {"x": x, "y": y}
 			# Allow a few more steps for a better direction without stranding a carrier.
@@ -127,7 +155,7 @@ static func landmark_site(map: Dictionary, origin: Dictionary, accepts: Callable
 				best = {"x": x, "y": y}
 		for offset: int in offsets:
 			var next := here + offset
-			if next < 0 or next >= seen.size() or seen[next] or not walkable(map.tiles[next]):
+			if next < 0 or next >= seen.size() or seen[next] or not _passable(map.tiles, structures, next, Travel.ALLY):
 				continue
 			if absi(here % cols - next % cols) <= 1:
 				seen[next] = 1
@@ -155,9 +183,10 @@ static func near_shore(map: Dictionary, cell: int) -> bool:
 
 
 static func _paths(map: Dictionary, start: int, end := -1, water := false,
-		distances := PackedInt32Array()) -> PackedInt32Array:
+		distances := PackedInt32Array(), mode := Travel.ALLY) -> PackedInt32Array:
 	var cols: int = map.cols
 	var tiles: Array = map.tiles
+	var structures: Dictionary = map.get("structures", {})
 	var queue: Array[int] = [start]
 	var parent := PackedInt32Array()
 	parent.resize(tiles.size())
@@ -174,7 +203,7 @@ static func _paths(map: Dictionary, start: int, end := -1, water := false,
 				continue
 			if parent[next] != -1:
 				continue
-			var passable: bool = tiles[next] == "water" if water else walkable(tiles[next])
+			var passable: bool = tiles[next] == "water" if water else _passable(tiles, structures, next, mode)
 			if not passable:
 				continue
 			if absi(here % cols - next % cols) > 1:
@@ -187,10 +216,10 @@ static func _paths(map: Dictionary, start: int, end := -1, water := false,
 	return parent
 
 
-static func _route(map: Dictionary, start: int, end: int) -> Array:
+static func _route(map: Dictionary, start: int, end: int, mode := Travel.ALLY) -> Array:
 	if start < 0 or end < 0:
 		return []
-	var parent := _paths(map, start, end)
+	var parent := _paths(map, start, end, false, PackedInt32Array(), mode)
 	var path: Array = []
 	if parent[end] < 0:
 		return path
@@ -202,14 +231,13 @@ static func _route(map: Dictionary, start: int, end: int) -> Array:
 
 
 static func _hearth_paths(s: Dictionary) -> Dictionary:
-	# Terrain and the hearth are fixed for the lifetime of a settlement.
 	if not s.has("raidPaths"):
 		var home := _index(s.map, s.hearth.x, s.hearth.y)
 		var distances := PackedInt32Array()
 		distances.resize(s.map.tiles.size())
 		distances.fill(-1)
 		distances[home] = 0
-		var parents := _paths(s.map, home, -1, false, distances)
+		var parents := _paths(s.map, home, -1, false, distances, Travel.BREACH)
 		s.raidPaths = {"parents": parents, "distances": distances}
 	return s.raidPaths
 
@@ -225,16 +253,16 @@ static func _prepare_march(s: Dictionary, positions: Array) -> void:
 	if paths.checked < positions.size():
 		var p: Dictionary = positions[paths.checked]
 		var cell := _index(s.map, p.x, p.y)
-		paths.lines[cell] = {"x": p.x, "y": p.y, "direct": _clear(s.map, p, s.hearth)}
+		paths.lines[cell] = {"x": p.x, "y": p.y, "direct": _clear(s.map, p, s.hearth, Travel.BREACH)}
 		paths.checked += 1
 
 
-static func _direct(map: Dictionary, a: Dictionary, goal: Dictionary, raid: Dictionary) -> bool:
+static func _direct(map: Dictionary, a: Dictionary, goal: Dictionary, raid: Dictionary, mode: Travel) -> bool:
 	if raid.has("raidPaths") and is_same(goal, raid.hearth) and raid.raidPaths.has("lines"):
 		var line: Variant = raid.raidPaths.lines.get(_index(map, a.x, a.y))
 		if line and line.x == a.x and line.y == a.y:
 			return line.direct
-	return _clear(map, a, goal)
+	return _clear(map, a, goal, mode)
 
 
 static func _hearth_route(map: Dictionary, cell: int, distances: PackedInt32Array) -> Array:
@@ -263,24 +291,44 @@ static func walk(map: Dictionary, a: Dictionary, goal: Dictionary, stride: float
 	if distance(a, goal) <= reach:
 		a.moving = false
 		return true
-	if not land(map, goal.x, goal.y):
+	var mode := Travel.ALLY
+	if map.get("structures"):
+		if a.kind == "crab" and not raid:
+			mode = Travel.HOSTILE
+		elif a.kind == "boar" or (a.kind in UNITS and a.kind not in TROOPS):
+			mode = Travel.BREACH
+		else:
+			# The fleeing hunter and animals also use the hearth route on open terrain.
+			raid = {}
+	if not land(map, goal.x, goal.y, mode):
+		a.moving = false
 		return false
 	var end := _index(map, goal.x, goal.y)
 	var stuck: bool = a.get("stuck", false)
 	if a.get("dest", -1) != end or stuck:
 		a.dest = end
-		if not stuck and _direct(map, a, goal, raid):
+		a.erase("blocked")
+		if not stuck and _direct(map, a, goal, raid, mode):
 			a.path = []
 		elif raid and is_same(goal, raid.hearth) and map.has("generator"):
 			a.path = _hearth_route(map, _index(map, a.x, a.y), _hearth_paths(raid).distances)
 		else:
-			a.path = _route(map, _index(map, a.x, a.y), end)
+			var start := _index(map, a.x, a.y)
+			a.path = _route(map, start, end, mode)
+			if not a.path and start != end:
+				# Wait for a new destination or a breach instead of flooding the map every tick.
+				a.blocked = true
+				a.stuck = false
+	if a.has("blocked"):
+		a.moving = false
+		return false
 	var path: Array = a.path
 	if path and distance(a, path.back()) <= stride:
 		path.pop_back()
 	var next: Dictionary = path.back() if path else goal
 	var d := distance(a, next)
 	var scale := stride / d if d > stride else 1.0
-	slide(map, a, (next.x - a.x) * scale, (next.y - a.y) * scale)
+	var movement := Travel.HOSTILE if mode == Travel.BREACH else mode
+	slide(map, a, (next.x - a.x) * scale, (next.y - a.y) * scale, movement)
 	a.stuck = not a.moving
 	return false

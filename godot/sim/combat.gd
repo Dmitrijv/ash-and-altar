@@ -84,7 +84,7 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 			var positions := []
 			for rank: Array in formation:
 				var pos: Vector2 = front + outward * rank[2] + outward.orthogonal() * rank[1]
-				if visible.has_point(pos) or not land(s.map, pos.x, pos.y):
+				if visible.has_point(pos) or not land(s.map, pos.x, pos.y) or s.map.structures.has(_index(s.map, pos.x, pos.y)):
 					break
 				positions.append({"x": pos.x, "y": pos.y})
 			if positions.size() > best.size():
@@ -148,7 +148,7 @@ static func _on_watch(s: Dictionary, p: Dictionary) -> bool:
 	if p.kind != "guard":
 		return manning_deck(s, p)
 	var tower := assigned_post(s, p)
-	return tower.get("kind") == "tower" and distance(p, tower) <= POST_RADIUS
+	return tower.get("kind") in TOWERS and distance(p, tower) <= POST_RADIUS
 
 
 static func _lookouts(s: Dictionary) -> Array:
@@ -366,7 +366,7 @@ static func defense_range(s: Dictionary, kind: String) -> int:
 
 static func sight_radius(s: Dictionary, source: Dictionary) -> int:
 	match source.kind:
-		"tower": return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
+		"tower", "stone_tower": return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
 		"fire": return 114 + source.level * 15 + bonus(s, Tech.LANTERNS)
 	if source.kind in HEROES:
 		return 144
@@ -465,7 +465,7 @@ static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
 	if guard.kind != "guard" or not guard.has("post"):
 		return false
 	var tower := assigned_post(s, guard)
-	if tower.get("kind") != "tower" or distance(guard, tower) > POST_RADIUS:
+	if tower.get("kind") not in TOWERS or distance(guard, tower) > POST_RADIUS:
 		return false
 	var crew := posted_troop(s, tower, "deck")
 	return not crew.is_empty() and manning_deck(s, crew)
@@ -611,7 +611,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 			return
 	var stats: Dictionary = UNITS[p.kind]
 	var post := assigned_post(s, p)
-	var tower: bool = post.get("kind") == "tower"
+	var tower: bool = post.get("kind") in TOWERS
 	var stationed: bool = tower or post.get("kind") == "campfire"
 	var on_deck: bool = tower and p.kind != "guard"
 	if stationed and not walk(s.map, p, post, dt * 55, 0 if on_deck else POST_RADIUS):
@@ -697,6 +697,24 @@ static func _flee(s: Dictionary, hunter: Dictionary, boar: Dictionary) -> void:
 	walk(s.map, hunter, s.hearth, speed * STEP, 26, s)
 
 
+static func _barrier_in_reach(map: Dictionary, enemy: Dictionary, target: Dictionary, reach: int) -> Dictionary:
+	if not map.structures:
+		return {}
+	# Follow the next bend around terrain unless the victim is already in range.
+	var aim := target
+	if enemy.get("dest") == _index(map, target.x, target.y) and enemy.path and distance(enemy, target) > reach:
+		aim = enemy.path.back()
+	var start := Vector2(enemy.x, enemy.y)
+	var span := (Vector2(aim.x, aim.y) - start).limit_length(reach)
+	var steps := maxi(1, ceili(span.length() / 2.0))
+	for step in range(steps + 1):
+		var point := start + span * (float(step) / steps)
+		var piece: Variant = map.structures.get(_index(map, point.x, point.y))
+		if piece and piece.kind not in BRIDGES:
+			return piece
+	return {}
+
+
 static func fight(s: Dictionary, dt: float) -> void:
 	var h: Dictionary = s.hero
 	if not s.enemies:
@@ -756,6 +774,13 @@ static func fight(s: Dictionary, dt: float) -> void:
 		if not victim:
 			victim = s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)
+		var barrier := _barrier_in_reach(s.map, e, victim, stats.range)
+		if barrier:
+			e.moving = false
+			_strike(s, e, barrier, stats, stats.damage, "#ff7970")
+			if not barrier.hp:
+				remove_barrier(s, barrier)
+			continue
 		if held:
 			e.moving = false
 			if distance(e, victim) > reach:

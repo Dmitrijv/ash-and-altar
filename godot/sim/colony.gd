@@ -82,6 +82,8 @@ static func locked(s: Dictionary, kind: String) -> String:
 	var issue := research_lock(s, kind)
 	if issue:
 		return issue
+	if kind == "wood_bridge" and is_ashlands(s.map):
+		return "Only stone can span magma"
 	if kind == "shrine" and not s.sacrificed:
 		return "Make an offering at the Old Altar"
 	if kind in ALTARS or kind in ["barracks", "archery", "chapel", "tavern"]:
@@ -94,7 +96,9 @@ static func locked(s: Dictionary, kind: String) -> String:
 
 
 static func site_half_size(kind: String) -> int:
-	return TILE >> 1 if kind in POST_SLOTS or kind in ["fishery", "mill", "quarry"] or kind in ALTARS or kind in PLANTS else TILE
+	if kind in POST_SLOTS or kind in ALTARS or kind in PLANTS or kind in FORTIFICATIONS:
+		return TILE >> 1
+	return TILE >> 1 if kind in ["fishery", "mill", "quarry"] else TILE
 
 
 static func site_rect(pos: Dictionary, kind: String = "") -> Rect2:
@@ -164,8 +168,9 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String
 			return "Outside build area"
 		if kind == "mill" and not in_build_range(s.buildings, {"x": pos.x + TILE, "y": pos.y}):
 			return "Outside build area"
-	if kind in ["mill", "quarry", "campfire"] and (center(pos.x) != pos.x or center(pos.y) != pos.y):
-		return "Choose a tile"
+	if kind in FORTIFICATIONS or kind in ["mill", "quarry", "campfire"]:
+		if center(pos.x) != pos.x or center(pos.y) != pos.y:
+			return "Choose a tile"
 	var base := site_rect(pos, kind)
 	var reserved: Array = s.buildings + s.sites.values()
 	for b in [s.altar] + reserved:
@@ -179,7 +184,15 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String
 	for x in x_offsets:
 		for y in y_offsets:
 			var cell := _index(s.map, pos.x + x, pos.y + y)
+			if s.map.structures.has(cell):
+				return "Site occupied"
 			var tile: String = s.map.tiles[cell] if cell >= 0 else ""
+			if tile == "magma" and kind in FORTIFICATIONS and BUILDINGS[kind].cost.has("wood"):
+				return "Wood burns over magma  ·  Use a Stone Bridge"
+			if kind in BRIDGES:
+				if tile != "water" and tile != "magma":
+					return "Choose water or magma" if kind == "stone_bridge" else "Choose water"
+				continue
 			if not walkable(tile):
 				if tile == "magma":
 					return "Move off the magma"
@@ -199,12 +212,29 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String
 	return ""
 
 
+static func _bridge_bank(s: Dictionary, pos: Dictionary, origin: Dictionary, planned := false) -> Dictionary:
+	var banks := []
+	for cell in neighbors(s.map, _index(s.map, pos.x, pos.y)):
+		var bank := cell_center(s.map, cell)
+		if land(s.map, bank.x, bank.y):
+			banks.append(bank)
+		elif planned and s.sites.get("site" + str(cell), {}).get("kind") in BRIDGES:
+			banks.append(bank)
+	return nearest(origin, banks) if banks else {}
+
+
+static func waiting_for_bridge(s: Dictionary, site: Dictionary) -> bool:
+	return site.kind in BRIDGES and not _bridge_bank(s, site, s.hearth)
+
+
 static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
 	if not kind:
 		kind = pos.get("kind", "")
 	var issue := ground_error(s, pos, kind)
 	if issue:
 		return issue
+	if kind in BRIDGES and not _bridge_bank(s, pos, s.hearth, true):
+		return "Start at the bank or extend a bridge"
 	var base := site_rect(pos, kind)
 	for cart in s.map.get("carts", {}).values():
 		if cart.amount and base.grow(6).has_point(Vector2(cart.x, cart.y)):
@@ -361,6 +391,8 @@ static func ripen_plants(s: Dictionary) -> void:
 
 
 static func build_seconds(kind: String) -> int:
+	if kind in FORTIFICATIONS:
+		return 3 if kind in GATES else 2
 	return 6 if kind == "farm" or (site_half_size(kind) < TILE and kind != "mill") else 10
 
 
@@ -388,14 +420,21 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	s.sites[id] = site
 	staff_sites(s)
 	var builder: Variant = worker(s, site)
-	var message: String = builder.name + " building " + def.name if builder else def.name + "  ·  Waiting for an idle settler"
-	announce(s, message, "")
+	if builder:
+		announce(s, builder.name + " building " + def.name, "")
+	elif waiting_for_bridge(s, site):
+		announce(s, def.name + "  ·  Waiting for the next section", "")
+	else:
+		announce(s, def.name + "  ·  Waiting for an idle settler", "")
 	return ""
 
 
 static func staff_sites(s: Dictionary) -> void:
 	for site in s.sites.values():
 		if site.has("paused") or worker(s, site):
+			continue
+		# A queued span can only be worked from a bank or a completed deck.
+		if waiting_for_bridge(s, site):
 			continue
 		var builder: Variant = nearest(site, idle(s))
 		if not builder:
@@ -416,9 +455,19 @@ static func resume_site(s: Dictionary, site: Dictionary) -> String:
 static func _construct(s: Dictionary, p: Dictionary, site: Dictionary, dt: float) -> void:
 	var spot := {"x": site.x - 6, "y": site.y + 6}
 	var facing := 1
-	# Start at the boards, then work around the four corners of the frame.
 	var corner := floori(5.0 * (1.0 - site.remaining / build_seconds(site.kind)))
-	if corner > 0:
+	if site.kind in BRIDGES:
+		var bank := _bridge_bank(s, site, p)
+		if not bank:
+			p.moving = false
+			return
+		# Work three pixels inside the edge of the bank.
+		var reach := TILE / 2 - 3
+		spot.x = bank.x + signf(site.x - bank.x) * reach
+		spot.y = bank.y + signf(site.y - bank.y) * reach
+		facing = -1 if site.x < spot.x else 1
+	elif corner > 0:
+		# Start at the boards, then work around the four corners of the frame.
 		var base := site_rect(site)
 		facing = -1 if corner <= 2 else 1
 		# The posts sit four pixels inside the edge. The hammer reaches twelve.
@@ -430,7 +479,7 @@ static func _construct(s: Dictionary, p: Dictionary, site: Dictionary, dt: float
 	var arrived := walk(s.map, p, spot, 46 * multiplier(s, Tech.BOOTS) * dt, 1)
 	if arrived:
 		p.facing = facing
-	elif not p.work:
+	elif not p.work or site.kind in BRIDGES:
 		return
 	# Steps between joints count towards the build time, travel to the site does not.
 	p.work += dt
@@ -446,6 +495,16 @@ static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> vo
 			builder.job = null
 			builder.work = 0.0
 		s.sites.erase(pos.id)
+	if kind in FORTIFICATIONS:
+		# A breach must not renumber the buildings referenced by jobs and troop posts.
+		var piece := {"kind": kind, "x": pos.x, "y": pos.y}
+		if kind not in BRIDGES:
+			piece.hp = BUILDINGS[kind].health
+		s.map.structures[_index(s.map, pos.x, pos.y)] = piece
+		routes_changed(s)
+		effect(s, "ring", piece, piece, "#ffdc85", 0.6)
+		announce(s, BUILDINGS[kind].name + " built", "build")
+		return
 	var b := {
 		"id": "b" + str(s.buildings.size()), "kind": kind, "x": pos.x, "y": pos.y,
 		"level": 1, "boost": 0.0, "cooldown": 0.0,
@@ -510,11 +569,11 @@ static func cart_delivered(s: Dictionary) -> bool:
 
 
 static func perch_available(s: Dictionary) -> bool:
-	return cart_delivered(s) and not s.buildings.any(func(b): return b.kind == "tower" and b.level == 2)
+	return cart_delivered(s) and not s.buildings.any(func(b): return b.kind in TOWERS and b.level == 2)
 
 
 static func perch_error(s: Dictionary, tower: Dictionary) -> String:
-	if tower.get("kind") != "tower":
+	if tower.get("kind") not in TOWERS:
 		return "Choose a Watchtower"
 	var issue := post_error(s, tower)
 	if issue:

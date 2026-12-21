@@ -77,6 +77,13 @@ const HERO_ALTARS = [HEROES.warden.altar, HEROES.ember.altar, HEROES.cantor.alta
 const COMMON_ALTARS = ["mercy_altar", "wrath_altar"]
 const ALTARS = HERO_ALTARS + COMMON_ALTARS
 
+const TOWER_DETAIL = "Post a lookout to spot raids and migrants. Archers also hunt %s by day."
+const TOWERS = ["tower", "stone_tower"]
+const WALLS = ["wood_wall", "stone_wall"]
+const GATES = ["wood_gate", "stone_gate"]
+const BRIDGES = ["wood_bridge", "stone_bridge"]
+const FORTIFICATIONS = WALLS + GATES + BRIDGES
+
 const BUILDINGS = {
 	"fire": {"name": "Hearth", "cost": {}},
 	"farm": {
@@ -103,9 +110,37 @@ const BUILDINGS = {
 		"name": "Forward Campfire", "cost": {"wood": 4, "stone": 1},
 		"text": "Build within %d tiles of this fire. Workers deliver here. Post a guard and an archer.",
 	},
+	"wood_wall": {
+		"name": "Wooden Wall", "cost": {"wood": 1}, "health": 40,
+		"text": "Blocks the path for everyone. Raiders can break through.",
+	},
+	"stone_wall": {
+		"name": "Stone Wall", "cost": {"stone": 1}, "health": 100,
+		"text": "Blocks the path for everyone. Lasts longer under attack.",
+	},
+	"wood_gate": {
+		"name": "Wooden Gate", "cost": {"wood": 2}, "health": 30,
+		"text": "Opens for allies and travelers. Raiders must break it down.",
+	},
+	"stone_gate": {
+		"name": "Stone Gate", "cost": {"stone": 2}, "health": 75,
+		"text": "A stronger passage for allies and travelers. Holds back raiders.",
+	},
+	"wood_bridge": {
+		"name": "Wooden Bridge", "cost": {"wood": 1},
+		"text": "Cross water one tile at a time. Start at the bank. Wood burns over magma.",
+	},
+	"stone_bridge": {
+		"name": "Stone Bridge", "cost": {"stone": 1},
+		"text": "Cross water or magma one tile at a time. Start at the bank.",
+	},
 	"tower": {
 		"name": "Watchtower", "cost": {"wood": 4},
-		"text": "Post a lookout to spot raids and migrants. Archers also hunt %s by day.",
+		"text": TOWER_DETAIL,
+	},
+	"stone_tower": {
+		"name": "Stone Tower", "cost": {"stone": 4},
+		"text": TOWER_DETAIL,
 	},
 	"barracks": {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},
@@ -168,8 +203,10 @@ const BUILDINGS = {
 }
 
 const TROOPS = ["guard", "archer", "priest"]
+const TOWER_SLOTS = {"guard": "guard", "archer": "deck", "priest": "deck"}
 const POST_SLOTS = {
-	"tower": {"guard": "guard", "archer": "deck", "priest": "deck"},
+	"tower": TOWER_SLOTS,
+	"stone_tower": TOWER_SLOTS,
 	"campfire": {"guard": "guard", "archer": "archer"},
 	"hunting_hut": {"archer": "hunter"},
 }

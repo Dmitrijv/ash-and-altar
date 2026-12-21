@@ -25,6 +25,7 @@ static func encode_run(run: Dictionary) -> String:
 	data.erase("hearth")
 	data.erase("raidPaths")
 	data.map = run.map.duplicate()
+	data.map.structures = run.map.structures.values()
 	data.map.erase("nodeByCell")
 	data.map.erase("schoolPools")
 	data.map.erase("schoolChange")
@@ -107,7 +108,7 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 		if id == "boar" and not cart.has("rolled"):
 			return false
 		if cart.has("rolled"):
-			if not _fields(cart, [], ["rolled"]) or cart.rolled < 0 or not Rules.land(map, cart.x, cart.y):
+			if not _fields(cart, [], ["rolled"]) or cart.rolled < 0 or not Rules.land(map, cart.x, cart.y, Rules.Travel.BREACH):
 				return false
 		else:
 			if not _landmark(s, cart, jobs) or Rules.distance(s.hearth, cart) < Rules.Cart.CLEARANCE:
@@ -119,7 +120,7 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 				return false
 			var last: Dictionary = cart
 			for point: Variant in cart.trail:
-				if not _position(point, map) or not Rules.land(map, point.x, point.y) or Rules.distance(last, point) > 3:
+				if not _position(point, map) or not Rules.land(map, point.x, point.y, Rules.Travel.BREACH) or Rules.distance(last, point) > 3:
 					return false
 				last = point
 		if cart.amount or cart.has("trail"):
@@ -143,7 +144,7 @@ static func _grazing_animal(s: Dictionary, animal: Dictionary, id: String) -> bo
 		return false
 	if animal.graze < 0 or animal.graze > animal.rest or animal.rest > 16:
 		return false
-	if animal.has("goal") and (not _position(animal.goal, s.map) or not Rules.land(s.map, animal.goal.x, animal.goal.y)):
+	if animal.has("goal") and (not _position(animal.goal, s.map) or not Rules.land(s.map, animal.goal.x, animal.goal.y, Rules.Travel.BREACH)):
 		return false
 	if animal.has("fleeing") and (not s.hearth or animal.variant < Rules.HERD_SIZE or animal.fleeing != true):
 		return false
@@ -163,7 +164,7 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 	var pending := {}
 	for id: String in s.wildlife:
 		var animal: Variant = s.wildlife[id]
-		if not _actor(animal, kinds, s.map) or animal.get("id") != id or not Rules.land(s.map, animal.x, animal.y):
+		if not _actor(animal, kinds, s.map) or animal.get("id") != id or not Rules.land(s.map, animal.x, animal.y, Rules.Travel.BREACH):
 			return false
 		if animal.kind == "crab":
 			if animal.hp or not id.begins_with("crab") or not id.substr(4).is_valid_int():
@@ -192,6 +193,10 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 
 static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Dictionary = s.map
+	var structures: Variant = valley.get("structures", [])
+	if not structures is Array:
+		return false
+	valley.structures = {}
 	if not valley.get("tiles") is Array or valley.tiles.size() != valley.cols * valley.rows or not valley.get("nodes") is Array:
 		return false
 	var ashlands := Rules.is_ashlands(valley)
@@ -255,6 +260,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	for i in s.buildings.size():
 		var b: Variant = s.buildings[i]
 		if not _position(b, valley) or b.get("id") != "b" + str(i) or b.get("kind") not in Rules.BUILDINGS or b.kind == "altar":
+			return false
+		if b.kind in Rules.FORTIFICATIONS:
 			return false
 		if not _fields(b, ["level"], ["boost", "cooldown"]) or b.level < 1 or b.level > 3:
 			return false
@@ -321,7 +328,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 					return false
 				if Rules.distance(b, b.search) > Rules.Hunting.DAY_RADIUS:
 					return false
-		elif b.kind == "tower" and b.level > 1:
+		elif b.kind in Rules.TOWERS and b.level > 1:
 			if has_perch or b.level != 2:
 				return false
 			has_perch = true
@@ -329,13 +336,39 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.kind in altars or b.level != 1 or Rules.research_lock(s, b.kind):
 				return false
 			altars.append(b.kind)
-	if not _carts(s, jobs, has_perch):
+	if not _structures(s, structures) or not _carts(s, jobs, has_perch):
 		return false
 	if not valley.get("schools") is Array or not _water_cells(valley, valley.schools):
 		return false
 	# Population validation resolves jobs against the validated resources.
 	Rules.index_resources(valley)
 	return s.hearth != null or (not s.buildings and not s.enemies and not s.visitors and not s.elapsed)
+
+
+static func _structures(s: Dictionary, pieces: Array) -> bool:
+	if not pieces:
+		return true
+	if not s.hearth:
+		return false
+	# Rebuild the tile index before checking carts, wildlife and unfinished sites.
+	var settlement := s.duplicate()
+	settlement.sites = {}
+	for piece: Variant in pieces:
+		if not _position(piece, s.map) or piece.get("kind") not in Rules.FORTIFICATIONS:
+			return false
+		if Rules.ground_error(settlement, piece, piece.kind):
+			return false
+		if piece.kind in Rules.BRIDGES:
+			if piece.has("hp") or piece.has("hit"):
+				return false
+		else:
+			if not _fields(piece, [], ["hp"]) or piece.hp <= 0 or piece.hp > Rules.BUILDINGS[piece.kind].health:
+				return false
+			if piece.has("hit") and not _number(piece.hit):
+				return false
+		var cell := Rules._index(s.map, piece.x, piece.y)
+		s.map.structures[cell] = piece
+	return true
 
 
 static func _construction(s: Dictionary, jobs: Dictionary) -> bool:
@@ -537,7 +570,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			if carts.has(p.job) and p.id == carts[p.job].get("pusher"):
 				if p.kind != "settler" or p.carrying != null:
 					return false
-				if not Rules.land(s.map, p.x, p.y):
+				if not Rules.land(s.map, p.x, p.y, Rules.Travel.BREACH):
 					return false
 				pushers[p.job] = true
 				continue
@@ -610,7 +643,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 			if e.life > Rules.Crab.VISIT_TIME or e.root < 0 or e.root >= s.map.tiles.size() or not _position(e.get("shore"), s.map):
 				return false
-			if not Rules.land(s.map, e.shore.x, e.shore.y) or e.feeding < 0 or e.feeding > Rules.Crab.FEED_TIME:
+			if not Rules.land(s.map, e.shore.x, e.shore.y, Rules.Travel.BREACH) or e.feeding < 0 or e.feeding > Rules.Crab.FEED_TIME:
 				return false
 			crab = true
 		if e.kind == "boar":
