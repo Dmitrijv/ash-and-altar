@@ -478,9 +478,7 @@ func play(name: String) -> void:
 	elif name in ["build", "council", "visitor"]:
 		open(name)
 	elif name == "power":
-		var issue := Rules.cast(game)
-		if issue:
-			error(issue)
+		Rules.cast(game)
 
 
 func place(name: String, direction: Vector2i) -> void:

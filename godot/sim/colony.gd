@@ -344,7 +344,7 @@ static func uproot(s: Dictionary, node: Dictionary) -> String:
 		post_news(s, PLANTS[node.kind].name, node.kind, 1)
 		s.sounds.append("gather")
 	else:
-		announce(s, "Roots broke  ·  No sapling", "back")
+		announce(s, "No sapling", "back")
 	return ""
 
 
@@ -567,7 +567,7 @@ static func improve_hut(s: Dictionary, hut: Dictionary, boat: bool) -> String:
 	else:
 		hut.level = 2
 	effect(s, "ring", hut, hut, "#8de9ef", 0.6)
-	announce(s, "Boat built" if boat else "Hut upgraded  ·  Ready to build a boat", "build")
+	announce(s, "Boat built" if boat else "Hut upgraded", "build")
 	return ""
 
 
@@ -603,7 +603,7 @@ static func add_perch(s: Dictionary, tower: Dictionary) -> String:
 		return issue
 	tower.level = 2
 	effect(s, "ring", tower, tower, Cart.LOADS.cart.color, 0.6)
-	announce(s, "Second perch built  ·  A posted archer can hit two foes", "build")
+	announce(s, "Second perch built", "build")
 	return ""
 
 
@@ -930,7 +930,7 @@ static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 		if s.people.size() >= capacity(s):
 			return "Build a cottage first"
 		var p := add_settler(s, visitor, visitor.id)
-		announce(s, p.name + " joins the settlement", "arrival")
+		announce(s, p.name + " joined", "arrival")
 	elif visitor.role == "merchant":
 		announce(s, "The merchant folds the awning", "back")
 	else:
@@ -1173,7 +1173,7 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 	Tavern.serve(inn, "cabbage" if plot.crop == "cabbage" else "farm")
 	var yield_amount := harvest(s)
 	s.stock.food += yield_amount
-	post_news(s, "Food harvested", "food", yield_amount)
+	post_news(s, RESOURCES.food.name, "food", yield_amount)
 	effect(s, "ring", plot, plot, "#c6f684")
 	s.sounds.append("gather")
 
@@ -1271,14 +1271,11 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			destination.amount += p.load
 		else:
 			s.stock[p.carrying] += p.load
-			if p.carrying != "relic" and node.kind not in ["fishery", "deer", "lizard", "crab"]:
-				post_news(s, RESOURCES[p.carrying].name + " delivered", p.carrying, p.load)
+			if node.kind not in ["fishery", "deer", "lizard", "crab"]:
+				post_news(s, RESOURCES[p.carrying].name, p.carrying, p.load)
 		if p.carrying == "food":
 			Tavern.serve(Tavern.find(s), node.kind)
-		if p.carrying == "relic":
-			announce(s, "Relic delivered to the " + BUILDINGS[destination.kind].name.to_lower(), "research")
-		else:
-			s.sounds.append("gather")
+		s.sounds.append("research" if p.carrying == "relic" else "gather")
 		effect(s, "ring", p, p, "#ffda80")
 		if node.kind == "fishery":
 			Fishing.delivered(s, p, node)
@@ -1286,7 +1283,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			s.wildlife.erase(node.id)
 			p.job = null
 			var meat := "Venison" if node.kind == "deer" else String(node.kind).capitalize()
-			post_news(s, meat + " delivered", "food", p.load)
+			post_news(s, meat, "food", p.load)
 		elif node.kind == "woodcutter_hut" or not node.amount:
 			p.job = null
 			p.erase("dig")

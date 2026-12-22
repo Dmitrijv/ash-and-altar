@@ -72,6 +72,7 @@ static func run() -> Array:
 	resource_targets(errors)
 	choices(errors)
 	hud(errors)
+	food_news(errors)
 	traveler(errors)
 	veteran(errors)
 	lose_and_retry(errors)
@@ -97,17 +98,17 @@ static func hud(errors: Array) -> void:
 	var feed := Feed.new()
 	if Fixtures.build(s, "tower", Rules.suggested_site(s, "tower")):
 		errors.append("Could not build the HUD test tower")
-	Rules.post_news(s, "Timber delivered", "wood", 2)
+	Rules.post_news(s, "Timber", "wood", 2)
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or saved.news.size() != 1 or saved.news[0].text != "Watchtower built":
 		errors.append("Continue must only restore the last active announcement")
 	feed.update(canvas, 0, false)
-	if s.news or feed.rows.map(func(row): return row.title) != ["Hearth lit", "Watchtower built", "Timber delivered", "Out of food"]:
+	if s.news or feed.rows.map(func(row): return row.title) != ["Hearth lit", "Watchtower built", "Timber", "Out of food"]:
 		errors.append("Same-frame news and a shortage must coexist with guidance off")
 	elif feed.rows[1].icon != "hammer":
 		errors.append("Completed construction must show a hammer")
 	feed.update(canvas, Feed.DURATION - 1, false)
-	Rules.post_news(s, "Timber delivered", "wood", 3)
+	Rules.post_news(s, "Timber", "wood", 3)
 	feed.update(canvas, 0, false)
 	feed.update(canvas, 2, false)
 	if feed.rows.size() != 2 or feed.rows[0].accent != "+5":
@@ -121,11 +122,46 @@ static func hud(errors: Array) -> void:
 	feed.update(canvas, Feed.DURATION, false)
 	if feed.rows or Hud.stock(s) != ["wood", "food", "relic"]:
 		errors.append("Restocking must clear the warning and restore resource order")
+	s.sounds.clear()
+	actions(ui, ["power", "power"])
+	if not s.hero.power or s.sounds != ["power"] or s.news or ui.error_time:
+		errors.append("Casting twice should play one power sound and leave the feed clear")
 	ui.options.hints = true
 	feed.update(canvas, 1, true)
 	feed.update(canvas, 1, true)
 	if feed.rows.size() != 1 or feed.rows[0].title != "Raiders in sight":
 		errors.append("Combat should replace guidance with a single raid alert")
+	canvas.free()
+
+
+static func food_news(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("ember", 42)
+	ui.action("accept")
+	ui.options.hints = false
+	var s := ui.game
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	var bush: Dictionary = Rules.find_work(s, "berries")
+	var expected: float = bush.amount + Rules.harvest(s)
+	if Fixtures.build(s, "farm", Rules.suggested_site(s)):
+		errors.append("Could not build a farm")
+		return
+	var plot: Dictionary = s.buildings.back()
+	if Rules.assign(s, plot) or Rules.assign(s, bush):
+		errors.append("Could not start farming and foraging")
+		return
+	var farmer: Dictionary = Rules.worker(s, plot)
+	farmer.work = Rules.HARVEST_TIME / 2
+
+	s.news.clear()
+	var canvas := Paint.new()
+	canvas.ui = ui
+	var feed := Feed.new()
+	for tick in 600:
+		Rules.step(s)
+		feed.update(canvas, Rules.STEP, false)
+	if feed.rows.size() != 1 or feed.rows[0].title != "Food" or feed.rows[0].amount != expected:
+		errors.append("Harvests and foraged food must share one total")
 	canvas.free()
 
 

@@ -235,7 +235,7 @@ static func cast(s: Dictionary) -> String:
 		for p in s.people:
 			if p.kind == "priest":
 				_restore_mana(p, mana)
-	announce(s, def.power, "toll" if h.kind == "cantor" else "power", 1.5)
+	s.sounds.append("toll" if h.kind == "cantor" else "power")
 	return ""
 
 

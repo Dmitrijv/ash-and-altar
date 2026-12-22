@@ -103,9 +103,6 @@ func _announce(c: Paint, event: Dictionary) -> void:
 		"settle", "dawn":
 			row.color = Paint.GOLD
 			row.icon = "fire" if event.kind == "settle" else "sun"
-		"power", "toll":
-			row.color = Color(Rules.hero_data(c.ui.game).color)
-			row.icon = c.ui.game.hero.kind
 		"move":
 			row.color = Color("b0daed")
 

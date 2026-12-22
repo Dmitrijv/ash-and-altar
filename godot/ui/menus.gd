@@ -169,7 +169,7 @@ static func objective(s: Dictionary) -> String:
 			break
 	if not has_food:
 		if Rules.Tech.FARMING in s.tech:
-			return "Build a plantation to feed your settlers"
+			return "Build a plantation"
 		if ashlands:
 			if Rules.Tech.HUNTING in s.tech:
 				return "Build a Hunter's Hut near the lizards on the map"
