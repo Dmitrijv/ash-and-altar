@@ -263,6 +263,8 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			dst = Rect2(x - 96, y - 126, 192, 216)
 		elif kind == "hunting_hut":
 			dst = Rect2(x - 96, y - 111, 192, 216)
+		elif kind == "woodcutter_hut":
+			dst.position.y -= 12
 		elif kind == "fishery":
 			dst = Rect2(x - 96, y - 126, 192, 216)
 		elif kind in Rules.CROPS:
@@ -279,6 +281,8 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			var berth := dst.position + (Sprites.PIVOT + Vector2.LEFT * Rules.TILE) * 2
 			Sprites.Fishing.slipway(self, berth, Vector2.LEFT, 2)
 		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], dst, Rect2(frame_x, 0, 64, 72))
+		if kind == "woodcutter_hut":
+			Sprites.draw_timber(self, dst, Rules.TIMBER_BUNDLE)
 		if ui.panel in ["fishery", "hunting_hut"]:
 			Sprites.draw_stores(self, ui.game, ui.hut if ui.panel == "fishery" else ui.post, dst)
 		return

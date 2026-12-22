@@ -31,7 +31,15 @@ Open **Build** after lighting the hearth. The mint outline shows the current bui
 
 Place a Forward Campfire on one open tile inside the mint outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot and stay there during rallies.
 
-Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Lumber Mill for its bonus. Cart crews still return to the hearth.
+Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Woodcutter's Hut or a Lumber Mill. Only deliveries to the mill earn extra timber. Cart crews still return to the hearth.
+
+## Woodcutter's Hut
+
+Research Toolcraft and spend four timber to build a hut on a Cottage-sized site. The gold ring and arrows show which trees are within five tiles. Workers fell and split those trees 20% faster once the hut is complete. Overlapping huts give the bonus once.
+
+Interact with the hut to assign a settler to the nearest free tree. Woodcutters leave timber on the rack and return to chopping. The rack shows up to six logs. Approach the hut for the exact count.
+
+In safe daylight an idle settler collects up to six timber per trip, after food pickups. Timber enters shared stock when the hauler reaches the hearth. If the hauler falls, the bundle returns to the rack.
 
 ## Windmills
 
@@ -114,7 +122,7 @@ Travelers reserve their IDs and trades on the way in. A group waits one full day
 
 Placement pays for a building and reserves its footprint. The `sites` dictionary stores unfinished work in placement order. Each builder takes the site's ID as a job. Progress starts on arrival and survives recall, death and reload. Completed walls, gates and bridges live in `map.structures`, indexed by tile on load. Losing a wall leaves the building IDs in `buildings` intact. Lighting the hearth and planting saplings are immediate.
 
-Haulers bound for a mill or campfire save the building index in `dropoff`. Loading an older timber delivery converts its `mill` index to `dropoff`.
+Trees save the time of the felling strike in `felledAt`. Felling yields no timber. Workers split the log for each load, even after recall or a reload. Haulers bound for a mill, Woodcutter's Hut or campfire save the building index in `dropoff`. Loading an older timber delivery converts its `mill` index to `dropoff`. The Woodcutter's Hut saves waiting timber in `amount`. A hauler carrying a bundle to the hearth uses the hut ID as their job.
 
 Each Plantation saves its own crop. New plots and older saves start with wheat. Changing crops keeps the farmer and harvest progress. Wheat serves grain and cabbage serves greens. A rye harvest fills an empty Tavern keg in place of food. With a full keg or no Tavern, rye feeds the camp like wheat.
 

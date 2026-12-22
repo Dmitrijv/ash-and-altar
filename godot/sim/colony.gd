@@ -6,6 +6,7 @@ const Hunting = preload("res://sim/hunting.gd")
 const Tavern = preload("res://sim/tavern.gd")
 const ENLIST_COST = {"food": 3}
 const HAUL_REACH = 12
+const AXE_INTERVAL := 1.15
 const TRADES = ["wood", "berries", "stone", "relic"]
 const TRADE_NAMES = {"wood": "Woodcutter", "berries": "Forager", "stone": "Miner", "relic": "Courier"}
 
@@ -66,6 +67,8 @@ static func research_lock(s: Dictionary, kind: String) -> String:
 			return "No water in the Ashlands"
 		if Tech.FISHING not in s.tech:
 			return "Research Fishing"
+	if kind == "woodcutter_hut" and Tech.TOOLCRAFT not in s.tech:
+		return "Research Toolcraft"
 	if kind == "mill" and Tech.MILLING not in s.tech:
 		return "Research Milling"
 	if kind == "quarry" and Tech.QUARRYING not in s.tech:
@@ -266,7 +269,7 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 		for b: Dictionary in s.buildings:
 			if b.kind == "campfire" and distance(b, s.hero) < distance(fire, s.hero):
 				fire = b
-	var tree: Variant = find_work(s, "wood", fire) if kind == "mill" else null
+	var tree: Variant = find_work(s, "wood", fire) if kind in ["mill", "woodcutter_hut"] else null
 	var origin := Vector2(tree.x, tree.y) if tree else Vector2(fire.x, fire.y)
 	# Preserve search order for equally distant sites. Array.sort_custom is unstable.
 	var by_distance := {}
@@ -531,6 +534,8 @@ static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> vo
 		b.brew = ""
 	elif kind == "quarry":
 		b.amount = bonus(s, Tech.QUARRYING)
+	elif kind == "woodcutter_hut":
+		b.amount = 0
 	effect(s, "ring", b, b, "#ffdc85", 0.6)
 	if kind == "fire":
 		s.hearth = b
@@ -675,7 +680,7 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 		return "Plant unavailable"
 	if target.kind == "fishery" and not s.buildings.any(func(b): return is_same(b, target)):
 		return "Choose a Fisherman's Hut"
-	if target.kind == "mill":
+	if target.kind in ["mill", "woodcutter_hut"]:
 		return "Assign a worker to a tree"
 	if target.kind == "windmill":
 		return "Assign a farmer to nearby wheat"
@@ -1183,8 +1188,24 @@ static func _trip_length(map: Dictionary, start: Dictionary, end: Dictionary) ->
 	return distance(start, route.back()) + (route.size() - 1) * TILE
 
 
+static func timber_in_range(s: Dictionary, hut: Dictionary) -> Array[Dictionary]:
+	var trees: Array[Dictionary] = []
+	var area := Rect2(Vector2(hut.x, hut.y), Vector2.ZERO).grow(WOODCUTTER_RADIUS)
+	for node in resources_in(s.map, area):
+		if node.kind == "wood" and node.amount and distance(hut, node) <= WOODCUTTER_RADIUS:
+			trees.append(node)
+	return trees
+
+
+static func woodcutter_bonus(s: Dictionary, tree: Dictionary) -> int:
+	for b in s.buildings:
+		if b.kind == "woodcutter_hut" and distance(b, tree) <= WOODCUTTER_RADIUS:
+			return WOODCUTTER_BONUS
+	return 0
+
+
 static func accepts_delivery(kind: String, cargo: String) -> bool:
-	return kind == "campfire" or (kind == "mill" and cargo == "wood")
+	return kind == "campfire" or (cargo == "wood" and kind in ["mill", "woodcutter_hut"])
 
 
 static func delivery_destination(s: Dictionary, start: Dictionary, cargo: String) -> Dictionary:
@@ -1212,7 +1233,26 @@ static func _choose_dropoff(s: Dictionary, p: Dictionary) -> void:
 
 # Whole numbers mark contact after the initial windup.
 static func tool_swing(resource: String, work: float) -> float:
-	return work / (1.15 if resource == "wood" else 1.5) - 0.6
+	return work / (AXE_INTERVAL if resource == "wood" else 1.5) - 0.6
+
+
+static func _tool_strike(s: Dictionary, p: Dictionary, node: Dictionary, previous: float, duration: float) -> void:
+	var swing := floori(tool_swing(node.kind, p.work))
+	if swing == floori(tool_swing(node.kind, previous)):
+		return
+	var nearby := distance(s.hero, p) <= 12 * TILE
+	if nearby:
+		s.sounds.append("chop" if node.kind == "wood" else "mine")
+	if node.kind != "wood" or node.has("felledAt"):
+		return
+
+	var halfway := floori(tool_swing(node.kind, duration * 0.5))
+	if swing >= halfway:
+		node.felledAt = s.elapsed
+		# Older saves and tools researched mid-job can already be past the felling strike.
+		p.work -= (swing - halfway) * AXE_INTERVAL
+		if nearby:
+			s.sounds.append("tree-fall")
 
 
 static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> void:
@@ -1228,7 +1268,10 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			var extra: int = destination.get("offcuts", 0) + p.load * bonus(s, Tech.MILLING)
 			p.load += floori(extra / 100.0)
 			destination.offcuts = extra % 100
-		s.stock[p.carrying] += p.load
+		if destination.kind == "woodcutter_hut":
+			destination.amount += p.load
+		else:
+			s.stock[p.carrying] += p.load
 		if p.carrying == "food":
 			Tavern.serve(Tavern.find(s), node.kind)
 		if p.carrying == "relic":
@@ -1244,7 +1287,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			if not s.messageTime:
 				var meat := "Venison" if node.kind == "deer" else String(node.kind).capitalize()
 				announce(s, "%s delivered  ·  +%d food" % [meat, p.load], "")
-		elif not node.amount:
+		elif node.kind == "woodcutter_hut" or not node.amount:
 			p.job = null
 			p.erase("dig")
 			if node.kind == "quarry":
@@ -1258,15 +1301,18 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 	var resource: String = "stone" if node.kind == "quarry" else node.kind
 	var previous: float = p.work
 	var uses_tool := resource in ["wood", "stone"]
-	p.work += dt * multiplier(s, Tech.TOOLCRAFT) if uses_tool else dt
+	var rate := multiplier(s, Tech.TOOLCRAFT) if uses_tool else 1.0
+	if resource == "wood":
+		rate *= 1.0 + woodcutter_bonus(s, node) / 100.0
+	p.work += dt * rate
 
 	var duration: float = Tech.NODES[Tech.TOOLS].gather if Tech.TOOLS in s.tech else 2.3
 	if resource in GATHER_SCALE:
 		duration *= GATHER_SCALE[resource]
-	if p.work + 0.000001 < duration:
-		if uses_tool and floori(tool_swing(resource, p.work)) > floori(tool_swing(resource, previous)) \
-				and distance(s.hero, p) <= 12 * TILE:
-			s.sounds.append("chop" if resource == "wood" else "mine")
+	var standing := resource == "wood" and not node.has("felledAt")
+	if standing or p.work + 0.000001 < duration:
+		if uses_tool:
+			_tool_strike(s, p, node, previous, duration)
 		return
 
 	p.work = 0.0
@@ -1294,13 +1340,19 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 	if not p.hp or p.kind != "settler":
 		return
 	if not p.job:
-		if trips.has(p.id):
-			var pickup: Dictionary = trips[p.id]
-			fetch_food(s, p, pickup, pickup.get("food", Hunting.yield_food(s)), dt)
+		if not trips.has(p.id):
+			fall_back(s, p, dt, s.hearth)
+			return
+		var pickup: Dictionary = trips[p.id]
+		if pickup.get("kind") == "woodcutter_hut":
+			# Go straight to the hearth. The nearest timber drop-off is this hut.
+			fetch_cargo(s, p, pickup, "wood", mini(pickup.amount, TIMBER_BUNDLE), dt)
+			if p.carrying:
+				pickup.amount -= p.load
+		else:
+			fetch_cargo(s, p, pickup, "food", pickup.get("food", Hunting.yield_food(s)), dt)
 			if p.carrying:
 				_choose_dropoff(s, p)
-		else:
-			fall_back(s, p, dt, s.hearth)
 		return
 	var target: Dictionary = employed_at(s, p)
 	if s.sites.has(p.job):

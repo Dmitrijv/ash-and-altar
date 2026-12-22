@@ -19,6 +19,7 @@ const WEATHER_DURATION = Vector2i(480, 720)
 const THUNDER_INTERVAL = 30
 const RAIN_GROWTH = 1.15
 const GATHER_SCALE = {"wood": 6, "stone": 8}
+const TREE_FALL_TIME := 0.65
 const STARTING_STOCK = {"wood": 12, "stone": 3, "food": 20.0, "relic": 0}
 
 const POWER_RADIUS = 128
@@ -88,6 +89,9 @@ const BRIDGES = ["wood_bridge", "stone_bridge"]
 const FORTIFICATIONS = WALLS + GATES + BRIDGES
 const WINDMILL_BONUS = 20
 const FULL_WINDMILL_BONUS = 30
+const WOODCUTTER_RADIUS := 5 * TILE
+const WOODCUTTER_BONUS := 20
+const TIMBER_BUNDLE := 6
 
 const BUILDINGS = {
 	"fire": {"name": "Hearth", "cost": {}},
@@ -106,6 +110,10 @@ const BUILDINGS = {
 	"hunting_hut": {
 		"name": "Hunter's Hut", "cost": {"wood": 5},
 		"text": "An archer brings %s to the hut by day. Idle settlers collect the meat.",
+	},
+	"woodcutter_hut": {
+		"name": "Woodcutter's Hut", "cost": {"wood": 4},
+		"text": "Chop %d%% faster within %d tiles. Idle settlers haul stored timber to the hearth.",
 	},
 	"mill": {
 		"name": "Lumber Mill", "cost": {"wood": 5, "stone": 1},

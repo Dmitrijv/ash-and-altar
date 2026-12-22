@@ -67,8 +67,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = "Sun Forge  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
 	elif target.kind == "cart":
 		label = Rules.Cart.LOADS[target.id].name
-	elif target.kind == "mill":
-		label = "Lumber Mill  ·  Chop nearby timber"
+	elif target.kind in ["mill", "woodcutter_hut"]:
+		label = Rules.BUILDINGS[target.kind].name + "  ·  Chop nearby timber"
+		if target.kind == "woodcutter_hut" and target.amount:
+			label += "  ·  %d timber waiting" % target.amount
 	elif target.kind == "windmill":
 		var pairs := Rules.windmill_pairs(s, target)
 		label = "Windmill  ·  Staff wheat on opposite sides"
@@ -138,6 +140,8 @@ static func objective(s: Dictionary) -> String:
 		for hut: Dictionary in s.buildings:
 			if hut.has("fish") and Rules.stored_food(s, hut):
 				return "Free a settler in People to haul fish from the hut"
+			if hut.kind == "woodcutter_hut" and hut.amount and not Rules.worker(s, hut):
+				return "Free a settler in People to haul timber to the hearth"
 	if hungry(s):
 		return "Hungry settlers! Forage, farm or hunt" if ashlands else "Hungry settlers! Forage, farm or fish"
 	if Rules.night(s):
@@ -205,7 +209,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 		kinds = ["farm", "tower", "barracks", "archery", "house", "fishery"]
 		if hero.has("building"):
 			kinds.append(hero.building)
-		kinds.append_array(["tavern", "windmill", "hunting_hut", "mill", "quarry", "campfire", "shrine", "chapel", hero.altar])
+		kinds.append_array(["tavern", "windmill", "hunting_hut", "mill", "quarry", "woodcutter_hut", "campfire", "shrine", "chapel", hero.altar])
 		kinds.append_array(Rules.COMMON_ALTARS)
 	for kind: String in kinds:
 		if Rules.research_lock(s, kind):
@@ -231,6 +235,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 			"chapel": detail = detail % Rules.troop_limit(s, "priest")
 			"house": detail = detail % Rules.cottage_beds(s)
 			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
+			"woodcutter_hut": detail = detail % [Rules.WOODCUTTER_BONUS, Rules.WOODCUTTER_RADIUS / Rules.TILE]
 			"windmill": detail = detail % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS]
 			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
 			"mercy_altar", "wrath_altar": detail = detail % Rules.altar_strength(s, kind)
@@ -318,9 +323,11 @@ static func work(s: Dictionary) -> Array:
 				unavailable = "No free quarries with stone"
 			"wood":
 				title = resource_action(kind)
-				detail = "Chop the nearest free tree and carry the timber home."
+				detail = "Fell a tree, split the log and carry the timber home."
 				if has_building(s, "mill"):
 					detail = "Workers bring in %d%% more timber when a Lumber Mill is closer." % Rules.bonus(s, Rules.Tech.MILLING)
+				elif has_building(s, "woodcutter_hut"):
+					detail = "Workers take timber to the nearest drop-off."
 			_:
 				title = resource_action(kind)
 				detail = "Work the nearest free site. Goods count on delivery at the hearth or a campfire."
@@ -377,7 +384,13 @@ static func roster(s: Dictionary) -> Array:
 				"ashroot": role = "Digging Ashroot" if person.has("dig") else "Ashroot shoots"
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
-				"wood": role = "Timber to mill" if dropoff == "mill" else "Timber"
+				"woodcutter_hut": role = "%d timber to hearth" % person.load
+				"wood":
+					role = "Timber"
+					if dropoff == "mill":
+						role = "Timber to mill"
+					elif dropoff == "woodcutter_hut":
+						role = "Timber to hut"
 				_: role = Rules.RESOURCES[job.kind].name
 		var issue := ""
 		if job and job.kind == "cart" and job.has("trail"):

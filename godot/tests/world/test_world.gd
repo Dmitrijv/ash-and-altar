@@ -79,8 +79,10 @@ static func run() -> Array[String]:
 		errors.append("Watchtower perch must use one building cell")
 	if Sprites.CONSTRUCTION.get_size() != Vector2(256, 216):
 		errors.append("Construction needs three building stages and a column for the hammer")
-	if Sprites.GATHERING.get_size() != Sprites.CELL * 8:
-		errors.append("Gathering needs eight poses for each tool and settler")
+	if Sprites.GATHERING.get_size() != Sprites.CELL * Vector2(8, 12):
+		errors.append("Gathering needs eight poses per settler for felling, mining and splitting")
+	if Sprites.TIMBER_STACK.get_size() != Vector2(24 * Rules.TIMBER_BUNDLE, 26):
+		errors.append("The wood rack needs one frame per timber in a bundle")
 	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
 		errors.append("Rowboat must use two layers of eight frames")
 	if Sprites.Fishing.BOAT_ENDS.get_size() != Vector2(128, 72):
@@ -391,6 +393,15 @@ static func _gathering(errors: Array[String]) -> void:
 			previous = int(frame.x)
 		if seen.size() != 8:
 			errors.append("Missing swing poses for " + kind)
+		if kind == "wood":
+			for tick in 160:
+				s.sounds.clear()
+				Rules.step(s)
+				if target.has("felledAt") and s.sounds == ["chop"]:
+					break
+			var split: Dictionary = world._gathering_poses(s).people[1]
+			if split.gathering.position != Vector2(5, 9) * Sprites.CELL:
+				errors.append("The next axe strike should land on the log")
 		Rules.release(s, worker)
 		if world._gathering_poses(s).people[1].has("gathering"):
 			errors.append("Recalled worker kept swinging at " + kind)
@@ -405,7 +416,10 @@ static func _tree_fades(errors: Array[String]) -> void:
 		tree.merge({"kind": "wood", "id": str(cell)})
 		map.nodes.append(tree)
 	Rules.index_resources(map)
-	for kind: String in ["wolf", "mill", "quarry", "cart"]:
+	var timber: Dictionary = map.nodes[40]
+	if World._faded_trees(map, [timber]) != {"49": true}:
+		errors.append("Only the foreground tree should fade over a woodcutting job")
+	for kind: String in ["wolf", "mill", "woodcutter_hut", "quarry", "cart"]:
 		for x: float in [0.0, 61.999, 64.0, 88.0, 215.5]:
 			var targets := [{"kind": kind, "x": x, "y": 63.0}]
 			var faded := World._faded_trees(map, targets)

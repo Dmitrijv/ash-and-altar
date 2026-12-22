@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_toolcraft, _mill_site, _mill, _windmill, _routes, _quarry, _remote]:
+	for check in [_toolcraft, _woodcutter_hut, _timber_pickup, _mill_site, _mill, _windmill, _routes, _quarry, _remote]:
 		var error: String = check.call()
 		if error:
 			errors.append("Industry %s: %s" % [check.get_method(), error])
@@ -53,6 +53,110 @@ static func _toolcraft() -> String:
 		Rules.feed_and_work(s, p, 1)
 		if p.work != (1.0 if kind == "berries" else 1.25):
 			return "incorrect gathering speed for " + kind
+	return ""
+
+
+static func _woodcutter_hut() -> String:
+	var s := _camp()
+	var before: int = s.stock.wood
+	var site := Rules.suggested_site(s, "woodcutter_hut")
+	if not Rules.build(s, "woodcutter_hut", site) or s.stock.wood != before:
+		return "built or paid before Toolcraft"
+	s.tech = [Tech.TOOLCRAFT]
+	if Rules.site_rect(site, "woodcutter_hut") != Rules.site_rect(site, "house"):
+		return "different footprint from a Cottage"
+	if Rules.build(s, "woodcutter_hut", site) or s.stock.wood != before - 4:
+		return "hut construction or cost"
+	var tree: Dictionary = Rules.find_work(s, "wood", site)
+	if tree not in Rules.timber_in_range(s, site) or Rules.woodcutter_bonus(s, tree):
+		return "missed nearby tree in preview or sped up work before completion"
+	Fixtures.finish(s)
+	var hut: Dictionary = s.buildings.back()
+	if not Rules.assign(s, hut) or Rules.delivery_destination(s, hut, "stone") != s.hearth:
+		return "staffed the hut or accepted stone"
+	var edge := {"x": hut.x + 5 * Rules.TILE, "y": hut.y}
+	if Rules.woodcutter_bonus(s, edge) != 20:
+		return "missed tree at the edge"
+	edge.x += 1
+	if Rules.woodcutter_bonus(s, edge):
+		return "sped up work outside the ring"
+	var p: Dictionary = s.people[0]
+	if Rules.assign(s, tree, p.id):
+		return "tree assignment"
+	p.x = tree.x
+	p.y = tree.y
+	s.buildings.append(hut.duplicate())
+	Rules.step(s)
+	s.buildings.pop_back()
+	if not is_equal_approx(p.work, Rules.STEP * 1.25 * 1.2):
+		return "hut speed stacked or lost Toolcraft"
+	for tick in 300:
+		Rules.step(s)
+		if p.carrying:
+			break
+	if p.get("dropoff") != s.buildings.find(hut) or p.load != 2 or s.stock.wood != before - 4:
+		return "wrong drop-off, load or early credit"
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or saved.people[0].get("dropoff") != p.dropoff:
+		return "lost hut delivery on reload"
+	for tick in 180:
+		Rules.step(saved)
+		if not saved.people[0].carrying:
+			break
+	if saved.stock.wood != before - 4 or saved.buildings.back().amount != 2 or Rules.distance(saved.people[0], hut) > 19:
+		return "timber should wait at the hut without entering shared stock"
+	s = Saves.decode_run(Saves.encode_run(saved))
+	if not s or s.buildings.back().amount != 2:
+		return "lost stored timber on reload"
+	hut = s.buildings.back()
+	for tick in 180:
+		Rules.step(s)
+		if Rules.worker(s, hut):
+			break
+	var hauler: Variant = Rules.worker(s, hut)
+	if not hauler or hauler.carrying != "wood" or hauler.load != 2 or hauler.has("dropoff") or hut.amount or s.stock.wood != before - 4:
+		return "idle settler did not collect the timber for the hearth"
+	saved = Saves.decode_run(Saves.encode_run(s))
+	if not saved:
+		return "lost timber on the way to the hearth"
+	for tick in 180:
+		Rules.step(saved)
+		if not Rules.worker(saved, saved.buildings.back()):
+			break
+	if saved.stock.wood != before - 2 or saved.buildings.back().amount or saved.people[0].job != tree.id:
+		return "hearth delivery or ongoing woodcutting"
+	return ""
+
+
+static func _timber_pickup() -> String:
+	var s := _camp()
+	s.tech = [Tech.TOOLCRAFT]
+	if Fixtures.build(s, "woodcutter_hut", Rules.suggested_site(s, "woodcutter_hut")):
+		return "could not build hut"
+	var hut: Dictionary = s.buildings.back()
+	var stock: int = s.stock.wood
+	hut.amount = -1
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted negative timber"
+	hut.amount = 8
+	var p: Dictionary = s.people[0]
+	p.x = hut.x
+	p.y = hut.y
+	s.clock = Rules.DUSK
+	if Rules._pickup_trips(s):
+		return "sent a hauler out after dark"
+	s.clock = 0
+	Rules.step(s)
+	if p.job != hut.id or p.load != 6 or hut.amount != 2 or Rules._pickup_trips(s):
+		return "wrong bundle or multiple haulers collecting the same stack"
+	p.dropoff = s.buildings.find(hut)
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted a delivery back to the same hut"
+	p.erase("dropoff")
+	p.hp = 0
+	Rules.step(s)
+	if hut.amount != 8 or s.stock.wood != stock:
+		return "a fallen hauler lost or credited timber"
 	return ""
 
 

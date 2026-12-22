@@ -35,7 +35,7 @@ Rows 3–4 hold walls and 5–6 hold decks. From column zero, add 1 for west, 2 
 
 The [construction sheet](../godot/art/construction.svg) uses the same grid and pivot. Rows cover the large foundation, single tile and mill. The first three columns show the foundation, posts and beams. Column four overlays the hammer from windup to impact. Keep the hammer head 12 pixels from the feet at impact so it meets the posts on either side.
 
-The [gathering sheet](../godot/art/gathering.png) uses the actor grid and pivot. Rows 1–4 show the settlers chopping wood. Rows 5–8 show them mining stone in the same order. Keep the boots planted. Match frame 6 to the sound of the axe or pick landing. Quarries use the mining rows.
+The [gathering sheet](../godot/art/gathering.png) uses the actor grid and pivot. Rows 1–4 show settlers felling trees, 5–8 mining stone and 9–12 splitting logs overhead. Keep the same settler order and plant the boots throughout. Match frame 6 to the sound of the axe or pick landing. Quarries use the mining rows.
 
 The [Great Boar](../godot/art/boar.png) uses the actor grid. Frames 1–2 idle, 3–6 run, 7 lowers the tusks for a charge or stun and 8 lies on the ground. The cart uses that last frame for its load. Keep the three arrows clear of the health bar.
 
@@ -57,7 +57,9 @@ The [rowboat](../godot/art/rowboat.png) uses two rows of eight frames. Draw the 
 
 The [end views](../godot/art/rowboat-ends.svg) face north then south. Use the same 64 × 72 cells and pivot. Keep the oarlocks nine pixels either side of center and five pixels above the pivot. The renderer draws both oars.
 
-## Lumber Mill and Quarry
+## Woodcutter's Hut, Lumber Mill and Quarry
+
+The [Woodcutter's Hut](../godot/art/woodcutters-hut.png) uses eight 64 × 72 frames at five per second. Its world pivot is (32, 46), placing the fence at the front of the Cottage-sized site. Keep the empty rack and yard inside the middle 48 pixels. The [timber stack](../godot/art/timber-stack.png) overlays the rack at (32, 29). Its six 24 × 26 frames show one through six logs.
 
 The [mill](../godot/art/lumber-mill.png) and [hoist](../godot/art/quarry.png) use eight 64 × 72 frames each. The mill pivots between two tiles. Keep the loading bay on the left and the turning wheel on the right, with the base and shadow within the middle 48 pixels. The roof can overhang the base. Keep the hoist within the middle 24 pixels. Frame one parks it when the quarry runs dry.
 

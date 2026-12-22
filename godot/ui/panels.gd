@@ -362,7 +362,7 @@ static func guide(c: Paint) -> void:
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var food := "Research Farming or Fishing. Idle settlers fetch fish from huts."
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
-	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles hut storage. Grow rye to draw bards to the Tavern."]
+	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles fish and meat storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		food = "Pick Ashroot for %d food every %ds or dig it up once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
 		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. Fight one, then let a posted hunter butcher it for %d food. Leave a settler free to haul." % Rules.Hunting.CRAB_FOOD]
@@ -380,7 +380,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
-			["Campfires and Toolcraft", "Dots mark open sites. Campfires can go %d tiles past the mint line and take deliveries. Milling adds timber. Quarries mine a limited supply of mountain stone." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
+			["Campfires and Toolcraft", "Dots mark open sites. Campfires take deliveries up to %d tiles past the mint line. Idle settlers haul timber from huts to the hearth. Mills add timber. Quarries run dry." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
 			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
@@ -474,7 +474,10 @@ static func detail(c: Paint) -> void:
 	if person:
 		heading = "%s  ·  %s" % [person.name, Rules.trade_name(person)]
 	c.text(heading, 865, 383, 35, Paint.GOLD, CENTER, false, 408)
-	c.paragraph(selected.detail, 865, 424, 388, 27, true)
+	var detail: String = selected.detail
+	if selected.kind == "wood" and selected.target and Rules.woodcutter_bonus(s, selected.target):
+		detail = "Chop %d%% faster at this tree. Take timber to the nearest drop-off." % Rules.WOODCUTTER_BONUS
+	c.paragraph(detail, 865, 424, 388, 27, true)
 	if selected.action == "toggle_spell":
 		c.text("%d mana   ·   %ds base cooldown" % [selected.mana, Rules.UNITS.priest.delay], 865, 521, 27, Color("a6dbff"), CENTER)
 	elif selected.action == "spells":

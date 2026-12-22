@@ -11,7 +11,8 @@ const Precipitation = preload("precipitation.gd")
 const Overlay = preload("overlay.gd")
 const Placement = preload("placement.gd")
 const FADE_HEIGHT := 45
-const MILL_REACH := 38
+const HUT_FADE_HEIGHT := FADE_HEIGHT + Rules.TILE
+const WIDE_BUILDING_REACH := 38
 
 var _terrain := Terrain.new()
 var _ground := Node2D.new()
@@ -166,6 +167,8 @@ func _range() -> void:
 		Overlay.post_ring(self, pos, Rules.post_radius(_run, crew, kind), Color("addec6"))
 	elif kind == "hunting_hut":
 		Overlay.post_ring(self, pos, Rules.Hunting.hut_radius(_run), Color("addec6"))
+	elif kind == "woodcutter_hut":
+		radius = Rules.WOODCUTTER_RADIUS
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0
@@ -181,7 +184,7 @@ static func _obscures(object: Dictionary, targets: Array) -> bool:
 	if object.kind in Rules.FORTIFICATIONS:
 		height = 27 if object.kind in Rules.GATES else 20
 	for p in targets:
-		if object.y < p.y or object.y - p.y >= height:
+		if object.y < p.y or object.y - p.y >= (HUT_FADE_HEIGHT if p.kind == "woodcutter_hut" else height):
 			continue
 		if object.kind == "cart" and p.get("job") == object.id:
 			# The rear worker leans over the load when travelling south.
@@ -190,8 +193,8 @@ static func _obscures(object: Dictionary, targets: Array) -> bool:
 				continue
 		var target_x: float = Rules.site_rect(p).get_center().x if p.kind == "mill" else p.x
 		var width := 28 if p.kind == "quarry" else reach
-		if p.kind == "mill":
-			width = MILL_REACH
+		if p.kind in ["mill", "woodcutter_hut"]:
+			width = WIDE_BUILDING_REACH
 		if absf(x - target_x) < width:
 			return true
 	return false
@@ -201,10 +204,11 @@ static func _faded_trees(map: Dictionary, targets: Array) -> Dictionary:
 	var faded := {}
 	for target: Dictionary in targets:
 		var x: float = Rules.site_rect(target).get_center().x if target.kind == "mill" else target.x
-		# Include the widest silhouette (mill) and keep the exact overlap test below.
-		var area := Rect2(x - MILL_REACH, target.y, 2 * MILL_REACH, FADE_HEIGHT).grow(1)
+		# The fenced yard extends below the hut's pivot.
+		var height := HUT_FADE_HEIGHT if target.kind == "woodcutter_hut" else FADE_HEIGHT
+		var area := Rect2(x - WIDE_BUILDING_REACH, target.y, 2 * WIDE_BUILDING_REACH, height).grow(1)
 		for node in Rules.resources_in(map, area):
-			if node.kind == "wood" and _obscures(node, [target]):
+			if node.kind == "wood" and not node.has("felledAt") and not is_same(node, target) and _obscures(node, [target]):
 				faded[node.id] = true
 	return faded
 
@@ -212,13 +216,13 @@ static func _faded_trees(map: Dictionary, targets: Array) -> Dictionary:
 func _in_view(a: Dictionary) -> bool:
 	var left := 44 if a.kind == "mill" else 36
 	return a.x > view.position.x - left and a.x < view.end.x + 36 \
-		and a.y > view.position.y - 22 and a.y < view.end.y + 71
+		and a.y > view.position.y - Rules.TILE and a.y < view.end.y + 71
 
 
 func _draw_ground() -> void:
 	if _run:
 		_ground.draw_set_transform(-view.position)
-		_terrain.draw_ground(_ground, view, _time)
+		_terrain.draw_ground(_ground, view, _time, _run.elapsed)
 		for piece: Dictionary in _run.map.structures.values():
 			if piece.kind in Rules.GATES and _in_view(piece):
 				var vertical := Sprites.gate_vertical(_run.map, piece, _structures)
@@ -268,11 +272,14 @@ func _draw_objects() -> void:
 	for visitor in _run.visitors:
 		if visitor.has("hunter"):
 			priority_actors.append(visitor)
+	var visible_through_trees := []
 	for person in _run.people:
 		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
-				or person.carrying == "food" or person.has("gathering") or _run.sites.has(person.job):
+				or person.carrying in ["food", "wood"] or person.has("gathering") or _run.sites.has(person.job):
 			priority_actors.append(person)
-	var visible_through_trees := priority_actors.duplicate()
+		if person.has("chopping"):
+			visible_through_trees.append(person.chopping)
+	visible_through_trees.append_array(priority_actors)
 	visible_through_trees.append_array(_run.sites.values())
 	var preview := _overlay.structure_preview
 	var draw_run := _run
@@ -292,7 +299,7 @@ func _draw_objects() -> void:
 			objects.append(animal)
 			visible_through_trees.append(animal)
 	for building in _run.buildings:
-		if building.kind in Rules.TOWERS or building.kind in ["mill", "windmill", "quarry", "campfire", "shrine"]:
+		if building.kind in Rules.TOWERS or building.kind in ["mill", "woodcutter_hut", "windmill", "quarry", "campfire", "shrine"]:
 			visible_through_trees.append(building)
 	for cart in _run.map.get("carts", {}).values():
 		if cart.amount or cart.has("trail"):
@@ -329,6 +336,10 @@ func _draw_objects() -> void:
 			Sprites.draw_site(_objects, object, opacity)
 		elif object.has("level") or object.kind in Rules.FORTIFICATIONS:
 			Sprites.draw_building(_objects, object, _time, opacity, draw_run, _structures)
+		elif object.has("felledAt"):
+			var foot := _terrain.node_position(object)
+			var facing := Sprites.gathering_facing(_run, object, foot)
+			_terrain.draw_felled(_objects, object, view.position, facing, _run.elapsed - object.felledAt)
 		elif object.has("amount"):
 			_terrain.draw_node(_objects, object, _time, opacity)
 		else:

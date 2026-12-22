@@ -833,6 +833,22 @@ func _industry() -> void:
 	_expect(not quarry.amount and not s.people[2].job, "quarry ran dry and released its miner")
 	await _capture("quarry-exhausted")
 	ui.options.wide = true
+	s.hero.x = s.hearth.x
+	s.hero.y = s.hearth.y
+	app.frame(0)
+	_key(KEY_B)
+	for row in 6:
+		_key(KEY_DOWN)
+	await _capture("woodcutter-hut")
+	_click(Vector2(327, 419))
+	site = Rules.suggested_site(s, "woodcutter_hut")
+	point = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
+	_hover(point)
+	await _capture("woodcutter-hut-preview")
+	_click(point)
+	_visit_finished()
+	var hut: Dictionary = s.buildings.back()
+	_expect(hut.kind == "woodcutter_hut" and ui.panel == "council" and ui.rows[ui.index].target == Rules.find_work(s, "wood", hut), "assign timber near the Woodcutter's Hut")
 	ui.to_title()
 
 

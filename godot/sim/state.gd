@@ -366,11 +366,11 @@ static func stored_food(s: Dictionary, hut: Dictionary) -> int:
 	return total
 
 
-static func fetch_food(s: Dictionary, p: Dictionary, pickup: Dictionary, amount: int, dt: float) -> void:
+static func fetch_cargo(s: Dictionary, p: Dictionary, pickup: Dictionary, resource: String, amount: int, dt: float) -> void:
 	if not walk(s.map, p, pickup, 46 * multiplier(s, Tech.BOOTS) * dt, 12):
 		return
 	p.job = pickup.id
-	p.carrying = "food"
+	p.carrying = resource
 	p.load = amount
 
 

@@ -20,7 +20,9 @@ The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune 
 
 The [Great Boar](../godot/art/boar.png) was drawn in JavaScript. Its [grunt](../godot/audio/tracks/boar.ogg) and [impact](../godot/audio/tracks/crash.ogg) use synthesized tones and filtered noise. FFmpeg encoded the sprite strip and both cues.
 
-The [gathering poses](../godot/art/gathering.png) were drawn in JavaScript using the settler palettes. The three [axe](../godot/audio/tracks/chop.wav) and three [pickaxe](../godot/audio/tracks/mine.wav) impacts were synthesized in Python with damped tones and filtered noise.
+The [gathering poses](../godot/art/gathering.png) were drawn in JavaScript using the settler palettes. The three [axe](../godot/audio/tracks/chop.wav) strikes, three [pickaxe](../godot/audio/tracks/mine.wav) strikes and [falling tree](../godot/audio/tracks/tree-fall.ogg) were synthesized in Python with damped tones and filtered noise.
+
+The [Woodcutter's Hut](../godot/art/woodcutters-hut.png) and [timber stack](../godot/art/timber-stack.png) are original pixel art drawn in JavaScript. The [Banished woodcutter yard](https://banished-wiki.com/wiki/File:Woodcutter_img_400.jpg) informed the arrangement of the shed, stacked timber and chopping blocks.
 
 ## External files
 

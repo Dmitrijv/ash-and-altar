@@ -17,6 +17,8 @@ The sheet is 512 × 320 pixels. Cells are 64 × 80, eight across, with no gaps. 
 | 26–30 | Berries |
 | 31 | Relic chest |
 
+Woodcutters fell trees five pixels above the ground contact point. The roots stay planted while the trunk falls away from the cutter. Reserve frame 20 and Ashlands frames 37–38 for logs after impact.
+
 Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 27 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
 
 ## Ashlands

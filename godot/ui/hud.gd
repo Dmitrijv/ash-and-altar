@@ -162,6 +162,9 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 					label += "  ·  Plant wheat on opposite sides of the mill"
 			elif kind == "mill":
 				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
+			elif kind == "woodcutter_hut":
+				var count := Rules.timber_in_range(s, c.ui.cursor).size()
+				label += "  ·  %d %s in range  ·  +%d%% chopping speed" % [count, "tree" if count == 1 else "trees", Rules.WOODCUTTER_BONUS]
 			elif kind == "quarry":
 				label += "  ·  %d stone" % Rules.bonus(s, Rules.Tech.QUARRYING)
 			c.notice(issue if issue else label, 590, Paint.CORAL if issue else Paint.CREAM)

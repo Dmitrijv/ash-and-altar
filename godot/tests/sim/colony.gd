@@ -7,7 +7,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_scouting, _weather, _routing, _placement, _construction, _builder_route, _queue, _food_balance, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
+	for check in [_scouting, _weather, _routing, _placement, _construction, _builder_route, _queue, _food_balance, _woodcutting, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -312,6 +312,45 @@ static func _food_balance() -> String:
 	Rules.release(s, Rules.worker(s, plot))
 	if Rules.food_balance(s) != -6:
 		return "recalling the farmer should stop production"
+	return ""
+
+
+static func _woodcutting() -> String:
+	var s := _settle()
+	var tree: Dictionary = Rules.find_work(s, "wood")
+	var cutter: Dictionary = s.people[0]
+	Rules.assign(s, tree, cutter.id)
+	cutter.x = tree.x
+	cutter.y = tree.y
+	var timber: int = tree.amount
+	var stock: int = s.stock.wood
+	for tick in 240:
+		s.sounds.clear()
+		Rules.step(s)
+		if tree.has("felledAt"):
+			break
+	if not tree.has("felledAt") or s.sounds != ["chop", "tree-fall"]:
+		return "the tree must fall on an axe strike"
+	if cutter.carrying or cutter.load or tree.amount != timber or s.stock.wood != stock:
+		return "felling yielded timber"
+
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed:
+		return "could not resume during a fall"
+	var worker: Dictionary = resumed.people[1]
+	var log_site: Dictionary = Rules.employed_at(resumed, resumed.people[0])
+	if log_site.get("felledAt") != tree.felledAt:
+		return "lost the felled tree on reload"
+	if Rules.release(resumed, resumed.people[0]) or Rules.assign(resumed, log_site, worker.id):
+		return "could not reassign the log"
+	for tick in 600:
+		Rules.step(resumed)
+		if worker.carrying:
+			break
+	if "tree-fall" in resumed.sounds or "chop" not in resumed.sounds or log_site.felledAt != tree.felledAt:
+		return "the next worker must chop the log without felling it again"
+	if worker.carrying != "wood" or log_site.amount != timber - 1 or resumed.stock.wood != stock:
+		return "log pickup changed the load or credited timber early"
 	return ""
 
 

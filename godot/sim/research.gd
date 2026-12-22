@@ -75,7 +75,7 @@ const NODES = {
 
 	TOOLCRAFT: {
 		"name": "Toolcraft", "needs": [], "seconds": 90, "cost": {"wood": 2},
-		"bonus": 25, "text": "Workers chop timber and mine stone {bonus}% faster.",
+		"bonus": 25, "text": "Chop and mine {bonus}% faster. Unlock Woodcutter's Huts.",
 	},
 	MILLING: {
 		"name": "Milling", "needs": [TOOLCRAFT], "seconds": 150, "cost": {"wood": 3},

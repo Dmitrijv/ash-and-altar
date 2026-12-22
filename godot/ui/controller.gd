@@ -434,7 +434,7 @@ func interact() -> void:
 					open("farm", plot)
 					return
 			open("council")
-		"mill":
+		"mill", "woodcutter_hut":
 			open("council")
 			index = rows.find_custom(func(row): return row.kind == "wood")
 			rows[index].target = Rules.find_work(game, "wood", target)

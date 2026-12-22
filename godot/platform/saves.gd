@@ -236,6 +236,9 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if node.get("kind") not in Rules.PLANTS and node.get("kind") not in ["wood", "stone", "relic"]:
 			return false
+		if node.has("felledAt"):
+			if node.kind != "wood" or not _number(node.felledAt) or node.felledAt < 0 or node.felledAt > s.elapsed:
+				return false
 		if node.kind in Rules.PLANTS and node.amount > Rules.PLANTS[node.kind].food:
 			return false
 		if node.kind in ["ashroot", "bloom"] and not ashlands:
@@ -306,7 +309,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				if b.crop not in Rules.CROPS:
 					return false
 			jobs[b.id] = b.kind
-		elif b.kind in ["mill", "windmill", "quarry", "campfire"]:
+		elif b.kind in ["mill", "woodcutter_hut", "windmill", "quarry", "campfire"]:
 			if b.has("offcuts") and (b.kind != "mill" or not _fields(b, ["offcuts"]) or b.offcuts < 0 or b.offcuts >= 100):
 				return false
 			if b.level != 1 or Rules.research_lock(s, b.kind) or not Rules.land(valley, b.x, b.y):
@@ -315,6 +318,11 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 			if b.kind == "campfire" and not Rules.in_build_range(s.buildings.slice(0, i), b, b.kind):
 				return false
+			if b.kind == "woodcutter_hut":
+				b.amount = b.get("amount", 0)
+				if not _fields(b, ["amount"]) or b.amount < 0:
+					return false
+				jobs[b.id] = b.kind
 			if b.kind == "quarry":
 				var face := Rules.quarry_face(valley, b)
 				if face < 0 or quarry_faces.has(face):
@@ -561,7 +569,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		if p.has("dropoff"):
 			if not _fields(p, ["dropoff"]) or p.dropoff < 0 or p.dropoff >= s.buildings.size():
 				return false
-			if p.kind != "settler" or p.carrying not in ["wood", "stone", "food", "relic"] or jobs.get(p.job) == "fishery":
+			if p.kind != "settler" or p.carrying not in ["wood", "stone", "food", "relic"] or jobs.get(p.job) in ["fishery", "woodcutter_hut"]:
 				return false
 			if not Rules.accepts_delivery(s.buildings[p.dropoff].kind, p.carrying):
 				return false
@@ -610,6 +618,9 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 					return false
 			elif kind == "fishery":
 				if not _fisherman(s, p):
+					return false
+			elif kind == "woodcutter_hut":
+				if p.carrying != "wood" or p.load < 1 or p.load > Rules.TIMBER_BUNDLE:
 					return false
 			elif p.carrying != null:
 				if kind in ["farm", "construction"] or p.carrying != ("food" if kind in Rules.PLANTS else kind):

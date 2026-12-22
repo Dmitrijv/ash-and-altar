@@ -13,6 +13,7 @@ const FRAMES := {
 }
 const ASH_FIRST := 37
 const ASH_FRAMES := {"wood": [37, 46], "stone": [47, 52]}
+const LOG_FRAME := 20
 const BARE := {"berries": 34, "bilberries": 35, "hazel": 36, "ashroot": 54, "bloom": 56}
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
@@ -84,6 +85,11 @@ static func variant_for(seed_value: int, node: Dictionary, ashlands := false) ->
 	var frame: int = frames[0] + floori(random.call() * (frames[1] - frames[0] + 1))
 	var x := int(node.x) + floori(random.call() * 9) - 4
 	var y := int(node.y) + floori(random.call() * 5) - 2
+	# Reserve the log frames for felled trees without reshuffling the rest of the forest.
+	if frame == LOG_FRAME:
+		frame = floori(random.call() * LOG_FRAME)
+	elif frame in [ASH_FIRST, ASH_FIRST + 1]:
+		frame = ASH_FIRST + 2 + floori(random.call() * 8)
 	return Vector3i(x, y, frame)
 
 
@@ -184,7 +190,11 @@ func _animate(canvas: CanvasItem, view: Rect2, time: float) -> void:
 				canvas.draw_rect(Rect2(bx, by + 1, 2, 1), Color("7d4827"))
 
 
-func draw_ground(canvas: CanvasItem, view: Rect2, time: float) -> void:
+func _log_frame(v: Vector3i) -> int:
+	return ASH_FIRST + v.z % 2 if _ashlands else LOG_FRAME
+
+
+func draw_ground(canvas: CanvasItem, view: Rect2, time: float, elapsed: float) -> void:
 	var size := _ground.get_size()
 	if not Rect2(Vector2.ZERO, size).encloses(view):
 		_forest(canvas, view, size)
@@ -197,14 +207,52 @@ func draw_ground(canvas: CanvasItem, view: Rect2, time: float) -> void:
 			continue
 		var v: Vector3i = _variants[node.id]
 		var frame: int = v.z if node.amount else BARE[node.kind]
-		var src := Rect2(_cell(frame) * SHADOW, SHADOW)
 		var dest := Rect2(Vector2(v.x - 32, v.y - 12), SHADOW)
+		if node.has("felledAt"):
+			var fade := smoothstep(0.0, Data.TREE_FALL_TIME, elapsed - node.felledAt)
+			if fade < 1:
+				var crown := Rect2(_cell(frame) * SHADOW, SHADOW)
+				canvas.draw_texture_rect_region(_shadows, dest, crown, Color(Color.WHITE, 1 - fade))
+			frame = _log_frame(v)
+		var src := Rect2(_cell(frame) * SHADOW, SHADOW)
 		canvas.draw_texture_rect_region(_shadows, dest, src)
 
 
 func node_position(node: Dictionary) -> Vector2:
 	var v: Vector3i = _variants[node.id]
 	return Vector2(v.x, v.y)
+
+
+func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: int, age: float) -> void:
+	var v: Vector3i = _variants[node.id]
+	var foot := Vector2(v.x, v.y)
+	var landed := age - Data.TREE_FALL_TIME
+	if landed >= 0:
+		var bounce := roundf(2 * sin(PI * minf(1, landed / 0.17)))
+		_object(canvas, foot - Vector2(0, bounce), _log_frame(v))
+	if landed < 0.22:
+		var t := minf(1, age / Data.TREE_FALL_TIME)
+		var angle := facing * (0.12 * t + 1.4 * t * t)
+		# Keep the roots planted below the axe cut.
+		var cut := Vector2(0, 5)
+		var pivot := PIVOT - cut
+		var texture := ASHLANDS if _ashlands else SHEET
+		var src := _source_cell(v.z)
+		var tint := Color(Color.WHITE, 1 - smoothstep(0.0, 0.22, landed))
+		var roots := Vector2(CELL.x, CELL.y - pivot.y)
+		var trunk := Vector2(CELL.x, pivot.y)
+		var base := Vector2(0, pivot.y)
+		canvas.draw_texture_rect_region(texture, Rect2(foot - PIVOT + base, roots), Rect2(src + base, roots), tint)
+		canvas.draw_set_transform(foot - cut - origin, angle)
+		canvas.draw_texture_rect_region(texture, Rect2(-pivot, trunk), Rect2(src, trunk), tint)
+		canvas.draw_set_transform(-origin)
+	if landed > 0 and landed < 0.5:
+		var t := landed / 0.5
+		var color := Color("e49554") if _ashlands else Color("d7b573")
+		for i in 18:
+			var x := (i * 13 % 47) + (i % 7 - 2) * 5 * t
+			var y := (i % 5 - 2) - (22 + i % 4 * 13) * t * (1 - t)
+			canvas.draw_rect(Rect2(foot + Vector2(x * facing, y).round(), Vector2(2, 1 + i % 2)), Color(color, 1 - t))
 
 
 func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float) -> void:

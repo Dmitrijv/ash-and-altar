@@ -16,6 +16,7 @@ const HUSK := preload("res://art/husk.png")
 const DEER := preload("res://art/deer.png")
 const GRAZING := preload("res://art/deer-graze.png")
 const HUT_STORES := preload("res://art/hut-stores.svg")
+const TIMBER_STACK := preload("res://art/timber-stack.png")
 const ACTOR_STRIPS := {
 	"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK,
 	"merchant": preload("res://art/merchant.png"),
@@ -26,6 +27,7 @@ const BUILDING_STRIPS := {
 	"campfire": preload("res://art/campfire.png"),
 	"rune_tower": preload("res://art/rune-tower.png"),
 	"mill": preload("res://art/lumber-mill.png"),
+	"woodcutter_hut": preload("res://art/woodcutters-hut.png"),
 	"quarry": preload("res://art/quarry.png"),
 	"fishery": preload("res://art/fishing-hut.png"),
 	"hunting_hut": preload("res://art/hunters-hut.png"),
@@ -45,6 +47,7 @@ const PERCH := preload("res://art/perch.png")
 const CONSTRUCTION := preload("res://art/construction.svg")
 const FORTIFICATIONS := preload("res://art/fortifications.svg")
 const GATHERING := preload("res://art/gathering.png")
+const AXE_REACH := 18
 const QUARRY_FACE := preload("res://art/quarry-face.png")
 const CELL := Vector2(64, 72)
 const PIVOT := Vector2(32, 54)
@@ -184,6 +187,16 @@ static func draw_stores(canvas: CanvasItem, run: Dictionary, hut: Dictionary, ds
 	var scale_by := dst.size.x / CELL.x
 	var basket := Rect2(dst.position + Vector2(29, 44) * scale_by, source.size * scale_by)
 	canvas.draw_texture_rect_region(HUT_STORES, basket, source, Color(Color.WHITE, opacity))
+
+
+static func draw_timber(canvas: CanvasItem, dst: Rect2, amount: int, opacity := 1.0) -> void:
+	if not amount:
+		return
+	var frame := mini(amount, Rules.TIMBER_BUNDLE) - 1
+	var source := Rect2(frame * 24, 0, 24, 26)
+	var scale_by := dst.size.x / CELL.x
+	var pile := Rect2(dst.position + Vector2(32, 29) * scale_by, source.size * scale_by)
+	canvas.draw_texture_rect_region(TIMBER_STACK, pile, source, Color(Color.WHITE, opacity))
 
 
 static func _bridge_landings(links: int, banks: int) -> int:
@@ -418,9 +431,13 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 			canvas.draw_texture_rect_region(QUARRY_FACE, Rect2(anchor - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
 	var dst := Rect2(pos - PIVOT, CELL)
+	if kind == "woodcutter_hut":
+		dst.position.y += 8
 	if kind == "shrine":
 		_spire_walls(canvas, map, building, dst, tiles, Color(Color.WHITE, opacity))
 	canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), Color(Color.WHITE, opacity))
+	if kind == "woodcutter_hut":
+		draw_timber(canvas, dst, building.get("amount", 0), opacity)
 	if kind == "tavern" and building.has("id"):
 		Tavern.forecourt(canvas, building, pos, time, opacity)
 	if building.kind in ["fishery", "hunting_hut"] and building.has("id"):
@@ -471,14 +488,19 @@ static func _draw_builder(canvas: CanvasItem, pos: Vector2, actor: Dictionary, s
 	canvas.draw_texture_rect_region(CONSTRUCTION, dest, Rect2(tool * CELL, CELL))
 
 
-static func gathering_pose(run: Dictionary, worker: Dictionary, target: Dictionary, foot: Vector2, blend: float) -> Dictionary:
-	const CHOP = [5, 5, 6, 6, 7, 7, 7, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 3, 4]
-	const MINE = [5, 5, 6, 6, 7, 7, 7, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4]
-	var timber: bool = target.kind == "wood"
-	var reach := 18 if timber else 21
+static func gathering_facing(run: Dictionary, target: Dictionary, foot: Vector2, reach := AXE_REACH) -> int:
 	var facing := 1 if run.hearth.x < target.x else -1
 	if not Rules.land(run.map, foot.x - facing * reach, foot.y + 4):
-		facing = -facing
+		return -facing
+	return facing
+
+
+static func gathering_pose(run: Dictionary, worker: Dictionary, target: Dictionary, foot: Vector2, blend: float) -> Dictionary:
+	const CHOP = [5, 5, 6, 6, 7, 7, 7, 0, 0, 0, 0, 1, 1, 2, 2, 2, 2, 2, 3, 4]
+	const OVERHEAD = [5, 5, 6, 6, 7, 7, 7, 0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 3, 3, 4]
+	var timber: bool = target.kind == "wood"
+	var reach := AXE_REACH if timber else 21
+	var facing := gathering_facing(run, target, foot, reach)
 	var stance := foot + Vector2(-reach * facing, 4)
 	if not Rules.land(run.map, stance.x, stance.y):
 		stance.x = target.x - facing * 11
@@ -491,10 +513,18 @@ static func gathering_pose(run: Dictionary, worker: Dictionary, target: Dictiona
 		return pose
 
 	pose.facing = facing
-	var cycle: Array = CHOP if timber else MINE
+	# Finish pulling the axe out of the trunk before raising it overhead.
+	var splitting: bool = target.has("felledAt") and run.elapsed - target.felledAt >= 0.35
+	var cycle: Array = CHOP if timber and not splitting else OVERHEAD
 	var phase := fposmod(Rules.tool_swing(target.kind, worker.work), 1.0)
 	var frame: int = cycle[floori(phase * cycle.size())]
 	var row := int(worker.variant) % 4 + (0 if timber else 4)
+	if splitting:
+		row += 8
+	if timber:
+		pose.chopping = target
+		if phase < 0.3:
+			pose.chips = phase / 0.3
 	pose.gathering = Rect2(Vector2(frame, row) * CELL, CELL)
 	return pose
 
@@ -592,6 +622,11 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	var source: Rect2 = actor.gathering if actor.has("gathering") else _cell(row, frame)
 	source.size = dest.size
 	canvas.draw_texture_rect_region(sheet, dest, source)
+	if actor.has("chips"):
+		var t: float = actor.chips
+		for i in 3:
+			var chip := Vector2(16 + (i * 8 - 7) * t, -10 - (24 + i * 6) * t * (1 - t) + 6 * t)
+			canvas.draw_rect(Rect2(chip.round(), Vector2(2, 1)), Color(Color("ffcf83"), 1 - t))
 	if actor.carrying and kind != "archer":
 		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)

@@ -548,6 +548,9 @@ func _draw() -> void:
 		if cursor.kind in Rules.ARCHER_TOWERS or cursor.kind == "hunting_hut":
 			for animal: Dictionary in Rules.prey_in_range(_run, cursor):
 				_tip(animal, 35, Color("addec6"))
+		elif cursor.kind == "woodcutter_hut":
+			for tree in Rules.timber_in_range(_run, cursor):
+				_tip(tree, 14 if tree.has("felledAt") else 32, Color("ffdf86"), 3)
 		var base := Rules.site_rect(cursor)
 		if cursor.get("queued", false):
 			_brackets(base, Color("ffdf86"))

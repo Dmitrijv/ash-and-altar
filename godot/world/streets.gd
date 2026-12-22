@@ -4,7 +4,7 @@ const Rules = preload("res://sim/rules.gd")
 const COTTAGES := preload("res://art/cottages.png")
 const SURFACES := preload("res://art/streets.png")
 const SMOKE := [Vector2(39, 0), Vector2(17, 6), Vector2(45, 1)]
-const DOORS := ["house", "tavern", "barracks", "archery", "chapel"]
+const DOORS := ["house", "tavern", "barracks", "archery", "chapel", "woodcutter_hut"]
 const SPAN := 2 * Rules.TILE
 const DECAL := Vector2(96, 96)
 

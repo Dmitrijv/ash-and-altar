@@ -198,5 +198,5 @@ static func retrieve(s: Dictionary, hunter: Dictionary, hut: Dictionary, dt: flo
 		return false
 	catch_site.hut = hut.id
 	if catch_site.hit <= HIT_FLASH:
-		fetch_food(s, hunter, catch_site, yield_food(s, catch_site.kind), dt)
+		fetch_cargo(s, hunter, catch_site, "food", yield_food(s, catch_site.kind), dt)
 	return true

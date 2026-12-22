@@ -314,7 +314,7 @@ static func _industry() -> String:
 	if ui.rows[ui.index].tech != Rules.Tech.QUARRYING or not ui.rows[ui.index].issue:
 		return "missing locked quarry research"
 	s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.QUARRYING, Rules.Tech.MILLING]
-	Test.actions(ui, ["back", "build", "up", "up", "up", "up", "up", "up", "accept"])
+	Test.actions(ui, ["back", "build", "down", "down", "down", "down", "down", "accept"])
 	if ui.panel != "place" or ui.cursor.kind != "quarry" or Rules.site_error(s, ui.cursor):
 		return "quarry suggestion"
 	Test.actions(ui, ["right", "left", "accept"])
@@ -336,6 +336,17 @@ static func _industry() -> String:
 	ui.action("accept")
 	if mill.kind != "mill" or ui.panel != "council" or ui.rows[ui.index].target != Rules.find_work(s, "wood", mill):
 		return "mill did not offer nearby timber"
+	ui = _settle()
+	s = ui.game
+	s.tech = [Rules.Tech.TOOLCRAFT]
+	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept"])
+	_visit_finished(ui)
+	var hut: Dictionary = s.buildings.back()
+	if hut.kind != "woodcutter_hut" or ui.panel != "council" or ui.rows[ui.index].target != Rules.find_work(s, "wood", hut):
+		return "Woodcutter's Hut did not offer nearby timber"
+	hut.amount = 8
+	if "8 timber waiting" not in Menus.nearby(s).label:
+		return "missing timber count above a full rack"
 	return ""
 
 

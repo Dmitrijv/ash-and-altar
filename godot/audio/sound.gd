@@ -24,7 +24,7 @@ const TAKES = {
 const CUES = [
 	"move", "confirm", "back", "error", "settle", "arrival", "dawn", "power",
 	"altar", "win", "lose", "research", "train", "build", "gather", "chop", "mine", "shoot", "bow", "hit",
-	"hurt", "thunder", "spark", "owl", "toll", "herald", "boar", "crash"
+	"hurt", "thunder", "spark", "owl", "toll", "herald", "boar", "crash", "tree-fall"
 ]
 
 var players := {}
@@ -75,7 +75,7 @@ func stop_playback() -> void:
 	await get_tree().create_timer(maxf(0.05, 2 * AudioServer.get_output_latency())).timeout
 
 
-func _cue(track: String) -> void:
+func _cue(track: String, speed := 1) -> void:
 	if time - last.get(track, -10.0) < COOLDOWN.get(track, 0.065):
 		return
 	last[track] = time
@@ -83,7 +83,9 @@ func _cue(track: String) -> void:
 	player.volume_linear = volume
 	if track in ["spark", "owl", "thunder", "gather", "hit", "shoot"]:
 		player.pitch_scale = random.randf_range(0.94, 1.06)
-	player.play()
+	# Skip part of the creak at double speed so the thud still lands with the trunk.
+	var offset := Rules.TREE_FALL_TIME * 0.5 if track == "tree-fall" and speed == 2 else 0.0
+	player.play(offset)
 
 
 static func ambience(s: Dictionary, seconds: float = 0.0) -> Dictionary:
@@ -153,7 +155,7 @@ func update_mix(ui: RefCounted, dt: float, suspended: bool) -> void:
 	ui.cues.clear()
 	if s:
 		for track: String in s.sounds:
-			_cue(track)
+			_cue(track, ui.speed)
 		s.sounds.clear()
 
 	var active: bool = not s or not ui.panel
