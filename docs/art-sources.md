@@ -44,7 +44,17 @@ The [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/) p
 
 The [GitHub game development collection](https://github.com/sickn33/antigravity-awesome-skills/tree/7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc/skills/game-development) supplied [2d-games](../.agents/skills/2d-games/SKILL.md) and [game-design](../.agents/skills/game-design/SKILL.md) at revision `7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc` under the [MIT license](../.agents/skills/LICENSE). These are optional reference material for agents. The game loads neither.
 
-The [Ash & Altar UI skill](../.agents/skills/ash-and-altar-ui/SKILL.md) is original project guidance. Design references included [Austin Crane's game UI critique](https://github.com/parodyband/game-ui-ux/blob/main/skills/game-ui-ux/SKILL.md) (MIT), [Dembrandt's grouping principles](https://github.com/dembrandt/dembrandt-skills/blob/main/skills/gestalt-ui-organisation/SKILL.md) (MIT), [StyleSeed's reference analysis](https://github.com/bitjaru/styleseed/blob/main/engine/REFERENCE-COMPILER.md) (MIT) and [Game Dev Skills' HUD checks](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/main/skills/disciplines/game-ui-ux/SKILL.md) (Apache-2.0). We also consulted [Game UI and HUD](https://github.com/ProkStudio/skills/blob/main/skills/game/2d/game-ui-and-hud/SKILL.md). Its upstream license is unclear from the [collection notice](https://github.com/ProkStudio/skills/blob/main/LICENSE). No third-party skill files were copied into the UI skill.
+## UI skill backups
+
+The [Ash & Altar UI skill](../.agents/skills/ash-and-altar-ui/SKILL.md) contains the project's own guidance. The [backups](ui-skill-backups/) preserve the original text and supporting references outside the active skills directory. The game loads none of them.
+
+| Backup | Original source at the saved revision | License |
+|---|---|---|
+| [Game UI and UX](ui-skill-backups/parodyband/game-ui-ux/SKILL.md) | [Austin Crane · f36ba36](https://github.com/parodyband/game-ui-ux/blob/f36ba36201ff210b365e4e8e8b0f184dae76f551/skills/game-ui-ux/SKILL.md) | [MIT](ui-skill-backups/parodyband/LICENSE) |
+| [Game UI and HUD](ui-skill-backups/prokstudio/game-ui-and-hud/SKILL.md) and [five supporting guides](ui-skill-backups/prokstudio/game-ui-and-hud/references/) | [ProkStudio · 056b13a](https://github.com/ProkStudio/skills/tree/056b13a91db5d0bb6a195f5271360aaf82270fdb/skills/game/2d/game-ui-and-hud) | Separate permission to publish these files in this repository |
+| [Game UI and UX](ui-skill-backups/gamedev-skills/game-ui-ux/SKILL.md) and [layout and flow](ui-skill-backups/gamedev-skills/game-ui-ux/references/layout-and-flow.md) | [Game Dev Skills · 2edd54a](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/2edd54a2af7234030770e862b155057df79988be/skills/disciplines/game-ui-ux) | [Apache-2.0](ui-skill-backups/gamedev-skills/LICENSE) and [notice](ui-skill-backups/gamedev-skills/NOTICE) |
+| [Gestalt UI Organisation](ui-skill-backups/dembrandt/gestalt-ui-organisation/SKILL.md) | [Dembrandt · 28a409a](https://github.com/dembrandt/dembrandt-skills/blob/28a409aedbcc02eb0aed4931d4bee0004fd3560d/skills/gestalt-ui-organisation/SKILL.md) | [MIT](ui-skill-backups/dembrandt/LICENSE) |
+| [Reference analysis](ui-skill-backups/styleseed/REFERENCE-COMPILER.md) | [StyleSeed · 6f890b3](https://github.com/bitjaru/styleseed/blob/6f890b33f7e0515370dda30f8016634981bc7aff/engine/REFERENCE-COMPILER.md) | [MIT](ui-skill-backups/styleseed/LICENSE) |
 
 ## Fishing net prompt
 
