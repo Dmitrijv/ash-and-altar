@@ -87,7 +87,7 @@ The [merchant](../godot/art/merchant.png) and [Tavern props](../godot/art/tavern
 
 ## Priest and Chapel
 
-The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7 and releases the healing light from its tip in frame 8, 13 pixels forward and 25 above the feet. Check the glow and rising cross on a moving ally at night. The Chapel's candles and windows loop at five frames per second.
+The [Priest](../godot/art/priest.png) and [Chapel](../godot/art/chapel.png) use separate transparent 512 × 72 strips with the same pivot and frame order. The Priest raises the staff in frame 7. Hymn and Mercy leave its tip in frame 8, 13 pixels forward and 25 above the feet. Heal surrounds the recipient with rising green plus signs. Check the aura on a moving ally and a troop on deck at night. The Chapel's candles and windows loop at five frames per second.
 
 ## Towers and second perch
 

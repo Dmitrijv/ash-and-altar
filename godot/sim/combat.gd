@@ -555,9 +555,10 @@ static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reac
 	_wind_up(priest, target, UNITS.priest)
 	priest.mana -= spell.mana
 	var patients := wounded if spell == HYMN else [target]
+	var amount := spell_health(s, spell)
 	for patient in patients:
-		heal(patient, spell_health(s, spell))
-		effect(s, "heal", priest, patient, spell.color, 0.65)
+		heal(patient, amount)
+		effect(s, spell.id, priest, patient, spell.color, 0.65)
 		var fx: Dictionary = s.effects.back()
 		fx.targetId = patient.get("id", 0)
 		fx.facing = priest.facing

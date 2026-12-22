@@ -140,9 +140,12 @@ static func _spells() -> String:
 	if p.mana != 60:
 		return "Hymn needs at least two wounded allies"
 	s.people[2].hp = 53
+	s.effects.clear()
 	Rules.fight(s, Rules.STEP)
 	if p.mana != 40 or p.cooldown != 2 or s.people[1].hp != 35 or s.people[2].hp != 55:
 		return "Hymn must spend mana once and cap each heal"
+	if s.effects.size() != 2 or s.effects[0].kind != "hymn" or s.effects[1].kind != "hymn":
+		return "both allies should receive Hymn's effect"
 	if Rules.upgrade_chapel(s) or s.stock.stone != 1 or s.stock.wood != 6 or not p.autocast.mercy:
 		return "level three should grant Mercy"
 	stock = s.stock.duplicate()
@@ -155,6 +158,8 @@ static func _spells() -> String:
 	Rules.fight(s, Rules.STEP)
 	if p.mana != 20 or s.people[1].hp != 40 or s.people[2].hp != 25:
 		return "Mercy must take priority over Hymn for a critical ally"
+	if s.effects.back().kind != "mercy" or s.effects.back().targetId != s.people[1].id:
+		return "Mercy's effect should follow the critical ally"
 	p.mana = 10
 	if not Rules.needs_prayer(p):
 		return "a priest with only expensive spells enabled can get stranded"

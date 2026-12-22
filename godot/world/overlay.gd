@@ -177,6 +177,51 @@ func _arrow(fx: Dictionary) -> void:
 	draw_set_transform(-_origin)
 
 
+func _heal_plus(at: Vector2, f: float, large := false) -> void:
+	const PALETTE := [Color("dcffbe"), Color("37ed8a"), Color("103f39")]
+	if f <= 0 or f >= 1:
+		return
+
+	var alpha := smoothstep(0, 0.15, f) * (1.0 - smoothstep(0.55, 1.0, f))
+	draw_texture_rect(_glow, Rect2(at, Vector2.ZERO).grow(11), false, Color("4aff82", alpha * 0.75))
+
+	at = at.round()
+	var arm := 3 if large else 2
+	var across := Rect2(at - Vector2(arm, 0), Vector2(arm * 2 + 1, 1))
+	var down := Rect2(at - Vector2(0, arm), Vector2(1, arm * 2 + 1))
+	for edge: int in [2, 1, 0] if large else [1, 0]:
+		var color := Color(PALETTE[edge], alpha)
+		draw_rect(across.grow(edge), color)
+		draw_rect(down.grow(edge), color)
+
+
+func _heal_aura(target: Dictionary, mint: Color, f: float) -> void:
+	var feet := Sprites.actor_position(self, target) - _origin
+	feet.y -= Rules.deck_height(_run, target)
+	var alpha := 1.0 - smoothstep(0.55, 1.0, f)
+	var radius := 6.0 + 10.0 * ease(f, 0.35)
+	draw_set_transform(feet, 0, Vector2(1, 0.4))
+	for i in 2:
+		var angle := PI * i + f * 4
+		draw_arc(Vector2.ZERO, radius, angle, angle + 2.7, 18, Color("40f993", alpha), 2, true)
+		draw_arc(Vector2.ZERO, radius + 2, angle + 1.4, angle + 2.7, 10, Color(mint, alpha), 1.2, true)
+
+	draw_set_transform(feet)
+	draw_texture_rect(_glow, Rect2(-24, -31, 48, 48), false, Color("36ff89", 0.48 * alpha))
+	for i in 8:
+		var angle := TAU * i / 8 + f
+		var rise := f * (13 + i * 7 % 17)
+		var mote := Vector2(radius * cos(angle), 5 * sin(angle) - rise)
+		draw_rect(Rect2(mote.round(), Vector2(1, 1 + i % 3)), Color(mint, alpha))
+
+	var lift := 3 if target.kind == "settler" else 6
+	var spread := 10 + 5 * sin(PI * f)
+	_heal_plus(Vector2(0, -lift - 9 * f), f / 0.72, true)
+	_heal_plus(Vector2(-spread, -4 - 26 * f), (f - 0.05) / 0.8)
+	_heal_plus(Vector2(spread, 2 - 26 * f), (f - 0.2) / 0.8)
+	draw_set_transform(-_origin)
+
+
 func _healing(fx: Dictionary, f: float) -> void:
 	var target: Dictionary = _run.hero
 	if fx.targetId:
@@ -188,8 +233,12 @@ func _healing(fx: Dictionary, f: float) -> void:
 		if not target:
 			return
 
-	var feet := Vector2(target.x, target.y - Rules.deck_height(_run, target))
 	var mint := Color(fx.color)
+	if fx.kind == "heal":
+		_heal_aura(target, mint, f)
+		return
+
+	var feet := Vector2(target.x, target.y - Rules.deck_height(_run, target))
 	var staff := Vector2(fx.x + 13 * fx.facing, fx.y - 25)
 	# The light leaves the raised staff, then blooms around the moving patient.
 	if f < 0.68:
@@ -231,7 +280,7 @@ func _effects() -> void:
 				Carts.unload(self, start, end, f, c)
 			"catch":
 				Sprites.Fishing.landed(self, start, end, f, c)
-			"heal":
+			"heal", "hymn", "mercy":
 				_healing(fx, f)
 			"arrow":
 				_arrow(fx)
