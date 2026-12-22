@@ -21,6 +21,7 @@ var _placement_issue: String
 var _sky := Node2D.new()
 var _vignette := _radial(760, Color("0a0c0d00"), Color("0a0c0d82"), 130.0 / 380)
 var _glow := _radial(256, Color.WHITE, Color(0, 0, 0, 0))
+var _heal_glow := _radial(64, Color("65ff81"), Color("65ff8100"), 0.26)
 
 
 class AssignmentRing extends Node2D:
@@ -177,48 +178,52 @@ func _arrow(fx: Dictionary) -> void:
 	draw_set_transform(-_origin)
 
 
-func _heal_plus(at: Vector2, f: float, large := false) -> void:
-	const PALETTE := [Color("dcffbe"), Color("37ed8a"), Color("103f39")]
+func _heal_plus(at: Vector2, f: float, size: int) -> void:
 	if f <= 0 or f >= 1:
 		return
 
-	var alpha := smoothstep(0, 0.15, f) * (1.0 - smoothstep(0.55, 1.0, f))
-	draw_texture_rect(_glow, Rect2(at, Vector2.ZERO).grow(11), false, Color("4aff82", alpha * 0.75))
+	var alpha := smoothstep(0, 0.18, f) * (1.0 - smoothstep(0.42, 1.0, f))
+	var color := Color("94ff91", 0.68 * alpha)
+	draw_texture_rect(_heal_glow, Rect2(at, Vector2.ZERO).grow(size), false, Color(Color.WHITE, 0.16 * alpha))
 
-	at = at.round()
-	var arm := 3 if large else 2
-	var across := Rect2(at - Vector2(arm, 0), Vector2(arm * 2 + 1, 1))
-	var down := Rect2(at - Vector2(0, arm), Vector2(1, arm * 2 + 1))
-	for edge: int in [2, 1, 0] if large else [1, 0]:
-		var color := Color(PALETTE[edge], alpha)
-		draw_rect(across.grow(edge), color)
-		draw_rect(down.grow(edge), color)
+	var corner := (at - Vector2.ONE * size * 0.5).round()
+	var arm := roundi(size / 3.0)
+	draw_rect(Rect2(corner + Vector2(arm, 0), Vector2(size - 2 * arm, size)), color)
+	draw_rect(Rect2(corner + Vector2(0, arm), Vector2(size, size - 2 * arm)), color)
 
 
 func _heal_aura(target: Dictionary, mint: Color, f: float) -> void:
+	const ASPECT := 0.26
 	var feet := Sprites.actor_position(self, target) - _origin
 	feet.y -= Rules.deck_height(_run, target)
-	var alpha := 1.0 - smoothstep(0.55, 1.0, f)
-	var radius := 6.0 + 10.0 * ease(f, 0.35)
-	draw_set_transform(feet, 0, Vector2(1, 0.4))
-	for i in 2:
-		var angle := PI * i + f * 4
-		draw_arc(Vector2.ZERO, radius, angle, angle + 2.7, 18, Color("40f993", alpha), 2, true)
-		draw_arc(Vector2.ZERO, radius + 2, angle + 1.4, angle + 2.7, 10, Color(mint, alpha), 1.2, true)
-
 	draw_set_transform(feet)
-	draw_texture_rect(_glow, Rect2(-24, -31, 48, 48), false, Color("36ff89", 0.48 * alpha))
-	for i in 8:
-		var angle := TAU * i / 8 + f
-		var rise := f * (13 + i * 7 % 17)
-		var mote := Vector2(radius * cos(angle), 5 * sin(angle) - rise)
-		draw_rect(Rect2(mote.round(), Vector2(1, 1 + i % 3)), Color(mint, alpha))
 
-	var lift := 3 if target.kind == "settler" else 6
-	var spread := 10 + 5 * sin(PI * f)
-	_heal_plus(Vector2(0, -lift - 9 * f), f / 0.72, true)
-	_heal_plus(Vector2(-spread, -4 - 26 * f), (f - 0.05) / 0.8)
-	_heal_plus(Vector2(spread, 2 - 26 * f), (f - 0.2) / 0.8)
+	var alpha := 1.0 - smoothstep(0.5, 1.0, f)
+	var radius := 8.0 + 7.0 * smoothstep(0, 0.24, f)
+	var height := 27.0 if target.kind == "settler" else 34.0
+	var rise := height * (0.25 + 0.75 * ease(f, 0.38))
+	draw_texture_rect(_heal_glow, Rect2(-22, -9, 44, 18), false, Color(Color.WHITE, 0.57 * alpha))
+	draw_texture_rect(_heal_glow, Rect2(-18, -rise, 36, rise + 5), false, Color(Color.WHITE, 0.17 * alpha))
+	ellipse(self, Vector2.ZERO, radius, Color("9aff92", 0.63 * alpha), ASPECT)
+
+	for i in 16:
+		var angle := TAU * (i + 0.25) / 16
+		var side := cos(angle)
+		var base := Vector2(side, ASPECT * sin(angle)) * radius
+		var top := base - Vector2(0, rise * (1.0 + 0.2 * sin(i * 5 + f * 6)))
+		var edge := Vector2(0.5 + 0.5 * (i % 3), 0)
+		var light := Color("60ff78", alpha * (0.15 + 0.17 * absf(side)))
+		var clear := Color(light, 0)
+		draw_polygon(PackedVector2Array([base - edge, base + edge, top + edge, top - edge]),
+				PackedColorArray([light, light, clear, clear]))
+
+		var t := fposmod(i * 0.38 + f, 1.0)
+		var mote := base - Vector2(0, t * rise)
+		draw_rect(Rect2(mote.round(), Vector2.ONE), Color(mint, alpha * sin(PI * t)))
+
+	_heal_plus(Vector2(-11, -5 - height * f), f / 0.74, 6)
+	_heal_plus(Vector2(13, -height * f), (f - 0.1) / 0.82, 8)
+	_heal_plus(Vector2(-6, 4 - height * 0.73 * f), (f - 0.34) / 0.66, 5)
 	draw_set_transform(-_origin)
 
 
