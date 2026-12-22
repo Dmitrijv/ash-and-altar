@@ -3,6 +3,7 @@ extends Node2D
 const Paint = preload("res://ui/paint.gd")
 const Data = preload("res://sim/data.gd")
 const BACKGROUND = preload("res://art/title.png")
+const FIRE := Vector2(898, 568)
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 
 var heavy := FontVariation.new()
@@ -34,13 +35,13 @@ func word(label: String, baseline: int, px: int) -> void:
 static func landscape(c: Paint) -> void:
 	c.draw_texture_rect(BACKGROUND, Rect2(0, 0, 1280, 720), false)
 	var t := c.time
-	var radius := 130 + sin(t * 9) * 7
+	var radius := 84 + sin(t * 9) * 5
 	for i in 12:
-		c.draw_circle(Vector2(841, 560), radius * (i + 1) / 12, Color(1, 0.4, 0.1, 0.014))
-	for i in 48:
-		var f := fmod(i / 48.0 + t * (0.25 + i % 4 * 0.06), 1)
-		var x := 841 + sin(i * 19 + t * 3) * (24 + 14 * f) + 115 * f * f
-		var y := 579 - f * (85 + i % 9 * 12)
+		c.draw_circle(FIRE, radius * (i + 1) / 12, Color(1, 0.4, 0.1, 0.014))
+	for i in 32:
+		var f := fmod(i / 32.0 + t * (0.25 + i % 4 * 0.06), 1)
+		var x := FIRE.x + sin(i * 19 + t * 3) * (12 + 16 * f) - 140 * f
+		var y := FIRE.y - f * (55 + i % 9 * 7)
 		c.box(x, y, 1 + i % 2, 2 + i % 3, Color(Color("ff6a1a"), (1 - f) * 0.85))
 	for i in 72:
 		var x := fmod(i * 591 + t * (12 + i % 17), 1280)
