@@ -57,6 +57,12 @@ const ICONS = {
 	"stone": [".........","...ccd...","..ccdda..",".ccddaab.",".cddaabb.","ddaaabbbd","aaabbbdda",".bbbaaaa.","........."],
 	"food": [".....bb..","..a.bba..","...a.a...",".bcdddaa.","bcdddddaa","bcdddddaa",".bddddaa.",".bdddaaa.","..aa.aa.."],
 	"relic": ["....c....","...cdc...","..cddda..",".cdddaaa.","cdddbaaab",".dddbbaa.","..ddaba..","...dba...","....a...."],
+	"berries": ["..bb...b.","...abba..",".bbaaaab.",".dccaadc.",".cccaccc.","..caabc..","...dcc...","...ccc...","....c...."],
+	"bilberries": ["...bb..b.",".bb.abba.","..aaaab..",".dc..adc.","dcccaccc.",".ccaaca..","...dcc...","...ccc...","....c...."],
+	"hazel": [".bb....b.","..bb.ab..","...aaa...","..ccccc..",".cddcccc.",".cddccca.",".bcccca..","..baaa...","...a....."],
+	"ashroot": ["....d....","...dcd...","...dcc...","b..cc...b","ab..c..ba",".aba..ba.",".aababa..","..baab...","....a...."],
+	"bloom": ["...cc....","...dc..c.","cc..c.dc.",".dccdcc..","..ccddccc",".cc.b..d.","..b.b..a.","...baba..","....a...."],
+	"cart": [".....ddc.","....dd.c.","...bb..c.","..ccccccc","..baaaaab","ccbbcccbb","...ca.ac.","...cacac.","....ccc.."],
 	"idle": [".abbbbba.","..c...c..","..cdddc..","...cdc...","....d....","...c.c...","..c.d.c..","..cdddc..",".abbbbba."],
 	"working": ["..dddd...","....cddd.",".....abd.","....ba.cd","...ba..cd","..ba....d",".ba.....d","ba.......","a........"],
 	"hammer": ["...dd....","..ddcc...",".ddccca..","..ccacca.","...abccdd","..ba.accd",".ba...ac.","ba.......","a........"],
@@ -79,6 +85,12 @@ const PALETTE = {
 	"stone": ["8c8d8a","555a5c","d7d6c6","aeb6b8"],
 	"food": ["8b2f29","a9ae67","ffcc92","da5440"],
 	"relic": ["9167a4","754965","edd9ec","c998d7"],
+	"berries": ["477141","a4c95c","ed4942","ffb781"],
+	"bilberries": ["477141","a4c95c","6385ef","b7ecff"],
+	"hazel": ["85502e","a9cc5d","e49a42","ffe3a2"],
+	"ashroot": ["615985","aca3dc","ffa340","ffefbd"],
+	"bloom": ["65538e","ac94d6","ec3973","ffa7be"],
+	"cart": ["77412d","bd773c","ffcf88","87ca74"],
 	"idle": ["9d6239","df9e52","a8c9ca","ffe298"],
 	"working": ["914e32","e9ae67","65988d","b8e6d3"],
 	"hammer": ["895535","edaa54","879aaa","e2eff1"],
@@ -235,7 +247,7 @@ func portrait(kind: String, destination: Rect2, cropped := false) -> void:
 
 func icon(kind: String, x: float, y: float, scale_by := 3, tint := Color.WHITE) -> void:
 	var w := 9 * scale_by
-	draw_texture_rect(icons["food" if kind == "berries" else kind], Rect2(roundf(x - w * 0.5), roundf(y - w * 0.5), w, w), false, tint)
+	draw_texture_rect(icons[kind], Rect2(roundf(x - w * 0.5), roundf(y - w * 0.5), w, w), false, tint)
 
 
 func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:

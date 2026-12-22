@@ -341,7 +341,8 @@ static func uproot(s: Dictionary, node: Dictionary) -> String:
 		var saplings: Dictionary = s.hearth.get("saplings", {})
 		saplings[node.kind] = saplings.get(node.kind, 0) + 1
 		s.hearth.saplings = saplings
-		announce(s, "Sapling recovered  ·  Plant " + RESOURCES[node.kind].name.to_lower() + " in Build", "gather")
+		post_news(s, PLANTS[node.kind].name, node.kind, 1)
+		s.sounds.append("gather")
 	else:
 		announce(s, "Roots broke  ·  No sapling", "back")
 	return ""

@@ -14,6 +14,23 @@ static func stock(s: Dictionary) -> Array:
 	return STOCK.filter(func(kind: String): return floori(s.stock[kind]) > 0)
 
 
+static func side_items(s: Dictionary) -> Dictionary:
+	var items := {}
+	for kind: String in stock(s):
+		items[kind] = str(floori(s.stock[kind]))
+	if not s.hearth:
+		return items
+
+	if s.hearth.has("saplings"):
+		for kind: String in Rules.PLANTS:
+			var count: int = s.hearth.saplings.get(kind, 0)
+			if count > 0:
+				items[kind] = str(count)
+	if Rules.perch_available(s):
+		items.cart = "1"
+	return items
+
+
 static func workforce(s: Dictionary) -> Dictionary:
 	var working: int = s.people.filter(func(p): return p.kind == "settler" and p.job).size()
 	var beds := "%d/%d" % [s.people.size(), Rules.capacity(s)]
@@ -55,27 +72,26 @@ static func inventory(c: Paint, s: Dictionary, y: int) -> void:
 
 
 static func resources(c: Paint, s: Dictionary) -> Rect2:
-	var items := stock(s)
+	var items := side_items(s)
 	var y := 360 - (items.size() - 1) * 19
-	var bounds := Rect2(0, y - 18, 0, items.size() * 38)
+	var bounds := Rect2(0, y - 19, 0, items.size() * 38)
+	var shade := Color("100f1480")
 	var icon_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SIZE * 0.5
 	var value_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SIZE + Paint.HUD_GAP
 	var end := value_x + c.width("00", 32)
+	for value: String in items.values():
+		end = maxf(end, value_x + c.width(value, 32))
 	for kind: String in items:
-		end = maxf(end, value_x + c.width(str(floori(s.stock[kind])), 32))
-	for kind: String in items:
-		var value := str(floori(s.stock[kind]))
 		var trend := food_trend(s) if kind == "food" else {}
 		var edge := end + Paint.HUD_GAP
 		if trend:
 			edge += c.width(trend.text, 27) + Paint.HUD_GAP
 		bounds.size.x = maxf(bounds.size.x, edge)
-		var shade := Color("100f14a6")
-		c.box(0, y - 18, edge, 36, shade)
-		c.gradient(Rect2(edge, y - 18, 32, 36), shade, Color(shade, 0), true)
+		c.box(0, y - 19, edge, 38, shade)
+		c.gradient(Rect2(edge, y - 19, 32, 38), shade, Color(shade, 0), true)
 		c.icon(kind, icon_x, y)
 		var low: bool = kind == "food" and s.stock.food < s.people.size()
-		c.text(value, end, y + 1, 32, Paint.CORAL if low else Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, false, 0, 2)
+		c.text(items[kind], end, y + 1, 32, Paint.CORAL if low else Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, false, 0, 2)
 		if trend:
 			c.text(trend.text, end + Paint.HUD_GAP, y + 1, 27, trend.color, HORIZONTAL_ALIGNMENT_LEFT, false, 0, 2)
 		y += 38

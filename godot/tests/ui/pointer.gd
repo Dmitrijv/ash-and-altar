@@ -3,6 +3,7 @@ extends SceneTree
 # Use real window coordinates so the native stretch and letterbox transforms are exercised.
 const Main = preload("res://main.tscn")
 const Desktop = preload("res://platform/desktop.gd")
+const Hud = preload("res://ui/hud.gd")
 const Menus = preload("res://ui/menus.gd")
 const Rules = preload("res://sim/rules.gd")
 const Fixtures = preload("res://tests/fixtures.gd")
@@ -652,6 +653,13 @@ func _plants() -> void:
 		return
 	s.hearth.saplings.bilberries = 1
 	s.hearth.saplings.hazel = 1
+	for tick in 9:
+		app.frame(0.1)
+	await _capture("uprooted")
+	_expect(Hud.side_items(s).get("berries") == "1", "show recovered saplings in the side column")
+	_expect(app.overlay.feed.rows.any(func(row):
+		return row.accent == "+1" and row.title == "Berry bush" and not row.detail and row.icon == "berries"
+	), "show the uprooted plant on one line")
 	_key(KEY_B)
 	_key(KEY_DOWN)
 	await _capture("sapling")
@@ -662,6 +670,8 @@ func _plants() -> void:
 	await _capture("plant-preview")
 	_click(point)
 	_expect(not ui.panel and s.hearth.saplings.berries == 0, "place berry sapling")
+	var items := Hud.side_items(s)
+	_expect(not items.has("berries") and items.has("bilberries") and items.has("hazel"), "hide only the planted sapling")
 	await _capture("planted")
 	s.hero.x = site.x
 	s.hero.y = site.y
@@ -1330,6 +1340,7 @@ func _expedition() -> void:
 		if s.people[4].carrying:
 			break
 	_expect(s.people[4].carrying == "cart" and s.people[2].job == "cart", "crew reached cart")
+	_expect(not Hud.side_items(s).has("cart"), "hide the cart while hauling")
 	for tick in 25:
 		app.frame(0.1)
 	await _capture("carrier")
@@ -1341,6 +1352,8 @@ func _expedition() -> void:
 		app.frame(0.1)
 		if Rules.perch_available(s):
 			break
+	_expect(Hud.side_items(s).get("cart") == "1", "show the delivered cart until the perch is built")
+	await _capture("cart-delivered")
 	_key(KEY_E)
 	_key(KEY_UP)
 	_expect(ui.panel == "tower" and ui.rows[ui.index].action == "perch", "perch after delivery")
@@ -1349,6 +1362,7 @@ func _expedition() -> void:
 	await _capture("upgrade")
 	_key(KEY_ENTER)
 	_expect(tower.level == 2 and not Rules.perch_available(s), "one second perch")
+	_expect(not Hud.side_items(s).has("cart"), "hide the spent cart")
 	await _capture("posted-tower")
 	_key(KEY_E)
 	_key(KEY_DOWN)
