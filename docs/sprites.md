@@ -37,6 +37,8 @@ The [construction sheet](../godot/art/construction.svg) uses the same grid and p
 
 The [gathering sheet](../godot/art/gathering.png) uses the actor grid and pivot. Rows 1–4 show settlers felling trees, 5–8 mining stone and 9–12 splitting logs overhead. Keep the same settler order and plant the boots throughout. Match frame 6 to the sound of the axe or pick landing. Quarries use the mining rows.
 
+The [harvest sheet](../godot/art/harvest.png) uses the same grid, pivot and settler order. Rows 1–4 cut wheat, 5–8 cut rye and 9–12 lift cabbages by hand. Keep the boots planted as the worker bends into the crop in frames 4–5 and lifts it in frames 6–8.
+
 The [Great Boar](../godot/art/boar.png) uses the actor grid. Frames 1–2 idle, 3–6 run, 7 lowers the tusks for a charge or stun and 8 lies on the ground. The cart uses that last frame for its load. Keep the three arrows clear of the health bar.
 
 ## Cantor and altars
@@ -81,7 +83,7 @@ The [Archery Range](../godot/art/archery-range.png) uses eight 64 × 72 frames. 
 
 Plantation menus use wheat from row 20 of the actor sheet and the [rye](../godot/art/rye.png) and [cabbage](../godot/art/cabbage.png) strips.
 
-The [fields sheet](../godot/art/fields.png) has eight 48 × 64 cells per row with pivot (24, 40). Rows 1–2 hold soil and fences. Starting at cell zero, add 1 for a Plantation to the west, 2 east, 4 north and 8 south. Continue the furrows through each shared edge. Rows 3–5 show wheat, rye and cabbage. Column 1 shows cut stems, 2 shoots, 3–4 filling rows and 5–8 ripe crops. Row 6 holds the scarecrow, basket and sheaf.
+The [fields sheet](../godot/art/fields.png) has eight 48 × 64 cells per row with pivot (24, 40). Rows 1–2 hold soil and fences. Starting at cell zero, add 1 for a Plantation to the west, 2 east, 4 north and 8 south. Continue the furrows through each shared edge. Rows 3–5 show wheat, rye and cabbage. Column 1 shows cut stems, 2 shoots, 3–4 filling rows, 5–7 ripe crops and 8 the first cut on the farmer's side. In the ripe frames move only the grain tips by one pixel. Row 6 holds the scarecrow, basket and sheaf.
 
 The [Windmill](../godot/art/windmill.png) uses three rows of eight standard building cells. Keep the hub at (32, 26). The sails make a quarter turn in 24 frames at 16 fps. Frame one parks them until an opposite pair has farmers. Paired wheat opens the inner fences. Each strip in the yard follows its own field's growth and harvest, leaving a path to the door.
 

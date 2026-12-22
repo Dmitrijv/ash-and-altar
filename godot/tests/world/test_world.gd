@@ -81,6 +81,8 @@ static func run() -> Array[String]:
 		errors.append("Construction needs three building stages and a column for the hammer")
 	if Sprites.GATHERING.get_size() != Sprites.CELL * Vector2(8, 12):
 		errors.append("Gathering needs eight poses per settler for felling, mining and splitting")
+	if Sprites.HARVEST.get_size() != Sprites.CELL * Vector2(8, 4 * Rules.CROPS.size()):
+		errors.append("Harvesting needs eight poses per settler and crop")
 	if Sprites.TIMBER_STACK.get_size() != Vector2(24 * Rules.TIMBER_BUNDLE, 26):
 		errors.append("The wood rack needs one frame per timber in a bundle")
 	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
@@ -173,6 +175,7 @@ static func run() -> Array[String]:
 			errors.append("The magma shader must leave basalt crossings clear")
 
 	_fields(errors)
+	_harvest(errors)
 	_fortifications(errors)
 	_hauling(errors)
 	_gathering(errors)
@@ -212,6 +215,37 @@ static func _fields(errors: Array[String]) -> void:
 	farmer.job = null
 	if Fields.crop_frame(run, plot, 12) != 0 or Fields.crop_frame(run, {"kind": "farm"}, 12) != 4:
 		errors.append("Empty plots should stay cut and placement should show ripe wheat")
+
+
+static func _harvest(errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	Fixtures.build(s, "farm", Rules.suggested_site(s, "farm"))
+	var plot: Dictionary = s.buildings.back()
+	var farmer: Dictionary = s.people[1]
+	Rules.assign(s, plot, farmer.id)
+	farmer.x = plot.x + 12
+	farmer.y = plot.y + 10
+	s.effects.clear()
+
+	var world := World.new()
+	world.view = Rect2(World.camera(s), Vector2(640, 360))
+	for crop: String in Rules.CROPS:
+		Rules.select_crop(s, plot, crop)
+		farmer.work = Fields.FIRST_CUT + 0.01
+		var pose: Dictionary = world._gathering_poses(s).people[1]
+		if pose.get("gathering_sheet") != Sprites.HARVEST or pose.facing != -1 or farmer.has("gathering"):
+			errors.append("Farmer should face into the field without changing simulation state")
+			break
+		var row := Rules.CROPS.find(crop) * 4 + 1
+		if Fields.crop_frame(s, plot, 0) != 7 or pose.gathering.position != Vector2(5, row) * Sprites.CELL:
+			errors.append("First cut should match the worker lifting " + crop)
+
+		Rules.feed_and_work(s, farmer, Rules.HARVEST_TIME - farmer.work + Rules.STEP)
+		if s.effects or Fields.crop_frame(s, plot, 0) != 0 or world._gathering_poses(s).people[1].has("gathering"):
+			errors.append("The farmer should finish on a cut field without a harvest flash")
+	world.free()
 
 
 static func _streets(errors: Array[String]) -> void:

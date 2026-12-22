@@ -7,6 +7,9 @@ const WINDMILL := preload("res://art/windmill.png")
 const WIDTH := 2 * Rules.TILE
 const CELL := Vector2(WIDTH, 64)
 const PIVOT := Vector2(24, 40)
+const RIPE_FRAMES := [4, 5, 4, 6]
+const HARVEST_START := Rules.HARVEST_TIME - 3.0
+const FIRST_CUT := HARVEST_START + 0.8
 enum { WEST = 1, EAST = 2, NORTH = 4, SOUTH = 8 }
 
 
@@ -29,14 +32,24 @@ static func crop_frame(run: Dictionary, plot: Dictionary, time: float) -> int:
 	if not plot.has("id"):
 		return 4 # Show a ripe field while placing it.
 	var farmer: Variant = Rules.worker(run, plot)
-	var growth: float = farmer.work / Rules.HARVEST_TIME if farmer else 0.0
+	var work: float = farmer.work if farmer else 0.0
+	var growth := work / Rules.HARVEST_TIME
 	if growth < 0.1:
 		return 0
 	if growth < 0.35:
 		return 1
 	if growth < 0.75:
 		return 2 + floori(time * 2) % 2
-	return 4 + floori(time * 4) % 4
+	if work >= FIRST_CUT:
+		return 7
+	return RIPE_FRAMES[floori(time * 1.5) % RIPE_FRAMES.size()]
+
+
+static func harvest_frame(work: float) -> int:
+	# Two strokes per harvest. The first lift clears the plants next to the worker.
+	const PICK := [0, 0, 1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 7, 7, 6]
+	var progress := work - HARVEST_START
+	return PICK[floori(progress * 10) % PICK.size()] if progress >= 0 else -1
 
 
 static func _prop(plot: Dictionary) -> int:

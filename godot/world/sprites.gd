@@ -47,6 +47,7 @@ const PERCH := preload("res://art/perch.png")
 const CONSTRUCTION := preload("res://art/construction.svg")
 const FORTIFICATIONS := preload("res://art/fortifications.svg")
 const GATHERING := preload("res://art/gathering.png")
+const HARVEST := preload("res://art/harvest.png")
 const AXE_REACH := 18
 const QUARRY_FACE := preload("res://art/quarry-face.png")
 const CELL := Vector2(64, 72)
@@ -74,6 +75,7 @@ var _flashes := {}
 func _init() -> void:
 	_flashes[Carts.HAULERS] = _highlight(Carts.HAULERS.get_image())
 	_flashes[GATHERING] = _highlight(GATHERING.get_image())
+	_flashes[HARVEST] = _highlight(HARVEST.get_image())
 	_flashes[SHEET] = _highlight(SHEET.get_image().get_region(Rect2i(0, 0, 512, 16 * 72)))
 	for strip in ACTOR_STRIPS.values():
 		_flashes[strip] = _highlight(strip.get_image())
@@ -496,6 +498,19 @@ static func _draw_builder(canvas: CanvasItem, pos: Vector2, actor: Dictionary, s
 	canvas.draw_texture_rect_region(CONSTRUCTION, dest, Rect2(tool * CELL, CELL))
 
 
+static func farmer_pose(worker: Dictionary, crop: String) -> Dictionary:
+	var pose := worker.duplicate()
+	pose.facing = -1 # Farmers stand on the right edge of their plot.
+	var frame := Fields.harvest_frame(worker.work)
+	if frame < 0:
+		return pose
+
+	var row := Rules.CROPS.find(crop) * 4 + int(worker.variant) % 4
+	pose.gathering_sheet = HARVEST
+	pose.gathering = Rect2(Vector2(frame, row) * CELL, CELL)
+	return pose
+
+
 static func gathering_facing(run: Dictionary, target: Dictionary, foot: Vector2, reach := AXE_REACH) -> int:
 	var facing := 1 if run.hearth.x < target.x else -1
 	if not Rules.land(run.map, foot.x - facing * reach, foot.y + 4):
@@ -533,6 +548,7 @@ static func gathering_pose(run: Dictionary, worker: Dictionary, target: Dictiona
 		pose.chopping = target
 		if phase < 0.3:
 			pose.chips = phase / 0.3
+	pose.gathering_sheet = GATHERING
 	pose.gathering = Rect2(Vector2(frame, row) * CELL, CELL)
 	return pose
 
@@ -572,9 +588,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	if kind == "visitor" and actor.role:
 		kind = actor.role
 	var row := "settler%d" % (int(actor.variant) % 4 + 1) if kind == "settler" else kind
-	var sheet: Texture2D = ACTOR_STRIPS.get(kind, SHEET)
-	if actor.has("gathering"):
-		sheet = GATHERING
+	var sheet: Texture2D = actor.get("gathering_sheet", ACTOR_STRIPS.get(kind, SHEET))
 	if actor.hit > 0 and actor.hit <= Rules.HIT_FLASH:
 		sheet = _flashes[sheet]
 	elif kind == "deer" and actor.hp and not actor.moving:

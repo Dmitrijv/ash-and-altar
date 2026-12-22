@@ -104,19 +104,25 @@ func _gathering_poses(run: Dictionary) -> Dictionary:
 		if worker.kind != "settler" or not worker.job or run.sites.has(worker.job) or not _in_view(worker):
 			continue
 		var target: Dictionary = Rules.employed_at(run, worker)
-		if target.kind not in ["wood", "stone", "quarry"]:
-			continue
-		var distance := Rules.distance(worker, target)
-		if distance >= Rules.HAUL_REACH + Rules.TILE:
+		var pose: Dictionary
+		if target.kind == "farm" and worker.work > 0:
+			pose = Sprites.farmer_pose(worker, target.crop)
+		elif target.kind in ["wood", "stone", "quarry"]:
+			var distance := Rules.distance(worker, target)
+			if distance >= Rules.HAUL_REACH + Rules.TILE:
+				continue
+
+			# Line up with the drawn trunk or rock without changing the route or delivery time.
+			var foot := Vector2(target.x, target.y) if target.kind == "quarry" else _terrain.node_position(target)
+			var blend := smoothstep(Rules.HAUL_REACH, Rules.HAUL_REACH + Rules.TILE, distance)
+			pose = Sprites.gathering_pose(run, worker, target, foot, blend)
+		else:
 			continue
 
-		# Line up with the drawn trunk or rock without changing the route or delivery time.
-		var foot := Vector2(target.x, target.y) if target.kind == "quarry" else _terrain.node_position(target)
-		var blend := smoothstep(Rules.HAUL_REACH, Rules.HAUL_REACH + Rules.TILE, distance)
 		if is_same(scene, run):
 			scene = run.duplicate()
 			scene.people = run.people.duplicate()
-		scene.people[i] = Sprites.gathering_pose(run, worker, target, foot, blend)
+		scene.people[i] = pose
 	return scene
 
 

@@ -1174,7 +1174,6 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 	var yield_amount := harvest(s)
 	s.stock.food += yield_amount
 	post_news(s, RESOURCES.food.name, "food", yield_amount)
-	effect(s, "ring", plot, plot, "#c6f684")
 	s.sounds.append("gather")
 
 
