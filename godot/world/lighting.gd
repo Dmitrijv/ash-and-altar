@@ -76,7 +76,7 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float, magma: Tex
 			continue
 		if fire:
 			glow = Rect2(x, y - 12, 0, 0).grow(69 + 6 * b.level + 24 * dark + flicker)
-		elif halos.size() < 96 and (magic or (dark and b.kind != "farm")):
+		elif halos.size() < 96 and (magic or (dark and b.kind not in ["farm", "rune_tower"])):
 			var strength := (dark * 0.66 + 0.12) * (-122.0 if magic else 172.0) / 255.0
 			halos.append(Vector4(x, y - 12, 29 + flicker, strength))
 	_shader.set_shader_parameter("sight_count", lights.size())

@@ -135,8 +135,10 @@ static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
 					issue = Rules.missing(s, Rules.BUILDINGS[kind].cost)
 			elif kind == "campfire":
 				label += "  ·  Up to %d tiles past the mint line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
-			elif kind in Rules.TOWERS or kind == "hunting_hut":
-				if kind in Rules.TOWERS:
+			elif kind == "rune_tower":
+				label += "  ·  Night sight  %d  ·  Spell range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "priest", kind)]
+			elif kind in Rules.ARCHER_TOWERS or kind == "hunting_hut":
+				if kind in Rules.ARCHER_TOWERS:
 					label += "  ·  Night sight  %d  ·  Bow range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "archer")]
 				else:
 					label += "  ·  Hunting radius  %d" % Rules.Hunting.hut_radius(s)

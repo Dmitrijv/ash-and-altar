@@ -228,14 +228,19 @@ static func modal(c: Paint) -> void:
 					totals = "Takes %d%% less damage with someone on deck" % Rules.CONFIDENCE
 			elif choice.action in ["post", "recall"]:
 				crew = choice.kind
-				if crew == "priest":
+				if kind == "rune_tower":
+					body = "Spells cost %d%% less mana." % Rules.RUNE_TOWER_MANA_DISCOUNT
+				elif crew == "priest":
 					body = "Priests heal allies from the deck."
 				else:
 					body = "Hunts ash lizards by day." if Rules.is_ashlands(s.map) else "Hunts deer by day."
 					body += " Shoots two foes at once." if ui.post.level == 2 else " Idle settlers fetch the meat."
-				var reach := Rules.post_radius(s, crew)
+				var reach := Rules.post_radius(s, crew, kind)
 				var base: int = Rules.UNITS[crew].range
 				totals = "Range  %d to %d  (+%d)" % [base, reach, reach - base]
+			elif kind == "rune_tower":
+				body = "One priest can cast from the deck."
+				totals = "Night sight  %d  ·  Spell range  %d" % [Rules.sight_radius(s, ui.post), Rules.post_radius(s, "priest", kind)]
 			else:
 				body = "Only a posted archer can shoot."
 				totals = "Night sight  %d  ·  One guard and one on deck" % Rules.sight_radius(s, ui.post)
@@ -376,8 +381,8 @@ static func guide(c: Paint) -> void:
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
 			["Campfires and Toolcraft", "Dots mark open sites. Campfires can go %d tiles past the mint line and take deliveries. Milling adds timber. Quarries mine a limited supply of mountain stone." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
-			["Chapel priests", "Priests pray to refill mana. Toggle spells in People. Upgrade the Chapel in Train troops for more priests, spells and prayer slots."],
-			["Hold a post", "Wood and stone towers spot raids and migrants when staffed. Archers and priests gain %d range and shield guards from %d%% damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
+			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
+			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
 			["Explore the rift" if ashlands else "Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],

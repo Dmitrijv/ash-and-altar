@@ -344,7 +344,7 @@ func _watchtower(tower: Dictionary) -> void:
 	if Rules.posted_troop(_run, tower, "guard"):
 		post_ring(self, center, Rules.POST_RADIUS, Color("ffe6ad"))
 	if crew:
-		post_ring(self, center, Rules.post_radius(_run, crew.kind), Color("addec6"))
+		post_ring(self, center, Rules.post_radius(_run, crew.kind, tower.kind), Color("addec6"))
 	else:
 		post_ring(self, center, Rules.sight_radius(_run, tower), Color("b0c9df"))
 
@@ -545,7 +545,7 @@ func _draw() -> void:
 		_brackets(Rules.site_rect(pos), Color("ff7d69") if Rules.site_error(_run, pos) else Color("ffefac"))
 	if _ui.panel == "place":
 		var cursor: Dictionary = _ui.cursor
-		if cursor.kind in Rules.TOWERS or cursor.kind == "hunting_hut":
+		if cursor.kind in Rules.ARCHER_TOWERS or cursor.kind == "hunting_hut":
 			for animal: Dictionary in Rules.prey_in_range(_run, cursor):
 				_tip(animal, 35, Color("addec6"))
 		var base := Rules.site_rect(cursor)

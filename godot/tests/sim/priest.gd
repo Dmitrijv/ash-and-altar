@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_training, _healing, _rally, _spells, _prayer, _queue, _saves]:
+	for check in [_training, _healing, _rally, _spells, _runes, _prayer, _queue, _saves]:
 		var error: String = check.call()
 		if error:
 			errors.append("Priest: " + error)
@@ -161,10 +161,60 @@ static func _spells() -> String:
 	if s.effects.back().kind != "mercy" or s.effects.back().targetId != s.people[1].id:
 		return "Mercy's effect should follow the critical ally"
 	p.mana = 10
-	if not Rules.needs_prayer(p):
+	if not Rules.needs_prayer(s, p):
 		return "a priest with only expensive spells enabled can get stranded"
 	if Rules.train(s, "priest") or not s.people[1].autocast.heal or not s.people[1].autocast.mercy or p.autocast.heal:
 		return "new priests need all unlocked spells and independent toggles"
+	return ""
+
+
+static func _runes() -> String:
+	var s := _camp()
+	s.stock.stone = 10
+	s.stock.relic = 1
+	if Fixtures.build(s, "rune_tower", Rules.suggested_site(s, "rune_tower")) or Rules.upgrade_chapel(s) or Rules.upgrade_chapel(s):
+		return "could not prepare the Rune Tower and all three spells"
+	var tower: Dictionary = s.buildings.back()
+	var p: Dictionary = s.people[0]
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	Rules.post_troop(s, tower, p)
+	p.x = tower.x
+	p.y = tower.y
+	s.hero.hp = 80
+	s.hero.x += 202
+	Rules.fight(s, Rules.STEP)
+	if p.mana != 60 or s.hero.hp != 80:
+		return "the Rune Tower reached beyond 201"
+	s.hero.x -= 1
+	p.mana = 6
+	Rules.fight(s, Rules.STEP)
+	if s.hero.hp != 92 or p.mana or p.cooldown != 2 or s.effects.back().y != tower.y - Rules.DECK_HEIGHT:
+		return "the last 6 mana should buy a normal Heal at maximum range"
+	s.tech = [Rules.Tech.ORIGIN, Rules.Tech.BEACONS, Rules.Tech.HIGH_GROUND, Rules.Tech.DEVOTION, Rules.Tech.KINDNESS]
+	s.hero.x += 24
+	var worker: Dictionary = s.people[1]
+	worker.hp = 25
+	p.autocast.heal = false
+	p.mana = 11
+	if not Rules.needs_prayer(s, p):
+		return "with Heal off, a posted priest needs to pray below 12 mana"
+	p.mana = 12
+	p.attack = 0
+	p.cooldown = 0
+	Rules.fight(s, Rules.STEP)
+	if worker.hp != 38 or s.hero.hp != 105 or p.mana:
+		return "Hymn should cost 12 mana once and keep High ground and Kindness"
+	worker.hp = 10
+	p.mana = 12
+	p.attack = 0
+	p.cooldown = 0
+	Rules.fight(s, Rules.STEP)
+	if worker.hp != 43 or s.hero.hp != 105 or p.mana:
+		return "Mercy should still take priority and cost 12 mana"
+	s.hero.x = tower.x
+	if Rules.recall_troop(s, tower, "deck") or Rules.spell_mana(s, p, Rules.MERCY) != 20:
+		return "recall should restore the normal mana cost"
 	return ""
 
 

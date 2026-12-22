@@ -332,7 +332,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				if Rules.distance(b, b.search) > Rules.Hunting.DAY_RADIUS:
 					return false
 		elif b.kind in Rules.TOWERS and b.level > 1:
-			if has_perch or b.level != 2:
+			if b.kind not in Rules.ARCHER_TOWERS or has_perch or b.level != 2:
 				return false
 			has_perch = true
 		elif b.kind in Rules.ALTARS:

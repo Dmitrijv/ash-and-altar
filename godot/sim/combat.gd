@@ -365,9 +365,10 @@ static func defense_range(s: Dictionary, kind: String) -> int:
 
 
 static func sight_radius(s: Dictionary, source: Dictionary) -> int:
-	match source.kind:
-		"tower", "stone_tower": return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
-		"fire": return 114 + source.level * 15 + bonus(s, Tech.LANTERNS)
+	if source.kind in TOWERS:
+		return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
+	if source.kind == "fire":
+		return 114 + source.level * 15 + bonus(s, Tech.LANTERNS)
 	if source.kind in HEROES:
 		return 144
 	if source.kind in PEOPLE:
@@ -455,10 +456,11 @@ static func recall_troop(s: Dictionary, post: Dictionary, slot: String) -> Strin
 	return ""
 
 
-static func post_radius(s: Dictionary, kind: String) -> int:
+static func post_radius(s: Dictionary, kind: String, tower_kind := "tower") -> int:
 	if kind == "guard":
 		return POST_RADIUS
-	return UNITS[kind].range + TOWER_RANGE_BONUS + _far_sight(s) + bonus(s, Tech.HIGH_GROUND)
+	var extra := RUNE_TOWER_RANGE_BONUS if tower_kind == "rune_tower" else TOWER_RANGE_BONUS
+	return UNITS[kind].range + extra + _far_sight(s) + bonus(s, Tech.HIGH_GROUND)
 
 
 static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
@@ -471,7 +473,13 @@ static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
 	return not crew.is_empty() and manning_deck(s, crew)
 
 
-static func needs_prayer(p: Dictionary) -> bool:
+static func spell_mana(s: Dictionary, priest: Dictionary, spell: Dictionary) -> int:
+	if manning_deck(s, priest) and assigned_post(s, priest).kind == "rune_tower":
+		return roundi(spell.mana * (100 - RUNE_TOWER_MANA_DISCOUNT) / 100.0)
+	return spell.mana
+
+
+static func needs_prayer(s: Dictionary, p: Dictionary) -> bool:
 	if p.has("prayerSlot") or p.mana <= 0:
 		return true
 	# A Priest with Heal off may have mana left but no affordable spell.
@@ -480,7 +488,7 @@ static func needs_prayer(p: Dictionary) -> bool:
 		if not p.autocast.get(level.spell.id, false):
 			continue
 		enabled = true
-		if p.mana >= level.spell.mana:
+		if p.mana >= spell_mana(s, p, level.spell):
 			return false
 	return enabled
 
@@ -526,6 +534,10 @@ static func spell_health(s: Dictionary, spell: Dictionary) -> int:
 	return spell.health + bonus(s, Tech.KINDNESS)
 
 
+static func _can_cast(s: Dictionary, priest: Dictionary, spell: Dictionary) -> bool:
+	return priest.autocast.get(spell.id, false) and priest.mana >= spell_mana(s, priest, spell)
+
+
 static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reach: int) -> bool:
 	var target := {}
 	var lowest := 1.0
@@ -542,18 +554,18 @@ static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reac
 		return false
 
 	var spell: Dictionary
-	if lowest <= 1.0 / 3 and priest.autocast.get("mercy", false) and priest.mana >= MERCY.mana:
+	if lowest <= 1.0 / 3 and _can_cast(s, priest, MERCY):
 		spell = MERCY
-	elif wounded.size() >= 2 and priest.autocast.get("hymn", false) and priest.mana >= HYMN.mana:
+	elif wounded.size() >= 2 and _can_cast(s, priest, HYMN):
 		spell = HYMN
-	elif priest.autocast.heal and priest.mana >= HEAL.mana:
+	elif _can_cast(s, priest, HEAL):
 		spell = HEAL
 	else:
 		return false
 
 	priest.moving = false
 	_wind_up(priest, target, UNITS.priest)
-	priest.mana -= spell.mana
+	priest.mana -= spell_mana(s, priest, spell)
 	var patients := wounded if spell == HYMN else [target]
 	var amount := spell_health(s, spell)
 	for patient in patients:
@@ -607,7 +619,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	if p.kind == "priest":
 		if p.attack > 0:
 			return
-		if needs_prayer(p):
+		if needs_prayer(s, p):
 			_pray(s, p, dt)
 			return
 	var stats: Dictionary = UNITS[p.kind]
@@ -629,7 +641,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 
 	var rallied: bool = s.rally and not post
 	var anchor: Dictionary = post if stationed else (s.hero if rallied else s.hearth)
-	var reach: int = post_radius(s, p.kind) if on_deck else stats.range
+	var reach: int = post_radius(s, p.kind, post.kind) if on_deck else stats.range
 	if p.kind == "priest":
 		if p.cooldown <= 0 and _cast_healing(s, p, allies, reach):
 			return

@@ -162,7 +162,8 @@ func _range() -> void:
 		radius = Rules.COMMON_ALTAR_RADIUS
 	elif kind in Rules.TOWERS:
 		radius = Rules.sight_radius(_run, _ui.cursor)
-		Overlay.post_ring(self, pos, Rules.post_radius(_run, "archer"), Color("addec6"))
+		var crew := "priest" if kind == "rune_tower" else "archer"
+		Overlay.post_ring(self, pos, Rules.post_radius(_run, crew, kind), Color("addec6"))
 	elif kind == "hunting_hut":
 		Overlay.post_ring(self, pos, Rules.Hunting.hut_radius(_run), Color("addec6"))
 	if radius:

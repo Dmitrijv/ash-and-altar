@@ -89,7 +89,7 @@ static func run() -> Array[String]:
 		errors.append("Slipway must have one frame per shoreline direction")
 	if Sprites.QUARRY_FACE.get_size() != Vector2(512, 72):
 		errors.append("Quarry faces need four directions, open and exhausted")
-	for kind in Rules.ALTARS + ["fishery", "hunting_hut", "boathouse", "mill", "quarry", "campfire"]:
+	for kind in Rules.ALTARS + ["fishery", "hunting_hut", "boathouse", "mill", "quarry", "campfire", "rune_tower"]:
 		var strip: Image = Sprites.BUILDING_STRIPS[kind].get_image()
 		for frame in 8:
 			var cell := strip.get_region(Rect2i(frame * 64, 0, 64, 72))

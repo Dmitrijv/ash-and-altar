@@ -583,12 +583,12 @@ static func cart_delivered(s: Dictionary) -> bool:
 
 
 static func perch_available(s: Dictionary) -> bool:
-	return cart_delivered(s) and not s.buildings.any(func(b): return b.kind in TOWERS and b.level == 2)
+	return cart_delivered(s) and not s.buildings.any(func(b): return b.kind in ARCHER_TOWERS and b.level == 2)
 
 
 static func perch_error(s: Dictionary, tower: Dictionary) -> String:
-	if tower.get("kind") not in TOWERS:
-		return "Choose a Watchtower"
+	if tower.get("kind") not in ARCHER_TOWERS:
+		return "Choose a Watchtower or Stone Tower"
 	var issue := post_error(s, tower)
 	if issue:
 		return issue

@@ -45,7 +45,9 @@ Switching a crop preserves progress. Changing away from wheat or recalling a far
 
 In **Build**, select **Fortifications** with **D** or **RB / R1**. Confirm each wall, gate or bridge tile, then go back to choose another piece. Close Build to let settlers start work. A wall or bridge section costs one timber or one stone. A gate costs two.
 
-A Watchtower costs four timber and a Stone Tower costs four stone. Place either one tile at a time. Both join walls and gates of either material, allow passage and give the same lookout range. The Watchtower is also available under **Buildings**.
+A Watchtower costs four timber and a Stone Tower costs four stone. The Watchtower is also available under **Buildings**. All towers occupy one tile, join walls and gates of either material, allow passage and give the same lookout range.
+
+A Rune Tower costs four stone and one relic. Post one priest to raise spell range from 105 to 201. On deck, spells cost 40% less mana. Heal costs 6, Hymn and Mercy cost 12 each. High ground, Far sight and Kindness still apply. The priest returns to the Chapel to pray as usual.
 
 Walls stop everyone. Gates open for allies and travelers. Raiders break through both, and stone withstands more hits. Interact with a wall or gate to check its health or dismantle it without a refund.
 
@@ -128,7 +130,7 @@ In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart
 
 The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. The crew brings 24 food to the hearth and keeps the cart intact. The spent entry prevents another chase.
 
-Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. A single level 2 tower of either material records that the plans were used. One guard and one archer or priest can share either tower. Each posted troop keeps its building ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
+Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. A single level 2 Watchtower or Stone Tower records that the plans were used. One guard and one archer or priest can share either tower. Each posted troop keeps its building ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
 
 Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. Earlier saves did not distinguish veterans, so all existing troops count toward their limits. They stay in service even above the limit. Training new archers requires an Archery Range.
 

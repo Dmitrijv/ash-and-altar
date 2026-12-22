@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_placement, _orders, _warning, _migrants, _rally, _perimeter, _shore, _deck, _archer, _priest, _confidence, _casualties, _volley]:
+	for check in [_placement, _orders, _warning, _migrants, _rally, _perimeter, _shore, _deck, _archer, _priest, _rune_tower, _confidence, _casualties, _volley]:
 		var issue: Variant = check.call()
 		if issue == null:
 			issues.append("Aborted Watchtower check: " + check.get_method())
@@ -367,6 +367,42 @@ static func _priest() -> String:
 	for tick in 40:
 		Rules.step(s)
 	return "priest moved or cast again during cooldown" if s.hero.hp != 62 or Rules.distance(priest, tower) else ""
+
+
+static func _rune_tower() -> String:
+	var s := _camp()
+	Fixtures.build(s, "chapel", Rules.suggested_site(s, "chapel"))
+	var site := Rules.suggested_site(s, "rune_tower")
+	s.stock.stone = 4
+	if Rules.build(s, "rune_tower", site) != "Need 1 more relic" or s.stock.stone != 4 or s.sites:
+		return "a Rune Tower must require a relic before charging stone"
+	s.stock.relic = 1
+	if not Rules.build(s, "rune_tower", s.hearth) or not s.stock.relic:
+		return "an occupied site cost a relic"
+	if Fixtures.build(s, "rune_tower", site) or s.stock.relic or s.stock.stone:
+		return "a Rune Tower should cost one relic and four stone"
+	var tower: Dictionary = s.buildings.back()
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	s.stock.stone = 4
+	for kind: String in ["guard", "archer", "priest", "priest"]:
+		if Rules.train(s, kind):
+			return "could not train " + kind
+	for i in 2:
+		if not Rules.post_troop(s, tower, s.people[i]) or s.people[i].has("post"):
+			return "a non-caster took the Rune Tower"
+	if Rules.post_troop(s, tower, s.people[2]) or not Rules.post_troop(s, tower, s.people[3]):
+		return "the Rune Tower should hold exactly one priest"
+	if Rules.spell_mana(s, s.people[2], Rules.HEAL) != 10:
+		return "the runes took effect before arrival"
+	for tick in 90:
+		Rules.step(s)
+	s = Saves.decode_run(Saves.encode_run(s))
+	if not s or not Rules.manning_deck(s, s.people[2]) or Rules.spell_mana(s, s.people[2], Rules.HEAL) != 6:
+		return "lost the priest or the rune bonus on reload"
+	s.people[2].erase("post")
+	s.people[1].post = tower.id
+	return "loaded an archer on a Rune Tower" if Saves.decode_run(Saves.encode_run(s)) else ""
 
 
 static func _confidence() -> String:

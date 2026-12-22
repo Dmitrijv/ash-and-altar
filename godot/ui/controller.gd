@@ -400,6 +400,9 @@ func interact() -> void:
 	if target.kind in Rules.FORTIFICATIONS:
 		open("barrier", target)
 		return
+	if target.kind in Rules.TOWERS:
+		open("tower", target)
+		return
 	if target.kind in Rules.PLANTS:
 		plant = target
 		open("plant")
@@ -411,7 +414,6 @@ func interact() -> void:
 		"cart":
 			cart = target
 			open("cart")
-		"tower", "stone_tower": open("tower", target)
 		"hunting_hut", "campfire": open(target.kind, target)
 		"fishery":
 			hut = target

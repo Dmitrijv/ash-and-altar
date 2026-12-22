@@ -28,6 +28,8 @@ const BUILD_RADIUS = 226
 const BUILD_RADII = {"fire": BUILD_RADIUS, "campfire": 6 * TILE}
 const CAMPFIRE_MARGIN = 5 * TILE
 const TOWER_RANGE_BONUS = 60
+const RUNE_TOWER_RANGE_BONUS = 4 * TILE
+const RUNE_TOWER_MANA_DISCOUNT = 40
 const TOWER_SIGHT = 216
 const MAGMA_HASTE = 50
 const POST_RADIUS = 60
@@ -54,7 +56,7 @@ const HEROES = {
 		"description": "A ranged spellcaster. Scorch nearby foes and hasten your troops and defenses.",
 		"tech": [
 			{"name": "Fire craft", "cost": {"stone": 3}, "text": "Unlock the Sun Forge and Cinder Altar."},
-			{"name": "Far sight", "cost": {"wood": 6}, "text": "Defenses and Watchtower sight gain 40 range."},
+			{"name": "Far sight", "cost": {"wood": 6}, "text": "Defenses and tower sight gain 40 range."},
 			{"name": "Hot coals", "cost": {"stone": 6}, "text": "Your firebolts strike for 12 more damage."},
 			{"name": "Phoenix", "cost": {"relic": 1}, "text": "Overfire also heals nearby allies for 50."},
 		],
@@ -78,7 +80,8 @@ const COMMON_ALTARS = ["mercy_altar", "wrath_altar"]
 const ALTARS = HERO_ALTARS + COMMON_ALTARS
 
 const TOWER_DETAIL = "Post a lookout to spot raids and migrants. Archers also hunt %s by day."
-const TOWERS = ["tower", "stone_tower"]
+const ARCHER_TOWERS = ["tower", "stone_tower"]
+const TOWERS = ARCHER_TOWERS + ["rune_tower"]
 const WALLS = ["wood_wall", "stone_wall"]
 const GATES = ["wood_gate", "stone_gate"]
 const BRIDGES = ["wood_bridge", "stone_bridge"]
@@ -148,6 +151,10 @@ const BUILDINGS = {
 		"name": "Stone Tower", "cost": {"stone": 4},
 		"text": TOWER_DETAIL,
 	},
+	"rune_tower": {
+		"name": "Rune Tower", "cost": {"stone": 4, "relic": 1},
+		"text": "Post one priest. Spells gain %d range and cost %d%% less mana.",
+	},
 	"barracks": {
 		"name": "Barracks", "cost": {"wood": 7, "stone": 3},
 		"text": "Train up to %d guards to intercept raiders. Drill raises the limit.",
@@ -213,6 +220,7 @@ const TOWER_SLOTS = {"guard": "guard", "archer": "deck", "priest": "deck"}
 const POST_SLOTS = {
 	"tower": TOWER_SLOTS,
 	"stone_tower": TOWER_SLOTS,
+	"rune_tower": {"priest": "deck"},
 	"campfire": {"guard": "guard", "archer": "archer"},
 	"hunting_hut": {"archer": "hunter"},
 }

@@ -118,11 +118,11 @@ const NODES = {
 
 	BEACONS: {
 		"name": "Beacons", "needs": [ORIGIN], "seconds": 150, "cost": {"wood": 4},
-		"bonus": 48, "text": "Watchtowers gain {bonus} night sight, even when empty.",
+		"bonus": 48, "text": "Towers gain {bonus} night sight, even when empty.",
 	},
 	HIGH_GROUND: {
 		"name": "High ground", "needs": [BEACONS], "seconds": 210, "cost": {"wood": 6},
-		"bonus": 24, "text": "Archers and priests on a Watchtower deck gain {bonus} range.",
+		"bonus": 24, "text": "Archers and priests on any tower deck gain {bonus} range.",
 	},
 	SHIELDS: {
 		"name": "Shield wall", "needs": [BEACONS], "seconds": 210, "cost": {"stone": 5},

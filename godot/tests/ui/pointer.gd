@@ -836,6 +836,11 @@ func _industry() -> void:
 	ui.to_title()
 
 
+func _fortification_pos(kind: String) -> Vector2:
+	var spacing := floori(384.0 / Menus.DEFENSES.size())
+	return Vector2(325, 211 + (Menus.DEFENSES.find(kind) + 0.5) * spacing)
+
+
 func _fortifications() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("warden", 471064, true)
@@ -858,7 +863,7 @@ func _fortifications() -> void:
 		"stone_bridge": [Vector2(3, -2), Vector2(4, -2), Vector2(5, -2), Vector2(6, -2)]
 	}
 	for kind: String in line:
-		_click(Vector2(325, 235 + Menus.DEFENSES.find(kind) * 48))
+		_click(_fortification_pos(kind))
 		_expect(ui.panel == "place" and ui.cursor.kind == kind, "select " + kind)
 		for tile: Vector2 in line[kind]:
 			var screen: Vector2 = camp + tile * Rules.TILE - ui.camera
@@ -871,7 +876,7 @@ func _fortifications() -> void:
 		await _capture("fortifications-" + kind)
 		if failed:
 			return
-	_click(Vector2(325, 235 + Menus.DEFENSES.find("stone_tower") * 48))
+	_click(_fortification_pos("stone_tower"))
 	var tower_site: Vector2 = camp + Vector2(-2, -3) * Rules.TILE - ui.camera
 	_hover(tower_site)
 	await _capture("fortifications-tower")
@@ -1001,6 +1006,53 @@ func _chapel() -> void:
 	ui.open("guide")
 	ui.action("right")
 	await _capture("priest-guide")
+	ui.open("")
+	s.stock.stone = 4
+	s.stock.relic = 1
+	_key(KEY_B)
+	_key(KEY_RIGHT)
+	await _capture("rune-tower-tab")
+	var row := _fortification_pos("rune_tower")
+	_hover(row)
+	await _capture("rune-tower-build")
+	_click(row)
+	var site := Vector2(s.hearth.x + 120, s.hearth.y - 72)
+	var point: Vector2 = site - ui.camera
+	_hover(point)
+	await _capture("rune-tower-preview")
+	_click(point)
+	_expect(not ui.panel and not s.stock.relic and s.sites.size() == 1, "spend a relic on one Rune Tower")
+	if failed:
+		return
+	_visit_finished()
+	_key(KEY_DOWN)
+	await _capture("rune-tower-post")
+	_click(Vector2(640, 512))
+	var tower: Dictionary = s.buildings.back()
+	_expect(not ui.panel and tower.kind == "rune_tower" and p.get("post") == tower.id, "post the priest by click")
+	s.hero.x -= 29
+	s.hero.y += 14
+	for tick in 100:
+		app.frame(0.1)
+	_expect(Rules.manning_deck(s, p), "the priest finishes praying and takes the Rune Tower")
+	await _capture("rune-tower-wide")
+	ui.options.wide = false
+	await _capture("rune-tower-close")
+	s.clock = Rules.DUSK + 10.0
+	s.hero.x = tower.x + 180
+	s.hero.y = tower.y
+	s.hero.hp -= 30
+	app.frame(0.1)
+	app.frame(0.1)
+	_expect(s.hero.hp == s.hero.maxHp - 18 and p.mana == 54, "heal for 12 using 6 mana beyond ordinary tower range")
+	await _capture("rune-tower-cast")
+	_key(KEY_C)
+	_key(KEY_RIGHT)
+	await _capture("rune-tower-roster")
+	_click(Vector2(345, 235))
+	_expect(ui.panel == "priest" and ui.rows[0].mana == 6 and ui.rows[1].mana == 12, "show Rune Tower mana costs")
+	await _capture("rune-tower-spells")
+	ui.options.wide = true
 	ui.to_title()
 
 

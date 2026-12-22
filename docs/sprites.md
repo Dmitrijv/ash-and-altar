@@ -97,6 +97,8 @@ Columns 6–9 reach the wider Night Spire base from the west, east, north and so
 
 Keep all eight timber Watchtower frames in row 23 within the middle 24 pixels of each cell. The archer or priest stands on the open deck at (32, 28), 26 pixels above the ground pivot. Keep the space above the rear rail clear. The lamp flickers beneath the deck.
 
+The [Rune Tower](../godot/art/rune-tower.png) uses eight 64 × 72 frames with the same deck and pivot. Blue light travels up the rune carved into the stone from the base to the deck. Keep the tower within the middle 24 pixels and the deck clear for the priest.
+
 The [second perch](../godot/art/perch.png) is a transparent 64 × 72 overlay with the same pivot. Its lower gallery and green banner fit between the supports without widening the tower.
 
 The original [roofed tower strip](art/roofed-tower.png) and [matching perch](art/roofed-perch.png) are reserved for a future defensive building. They use the same 64 × 72 cells and (32, 54) pivot.

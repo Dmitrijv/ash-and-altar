@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _fortifications, _stone_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant]:
+	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -146,7 +146,7 @@ static func _stone_tower() -> String:
 	var ui := _settle()
 	var s := ui.game
 	s.stock.stone = 4
-	Test.actions(ui, ["build", "map", "up", "up", "up", "accept", "back"])
+	Test.actions(ui, ["build", "map", "up", "up", "up", "up", "accept", "back"])
 	if ui.panel != "build" or ui.tab != 1 or ui.rows[ui.index].kind != "stone_tower":
 		return "cancelling a tower should keep its Fortifications selection"
 	ui.action("accept")
@@ -162,6 +162,36 @@ static func _stone_tower() -> String:
 	if tower.kind != "stone_tower" or Rules.sight_radius(s, tower) != Rules.TOWER_SIGHT:
 		return "the stone tower should grant Watchtower sight"
 	return ""
+
+
+static func _rune_tower() -> String:
+	var ui := _settle()
+	var s := ui.game
+	s.stock.stone = 9
+	s.stock.relic = 1
+	var input := Controls.new(ui)
+	_pad(input, [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP,
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_UP, JOY_BUTTON_A])
+	if ui.panel != "place" or ui.cursor.kind != "rune_tower":
+		return "could not select the Rune Tower in Fortifications"
+	_pad(input, [JOY_BUTTON_A])
+	_visit_finished(ui)
+	if ui.panel != "tower" or ui.rows.size() != 2 or ui.rows[0].action or ui.rows[1].issue != "Train at the Chapel":
+		return "the Rune Tower should offer only Leave and Post a priest"
+	var tower := ui.post
+	ui.action("back")
+	Fixtures.build(s, "chapel", Rules.suggested_site(s, "chapel"))
+	Rules.train(s, "priest")
+	Rules.train(s, "priest")
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_X, JOY_BUTTON_A])
+	if ui.panel or Rules.posted_troop(s, tower, "deck") != s.people[1]:
+		return "could not choose the second priest"
+	for tick in 90:
+		Rules.step(s)
+	if Menus.priest_choices(s, s.people[1])[0].mana != 6 or Menus.priest_choices(s, s.people[0])[0].mana != 10:
+		return "only the priest on deck should show a lower mana cost"
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	return "could not recall the priest" if ui.panel or s.people[1].has("post") else ""
 
 
 static func _construction() -> String:
@@ -630,12 +660,14 @@ static func _perch() -> String:
 	var ui := _settle()
 	var s := ui.game
 	s.stock.stone = 8
+	s.stock.relic = 1
 	for kind: String in Rules.TOWERS:
-		Fixtures.build(s, kind, Rules.suggested_site(s, kind))
+		if Fixtures.build(s, kind, Rules.suggested_site(s, kind)):
+			return "could not build " + kind
 	s.day = Rules.Cart.LOADS.reliquary.day
 	ui.start(Saves.decode_run(Saves.encode_run(s)))
 	s = ui.game
-	var tower: Dictionary = s.buildings.back()
+	var tower: Dictionary = s.buildings[2]
 	s.hero.x = tower.x
 	s.hero.y = tower.y
 	ui.action("accept")
@@ -661,6 +693,19 @@ static func _perch() -> String:
 		Rules.step(s)
 		if not carrier.job:
 			break
+	var runes: Dictionary = s.buildings.back()
+	s.hero.x = runes.x
+	s.hero.y = runes.y
+	ui.action("accept")
+	if ui.panel != "tower" or ui.rows.size() != 2 or not Rules.add_perch(s, runes):
+		return "a Rune Tower should never offer or accept the archer upgrade"
+	ui.action("back")
+	runes.level = 2
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "loaded an archer perch on a Rune Tower"
+	runes.level = 1
+	s.hero.x = tower.x
+	s.hero.y = tower.y
 	ui.action("accept")
 	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 5 or ui.rows.back().name != "Add second perch":
 		return "delivery should add the upgrade after Leave and Post"
@@ -672,7 +717,7 @@ static func _perch() -> String:
 	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 4 or s.stock != stock:
 		return "double confirm should reopen at Leave without another upgrade"
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or s.buildings.back().level != 2 or Rules.perch_available(s):
+	if not s or s.buildings[2].level != 2 or Rules.perch_available(s):
 		return "reloading an upgraded stone tower should keep the plans spent"
 	s.buildings[1].level = 2
 	return "accepted a second perch on both materials" if Saves.decode_run(Saves.encode_run(s)) else ""

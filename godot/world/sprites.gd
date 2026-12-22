@@ -24,6 +24,7 @@ const ACTOR_STRIPS := {
 }
 const BUILDING_STRIPS := {
 	"campfire": preload("res://art/campfire.png"),
+	"rune_tower": preload("res://art/rune-tower.png"),
 	"mill": preload("res://art/lumber-mill.png"),
 	"quarry": preload("res://art/quarry.png"),
 	"fishery": preload("res://art/fishing-hut.png"),
@@ -253,7 +254,8 @@ static func draw_tower(canvas: CanvasItem, kind: String, dst: Rect2, time: float
 		canvas.draw_texture_rect_region(FORTIFICATIONS, dst, structure_region(kind, 0, TOWER_ROW), tint)
 	else:
 		var frame := floori(time * 5) % 8
-		canvas.draw_texture_rect_region(SHEET, dst, _cell(kind, frame), tint)
+		var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
+		canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), tint)
 	if perch:
 		canvas.draw_texture_rect(PERCH, dst, false, tint)
 

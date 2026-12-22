@@ -222,6 +222,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 			"barracks": detail = detail % Rules.troop_limit(s, "guard")
 			"archery": detail = detail % Rules.troop_limit(s, "archer")
 			"tower", "stone_tower": detail = detail % prey
+			"rune_tower": detail = detail % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]
 			"hunting_hut": detail = detail % ("lizards and fallen crabs" if Rules.is_ashlands(s.map) else prey)
 			"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
 			"forge":
@@ -458,7 +459,7 @@ static func spell_description(s: Dictionary, spell: Dictionary) -> String:
 static func priest_status(s: Dictionary, p: Dictionary) -> String:
 	if p.has("prayerSlot"):
 		return "Praying"
-	if Rules.needs_prayer(p):
+	if Rules.needs_prayer(s, p):
 		var chapel := Rules.chapel(s)
 		if Rules.prayer_slots(s).size() == chapel.level and Rules.distance(p, chapel) <= Rules.PRAYER_WAIT_RADIUS:
 			return "Waiting to pray"
@@ -475,7 +476,7 @@ static func priest_choices(s: Dictionary, p: Dictionary) -> Array:
 		var learned: bool = p.autocast.has(spell.id)
 		var enabled: bool = p.autocast.get(spell.id, false)
 		choices.append(row(spell.id.capitalize(), "toggle_spell", {
-			"kind": "priest", "spell": spell.id, "enabled": enabled, "mana": spell.mana,
+			"kind": "priest", "spell": spell.id, "enabled": enabled, "mana": Rules.spell_mana(s, p, spell),
 			"value": ("On" if enabled else "Off") if learned else "Level %d" % (i + 1),
 			"detail": spell.id.capitalize() + " " + spell_description(s, spell), "issue": "" if learned else "Upgrade the Chapel to unlock"
 		}))
@@ -486,7 +487,7 @@ static func priest_choices(s: Dictionary, p: Dictionary) -> Array:
 
 
 static func post_choices(s: Dictionary, post: Dictionary) -> Array:
-	var place: String = {"tower": "tower", "stone_tower": "tower", "hunting_hut": "hut", "campfire": "campfire"}[post.kind]
+	var place: String = {"hunting_hut": "hut", "campfire": "campfire"}.get(post.kind, "tower")
 	var choices := [row("Leave the " + place, "")]
 	var slots: Dictionary = Rules.POST_SLOTS[post.kind]
 	for kind: String in slots:
@@ -509,7 +510,7 @@ static func post_choices(s: Dictionary, post: Dictionary) -> Array:
 			choices.append(row("Post " + troops[0].name, "post", {
 				"kind": kind, "value": Rules.UNITS[kind].name, "target": troops[0], "troops": troops
 			}))
-	if post.kind in Rules.TOWERS and Rules.perch_available(s):
+	if post.kind in Rules.ARCHER_TOWERS and Rules.perch_available(s):
 		choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, post)}))
 	return choices
 

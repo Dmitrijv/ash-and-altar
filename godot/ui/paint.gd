@@ -255,7 +255,7 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		var dst := Rect2(Vector2(x, y + offset) - Sprites.PIVOT * zoom, Sprites.CELL * zoom)
 		draw_texture_rect_region(Sprites.FORTIFICATIONS, dst, Sprites.structure_region(kind, frame))
 		return
-	if kind in Sprites.BUILDING_STRIPS:
+	if kind in Sprites.BUILDING_STRIPS and kind not in Rules.TOWERS:
 		var frame_x := (floori(time * 5) % 8) * 64
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
 		if kind == "campfire":
@@ -291,7 +291,9 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		Sprites.draw_hearth(self, ui.game.hearth, Rect2(x - 64, y + ui.game.hearth.level * 10 - 108, 128, 144), time)
 		return
 	if kind in Rules.TOWERS:
-		var height := 25 if ui.panel == "tower" else 17
+		var height := 17
+		if ui.panel == "tower":
+			height = 28 if kind == "rune_tower" else 25
 		var dst := Rect2(x - 64, y + (height - 54) * 2, 128, 144)
 		var perch: bool = ui.panel == "tower" and (ui.post.level == 2 or ui.rows[ui.index].action == "perch")
 		Sprites.draw_tower(self, kind, dst, time, perch)
