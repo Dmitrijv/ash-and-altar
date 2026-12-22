@@ -304,7 +304,7 @@ static func troop_limits(c: Paint, s: Dictionary) -> void:
 		var site := Rules.training_site(s, kind)
 		if not site:
 			continue
-		var roof := Vector2(site.x, site.y - 33) * zoom
+		var roof := (Paint.Sprites.building_position(site) - Vector2(0, 33)) * zoom
 		var count := Rules.trained_count(s, kind)
 		var limit := Rules.troop_limit(s, kind)
 		var color := Paint.MUTED if count >= limit else Paint.CREAM

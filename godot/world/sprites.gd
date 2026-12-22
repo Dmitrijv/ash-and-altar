@@ -379,15 +379,25 @@ static func _draw_structure(canvas: CanvasItem, run: Dictionary, piece: Dictiona
 		canvas.draw_texture_rect_region(FORTIFICATIONS, dst, joint, tint)
 
 
+static func building_position(building: Dictionary) -> Vector2:
+	if building.kind == "mill":
+		return Rules.site_rect(building).get_center()
+	var pos := Vector2(roundi(building.x), roundi(building.y))
+	# Align the steps with the street. The woodcutter's fence reaches the front of the site.
+	match building.kind:
+		"archery", "tavern": pos.y += 12
+		"chapel": pos.y += 6
+		"woodcutter_hut": pos.y += 8
+	return pos
+
+
 static func draw_building(canvas: CanvasItem, building: Dictionary, time: float, opacity: float,
 		run: Dictionary, tiles: Dictionary = {}) -> void:
 	var map: Dictionary = run.map
 	var kind: String = building.kind
 	if kind == "fishery" and building.get("level", 1) == 2:
 		kind = "boathouse"
-	var pos := Vector2(roundi(building.x), roundi(building.y))
-	if kind == "mill":
-		pos = Rules.site_rect(building).get_center()
+	var pos := building_position(building)
 	if building.get("hit", 0) > 0 and kind != "fire":
 		pos.x += roundf(6 * building.hit * sin(building.hit * 55))
 	if kind == "farm":
@@ -431,8 +441,6 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 			canvas.draw_texture_rect_region(QUARRY_FACE, Rect2(anchor - PIVOT, CELL), src, Color(Color.WHITE, opacity))
 	var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
 	var dst := Rect2(pos - PIVOT, CELL)
-	if kind == "woodcutter_hut":
-		dst.position.y += 8
 	if kind == "shrine":
 		_spire_walls(canvas, map, building, dst, tiles, Color(Color.WHITE, opacity))
 	canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), Color(Color.WHITE, opacity))

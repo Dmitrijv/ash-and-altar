@@ -5,6 +5,7 @@ const COTTAGES := preload("res://art/cottages.png")
 const SURFACES := preload("res://art/streets.png")
 const SMOKE := [Vector2(39, 0), Vector2(17, 6), Vector2(45, 1)]
 const DOORS := ["house", "tavern", "barracks", "archery", "chapel", "woodcutter_hut"]
+const DOORSTEP := Vector2(0, 15)
 const SPAN := 2 * Rules.TILE
 const DECAL := Vector2(96, 96)
 
@@ -61,7 +62,7 @@ static func draw(canvas: CanvasItem, run: Dictionary, view: Rect2) -> void:
 				continue
 			var frame := (0 if axis == Vector2.RIGHT else 2) + int(extra)
 			var center := pos + axis * (Rules.TILE + int(extra) * Rules.TILE * 0.5)
-			_decal(canvas, center + Vector2(0, 15), frame, ashlands)
+			_decal(canvas, center + DOORSTEP, frame, ashlands)
 
 
 static func _channel(canvas: CanvasItem, pos: Vector2, bank: Vector2, attack: float) -> void:

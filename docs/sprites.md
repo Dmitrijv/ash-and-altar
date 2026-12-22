@@ -71,6 +71,8 @@ The [Cottages](../godot/art/cottages.png) use three 64 × 72 cells per row with 
 
 The [street details](../godot/art/streets.png) use centered 96 × 96 cells, Valley above Ashlands. Columns 1–4 join doorsteps 48 and 72 pixels apart, first eastward then southward. Columns 5–6 carry wheel ruts east and south. Center the last cell between the two Lumber Mill tiles.
 
+Keep the bottom of the front step 15 pixels below the site center, excluding the shadow. To match the Cottage and Barracks, the renderer lowers the Archery Range and Tavern by 12 pixels and the Chapel by 6. The roof counts and Tavern props follow the buildings.
+
 ## Archery Range
 
 The [Archery Range](../godot/art/archery-range.png) uses eight 64 × 72 frames. Keep the target to the right of the entrance and the green pennant above the eaves. The Barracks, Archery Range and Chapel display troop counts at (32, 21) on the roof.
@@ -81,7 +83,7 @@ Plantation menus use wheat from row 20 of the actor sheet and the [rye](../godot
 
 The [fields sheet](../godot/art/fields.png) has eight 48 × 64 cells per row with pivot (24, 40). Rows 1–2 hold soil and fences. Starting at cell zero, add 1 for a Plantation to the west, 2 east, 4 north and 8 south. Continue the furrows through each shared edge. Rows 3–5 show wheat, rye and cabbage. Column 1 shows cut stems, 2 shoots, 3–4 filling rows and 5–8 ripe crops. Row 6 holds the scarecrow, basket and sheaf.
 
-The [Windmill](../godot/art/windmill.png) uses three rows of eight standard building cells. Keep the hub at (32, 26). The sails make a quarter turn in 24 frames at 16 fps. Frame one parks them until an opposite pair has farmers. Paired wheat opens the inner fences. Each strip in the yard follows its own field's growth and harvest, leaving a path to the door.
+The [Windmill](../godot/art/windmill.png) uses three rows of eight standard building cells. Its world pivot is (32, 44) so the step meets the path without moving the fields. Keep the hub at (32, 26). The sails make a quarter turn in 24 frames at 16 fps. Frame one parks them until an opposite pair has farmers. Paired wheat opens the inner fences. Each strip in the yard follows its own field's growth and harvest, leaving a path to the door.
 
 The [Tavern](../godot/art/tavern.png) and [bard](../godot/art/bard.png) use eight 64 × 72 frames with the standard pivot. Keep the tankard sign fixed and the door clear for the performance. The bard uses frames 1–2 at rest, 3–6 to walk and 7–8 to strum with his feet planted. Two 12 × 12 [music notes](../godot/art/music-notes.png) rise and fade during a song.
 

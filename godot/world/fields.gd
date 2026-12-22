@@ -7,6 +7,7 @@ const WINDMILL := preload("res://art/windmill.png")
 const WIDTH := 2 * Rules.TILE
 const CELL := Vector2(WIDTH, 64)
 const PIVOT := Vector2(24, 40)
+const WINDMILL_PIVOT := Vector2(32, 44)
 enum { WEST = 1, EAST = 2, NORTH = 4, SOUTH = 8 }
 
 
@@ -84,6 +85,6 @@ static func draw_windmill(canvas: CanvasItem, run: Dictionary, mill: Dictionary,
 				_wheat(canvas, crop, pos, Rect2(-19, 2, 15, 23), tint)
 				_wheat(canvas, crop, pos, Rect2(4, 2, 15, 23), tint)
 	var frame := floori(run.elapsed * 16) % 24 if Rules.windmill_active(run, mill) else 0
-	var dst := Rect2(pos - Vector2(32, 54), Vector2(64, 72))
+	var dst := Rect2(pos - WINDMILL_PIVOT, Vector2(64, 72))
 	var src := Rect2(Vector2(frame % 8, frame >> 3) * dst.size, dst.size)
 	canvas.draw_texture_rect_region(WINDMILL, dst, src, tint)
