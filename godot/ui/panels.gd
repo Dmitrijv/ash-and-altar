@@ -358,7 +358,7 @@ static func tabs(c: Paint, labels: Array) -> void:
 
 
 static func guide(c: Paint) -> void:
-	var mouse_build := "" if c.ui.pad else " Click to place. Right-click to go back."
+	var mouse_build := "" if c.ui.pad else " Hover bottom left for shortcuts. Click to place, right-click to go back."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var food := "Research Farming or Fishing. Idle settlers fetch fish from huts."
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
@@ -388,7 +388,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
-			["Settlement", "%s opens Build. %s opens Work. %s shows the map.%s One settler per site. Interact to pause or resume. Start bridges at a bank. Only stone spans magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
+			["Settlement", "%s Build. %s Work. %s Map.%s One builder per site. Interact to pause or resume. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
 			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]

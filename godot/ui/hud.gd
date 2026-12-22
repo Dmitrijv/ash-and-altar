@@ -2,207 +2,266 @@ extends RefCounted
 
 const Paint = preload("res://ui/paint.gd")
 const Rules = preload("res://sim/rules.gd")
-const Menus = preload("res://ui/menus.gd")
+const Feed = preload("res://ui/feed.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
-const WIDE_SCALE := 0.625
+const WIDE_SCALE := 0.825
 const MID := Vector2(640, 360)
-const STOCK_X := {"wood": 366, "stone": 452, "food": 538, "relic": 676}
+const STOCK := ["wood", "stone", "food", "relic"]
+const SKILL_Y := 606
 
 
-static func inventory(c: Paint, s: Dictionary, y := 28) -> void:
-	c.frame(340, y, 600, 66)
-	for kind: String in STOCK_X:
-		var x: int = STOCK_X[kind]
-		var value := str(floori(s.stock[kind]))
-		var low: bool = kind == "food" and s.stock.food < s.people.size()
-		if kind != "wood":
-			c.box(x - 24, y + 16, 2, 34, Color("685746"))
-		c.icon(kind, x, y + 33)
-		c.text(value, x + 21, y + 35, 33, Paint.CORAL if low else Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 36)
-		if kind == "food":
-			var balance := Rules.food_balance(s)
-			var trend := "(%s%s)" % ["+" if balance > 0 else "", String.num(balance).trim_suffix(".0")]
-			var color := Paint.MINT if balance > 0 else Paint.CORAL if balance < 0 else Paint.MUTED
-			var left := x + 27 + minf(c.width(value, 33), 36)
-			c.text(trend, left, y + 35, 30, color, HORIZONTAL_ALIGNMENT_LEFT, false, STOCK_X.relic - 30 - left)
+static func stock(s: Dictionary) -> Array:
+	return STOCK.filter(func(kind: String): return floori(s.stock[kind]) > 0)
 
-	c.box(722, y + 16, 2, 34, Color("685746"))
+
+static func workforce(s: Dictionary) -> Dictionary:
 	var working: int = s.people.filter(func(p): return p.kind == "settler" and p.job).size()
 	var beds := "%d/%d" % [s.people.size(), Rules.capacity(s)]
-	var counters := {"idle": Rules.idle(s).size(), "working": working, "beds": beds}
-	var counter_x := 746
+	return {"idle": str(Rules.idle(s).size()), "working": str(working), "beds": beds}
+
+
+static func food_trend(s: Dictionary) -> Dictionary:
+	var balance := Rules.food_balance(s)
+	return {
+		"text": "(%s%s)" % ["+" if balance > 0 else "", String.num(balance).trim_suffix(".0")],
+		"color": Paint.MINT if balance > 0 else Paint.CORAL if balance < 0 else Paint.MUTED
+	}
+
+
+static func inventory(c: Paint, s: Dictionary, y: int) -> void:
+	var counters := workforce(s)
+	var items := stock(s) + counters.keys()
+	var trend := food_trend(s)
+	var values := {}
+	var total := 0.0
+	for kind: String in items:
+		var value: String = counters[kind] if counters.has(kind) else str(floori(s.stock[kind]))
+		values[kind] = value
+		total += 57 + c.width(value, 31)
+		if kind == "food":
+			total += 7 + c.width(trend.text, 28)
+	var x := roundf(640 - total / 2)
+	c.frame(x - 9, y, total + 18, 66)
+	for kind: String in items:
+		if kind == "idle" and items.size() > counters.size():
+			c.box(x, y + 16, 2, 34, Color("685746"))
+		c.icon(kind, x + 26, y + 33)
+		var color := Paint.CORAL if kind == "food" and s.stock.food < s.people.size() else Paint.CREAM
+		c.text(values[kind], x + 46, y + 35, 31, color)
+		x += 57 + c.width(values[kind], 31)
+		if kind == "food":
+			c.text(trend.text, x - 4, y + 35, 28, trend.color)
+			x += 7 + c.width(trend.text, 28)
+
+
+static func resources(c: Paint, s: Dictionary) -> Rect2:
+	var items := stock(s)
+	var y := 360 - (items.size() - 1) * 19
+	var bounds := Rect2(0, y - 18, 0, items.size() * 38)
+	var icon_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SIZE * 0.5
+	var value_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SIZE + Paint.HUD_GAP
+	var end := value_x + c.width("00", 32)
+	for kind: String in items:
+		end = maxf(end, value_x + c.width(str(floori(s.stock[kind])), 32))
+	for kind: String in items:
+		var value := str(floori(s.stock[kind]))
+		var trend := food_trend(s) if kind == "food" else {}
+		var edge := end + Paint.HUD_GAP
+		if trend:
+			edge += c.width(trend.text, 27) + Paint.HUD_GAP
+		bounds.size.x = maxf(bounds.size.x, edge)
+		var shade := Color("100f14a6")
+		c.box(0, y - 18, edge, 36, shade)
+		c.gradient(Rect2(edge, y - 18, 32, 36), shade, Color(shade, 0), true)
+		c.icon(kind, icon_x, y)
+		var low: bool = kind == "food" and s.stock.food < s.people.size()
+		c.text(value, end, y + 1, 32, Paint.CORAL if low else Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, false, 0, 2)
+		if trend:
+			c.text(trend.text, end + Paint.HUD_GAP, y + 1, 27, trend.color, HORIZONTAL_ALIGNMENT_LEFT, false, 0, 2)
+		y += 38
+	return c.layout * bounds
+
+
+static func population(c: Paint, s: Dictionary) -> void:
+	var counters := workforce(s)
+	var width := 28.0
 	for kind: String in counters:
-		var limit := 46 if kind == "beds" else 21
-		c.icon(kind, counter_x, y + 33)
-		c.text(str(counters[kind]), counter_x + 20, y + 35, 33, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, limit)
-		counter_x += 58
+		width += 54 + c.width(counters[kind], 30)
+	c.frame(38, 28, width, 54)
+	var x := 68.0
+	for kind: String in counters:
+		c.icon(kind, x, 55)
+		c.text(counters[kind], x + 20, 57, 30)
+		x += 54 + c.width(counters[kind], 30)
+	if s.hearth and not c.ui.panel:
+		c.action_target(Rect2(38, 28, width, 54), "council")
+	if c.ui.options.showFps:
+		c.text("%d FPS" % Engine.get_frames_per_second(), 44, 104, 24, Paint.MINT, HORIZONTAL_ALIGNMENT_LEFT, false, 0, 2)
 
 
-static func vitals(c: Paint, s: Dictionary) -> void:
-	var hero: Dictionary = s.hero
-	c.frame(38, 28, 284, 92)
-	c.box(47, 37, 74, 74, Color("917654"))
-	c.portrait(hero.kind, Rect2(49, 39, 70, 70))
-	c.text(Rules.hero_data(s).name, 135, 53, 21, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, true)
-	c.box(137, 71, 156, 12, Color("090606"))
-	c.box(139, 73, 152.0 * hero.hp / hero.maxHp, 8, Color("bd3f32"))
-	c.box(139, 73, 152.0 * hero.hp / hero.maxHp, 2, Color("fff3dd7a"))
-	if s.hearth:
-		c.icon("fire", 143, 99, 2)
-		c.box(161, 95, 132, 9, Color("0a0808"))
-		c.box(163, 97, 128.0 * s.hearth.hp / s.hearth.maxHp, 5, Color("e49742"))
-	else:
-		c.text("Unsettled", 137, 101, 22, Paint.MUTED)
-
-
-static func travelers(c: Paint, s: Dictionary) -> void:
-	var guests := Rules.waiting(s)
-	if not guests:
+static func _skill(c: Paint, x: int, icon: String, action := "", cooldown := 0.0, duration := 1.0, flash := 0.0) -> void:
+	var locked: bool = action == "power" and not c.ui.game.hearth
+	var ready := cooldown <= 0 and icon != "" and not locked
+	var rim := Paint.GOLD if ready else Color("736858")
+	var y := SKILL_Y
+	c.cut(x - 2, y - 2, 64, 64, Color("080709ef"), 5)
+	c.cut(x, y, 60, 60, rim.lerp(Color.WHITE, flash), 4)
+	c.cut(x + 2, y + 2, 56, 56, Color("151318"), 3)
+	c.gradient(Rect2(x + 4, y + 4, 52, 52), Color("82664755"), Color("21182300"))
+	if not icon:
+		c.diamond(x + 30, y + 30, 12, Color("635747"))
+		c.diamond(x + 30, y + 30, 9, Color("1d1b1b"))
+		c.diamond(x + 30, y + 30, 3, Color("8c7c66"))
 		return
-	var role: String = guests[0].role
-	var title := "1 traveler" if guests.size() == 1 else "%d travelers" % guests.size()
-	if guests[0].has("hunter"):
-		title = "Hunter"
-	var y := 178 if c.ui.options.showFps else 130
-	var detail := Menus.departure(s)
-	var color := Paint.GOLD if role else Paint.MINT
-	var width := 234
-	if role:
-		detail = role.capitalize() + "  ·  " + detail
-		width = 312 if role == "merchant" else 284
-	if s.get("visitorsLeaveAt", INF) - s.elapsed <= 30:
-		color = Paint.CORAL
-	c.frame(38, y, width, 68, not role.is_empty())
-	if role in ["bard", "merchant"]:
-		c.draw_texture_rect_region(Paint.Sprites.ACTOR_STRIPS[role], Rect2(42, y + 4, 58, 60), Rect2(20, 24, 29, 30))
+	c.icon(icon, x + 30, y + 29, 5, Color(1, 1, 1, 0.4) if locked else Color.WHITE)
+	if locked:
+		return
+	if cooldown > 0:
+		var shade := roundf(54 * minf(1, cooldown / duration))
+		c.box(x + 3, y + 3, 54, shade, Color("08090ecc"))
+		c.box(x + 3, y + 3 + shade, 54, 2, Paint.MUTED)
+		c.text(str(ceili(cooldown)), x + 30, y + 30, 35, Paint.CREAM, CENTER, false, 0, 4)
+	elif flash > 0:
+		c.cut(x + 2, y + 2, 56, 56, Color(Paint.GOLD, flash * 0.4), 3)
+	if action:
+		c.hint(action, "", x + 30 - c.key_width(action) / 2, y + 73)
+		c.action_target(Rect2(x, y, 60, 88), action)
 	else:
-		var row: int = Paint.ROWS[role if role else "visitor"]
-		c.draw_texture_rect_region(Paint.ACTORS, Rect2(46, y + 9, 52, 52), Rect2(19, row * 72 + 31, 26, 26))
-	c.hint("visitor", title, 103, y + 22)
-	c.text(detail, 103, y + 50, 24, color)
-	c.action_target(Rect2(38, y, width, 68), "visitor")
+		c.text("Auto", x + 30, y + 75, 24, Paint.CREAM, CENTER, false, 0, 3)
+
+
+static func hero(c: Paint, s: Dictionary, ready: Vector2) -> void:
+	var h: Dictionary = s.hero
+	c.cut(498, 570, 284, 32, Color("0d0b10"), 5)
+	c.cut(500, 572, 280, 28, Color("b18d61"), 4)
+	c.box(502, 574, 276, 24, Color("38191b"))
+	var fill := roundf(276.0 * h.hp / h.maxHp)
+	c.gradient(Rect2(502, 574, fill, 24), Color("e85844"), Color("ad2c2d"))
+	c.box(502, 574, fill, 2, Color("ffac73"))
+	c.text("%d / %d" % [ceili(h.hp), h.maxHp], 640, 587, 27, Paint.CREAM, CENTER, false, 0, 3)
+	_skill(c, 502, "strike")
+	_skill(c, 574, "")
+	_skill(c, 646, "dodge", "dodge", h.dodge, Rules.dodge_cooldown(s), ready.x)
+	_skill(c, 718, h.kind, "power", h.power, Rules.hero_data(s).cooldown, ready.y)
 
 
 static func clock(c: Paint, s: Dictionary) -> void:
 	var dark := Rules.night(s)
 	var left := ceili((Rules.CYCLE if dark else Rules.DUSK) - s.clock)
 	var until := "Dawn" if dark else "Dusk"
-	c.frame(958, 28, 284, 92)
-	c.icon("moon" if dark else "sun", 1002, 66, 5)
-	var label := "%s %d   /   %s" % ["Night" if dark else "Day", s.day, s.weather.capitalize()]
-	if Rules.bloom_time(s):
-		label = "%s %d  /  Blooms %ds" % ["Night" if dark else "Day", s.day, Rules.bloom_time(s)]
-	c.text(label, 1045, 58, 28, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 180)
-	c.text("%s in %d:%02d" % [until, floori(left / 60.0), left % 60] if s.hearth else "Morning", 1045, 87, 24, Paint.CORAL if left <= 10 else Paint.MUTED)
-	var progress: float = (s.clock - Rules.DUSK) / (Rules.CYCLE - Rules.DUSK) if dark else s.clock / float(Rules.DUSK)
-	c.box(976, 105, 248, 4, Color("514c44"))
-	c.box(976, 105, progress * 248, 4, Color("9ab9ce") if dark else Paint.GOLD)
-	c.diamond(976 + progress * 248, 107, 5, Color("bde0ff") if dark else Paint.GOLD)
+	var blooms := Rules.bloom_time(s)
+	var weather: String = "Blooms %ds" % blooms if blooms else s.weather.capitalize()
+	var label := "%s %d · %s" % ["Night" if dark else "Day", s.day, weather]
+	var countdown := "%s in %d:%02d" % [until, floori(left / 60.0), left % 60] if s.hearth else "Morning"
+	c.frame(1030, 28, 212, 54)
+	c.icon("moon" if dark else "sun", 1057, 52)
+	c.text(label, 1080, 44, 25, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 148)
+	c.text(countdown, 1080, 63, 23, Paint.CORAL if left <= 10 else Paint.MUTED)
 	if c.ui.speed == 2:
-		c.frame(1167, 129, 75, 38)
-		c.text("2x", 1205, 150, 26, Paint.GOLD, CENTER)
+		c.text("2x", 1228, 63, 23, Paint.GOLD, HORIZONTAL_ALIGNMENT_RIGHT)
+	var progress: float = (s.clock - Rules.DUSK) / (Rules.CYCLE - Rules.DUSK) if dark else s.clock / float(Rules.DUSK)
+	c.box(1044, 74, 184, 2, Color("514c44"))
+	c.box(1044, 74, progress * 184, 2, Color("9ab9ce") if dark else Paint.GOLD)
+	c.diamond(1044 + progress * 184, 75, 3, Color("bde0ff") if dark else Paint.GOLD)
+	if not c.ui.panel:
+		c.action_target(Rect2(1030, 28, 212, 54), "speed")
 	if s.hearth and s.hearth.has("research"):
 		var project: Dictionary = s.hearth.research
-		var y := 175 if c.ui.speed == 2 else 129
 		var fraction: float = 1.0 - project.remaining / Rules.Tech.NODES[project.id].seconds
-		c.frame(958, y, 284, 54)
-		c.icon("working", 982, y + 22, 2)
-		c.text(Rules.tech_data(s, project.id).name, 1002, y + 23, 26, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, false, 157)
-		c.text("%ds" % ceili(project.remaining), 1226, y + 23, 25, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
-		c.box(976, y + 39, 248, 4, Color("514c44"))
-		c.box(976, y + 39, 248 * fraction, 4, Paint.GOLD)
-	if not c.ui.panel:
-		c.action_target(Rect2(958, 28, 284, 92), "speed")
+		c.frame(1030, 92, 212, 42)
+		c.text(Rules.tech_data(s, project.id).name, 1044, 110, 24, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, false, 136)
+		c.text("%ds" % ceili(project.remaining), 1228, 110, 23, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+		c.box(1044, 123, 184, 3, Color("514c44"))
+		c.box(1044, 123, 184 * fraction, 3, Paint.GOLD)
 
 
-static func controls(c: Paint, s: Dictionary, scale_by: float) -> void:
-	var width := 1280 / scale_by
-	c.gradient(Rect2(640 - width / 2, 599, width, 51), Color("0d0b0b00"), Color("0d0b0bc5"))
-	c.gradient(Rect2(640 - width / 2, 650, width, 70), Color("0d0b0bc5"), Color("090808fa"))
+static func placement(c: Paint, s: Dictionary) -> void:
+	c.gradient(Rect2(-160, 606, 1600, 114), Color("0d0b0b00"), Color("090808d9"))
 	if c.ui.error_time:
 		c.notice(c.ui.error_text, 576, Paint.CORAL)
-	if c.ui.panel == "place":
-		var repeat: bool = c.ui.cursor.kind in Rules.FORTIFICATIONS
-		var issue := Rules.site_error(s, c.ui.cursor)
-		if not c.ui.error_time:
-			var kind: String = c.ui.cursor.kind
-			var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
-			if repeat:
-				if c.ui.cursor.get("queued", false):
-					issue = ""
-					label += " queued  ·  Move to place another"
-				elif not issue:
-					issue = Rules.missing(s, Rules.BUILDINGS[kind].cost)
-			elif kind == "campfire":
-				label += "  ·  Up to %d tiles past the mint line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
-			elif kind == "rune_tower":
-				label += "  ·  Night sight  %d  ·  Spell range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "priest", kind)]
-			elif kind in Rules.ARCHER_TOWERS or kind == "hunting_hut":
-				if kind in Rules.ARCHER_TOWERS:
-					label += "  ·  Night sight  %d  ·  Bow range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "archer")]
-				else:
-					label += "  ·  Hunting radius  %d" % Rules.Hunting.hut_radius(s)
-				var count := Rules.prey_in_range(s, c.ui.cursor).size()
-				var prey := "deer"
-				if Rules.is_ashlands(s.map):
-					prey = "lizard" if count == 1 else "lizards"
-				label += "  ·  %d %s in range" % [count, prey]
-			elif kind == "ashroot" and not issue:
-				label += "  ·  Lures magma crabs" if Rules.Crab.shore(s.map, c.ui.cursor) else "  ·  Beyond the crabs' reach"
-			elif kind == "forge" and Rules.is_ashlands(s.map):
-				if Rules.magma_forge(s.map, c.ui.cursor):
-					label += "  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
-				else:
-					label += "  ·  Place beside magma for faster fire"
-			elif kind == "windmill" or (kind == "farm" and Rules.windmill_for(s, c.ui.cursor)):
-				var pairs := Rules.windmill_preview(s, c.ui.cursor)
-				if pairs:
-					label += "  ·  +%d%% wheat growth with %d farmers" % [Rules.windmill_bonus(pairs), pairs.size()]
-				else:
-					label += "  ·  Plant wheat on opposite sides of the mill"
-			elif kind == "mill":
-				label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
-			elif kind == "woodcutter_hut":
-				var count := Rules.timber_in_range(s, c.ui.cursor).size()
-				label += "  ·  %d %s in range  ·  +%d%% chopping speed" % [count, "tree" if count == 1 else "trees", Rules.WOODCUTTER_BONUS]
-			elif kind == "quarry":
-				label += "  ·  %d stone" % Rules.bonus(s, Rules.Tech.QUARRYING)
-			c.notice(issue if issue else label, 590, Paint.CORAL if issue else Paint.CREAM)
-		if c.ui.cursor.has("mouse_camera"):
-			var hint := "Left-click to place    ·    Right-click to finish" if repeat else "Left-click to place    ·    Right-click to cancel"
-			c.text(hint, 640, 669, 26, Paint.CREAM, CENTER)
-		else:
-			c.hint("move", "Move site", 317, 667)
-			c.hint("accept", "Place", 573, 667)
-			c.hint("back", "Done" if repeat else "Cancel", 806, 667)
+	var repeat: bool = c.ui.cursor.kind in Rules.FORTIFICATIONS
+	var issue := Rules.site_error(s, c.ui.cursor)
+	if not c.ui.error_time:
+		var kind: String = c.ui.cursor.kind
+		var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
+		if repeat:
+			if c.ui.cursor.get("queued", false):
+				issue = ""
+				label += " queued  ·  Move to place another"
+			elif not issue:
+				issue = Rules.missing(s, Rules.BUILDINGS[kind].cost)
+		elif kind == "campfire":
+			label += "  ·  Up to %d tiles past the mint line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
+		elif kind == "rune_tower":
+			label += "  ·  Night sight  %d  ·  Spell range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "priest", kind)]
+		elif kind in Rules.ARCHER_TOWERS or kind == "hunting_hut":
+			if kind in Rules.ARCHER_TOWERS:
+				label += "  ·  Night sight  %d  ·  Bow range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "archer")]
+			else:
+				label += "  ·  Hunting radius  %d" % Rules.Hunting.hut_radius(s)
+			var count := Rules.prey_in_range(s, c.ui.cursor).size()
+			var prey := "deer"
+			if Rules.is_ashlands(s.map):
+				prey = "lizard" if count == 1 else "lizards"
+			label += "  ·  %d %s in range" % [count, prey]
+		elif kind == "ashroot" and not issue:
+			label += "  ·  Lures magma crabs" if Rules.Crab.shore(s.map, c.ui.cursor) else "  ·  Beyond the crabs' reach"
+		elif kind == "forge" and Rules.is_ashlands(s.map):
+			if Rules.magma_forge(s.map, c.ui.cursor):
+				label += "  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
+			else:
+				label += "  ·  Place beside magma for faster fire"
+		elif kind == "windmill" or (kind == "farm" and Rules.windmill_for(s, c.ui.cursor)):
+			var pairs := Rules.windmill_preview(s, c.ui.cursor)
+			if pairs:
+				label += "  ·  +%d%% wheat growth with %d farmers" % [Rules.windmill_bonus(pairs), pairs.size()]
+			else:
+				label += "  ·  Plant wheat on opposite sides of the mill"
+		elif kind == "mill":
+			label += "  ·  +%d%% timber" % Rules.bonus(s, Rules.Tech.MILLING)
+		elif kind == "woodcutter_hut":
+			var count := Rules.timber_in_range(s, c.ui.cursor).size()
+			label += "  ·  %d %s in range  ·  +%d%% chopping speed" % [count, "tree" if count == 1 else "trees", Rules.WOODCUTTER_BONUS]
+		elif kind == "quarry":
+			label += "  ·  %d stone" % Rules.bonus(s, Rules.Tech.QUARRYING)
+		c.notice(issue if issue else label, 590, Paint.CORAL if issue else Paint.CREAM)
+	if c.ui.cursor.has("mouse_camera"):
+		var hint := "Left-click to place    ·    Right-click to finish" if repeat else "Left-click to place    ·    Right-click to cancel"
+		c.text(hint, 640, 669, 26, Paint.CREAM, CENTER)
+	else:
+		c.hint("move", "Move site", 317, 667)
+		c.hint("accept", "Place", 573, 667)
+		c.hint("back", "Done" if repeat else "Cancel", 806, 667)
+
+
+static func mouse_menu(c: Paint, s: Dictionary) -> void:
+	var mouse := c.ui.pointer_pos
+	if not Rect2(0, 616, 490, 104).has_point(mouse):
 		return
-	var h: Dictionary = s.hero
-	var power: String = "%ds" % ceili(h.power) if h.power else Rules.hero_data(s).power
-	var dodge := "%ds" % ceili(h.dodge) if h.dodge > 0 else "Dodge"
-	var shortcuts := [["move", "Move"], ["map", "Map"], ["dodge", "Dodge"], ["pause", "Pause"]]
-	var positions := [169, 460, 704, 952]
+	var actions := {"map": "Map", "pause": "Pause"}
 	if s.hearth:
-		shortcuts = [
-			["build", "Build"], ["council", "Council"], ["map", "Map"],
-			["power", power], ["dodge", dodge], ["pause", "Pause"]
-		]
-		positions = [66, 242, 451, 625, 858, 1059]
-		var troops := Rules.mobile_troops(s)
-		if troops:
-			var order := "Send home" if s.rally else "Rally"
-			if s.people.any(func(p): return p.has("post")):
-				order += " (%d)" % troops
-			shortcuts.insert(5, ["rally", order])
-			positions = [48, 196, 373, 504, 699, 869, 1074]
-	for i in shortcuts.size():
-		var action: String = shortcuts[i][0]
-		c.hint(action, shortcuts[i][1], positions[i], 667, action != "move")
+		actions = {"build": "Build", "council": "Council", "map": "Map"}
+		if Rules.mobile_troops(s):
+			actions.rally = "Send home" if s.rally else "Rally"
+		actions.pause = "Pause"
+	var x := 36.0
+	for action: String in actions:
+		var w := ceilf(c.width(actions[action], 24)) + 24
+		var rect := Rect2(x, 650, w, 42)
+		c.frame(x, 650, w, 42, rect.has_point(mouse))
+		c.text(actions[action], x + w / 2, 672, 24, Paint.CREAM, CENTER)
+		c.action_target(rect, action)
+		x += w + 7
 
 
-static func _arrow(c: Paint, screen: Vector2, color: Color, limit: Vector2, arrows: Array[Vector2] = []) -> Vector2:
-	var delta := screen - MID
+static func _edge(delta: Vector2, limit: Vector2) -> Vector2:
 	var ratio := minf(limit.x / maxf(absf(delta.x), 0.001), limit.y / maxf(absf(delta.y), 0.001))
-	var p := MID + delta * ratio
+	return MID + delta * ratio
+
+
+static func _arrow(c: Paint, screen: Vector2, color: Color, limit: Vector2, arrows: Array[Vector2]) -> Vector2:
+	var delta := screen - MID
+	var p := _edge(delta, limit)
 	# Raiders in the same file can share an arrow until their paths diverge.
 	for marked in arrows:
 		if marked.distance_to(p) < 28:
@@ -228,7 +287,7 @@ static func _crown(c: Paint, p: Vector2) -> void:
 	c.diamond(p.x, p.y + 2, 4, Color("9c2c22"))
 
 
-static func indicator(c: Paint, target: Dictionary, color: Color, label := "", arrows: Array[Vector2] = []) -> void:
+static func indicator(c: Paint, target: Dictionary, color: Color, sides: Array[Rect2], label := "", arrows: Array[Vector2] = []) -> void:
 	# Keep markers aligned with world positions while reserving space in HUD pixels.
 	var zoom := c.ui.world_scale()
 	var point := (Vector2(target.x, target.y) - c.ui.camera) * zoom
@@ -237,9 +296,16 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", a
 	var bounds := to_hud * Rect2(Vector2.ZERO, MID * 2)
 	var half := bounds.size * 0.5
 	# Reserve space above the interaction prompt for the Herald's label.
-	var limit := half - Vector2(70, 230 if screen.y < MID.y else 220)
+	var limit := half - Vector2(70, 230 if screen.y < MID.y else 260)
+	var side := to_hud * sides[0 if screen.x < MID.x else 1]
+	var hidden := absf(screen.x - MID.x) < 160 and screen.y > bounds.end.y - 164
+	if side.has_area():
+		hidden = hidden or side.grow(12).has_point(screen)
+		var delta := screen - MID
+		if side.grow(42).has_point(_edge(delta, limit)):
+			limit.x = (MID.x - side.end.x if delta.x < 0 else side.position.x - MID.x) - 46
 	if target.get("kind") != "brute":
-		if bounds.grow_individual(-40, -115, -40, -88).has_point(screen):
+		if not hidden and bounds.grow_individual(-40, -115, -40, -88).has_point(screen):
 			return
 		var arrow := _arrow(c, screen, color, limit, arrows)
 		if label:
@@ -249,7 +315,7 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", a
 
 	var p := to_hud * (point - Vector2(0, 47 * zoom))
 	var safe := bounds.grow_individual(-40, -170, -40, -195)
-	if not safe.has_point(p):
+	if hidden or not safe.has_point(p):
 		var arrow := _arrow(c, screen, color, limit, arrows)
 		var inward := MID - arrow
 		p = arrow + Vector2(33, 0).rotated(inward.angle())
@@ -258,43 +324,6 @@ static func indicator(c: Paint, target: Dictionary, color: Color, label := "", a
 			p = arrow + Vector2(38 if arrow.x < MID.x else -38, 0)
 	arrows.append(p)
 	_crown(c, p)
-
-
-static func lookout_label(c: Paint, scene: Dictionary) -> void:
-	var report := Rules.lookout_report(scene)
-	if not report:
-		return
-	var lookout: Dictionary = report.lookout
-	var tower := Rules.assigned_post(scene, lookout)
-	var zoom := c.ui.world_scale()
-	var view := Rect2(c.ui.camera, MID * 2 / zoom)
-	if not view.has_point(Vector2(tower.x, tower.y)) or not view.has_point(Vector2(lookout.x, lookout.y)):
-		return
-
-	var wide: bool = c.ui.options.wide
-	var size := 20 if wide else 22
-	var half := ceilf(c.width(report.text, size) / 2) + 5
-	var camera := c.ui.camera * zoom
-	var x := roundf(lookout.x * zoom)
-	if x < camera.x + half or x > camera.x + 1280 - half:
-		return
-
-	# Clear the deck even when the guard walks in front.
-	var top := minf(lookout.y - 50, tower.y - Rules.DECK_HEIGHT - 40)
-	var y := roundf(top * zoom) - 15
-	var min_y := camera.y + (120 if wide else 182)
-	if y < min_y:
-		var bottom := maxf(lookout.y, tower.y)
-		y = roundf(bottom * zoom) + 28
-	if y < min_y or y > camera.y + (590 if wide else 524):
-		return
-
-	const SHADE := Color("201b2066")
-	const CLEAR := Color(SHADE, 0.0)
-	c.gradient(Rect2(x - half - 24, y - 13, 24, 26), CLEAR, SHADE, true)
-	c.box(x - half, y - 13, half * 2, 26, SHADE)
-	c.gradient(Rect2(x + half, y - 13, 24, 26), SHADE, CLEAR, true)
-	c.text(report.text, x, y + 1, size, Color("ff9686") if report.raid else Paint.MINT, CENTER, false, 0, 1)
 
 
 static func troop_limits(c: Paint, s: Dictionary) -> void:
@@ -339,72 +368,59 @@ static func construction(c: Paint, s: Dictionary) -> void:
 			c.text(label, center.x, top + height + 7 * zoom, 20 if c.ui.options.wide else 29, color, CENTER, false, width, 2)
 
 
-static func draw(c: Paint, scene: Dictionary) -> void:
+static func threats(scene: Dictionary) -> Array:
+	if not scene.hearth:
+		return []
+	if Rules.night(scene):
+		return scene.enemies
+	# Daylight reveals the whole map. Only mark raiders within friendly sight.
+	return scene.enemies.filter(func(e: Dictionary):
+		return e.kind in ["boar", "crab"] or Rules.within_sight_range(scene, e))
+
+
+static func draw(c: Paint, enemies: Array, ready: Vector2, feed: Feed) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
 
-	# Paint rounds text and bars to HUD units. Apply the camera after that rounding.
+	# Apply the camera after rounding bars and labels to display pixels.
 	var offset := Paint.Sprites.sampling_offset(Paint.Sprites.pixel_scale(c))
 	c.draw_set_transform(offset - ui.camera * ui.world_scale())
 	construction(c, s)
 	troop_limits(c, s)
-	if not ui.panel:
-		lookout_label(c, scene)
 
 	var scale_by := WIDE_SCALE if ui.options.wide else 1.0
-	c.scale_around(Vector2(640, 0), scale_by)
-	inventory(c, s)
 	c.scale_around(Vector2.ZERO, scale_by)
-	vitals(c, s)
-	if ui.options.showFps:
-		c.frame(38, 129, 112, 38)
-		c.text("%d FPS" % Engine.get_frames_per_second(), 94, 150, 26, Paint.MINT, CENTER)
-	if not ui.panel and s.visitors:
-		travelers(c, s)
+	population(c, s)
+	c.scale_around(Vector2(0, 360), scale_by)
+	var left := resources(c, s)
 	c.scale_around(Vector2(1280, 0), scale_by)
 	clock(c, s)
-	c.scale_around(Vector2(640, 720), scale_by)
-	controls(c, s, scale_by)
 	if ui.panel == "place":
+		c.scale_around(Vector2(640, 720), scale_by)
+		placement(c, s)
 		return
 
+	c.scale_around(Vector2(1280, 720), scale_by)
+	var sides: Array[Rect2] = [left, feed.draw(c)]
 	c.scale_around(MID, scale_by)
-	var in_combat := false
 	if s.hearth:
-		indicator(c, s.hearth, Paint.GOLD, "Hearth")
+		indicator(c, s.hearth, Paint.GOLD, sides, "Hearth")
 		var arrows: Array[Vector2] = []
-		# Daylight reveals the whole map. Only mark raiders within friendly sight.
-		var daylight := not Rules.night(s)
-		for enemy: Dictionary in scene.enemies:
-			if enemy.kind in ["boar", "crab"]:
-				in_combat = true
-				indicator(c, enemy, Paint.CORAL, enemy.kind.capitalize(), arrows)
-				continue
-			if daylight and not Rules.within_sight_range(scene, enemy):
-				continue
-			in_combat = true
-			indicator(c, enemy, Paint.CORAL, "Herald" if enemy.kind == "herald" else "", arrows)
+		for enemy: Dictionary in enemies:
+			var label := String(enemy.kind).capitalize() if enemy.kind in ["boar", "crab", "herald"] else ""
+			indicator(c, enemy, Paint.CORAL, sides, label, arrows)
 
-	c.scale_around(Vector2(640, 0), scale_by)
-	var hungry := Menus.hungry(s)
-	if s.messageTime and not ui.error_time:
-		c.notice(s.message, 129, Paint.GOLD)
-	elif s.hearth and (hungry or (ui.options.hints and not in_combat)):
-		c.notice(Menus.objective(s), 129, Paint.CORAL if hungry else Paint.CREAM)
-	if ui.error_time:
-		return
+	c.scale_around(Vector2.ZERO, 1)
+	mouse_menu(c, s)
 	c.scale_around(Vector2(640, 720), scale_by)
+	hero(c, s, ready)
 	if not s.hearth:
 		var issue := Rules.site_error(s, {"x": Rules.center(s.hero.x), "y": Rules.center(s.hero.y)})
 		if issue:
-			c.notice(issue, 570, Paint.CORAL)
+			c.notice(issue, 534, Paint.CORAL)
 			return
 	if ui.context:
 		var label: String = ui.context.label
-		var w := ceilf(c.width(label, 26) + c.key_width("accept") + 52)
-		c.frame(640 - w / 2, 545, w, 51, true)
-		c.hint("accept", label, 660 - w / 2, 570, true)
-	elif ui.options.hints and not in_combat:
-		var count := Rules.idle(s).size()
-		if count:
-			c.notice("%d idle  ·  Assign work in Council" % count, 570, Paint.MINT)
+		var w := ceilf(c.width(label, 26) + c.key_width("accept") + 48)
+		c.frame(640 - w / 2, 511, w, 46, true)
+		c.hint("accept", label, 658 - w / 2, 534, true)

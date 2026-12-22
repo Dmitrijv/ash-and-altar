@@ -18,6 +18,10 @@ const MINT = Color("a6cfad")
 const MUTED = Color("c1bab0")
 const CORAL = Color("ff947b")
 
+const HUD_EDGE_PADDING := 14
+const HUD_GAP := 9
+const HUD_ICON_SIZE := 9 * 3
+
 const KEYS = {
 	"accept": "E", "back": "Esc", "build": "B", "power": "Q", "council": "C", "map": "M",
 	"pause": "Esc", "move": "WASD", "choose": "Enter", "dodge": "Shift", "speed": "Tab",
@@ -40,6 +44,12 @@ const ROWS = {
 	"forge": 24, "shrine": 25, "altar": 26
 }
 const ICONS = {
+	"strike": [".......dc","......ddc",".....ddc.","....ddc..",".b.ddc...","..cbc....","..accb...",".ba..c...","dc......."],
+	"dodge": [".........",".b...c...",".cb..dc..","..cb..dc.","a..cb..dc","..cb..dc.",".cb..dc..",".b...c...","........."],
+	"warden": ["....c....",".a..bc.a.",".bc.cd.b.",".cdbdbdc.","..bdddba.","bc.bdbc.c","cdb.d.bdb",".bbcdbba.","....b...."],
+	"ember": ["....c....","...cbd...","...bacc..",".b.caacb.","bbbaaaccb","abaacaaba","aabcccbaa",".acdddc..","..bddb..."],
+	"cantor": ["....d....","...cdb...","..bcdcb..","..dcbaa..","..dcbaa..",".cddcbba.","bcccccccb","..ba.a...","...cdc..."],
+	"warning": ["....c....","...ccc...","...cdc...","..ccdcc..","..cbdbc..",".cbbabbc.",".cbadabc.","cbbbbbabc","aaaaaaaaa"],
 	"heal": ["....a....",".a.bcb.a.","...bdb...",".bbcdcbb.","acdddddca",".bbcdcbb.","...bdb...",".a.bcb.a.","....a...."],
 	"hymn": ["....c....",".b.cdc.b.","bc..d..cb",".bc.d.cb.","..bcdcb..","d..bcb..d",".dc.b.cd.","..dc.cd..","...cdc..."],
 	"mercy": ["....d....",".cc.d.cc.","cddcdcdcc","cddddddbc","bcdddcccb",".bcddccb.","..bcccb..","...bcb...","....a...."],
@@ -49,12 +59,19 @@ const ICONS = {
 	"relic": ["....c....","...cdc...","..cddda..",".cdddaaa.","cdddbaaab",".dddbbaa.","..ddaba..","...dba...","....a...."],
 	"idle": [".abbbbba.","..c...c..","..cdddc..","...cdc...","....d....","...c.c...","..c.d.c..","..cdddc..",".abbbbba."],
 	"working": ["..dddd...","....cddd.",".....abd.","....ba.cd","...ba..cd","..ba....d",".ba.....d","ba.......","a........"],
+	"hammer": ["...dd....","..ddcc...",".ddccca..","..ccacca.","...abccdd","..ba.accd",".ba...ac.","ba.......","a........"],
 	"beds": [".........","b........","b.cc.....","bcccd...b","bccdddddb","bdddddddb","baaaaaaab","a.......a","........."],
 	"sun": ["....d....",".d.....d.","...ddd...","..dcccd..","d.dcccd.d","..dcccd..","...ddd...",".d.....d.","....d...."],
 	"moon": ["...ddd...","..dca....",".dca...c.","dcaa.....","dcaa.....","dccaa...a",".dccaaaa.","..dccca..","...ddd..."],
 	"fire": ["....d....","....dd...","...add...",".a.addd..",".addddda.","adddcddd.","addccdda.",".ddccda..","..acca..."]
 }
 const PALETTE = {
+	"strike": ["754536","c28b4f","c5d3e2","fff7de"],
+	"dodge": ["326781","5094ac","75d6e5","d5fffa"],
+	"warden": ["246452","48a263","94df74","ebffac"],
+	"ember": ["df4224","9b271c","ff9923","fff0a1"],
+	"cantor": ["364693","4976c6","83c4f6","ecfaff"],
+	"warning": ["932f25","ca4634","ff8252","fff2c3"],
 	"heal": ["467d64","389671","8dffd1","fffad7"],
 	"hymn": ["314572","4d85c1","8edfff","f5faff"],
 	"mercy": ["a44a39","cb7136","ffbc59","fff2ad"],
@@ -64,6 +81,7 @@ const PALETTE = {
 	"relic": ["9167a4","754965","edd9ec","c998d7"],
 	"idle": ["9d6239","df9e52","a8c9ca","ffe298"],
 	"working": ["914e32","e9ae67","65988d","b8e6d3"],
+	"hammer": ["895535","edaa54","879aaa","e2eff1"],
 	"beds": ["895638","de9e61","f3ebd8","6c9dbc"],
 	"moon": ["708391","","e3e7df","b9ced1"],
 	"sun": ["a24223","d7853d","fff3b7","e8a34c"],
@@ -135,7 +153,7 @@ func text(value: String, x: float, y: float, px := 28, color := CREAM,
 	var baseline := y + (face.get_ascent(px) - face.get_descent(px)) * 0.5 - (2 if roman else 0)
 	var pos := Vector2(roundf(x), roundf(baseline))
 	if outline:
-		draw_string_outline(face, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, outline, Color("060b13"))
+		draw_string_outline(face, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, outline, Color(Color("060b13"), color.a))
 	draw_string(face, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
@@ -215,9 +233,9 @@ func portrait(kind: String, destination: Rect2, cropped := false) -> void:
 	draw_texture_rect_region(sheet, destination, source)
 
 
-func icon(kind: String, x: float, y: float, scale_by := 3) -> void:
+func icon(kind: String, x: float, y: float, scale_by := 3, tint := Color.WHITE) -> void:
 	var w := 9 * scale_by
-	draw_texture_rect(icons["food" if kind == "berries" else kind], Rect2(roundf(x - w * 0.5), roundf(y - w * 0.5), w, w), false)
+	draw_texture_rect(icons["food" if kind == "berries" else kind], Rect2(roundf(x - w * 0.5), roundf(y - w * 0.5), w, w), false, tint)
 
 
 func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:

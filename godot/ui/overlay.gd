@@ -2,11 +2,16 @@ extends "res://ui/paint.gd"
 
 const Title = preload("res://ui/title.gd")
 const Hud = preload("res://ui/hud.gd")
+const Feed = preload("res://ui/feed.gd")
 const Panels = preload("res://ui/panels.gd")
 const Research = preload("res://ui/research.gd")
 
 var lettering: Title
-var _scene: Dictionary
+var feed := Feed.new()
+var _game: Dictionary
+var _enemies: Array
+var _cooldown := Vector2.ZERO
+var _ready_flash := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -16,8 +21,21 @@ func _ready() -> void:
 
 func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> void:
 	ui = controller
-	_scene = scene
+	var dt := elapsed - time
 	time = elapsed
+	if not is_same(_game, ui.game):
+		_game = ui.game
+		feed = Feed.new()
+		_cooldown = Vector2.ZERO
+		_ready_flash = Vector2.ZERO
+	if _game and not ui.panel:
+		_enemies = Hud.threats(scene)
+		var raid := _enemies.any(func(e: Dictionary): return e.kind not in ["boar", "crab"])
+		feed.update(self, dt, raid)
+		var cooldown := Vector2(_game.hero.dodge, _game.hero.power)
+		for i in 2:
+			_ready_flash[i] = 1.0 if _cooldown[i] > 0 and not cooldown[i] else maxf(0, _ready_flash[i] - dt * 4)
+		_cooldown = cooldown
 	lettering.visible = ui.panel == "title"
 	if ui.on_research_tab() or ui.panel == "journeys":
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -37,7 +55,7 @@ func _draw() -> void:
 		"journeys": Title.journeys(self)
 		"select": Title.select(self)
 		"", "place":
-			Hud.draw(self, _scene)
+			Hud.draw(self, _enemies, _ready_flash, feed)
 			scale_around(Vector2.ZERO, 1.0)
 			return
 		_:

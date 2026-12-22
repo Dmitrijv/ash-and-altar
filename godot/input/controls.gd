@@ -89,6 +89,7 @@ func console_key(event: InputEventKey) -> bool:
 
 
 func activate_pad(id: int) -> void:
+	ui.pointer_pos = Vector2.INF
 	if id != device:
 		# Do not leave a previous controller's D-pad latched when changing devices.
 		for key: String in held.keys():
@@ -110,6 +111,7 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 		return
 	if held.has(key):
 		return
+	ui.pointer_pos = Vector2.INF
 	if pad:
 		activate_pad(event.device)
 	else:
@@ -146,6 +148,7 @@ func poll(dt: float) -> void:
 	pointer_idle += dt
 	if pointer_idle > 2 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+		ui.pointer_pos = Vector2.INF
 	if direction:
 		repeat_in -= dt
 		if repeat_in <= 0.000001:
@@ -156,6 +159,7 @@ func poll(dt: float) -> void:
 
 func pointer(event: InputEventMouse) -> void:
 	pointer_idle = 0
+	ui.pointer_pos = event.position
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	# Wait for release over the tree so a drag can start on a research node.
 	var over_tree := ui.on_research_tab() and ResearchMap.VIEW.has_point(event.position)

@@ -255,3 +255,5 @@ static func delivered(s: Dictionary, p: Dictionary, hut: Dictionary) -> void:
 	if cargo.has("driftwood"):
 		s.stock.wood += 2
 		announce(s, "Driftwood in the catch  ·  +%d food  ·  +2 timber" % p.load, "")
+	else:
+		post_news(s, "Fish delivered", "food", p.load)

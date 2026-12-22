@@ -152,7 +152,7 @@ static func objective(s: Dictionary) -> String:
 	for site in s.sites.values():
 		if site.has("paused"):
 			return "Return to the " + Rules.BUILDINGS[site.kind].name + " site to resume construction"
-		return "Building " + Rules.BUILDINGS[site.kind].name
+		return ""
 	var has_food := false
 	var staffed := false
 	var has_hut := false
@@ -175,12 +175,12 @@ static func objective(s: Dictionary) -> String:
 				return "Build a Hunter's Hut near the lizards on the map"
 			if Rules.Tech.SUSTAINABLE_LIVING in s.tech:
 				return "Research Farming or Hunting"
-			return "Council  ·  Research Sustainable living to farm or hunt"
+			return "Research Sustainable living  ·  Open Council to farm or hunt"
 		if Rules.Tech.FISHING in s.tech:
 			return "Build a Fisherman's Hut beside water"
 		if Rules.Tech.SUSTAINABLE_LIVING in s.tech:
 			return "Research Farming or Fishing"
-		return "Council  ·  Research Sustainable living to grow food or fish"
+		return "Research Sustainable living  ·  Open Council to farm or fish"
 	if not staffed:
 		if has_hut:
 			if Rules.free_troops(s, "archer"):

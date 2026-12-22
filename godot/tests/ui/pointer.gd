@@ -128,7 +128,7 @@ func _route() -> void:
 		return
 
 	await _capture("wide")
-	_click(Vector2(640, 626) * ratio + offset)
+	_click(Vector2(640, 566) * ratio + offset)
 	_expect(ui.game.hearth != null, "wide interaction lights the hearth")
 	_key(KEY_E)
 	_expect(ui.on_research_tab(), "E at the hearth opens Research")
@@ -138,10 +138,14 @@ func _route() -> void:
 	_key(KEY_ESCAPE)
 	await _capture("settled")
 	ui.game.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	_click(Vector2(1040, 90) * ratio + offset)
+	_expect(ui.speed == 1, "the old clock margin is clear")
 	_click(Vector2(1190, 45) * ratio + offset)
 	_expect(ui.speed == 2, "wide clock toggles speed")
 	_click(Vector2(1190, 45) * ratio + offset)
-	_click(Vector2(305, 687) * ratio + offset)
+	_hover(Vector2(72, 670) * ratio + offset)
+	await _capture("mouse-shortcuts")
+	_click(Vector2(72, 670) * ratio + offset)
 	_expect(ui.panel == "build", "wide construction shortcut")
 	await _capture("construction")
 	var camera: Vector2 = ui.camera
@@ -222,13 +226,13 @@ func _route() -> void:
 		app.frame(0.1)
 	await _capture("arrival-close")
 	_expect(not ui.panel and ui.game.elapsed > Rules.FIRST_VISITOR, "arrival does not stop the clock")
-	_click(Vector2(98, 212) * ratio + offset)
-	_expect(ui.panel == "visitor", "click Close notice below FPS")
+	_click(Vector2(1251, 654) * ratio + offset)
+	_expect(ui.panel == "visitor", "click Close traveler in the feed")
 	for action in ["back", "pause", "down", "down", "accept", "up", "up", "accept", "up", "up", "right", "back", "back"]:
 		ui.action(action)
 	_expect(ui.options.wide, "return to Wide with right")
 	await _capture("arrival-wide")
-	_click(Vector2(60, 104) * ratio + offset)
+	_click(Vector2(1256, 666) * ratio + offset)
 	_expect(ui.panel == "visitor", "click Wide notice after deferring")
 	_click(Vector2(640, 360) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	ui.action("council")
@@ -282,6 +286,9 @@ func _route() -> void:
 	for tick in 25:
 		app.frame(0.1)
 	await _capture("research-hearth")
+	_click(Vector2(1190, 45) * ratio + offset)
+	await _capture("research-double-speed")
+	_click(Vector2(1190, 45) * ratio + offset)
 	_key(KEY_C)
 	_key(KEY_A)
 	await _capture("research-active")
@@ -314,6 +321,7 @@ func _route() -> void:
 	_click(Vector2(270, 443) * ratio + offset)
 	_expect(ui.panel == "title" and ui.rows[0].name == "New Journey", "back to a title without Continue")
 	if root.size == Vector2i(1280, 720):
+		await _hud()
 		await _clearings()
 		await _plants()
 		await _fishing()
@@ -343,6 +351,54 @@ func _route() -> void:
 			for journey: Dictionary in ui.journeys:
 				app.platform.delete_game(journey.slot)
 			ui.to_title()
+
+
+func _hud() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("cantor", 42)
+	ui.options.wide = false
+	_key(KEY_E)
+	var s: Dictionary = ui.game
+	s.stock = {"wood": 40, "stone": 19, "food": 10.0, "relic": 1}
+	s.hero.hp = 83
+	for i in Rules.capacity(s) - s.people.size():
+		Rules.add_settler(s, s.hearth)
+	Fixtures.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
+	Fixtures.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
+	Rules.train(s, "guard")
+	s.hero.x += 48
+	var guard: Dictionary = s.people[0]
+	Rules.post_troop(s, s.buildings[1], guard)
+	guard.x = s.hero.x
+	guard.y = s.hero.y
+	Rules.trigger_raid(s)
+	for tick in 9:
+		app.frame(0.1)
+	_expect(not Rules.lookout_report(s).is_empty(), "staffed tower reports the approaching raid")
+	await _capture("hud-raid-close")
+	_click(Vector2(604, 636))
+	_expect(not ui.panel and not s.hero.power and not s.hero.dodge, "reserved skill is inert")
+	_click(Vector2(748, 636))
+	_click(Vector2(676, 636))
+	for tick in 8:
+		app.frame(0.1)
+	_expect(s.hero.power > 20 and s.hero.dodge > 0, "skill clicks trigger Toll and Dodge")
+	ui.pad = true
+	var shapes: bool = ui.options.shapes
+	ui.options.shapes = false
+	await _capture("hud-cooldown")
+	ui.options.wide = true
+	ui.options.shapes = true
+	await _capture("hud-raid-wide")
+	for kind: String in s.stock:
+		s.stock[kind] = 0
+	Rules._damage(s.hearth, 15)
+	for tick in 14:
+		app.frame(0.1)
+	await _capture("hud-empty")
+	ui.options.shapes = shapes
+	ui.pad = false
+	ui.to_title()
 
 
 func _ashlands() -> void:
@@ -470,6 +526,8 @@ func _ashlands() -> void:
 	_expect(s.weather == "cinders" and s.buildings.back().kind == "forge", "cinders over the forge")
 	await _capture("ashlands-cinders")
 	s.clock = Rules.DUSK + 10.0
+	for tick in 9:
+		app.frame(0.1)
 	await _capture("ashlands-night")
 	ui.open("guide")
 	await _capture("ashlands-guide")
@@ -1082,7 +1140,7 @@ func _travelers() -> void:
 		if tick == 40:
 			await _capture("travelers-approach")
 	await _capture("travelers")
-	_click(Vector2(60, 104))
+	_click(Vector2(1200, 664))
 	_expect(ui.panel == "visitor" and ui.rows.back().action == "enlist", "notice highlights the veteran")
 	await _capture("guard")
 	_click(Vector2(770, 211))

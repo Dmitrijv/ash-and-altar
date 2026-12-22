@@ -234,7 +234,7 @@ static func create_game(seed: int, hero: String = "warden", ashlands := false) -
 		"previousWeather": "clear", "weatherSince": 0.0,
 		"nextVisitor": float(FIRST_VISITOR), "visitors": [], "visitorsResolved": 0, "autoWelcome": false,
 		"waves": [], "kills": 0, "losses": 0,
-		"message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
+		"news": [], "message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
 	for i in 4:
@@ -416,7 +416,16 @@ static func deck_height(s: Dictionary, p: Dictionary) -> int:
 	return DECK_HEIGHT if manning_deck(s, p) else 0
 
 
+static func post_news(s: Dictionary, text: String, kind: String, amount := 0.0) -> void:
+	# Replays can run many days without a display consuming events.
+	if s.news.size() >= 200:
+		s.news.pop_front()
+	s.news.append({"text": text, "kind": kind, "amount": amount})
+
+
 static func announce(s: Dictionary, message: String, sound: String = "confirm", seconds: float = 3) -> void:
+	post_news(s, message, sound)
+	# Only the latest unexpired announcement follows a journey through a save.
 	s.message = message
 	s.messageTime = seconds
 	if sound:

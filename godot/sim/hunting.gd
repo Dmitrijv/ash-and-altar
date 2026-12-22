@@ -144,7 +144,7 @@ static func update(s: Dictionary, safe: bool) -> Array:
 		if animal.hp:
 			_roam(s, animal)
 			continue
-		if animal.kind != "crab" and animal.hit > HIT_FLASH and animal.hit - STEP <= HIT_FLASH and not s.messageTime:
+		if animal.kind != "crab" and animal.hit > HIT_FLASH and animal.hit - STEP <= HIT_FLASH:
 			var prey := "Ash lizard" if animal.kind == "lizard" else "Deer"
 			var trip := "Hunter returning to the hut" if needs_hunter(animal) else "Idle settlers will bring it home"
 			announce(s, prey + " down  ·  " + trip, "")

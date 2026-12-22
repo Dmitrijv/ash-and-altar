@@ -39,6 +39,7 @@ var priest_origin: Dictionary = {}
 var guests: Array = []
 var candidate_id := 0
 var targets: Array = []
+var pointer_pos := Vector2.INF
 var research_map := ResearchMap.new()
 var context: Dictionary = {}
 var camera := Vector2.ZERO

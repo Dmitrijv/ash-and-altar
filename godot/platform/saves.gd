@@ -23,6 +23,7 @@ static func encode_run(run: Dictionary) -> String:
 	var data := run.duplicate()
 	data.campaign = true
 	data.erase("hearth")
+	data.erase("news")
 	data.erase("raidPaths")
 	data.map = run.map.duplicate()
 	data.map.structures = run.map.structures.values()
@@ -779,6 +780,7 @@ static func _restore(s: Variant) -> bool:
 		return false
 	s.effects = []
 	s.sounds = []
+	s.news = []
 	var jobs := {}
 	return _research(s) and _valley(s, jobs) and _construction(s, jobs) and _wildlife(s, jobs) and _population(s, jobs)
 
@@ -803,6 +805,8 @@ static func decode_run(json: String) -> Dictionary:
 	if run.status == "won":
 		run.status = "playing"
 		run.endless = true
+	if run.messageTime > 0 and run.message:
+		Rules.post_news(run, run.message, "")
 	return run
 
 

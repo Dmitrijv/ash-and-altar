@@ -4,9 +4,13 @@ const Controller = preload("res://ui/controller.gd")
 const Controls = preload("res://input/controls.gd")
 const Menus = preload("res://ui/menus.gd")
 const Rules = preload("res://sim/rules.gd")
+const Fixtures = preload("res://tests/fixtures.gd")
 const Saves = preload("res://platform/saves.gd")
 const Clock = preload("res://app/clock.gd")
 const World = preload("res://world/world.gd")
+const Hud = preload("res://ui/hud.gd")
+const Feed = preload("res://ui/feed.gd")
+const Paint = preload("res://ui/paint.gd")
 
 
 class Memory:
@@ -67,6 +71,7 @@ static func run() -> Array:
 	placement(errors)
 	resource_targets(errors)
 	choices(errors)
+	hud(errors)
 	traveler(errors)
 	veteran(errors)
 	lose_and_retry(errors)
@@ -76,6 +81,52 @@ static func run() -> Array:
 static func actions(ui: Controller, names: Array) -> void:
 	for name: String in names:
 		ui.action(name)
+
+
+static func hud(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	ui.start_fresh("ember", 471064)
+	ui.action("accept")
+	ui.options.hints = false
+	var s := ui.game
+	s.stock = {"wood": 9, "stone": 0, "food": 0.5, "relic": 2}
+	if Hud.stock(s) != ["wood", "relic"]:
+		errors.append("Only spendable stock belongs in the resource column")
+	var canvas := Paint.new()
+	canvas.ui = ui
+	var feed := Feed.new()
+	if Fixtures.build(s, "tower", Rules.suggested_site(s, "tower")):
+		errors.append("Could not build the HUD test tower")
+	Rules.post_news(s, "Timber delivered", "wood", 2)
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or saved.news.size() != 1 or saved.news[0].text != "Watchtower built":
+		errors.append("Continue must only restore the last active announcement")
+	feed.update(canvas, 0, false)
+	if s.news or feed.rows.map(func(row): return row.title) != ["Hearth lit", "Watchtower built", "Timber delivered", "Out of food"]:
+		errors.append("Same-frame news and a shortage must coexist with guidance off")
+	elif feed.rows[1].icon != "hammer":
+		errors.append("Completed construction must show a hammer")
+	feed.update(canvas, Feed.DURATION - 1, false)
+	Rules.post_news(s, "Timber delivered", "wood", 3)
+	feed.update(canvas, 0, false)
+	feed.update(canvas, 2, false)
+	if feed.rows.size() != 2 or feed.rows[0].accent != "+5":
+		errors.append("A second delivery must renew and total the visible row")
+	for i in 12:
+		Rules.announce(s, "Arrival %d" % i)
+	feed.update(canvas, 0, false)
+	if feed.rows.size() != Feed.MAX_ROWS or feed.rows[0].title != "Out of food" or feed.rows.back().title != "Arrival 11":
+		errors.append("A burst of news displaced an active warning or the newest event")
+	s.stock.food = 2.0
+	feed.update(canvas, Feed.DURATION, false)
+	if feed.rows or Hud.stock(s) != ["wood", "food", "relic"]:
+		errors.append("Restocking must clear the warning and restore resource order")
+	ui.options.hints = true
+	feed.update(canvas, 1, true)
+	feed.update(canvas, 1, true)
+	if feed.rows.size() != 1 or feed.rows[0].title != "Raiders in sight":
+		errors.append("Combat should replace guidance with a single raid alert")
+	canvas.free()
 
 
 static func input_test(errors: Array) -> void:

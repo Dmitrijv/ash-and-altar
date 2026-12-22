@@ -8,6 +8,8 @@ The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the 
 
 The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing on Lakeside Meadow. On Two Passes it crosses the southern pass to find the Old Altar. Compare `rain-map` and `altar-map` to check that its marker appears only after discovery. The route also sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
 
+Compare `ui/hud-raid-close`, `ui/hud-cooldown` and `ui/hud-raid-wide` for keyboard, letter and shape prompts. Check that the health bar stays above four slots, the lookout warning remains legible and Dodge lights up when ready. In `ui/hud-empty` the resource column should disappear and both the food shortage and hearth attack should appear in the feed. Hover over the lower left to reveal mouse shortcuts.
+
 In a new campaign check that the Provision Cart appears on Day 2, the Mason’s Cart on Day 4 and the Relic Cart on Day 7. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Check that the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. On northbound trips look for the cart's rear gate. On southbound trips the puller should grip both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
 
 ## Ashlands
@@ -38,7 +40,7 @@ Build two Plantations and a Tavern. Interact with a plot to preview wheat, rye a
 
 The first worker leaves the keg untouched. Meet the next party at the Tavern with **V** or **LT**. The bard should offer a song even with full beds. Pay with another guest waiting and check that their timer gains two minutes. Watch for floating notes above the bard. Save during the song and continue. Check the outcome once and verify that the notes stop when the song ends and the lute fades when you walk away.
 
-Post a guard, archer or priest at a Watchtower before 2:00. Look for a mint callout like “Migrant S!” while the traveler approaches. The welcome prompt should appear at the hearth even without a lookout. At 6:00, look for a red callout like “Raiders NE!” With two staffed towers, only the troop nearest the approaching group should call out. Walk until that tower leaves the screen and check that the callout disappears. Return and recall both troops to silence the warning. The first raid should still arrive at 6:30.
+Post a guard, archer or priest at a Watchtower before 2:00. Look for “Migrant S!” or another bearing in mint in the right-hand feed. Travelers should appear there on arrival even without a lookout. At 6:00, look for a red raid warning with the direction, the nearest lookout's name and a countdown. The warning should stay visible when the tower leaves the screen. Return and recall both lookouts to silence it. The first raid should still arrive at 6:30.
 
 Check the first Herald on Night 3, the first scouting party on Day 4, and the King in the second wave of Night 15. Save during the final warning and confirm that the same attackers approach after loading. After victory, keep playing into Day 16 or return to the title.
 

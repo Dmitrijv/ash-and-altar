@@ -436,13 +436,9 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	s.sites[id] = site
 	_clear_stall(s, site)
 	staff_sites(s)
-	var builder: Variant = worker(s, site)
-	if builder:
-		announce(s, builder.name + " building " + def.name, "")
-	elif waiting_for_bridge(s, site):
-		announce(s, def.name + "  ·  Waiting for the next section", "")
-	else:
-		announce(s, def.name + "  ·  Waiting for an idle settler", "")
+	if not worker(s, site):
+		var reason := "Waiting for the next section" if waiting_for_bridge(s, site) else "Waiting for an idle settler"
+		announce(s, def.name + "  ·  " + reason, "")
 	return ""
 
 
@@ -541,7 +537,7 @@ static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> vo
 		s.hearth = b
 		b.hp = FIRE_HEALTH
 		b.maxHp = FIRE_HEALTH
-		announce(s, "Hearth lit. Research Sustainable living.", "settle", 4)
+		announce(s, "Hearth lit", "settle", 4)
 	else:
 		announce(s, BUILDINGS[kind].name + " built", "build")
 
@@ -1174,7 +1170,9 @@ static func _farm(s: Dictionary, p: Dictionary, plot: Dictionary, dt: float) -> 
 		announce(s, "Rye beer ready  ·  A bard will join the next party", "gather", 5)
 		return
 	Tavern.serve(inn, "cabbage" if plot.crop == "cabbage" else "farm")
-	s.stock.food += harvest(s)
+	var yield_amount := harvest(s)
+	s.stock.food += yield_amount
+	post_news(s, "Food harvested", "food", yield_amount)
 	effect(s, "ring", plot, plot, "#c6f684")
 	s.sounds.append("gather")
 
@@ -1272,6 +1270,8 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			destination.amount += p.load
 		else:
 			s.stock[p.carrying] += p.load
+			if p.carrying != "relic" and node.kind not in ["fishery", "deer", "lizard", "crab"]:
+				post_news(s, RESOURCES[p.carrying].name + " delivered", p.carrying, p.load)
 		if p.carrying == "food":
 			Tavern.serve(Tavern.find(s), node.kind)
 		if p.carrying == "relic":
@@ -1284,9 +1284,8 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		elif node.kind in ["deer", "lizard", "crab"]:
 			s.wildlife.erase(node.id)
 			p.job = null
-			if not s.messageTime:
-				var meat := "Venison" if node.kind == "deer" else String(node.kind).capitalize()
-				announce(s, "%s delivered  ·  +%d food" % [meat, p.load], "")
+			var meat := "Venison" if node.kind == "deer" else String(node.kind).capitalize()
+			post_news(s, meat + " delivered", "food", p.load)
 		elif node.kind == "woodcutter_hut" or not node.amount:
 			p.job = null
 			p.erase("dig")

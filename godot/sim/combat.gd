@@ -295,6 +295,10 @@ static func _overfire(s: Dictionary, altar: Dictionary) -> void:
 			_damage(e, 40)
 
 
+static func dodge_cooldown(s: Dictionary) -> float:
+	return Tech.NODES[Tech.FEATHER].cooldown if Tech.FEATHER in s.tech else 2.0
+
+
 static func dodge(s: Dictionary, input: Dictionary) -> String:
 	var h: Dictionary = s.hero
 	if h.dodge > 0:
@@ -303,7 +307,7 @@ static func dodge(s: Dictionary, input: Dictionary) -> String:
 	h.dx = input.x / n if n else h.facing
 	h.dy = input.y / n if n else 0
 	h.dash = 0.19
-	h.dodge = Tech.NODES[Tech.FEATHER].cooldown if Tech.FEATHER in s.tech else 2.0
+	h.dodge = dodge_cooldown(s)
 	return ""
 
 
