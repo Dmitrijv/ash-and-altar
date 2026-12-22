@@ -44,6 +44,8 @@ The [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/) p
 
 The [GitHub game development collection](https://github.com/sickn33/antigravity-awesome-skills/tree/7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc/skills/game-development) supplied [2d-games](../.agents/skills/2d-games/SKILL.md) and [game-design](../.agents/skills/game-design/SKILL.md) at revision `7de30a6ffb7852ad7c4fc51a8c75cb918cef42cc` under the [MIT license](../.agents/skills/LICENSE). These are optional reference material for agents. The game loads neither.
 
+The [Ash & Altar UI skill](../.agents/skills/ash-and-altar-ui/SKILL.md) is original project guidance. Design references included [Austin Crane's game UI critique](https://github.com/parodyband/game-ui-ux/blob/main/skills/game-ui-ux/SKILL.md) (MIT), [Dembrandt's grouping principles](https://github.com/dembrandt/dembrandt-skills/blob/main/skills/gestalt-ui-organisation/SKILL.md) (MIT), [StyleSeed's reference analysis](https://github.com/bitjaru/styleseed/blob/main/engine/REFERENCE-COMPILER.md) (MIT) and [Game Dev Skills' HUD checks](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/blob/main/skills/disciplines/game-ui-ux/SKILL.md) (Apache-2.0). We also consulted [Game UI and HUD](https://github.com/ProkStudio/skills/blob/main/skills/game/2d/game-ui-and-hud/SKILL.md). Its upstream license is unclear from the [collection notice](https://github.com/ProkStudio/skills/blob/main/LICENSE). No third-party skill files were copied into the UI skill.
+
 ## Fishing net prompt
 
 OpenAI's built-in image generation tool used the original [fishing hut strip](../godot/art/fishing-hut.png) as a style reference. The generated net was sampled onto a 9 × 10 grid in the hut's palette and packed into each frame at (26, 42).
