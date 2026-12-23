@@ -73,7 +73,9 @@ Start a bridge at the bank and extend it one tile at a time. Builders work from 
 
 Light the hearth to fight. **Left-click** toward a foe, press **J**, or aim with the right stick and squeeze **RT / R2**. Tap for a quick attack. Hold until the bar under the hero turns gold, then release for a charged attack. It takes half a second of game time after recovery. Dodge to cancel. A miss still costs recovery time. Troops and defenses fight on their own.
 
-The Warden sweeps an arc. Charge to reach farther and interrupt a windup. The Ember fires a bolt that hits the first foe in its path. A charged bolt explodes there or at maximum range. The Cantor pierces a line. Charge to widen the line and strike it again 0.4 seconds later, even if you move away.
+The Warden sweeps foes back in an arc. Charge to reach farther, push harder and interrupt a windup. The Ember's bolt pushes the first foe it hits. A charged bolt scatters foes around the impact or at maximum range. The Cantor pushes foes along a line. Charge to widen the line and strike it again 0.4 seconds later, even if you move away.
+
+Guards give a smaller shove. Foes can still attack if you stay in reach. Snare and Toll prevent knockback, and the Hollow King and the boar stand their ground.
 
 Open **Pause → Field Guide → Combat** for the selected hero's four abilities. **1 / LT + X / L2 + Square** uses the right stick or movement direction. When you use this ability or attack with **J / RT / R2** without aiming, moving sets your direction and standing still targets the nearest foe. **2 / LT + A / L2 + Cross** targets the nearest pack. **3 / Y / Triangle** triggers the hero's original power and linked altars. **Q** still works. You can also click the icons.
 

@@ -676,6 +676,11 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		for timer in ["stun", "snare"]:
 			if e.has(timer) and (not _number(e[timer]) or e[timer] < 0 or e[timer] > 3):
 				return false
+		if e.has("knockback"):
+			var push: Variant = e.knockback
+			if e.kind in Rules.HEAVY_ENEMIES or not _fields(push, [], ["x", "y"]) \
+					or Vector2(push.x, push.y).length() > Rules.CHARGED_KNOCKBACK_SPEED + 0.001:
+				return false
 		if e.has("windup"):
 			var area: Variant = e.windup
 			if e.kind not in ["husk", "wraith", "brute"] or not _position(area, s.map) \

@@ -2,6 +2,9 @@ extends "res://sim/colony.gd"
 
 const NO_FOE_IN_REACH = "No foe in reach"
 const DRAW_TIME := 0.5
+const HEAVY_ENEMIES = ["brute", "boar"]
+const KNOCKBACK_SPEED := 90.0
+const CHARGED_KNOCKBACK_SPEED := 150.0
 const SWEEP_ANGLE := 0.88
 const BOLT_SPEED := 480.0
 const BOLT_RADIUS := 10.0
@@ -72,6 +75,19 @@ static func _skill_hit(s: Dictionary, e: Dictionary, amount: int) -> void:
 	s.effects.back().amount = amount
 
 
+static func _knock_back(e: Dictionary, direction: Vector2, speed := KNOCKBACK_SPEED) -> void:
+	if not e.hp or e.kind in HEAVY_ENEMIES:
+		return
+	var velocity := direction.normalized() * speed
+	if e.has("knockback"):
+		velocity += Vector2(e.knockback.x, e.knockback.y)
+		velocity = velocity.limit_length(CHARGED_KNOCKBACK_SPEED)
+	if velocity.is_zero_approx():
+		e.erase("knockback")
+		return
+	e.knockback = {"x": velocity.x, "y": velocity.y}
+
+
 static func _interrupt(e: Dictionary, seconds: float) -> void:
 	e.erase("windup")
 	if e.kind == "boar":
@@ -139,12 +155,14 @@ static func _sweep(s: Dictionary, aim: Vector2, charged: bool) -> void:
 	var stats := hero_data(s)
 	var reach: float = stats.chargedRange if charged else stats.range
 	var limit := cos(CUT_ANGLE if charged else SWEEP_ANGLE)
+	var speed := CHARGED_KNOCKBACK_SPEED if charged else KNOCKBACK_SPEED
 	var connected := false
 	for e: Dictionary in s.enemies:
 		var delta := Vector2(e.x - h.x, e.y - h.y)
 		if e.hp and delta.length() <= reach and delta.dot(aim) >= limit * delta.length():
 			connected = true
 			_skill_hit(s, e, stats.damage * (2 if charged else 1))
+			_knock_back(e, aim if delta.is_zero_approx() else delta, speed)
 			if charged:
 				_interrupt(e, 0.4)
 	effect(s, "sweep", h, {"x": h.x + aim.x * reach, "y": h.y + aim.y * reach}, stats.color, 0.24)
@@ -189,10 +207,13 @@ static func _fly_bolt(s: Dictionary, bolt: Dictionary, dt: float) -> void:
 		for e: Dictionary in s.enemies:
 			if e.hp and distance(center, e) <= BLAST_RADIUS and in_sight(s, e):
 				_skill_hit(s, e, damage + stats.damage)
+				var radial := Vector2(e.x, e.y) - end
+				_knock_back(e, aim if radial.is_zero_approx() else radial, CHARGED_KNOCKBACK_SPEED)
 		effect(s, "blast", center, center, stats.color, 0.32)
 		s.sounds.append("blast")
 	elif hit:
 		_skill_hit(s, hit, damage)
+		_knock_back(hit, aim)
 		effect(s, "spark", hit, hit, stats.color, 0.2)
 		s.sounds.append("hit")
 
@@ -206,6 +227,7 @@ static func _note(s: Dictionary, origin: Dictionary, aim: Vector2, charged: bool
 		var along := delta.dot(aim)
 		if e.hp and along >= 0 and along <= reach and absf(delta.cross(aim)) <= width and in_sight(s, e):
 			_skill_hit(s, e, stats.damage + (3 if charged else 0))
+			_knock_back(e, aim)
 	var end := {"x": origin.x + aim.x * reach, "y": origin.y + aim.y * reach}
 	effect(s, "note", origin, end, stats.color, 0.28)
 	s.effects.back().charged = charged
@@ -308,7 +330,7 @@ static func _advance_field(s: Dictionary, field: Dictionary, dt: float) -> void:
 					_skill_hit(s, e, 7)
 	else:
 		for e: Dictionary in s.enemies:
-			if not e.hp or e.kind in ["brute", "boar"]:
+			if not e.hp or e.kind in HEAVY_ENEMIES:
 				continue
 			var pull := Vector2(field.x - e.x, field.y - e.y)
 			if pull.length() > VORTEX_RADIUS or pull.length() <= 10:

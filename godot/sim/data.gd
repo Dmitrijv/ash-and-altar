@@ -43,7 +43,7 @@ const HEROES = {
 		"name": "The Warden", "title": "Keeper of the wilds", "color": "#81e2ae",
 		"building": "grove", "altar": "briar_altar",
 		"range": 42, "chargedRange": 60, "damage": 16, "delay": 0.46,
-		"primary": "Sweep in front of you. Charge for a wider cut that interrupts attacks.",
+		"primary": "Sweep foes back. Charge for a wider cut that pushes farther and interrupts attacks.",
 		"description": "Pin a pack in place and cut through it. Keep your allies alive.",
 		"skills": [
 			{"name": "Briar Cut", "cooldown": 2.4, "text": "Sweep a wide arc for 32 damage. Snared foes take 54 instead."},
@@ -62,7 +62,7 @@ const HEROES = {
 		"name": "The Ember", "title": "Daughter of cinders", "color": "#ffac72",
 		"building": "forge", "altar": "cinder_altar",
 		"range": 106, "chargedRange": 144, "damage": 12, "delay": 0.5,
-		"primary": "Fire a bolt. Charge to blast a group on impact or at maximum range.",
+		"primary": "Fire a bolt. Charge to blast foes apart on impact or at maximum range.",
 		"description": "Burn a path through the ranks and call fire from the sky.",
 		"skills": [
 			{"name": "Sear", "cooldown": 2.8, "text": "Pierce a line for 30 damage. Foes inside Firebreak take 48 instead."},
@@ -81,7 +81,7 @@ const HEROES = {
 		"name": "The Cantor", "title": "Voice of the abbey", "color": "#a7c7ff",
 		"altar": "hall", # Keep the Muster Hall's saved building ID.
 		"range": 92, "chargedRange": 128, "damage": 12, "delay": 0.5,
-		"primary": "Pierce a line. Charge to strike the same ground again after a short delay.",
+		"primary": "Push foes back in a line. Charge to strike the same line again after a short delay.",
 		"description": "Draw foes together, then send lightning through the crowd.",
 		"skills": [
 			{"name": "Fork", "cooldown": 3, "text": "Lightning jumps to up to four foes for 23 damage each, or 38 inside Toll."},

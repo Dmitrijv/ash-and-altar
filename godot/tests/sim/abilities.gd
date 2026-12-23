@@ -10,13 +10,14 @@ func _initialize() -> void:
 	for issue in issues:
 		printerr(issue)
 	if not issues:
-		print("Passed hero abilities, interrupts, kill charge and active combat saves.")
+		print("Passed hero abilities, knockback, interrupts, kill charge and active combat saves.")
 		quit(0)
 
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_sweep, _bolt, _flight, _note, _charge, _cut, _sear, _fork, _sight, _resume]:
+	for check in [_sweep, _knockback, _resistance, _guard, _bolt, _flight, _note,
+			_charge, _cut, _sear, _fork, _sight, _resume]:
 		var error: String = check.call()
 		if error:
 			issues.append("%s: %s" % [check.get_method(), error])
@@ -65,6 +66,78 @@ static func _sweep() -> String:
 	return ""
 
 
+static func _knockback() -> String:
+	var s := _camp("warden")
+	s.hero.cooldown = 0.0
+	var wolf := _foe(s, 30)
+	wolf.facing = -1
+	var x: float = wolf.x
+	_release(s)
+	if wolf.x != x + 3 or wolf.facing != -1 or wolf.moving:
+		return "the wolf should recoil without turning or walking"
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not saved.enemies[0].has("knockback"):
+		return "lost knockback in a save"
+	for offset in [5, 6]:
+		Rules.step(s)
+		Rules.step(saved)
+		if wolf.x != x + offset or wolf.x != saved.enemies[0].x:
+			return "knockback did not slow down identically after loading"
+	Rules.step(s)
+	if wolf.x >= x + 6 or wolf.has("knockback"):
+		return "the wolf did not resume pursuit"
+	wolf.knockback = {"x": Rules.CHARGED_KNOCKBACK_SPEED, "y": Rules.CHARGED_KNOCKBACK_SPEED}
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted excessive knockback"
+	return ""
+
+
+static func _resistance() -> String:
+	var s := _camp("warden")
+	s.hero.cooldown = 0.0
+	s.hero.drawTime = Rules.DRAW_TIME
+	var open := _foe(s, 20)
+	var rooted := _foe(s, 25)
+	rooted.snare = 1.0
+	var king := _foe(s, 30, 0, "brute")
+	var blocked := _foe(s, 35)
+	s.map.structures[Rules._index(s.map, blocked.x + 1, blocked.y)] = {"kind": "wood_gate"}
+	_release(s)
+	for tick in 4:
+		Rules.step(s)
+	if open.x != s.hero.x + 35 or open.has("knockback"):
+		return "charged sweep should push a free wolf 15 pixels"
+	if rooted.x != s.hero.x + 25 or king.x != s.hero.x + 30 or blocked.x != s.hero.x + 35:
+		return "knockback ignored a root, the King's weight or a closed gate"
+	return ""
+
+
+static func _guard() -> String:
+	var s := _camp("warden")
+	var guard: Dictionary = s.people[0]
+	Rules._equip(guard, "guard")
+	guard.x = s.hero.x
+	guard.y = s.hero.y
+	var wolf := _foe(s, 24)
+	var x: float = wolf.x
+	Rules.step(s)
+	Rules.step(s)
+	if wolf.x != x + 3 or wolf.has("knockback"):
+		return "guard strike should give a short shove"
+
+	guard.cooldown = 0.0
+	guard.x = s.hero.x + 3
+	s.hero.cooldown = 0.0
+	s.hero.drawTime = Rules.DRAW_TIME
+	x = wolf.x
+	_release(s)
+	for tick in 4:
+		Rules.step(s)
+	if guard.cooldown <= 0 or wolf.x != x + 15:
+		return "a simultaneous guard strike should not exceed the charged push"
+	return ""
+
+
 static func _bolt() -> String:
 	var s := _camp("ember")
 	s.hero.cooldown = 0.0
@@ -79,6 +152,9 @@ static func _bolt() -> String:
 		Rules.step(s)
 	if front.hp != 226 or far.hp != 250 or back.hp != 250:
 		return "a tap must hit the first foe in its path with Hot coals"
+	if front.x <= s.hero.x + 60 or not front.has("windup"):
+		return "a bolt should push the wraith without interrupting its cast"
+	_foe(s, front.x - s.hero.x, 24, "wraith")
 	s.hero.cooldown = 0.0
 	_release(s, true)
 	Rules.step(s)
@@ -89,6 +165,8 @@ static func _bolt() -> String:
 		Rules.step(saved)
 	if saved.enemies[0].hp != 214 or saved.enemies[1].hp != 190 or saved.enemies[2].hp != 250 or saved.hero.has("bolt"):
 		return "charged bolt must burst once on contact"
+	if saved.enemies[1].x <= front.x or saved.enemies[3].y <= s.hero.y + 24:
+		return "the blast should push the direct hit forward and the flank outward"
 	s.hero.bolt.dx = 7
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "accepted invalid bolt direction"
@@ -127,6 +205,8 @@ static func _note() -> String:
 	_release(s, true)
 	if near.hp != 235 or far.hp != 235 or side.hp != 250:
 		return "note did not pierce the line"
+	if near.x <= s.hero.x + 35 or far.x <= s.hero.x + 85 or side.x != s.hero.x + 60:
+		return "only foes in the note's path should be pushed"
 	s.hero.y += 40
 	far.y += 28
 	side.y -= 24

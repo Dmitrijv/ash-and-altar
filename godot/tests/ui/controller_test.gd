@@ -260,7 +260,8 @@ static func attack_input(errors: Array) -> void:
 	_tap(input, KEY_J)
 	ui.action("accept")
 	var s := ui.game
-	var left := Rules.actor("wolf", {"x": s.hero.x - 26, "y": s.hero.y}, 80)
+	# Keep the right wolf closest through the first shove and the buffered tap.
+	var left := Rules.actor("wolf", {"x": s.hero.x - 36, "y": s.hero.y}, 80)
 	var right := Rules.actor("wolf", {"x": s.hero.x + 17, "y": s.hero.y}, 80)
 	s.enemies = [left, right]
 	clock.advance(ui, Rules.STEP)

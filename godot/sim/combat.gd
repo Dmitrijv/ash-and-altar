@@ -9,6 +9,8 @@ const FLANK_WAVE = SECOND_WAVE + 12
 const BOW_DRAW = 0.06
 const ARROW_SPEED = 540.0
 const ARROW_FADE = 0.05
+const GUARD_KNOCKBACK_SPEED := 60.0
+const KNOCKBACK_DRAG := 900.0
 
 # Unit, lateral offset and distance behind the lead rank, in world pixels.
 const SCOUTS = [["wolf", 0, 0], ["wraith", 0, 48], ["wolf", 0, 144]]
@@ -684,6 +686,8 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 		power += bonus(s, Tech.WAR_HORN)
 	if not _strike(s, p, target, stats, power, "#ffefac"):
 		return
+	if p.kind == "guard":
+		_knock_back(target, Vector2(target.x - p.x, target.y - p.y), GUARD_KNOCKBACK_SPEED)
 	if on_deck and post.level == 2:
 		var others: Array = s.enemies.filter(func(e): return not is_same(e, target))
 		var second: Variant = nearest(p, others, reach)
@@ -789,6 +793,28 @@ static func _wound(s: Dictionary, target: Dictionary, before: float) -> void:
 		s.effects.back().amount = roundi(before - target.hp)
 
 
+static func _advance_knockback(map: Dictionary, e: Dictionary, dt: float) -> void:
+	var velocity := Vector2(e.knockback.x, e.knockback.y)
+	var facing: int = e.facing
+	var x: float = e.x
+	var y: float = e.y
+	slide(map, e, velocity.x * dt, velocity.y * dt, Travel.HOSTILE)
+	e.facing = facing
+	e.moving = false
+	e.erase("dest")
+
+	if e.x == x:
+		velocity.x = 0
+	if e.y == y:
+		velocity.y = 0
+	velocity = velocity.move_toward(Vector2.ZERO, KNOCKBACK_DRAG * dt)
+	if velocity.length_squared() < 0.0001:
+		e.erase("knockback")
+	else:
+		e.knockback.x = velocity.x
+		e.knockback.y = velocity.y
+
+
 static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 	advance_skills(s, dt)
 	advance_primary(s, input, dt)
@@ -835,6 +861,13 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 		if e.kind == "boar":
 			Boar.pursue(s, e, targets, held)
 			continue
+		if e.has("knockback"):
+			if held:
+				e.erase("knockback")
+			else:
+				_advance_knockback(s.map, e, dt)
+				# Replace pursuit for this tick without cancelling a swing or windup.
+				held = true
 		if e.get("stun", 0) > 0:
 			e.moving = false
 			e.erase("windup")
