@@ -142,14 +142,14 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 	return 2 + floori(t * 10) % 4 if actor.moving else floori(t * 2.5) % 2
 
 
-static func _cell(kind: String, frame: int) -> Rect2:
+static func sheet_region(kind: String, frame: int) -> Rect2:
 	var row := 0 if kind in BUILDING_STRIPS or kind in ACTOR_STRIPS else ROWS.find(kind)
 	return Rect2(Vector2(frame, row) * CELL, CELL)
 
 
 static func draw_hearth(canvas: CanvasItem, hearth: Dictionary, dst: Rect2, time: float, opacity := 1.0) -> void:
 	var frame := floori(time * 10) % 8
-	var src := _cell("fire%d" % hearth.level, frame)
+	var src := sheet_region("fire%d" % hearth.level, frame)
 	var tint := Color(Color.WHITE, opacity)
 	var scale_by := dst.size / CELL
 	var lit := hearth.has("research")
@@ -157,7 +157,7 @@ static func draw_hearth(canvas: CanvasItem, hearth: Dictionary, dst: Rect2, time
 	var source := src
 	if hearth.level == 1:
 		# Borrow just the two pillars from level two, behind the smaller fire.
-		source = _cell("fire2", frame)
+		source = sheet_region("fire2", frame)
 		var top := 26 if lit else 34
 		for x in [11, 45]:
 			regions.append(Rect2(x, top, 9, 47 - top))
@@ -271,7 +271,7 @@ static func draw_tower(canvas: CanvasItem, kind: String, dst: Rect2, time: float
 	else:
 		var frame := floori(time * 5) % 8
 		var sheet: Texture2D = BUILDING_STRIPS.get(kind, SHEET)
-		canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), tint)
+		canvas.draw_texture_rect_region(sheet, dst, sheet_region(kind, frame), tint)
 	if perch:
 		canvas.draw_texture_rect(PERCH, dst, false, tint)
 
@@ -424,7 +424,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 		var tint := Color(Color.WHITE, opacity)
 		var dst := Rect2(pos - PIVOT, CELL)
 		canvas.draw_texture_rect_region(Streets.COTTAGES, dst, Rect2(Vector2(variant) * CELL, CELL), tint)
-		var smoke := Rect2(_cell("house", (frame + variant.x * 3) % 8).position + Vector2(39, 0), Vector2(12, 12))
+		var smoke := Rect2(sheet_region("house", (frame + variant.x * 3) % 8).position + Vector2(39, 0), Vector2(12, 12))
 		var plume := Rect2(dst.position + Streets.SMOKE[variant.x], smoke.size)
 		canvas.draw_texture_rect_region(SHEET, plume, smoke, tint)
 		return
@@ -446,7 +446,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	var dst := Rect2(pos - PIVOT, CELL)
 	if kind == "shrine":
 		_spire_walls(canvas, map, building, dst, tiles, Color(Color.WHITE, opacity))
-	canvas.draw_texture_rect_region(sheet, dst, _cell(kind, frame), Color(Color.WHITE, opacity))
+	canvas.draw_texture_rect_region(sheet, dst, sheet_region(kind, frame), Color(Color.WHITE, opacity))
 	if kind == "woodcutter_hut":
 		draw_timber(canvas, dst, building.get("amount", 0), opacity)
 	if kind == "tavern" and building.has("id"):
@@ -463,7 +463,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	if building.has("song"):
 		var bard := pos + Vector2(-5, 7)
 		var stage := Rect2(bard - PIVOT, CELL)
-		canvas.draw_texture_rect_region(BARD, stage, _cell("bard", 6 + frame % 2), Color(Color.WHITE, opacity))
+		canvas.draw_texture_rect_region(BARD, stage, sheet_region("bard", 6 + frame % 2), Color(Color.WHITE, opacity))
 		_music_notes(canvas, bard, Rules.Tavern.SONG_LENGTH - building.cooldown, opacity)
 
 
@@ -492,7 +492,7 @@ static func _draw_builder(canvas: CanvasItem, pos: Vector2, actor: Dictionary, s
 		frame = actor_frame(actor, actor.work)
 	var dest := Rect2(-PIVOT, CELL)
 	canvas.draw_set_transform(pos, lean, Vector2(actor.facing, 1))
-	canvas.draw_texture_rect_region(sheet, dest, _cell(row, frame))
+	canvas.draw_texture_rect_region(sheet, dest, sheet_region(row, frame))
 	if actor.moving:
 		dest.position.y += 1 + frame % 2
 	var tool := Vector2(3, RAISE if pose == WINDUP else pose)
@@ -599,7 +599,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	if actor.has("voyage"):
 		pos.y += roundf(sin(time * 2.5))
 		var idle := 0 if actor.moving else floori(time * 2.5) % 2
-		Fishing.rowboat(canvas, run, actor, pos - origin, sheet, _cell(row, idle), _cell("food", 0))
+		Fishing.rowboat(canvas, run, actor, pos - origin, sheet, sheet_region(row, idle), sheet_region("food", 0))
 		canvas.draw_set_transform(-origin)
 		return
 
@@ -617,7 +617,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		var cart: Dictionary = run.map.carts[actor.job]
 		var step := Carts.stride(actor, run.elapsed)
 		var haulers: Texture2D = _flashes[Carts.HAULERS] if actor.hit > 0 else Carts.HAULERS
-		Carts.hauler(canvas, pos - origin, actor, cart, step, sheet, _cell(row, 2 + step), haulers)
+		Carts.hauler(canvas, pos - origin, actor, cart, step, sheet, sheet_region(row, 2 + step), haulers)
 		canvas.draw_set_transform(-origin)
 		return
 
@@ -627,7 +627,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		return
 
 	var frame := actor_frame(actor, time)
-	if actor.kind == "visitor" and actor.waiting and Tavern.guest(canvas, actor, run, pos - origin, sheet, _cell(row, frame)):
+	if actor.kind == "visitor" and actor.waiting and Tavern.guest(canvas, actor, run, pos - origin, sheet, sheet_region(row, frame)):
 		canvas.draw_set_transform(-origin)
 		return
 	var dest := Rect2(-PIVOT, CELL)
@@ -640,9 +640,9 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		var prey: String = run.wildlife[actor.job].kind
 		var shoulders := Rect2(-PIVOT + Vector2(2, -15 - frame % 2), CELL)
 		canvas.draw_set_transform(pos - origin, 0, Vector2(-facing, 1))
-		canvas.draw_texture_rect_region(ACTOR_STRIPS[prey], shoulders, _cell(prey, 7))
+		canvas.draw_texture_rect_region(ACTOR_STRIPS[prey], shoulders, sheet_region(prey, 7))
 	canvas.draw_set_transform(pos - origin, 0, Vector2(facing, 1))
-	var source: Rect2 = actor.gathering if actor.has("gathering") else _cell(row, frame)
+	var source: Rect2 = actor.gathering if actor.has("gathering") else sheet_region(row, frame)
 	source.size = dest.size
 	canvas.draw_texture_rect_region(sheet, dest, source)
 	if actor.has("chips"):
@@ -651,5 +651,5 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 			var chip := Vector2(16 + (i * 8 - 7) * t, -10 - (24 + i * 6) * t * (1 - t) + 6 * t)
 			canvas.draw_rect(Rect2(chip.round(), Vector2(2, 1)), Color(Color("ffcf83"), 1 - t))
 	if actor.carrying and kind != "archer":
-		canvas.draw_texture_rect_region(SHEET, dest, _cell(actor.carrying, frame))
+		canvas.draw_texture_rect_region(SHEET, dest, sheet_region(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)

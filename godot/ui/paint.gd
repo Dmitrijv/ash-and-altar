@@ -4,7 +4,6 @@ const Controller = preload("res://ui/controller.gd")
 const Rules = preload("res://sim/rules.gd")
 const JERSEY = preload("res://art/fonts/jersey10.ttf")
 const CINZEL = preload("res://art/fonts/cinzel.ttf")
-const ACTORS = preload("res://art/actors.png")
 const HEROES = preload("res://art/heroes.png")
 const CANTOR = preload("res://art/cantor.png")
 const Sprites = preload("res://world/sprites.gd")
@@ -38,11 +37,6 @@ const SHAPES = {
 }
 const BUTTON_COLORS = {"A": "96e8a4", "B": "ff9382", "X": "98caff", "Y": "ffdc7f"}
 const SHAPE_COLORS = {"Cross": "96caff", "Circle": "ff897c", "Square": "f992bc", "Triangle": "7cf3d2"}
-const ROWS = {
-	"settler": 2, "visitor": 6, "guard": 7, "archer": 8, "brute": 11,
-	"fire": 16, "farm": 19, "house": 20, "barracks": 21, "grove": 23,
-	"forge": 24, "shrine": 25, "altar": 26
-}
 const ICONS = {
 	"strike": [".......dc","......ddc",".....ddc.","....ddc..",".b.ddc...","..cbc....","..accb...",".ba..c...","dc......."],
 	"dodge": [".........",".b...c...",".cb..dc..","..cb..dc.","a..cb..dc","..cb..dc.",".cb..dc..",".b...c...","........."],
@@ -151,7 +145,7 @@ func gradient(area: Rect2, a: Color, b: Color, horizontal := false) -> void:
 	draw_polygon(points, colors)
 
 
-func text(value: String, x: float, y: float, px := 28, color := CREAM,
+func text(value: String, x: float, y: float, px: int, color := CREAM,
 		align := HORIZONTAL_ALIGNMENT_LEFT, roman := false, limit := 0.0, outline := 0) -> void:
 	var face: Font = serif if roman else JERSEY
 	var w := face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
@@ -173,7 +167,7 @@ func width(label: String, px: int) -> float:
 	return JERSEY.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
-func paragraph(value: String, x: float, y: float, w: float, px := 28, center := false) -> void:
+func paragraph(value: String, x: float, y: float, w: float, px: int, center := false) -> void:
 	var align := HORIZONTAL_ALIGNMENT_CENTER if center else HORIZONTAL_ALIGNMENT_LEFT
 	var line := ""
 	for word: String in value.split(" "):
@@ -291,10 +285,10 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		draw_texture_rect_region(Sprites.FORTIFICATIONS, dst, Sprites.structure_region(kind, frame))
 		return
 	if kind in Sprites.BUILDING_STRIPS and kind not in Rules.TOWERS:
-		var frame_x := (floori(time * 5) % 8) * 64
+		var frame := floori(time * 5) % 8
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
 		if kind == "campfire":
-			frame_x = (floori(time * 10) % 8) * 64
+			frame = floori(time * 10) % 8
 			dst = Rect2(x - 96, y - 126, 192, 216)
 		elif kind == "hunting_hut":
 			dst = Rect2(x - 96, y - 111, 192, 216)
@@ -307,7 +301,7 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		elif kind == "quarry":
 			var spent: bool = ui.panel == "quarry" and not ui.quarry.amount
 			if spent:
-				frame_x = 0
+				frame = 0
 			dst.position.x += 22
 			var face := Rect2(dst.position + Vector2.LEFT * Rules.TILE * 2, dst.size)
 			draw_texture_rect_region(Sprites.QUARRY_FACE, face, Rect2(256 if spent else 0, 0, 64, 72))
@@ -315,16 +309,16 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			dst.position.x += 22
 			var berth := dst.position + (Sprites.PIVOT + Vector2.LEFT * Rules.TILE) * 2
 			Sprites.Fishing.slipway(self, berth, Vector2.LEFT, 2)
-		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], dst, Rect2(frame_x, 0, 64, 72))
+		draw_texture_rect_region(Sprites.BUILDING_STRIPS[kind], dst, Sprites.sheet_region(kind, frame))
 		if kind == "woodcutter_hut":
 			Sprites.draw_timber(self, dst, Rules.TIMBER_BUNDLE)
 		if ui.panel in ["fishery", "hunting_hut"]:
 			Sprites.draw_stores(self, ui.game, ui.hut if ui.panel == "fishery" else ui.post, dst)
 		return
+	var idle := floori(time * 2.5) % 2
 	if kind in ["priest", "bard", "merchant"]:
-		var frame_x := (floori(time * 2.5) % 2) * 64
 		var top := y - 168 if kind == "priest" else y - 156
-		draw_texture_rect_region(Sprites.ACTOR_STRIPS[kind], Rect2(x - 136, top, 256, 288), Rect2(frame_x, 0, 64, 72))
+		draw_texture_rect_region(Sprites.ACTOR_STRIPS[kind], Rect2(x - 136, top, 256, 288), Sprites.sheet_region(kind, idle))
 		return
 	if kind == "fire":
 		Sprites.draw_hearth(self, ui.game.hearth, Rect2(x - 64, y + ui.game.hearth.level * 10 - 108, 128, 144), time)
@@ -340,23 +334,22 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			if not troop:
 				continue
 			var offset := Vector2(18, 3) if troop == "guard" else Vector2(0, -Rules.DECK_HEIGHT)
-			var frame_x := (floori(time * 2.5) % 2) * 64
-			var sheet: Texture2D = Sprites.ACTOR_STRIPS.get(troop, ACTORS)
-			var src := Rect2(frame_x, ROWS.get(troop, 0) * 72, 64, 72)
-			draw_texture_rect_region(sheet, Rect2(dst.position + offset * 2, dst.size), src)
+			var sheet: Texture2D = Sprites.ACTOR_STRIPS.get(troop, Sprites.SHEET)
+			draw_texture_rect_region(sheet, Rect2(dst.position + offset * 2, dst.size), Sprites.sheet_region(troop, idle))
 		return
-	if kind not in ROWS:
+	if kind in icons:
 		icon(kind, x, y, 7)
 		return
-	var row: int = ROWS[kind]
-	var ratio := 2.0 if row >= 16 else (3.0 if kind == "brute" else 4.0)
-	var height := 12 if row >= 16 else (15 if kind == "brute" else 9)
+	var building := kind in Rules.BUILDINGS
+	var ratio := 2.0 if building else (3.0 if kind == "brute" else 4.0)
+	var height := 12 if building else (15 if kind == "brute" else 9)
 	if kind == "grove":
 		height = 17
 	var fps := 10 if kind == "forge" else 5
-	var column := floori(time * fps) % 8 if row >= 16 else floori(time * 2.5) % 2
-	var dst := Rect2(x - 32 * ratio, y + (height - 54) * ratio, 64 * ratio, 72 * ratio)
-	draw_texture_rect_region(ACTORS, dst, Rect2(column * 64, row * 72, 64, 72))
+	var column := floori(time * fps) % 8 if building else idle
+	var dst := Rect2(Vector2(x, y + height * ratio) - Sprites.PIVOT * ratio, Sprites.CELL * ratio)
+	var sprite := "settler1" if kind == "settler" else kind
+	draw_texture_rect_region(Sprites.SHEET, dst, Sprites.sheet_region(sprite, column))
 
 
 func key_name(action: String) -> String:
