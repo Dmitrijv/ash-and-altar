@@ -39,7 +39,7 @@ Light comes from the upper left. Draw the object and its own shading. The game c
 
 ## Retired Rain Bell
 
-[bell.png](../godot/art/bell.png) is reserved for future use. It remains a single transparent 64 × 80 cell with pivot (32, 70) and a ground shadow.
+[bell.png](art/bell.png) is reserved for future use. It remains a single transparent 64 × 80 cell with pivot (32, 70) and a ground shadow.
 
 ## Supply carts in Godot
 
