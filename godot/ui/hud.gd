@@ -8,7 +8,7 @@ const WIDE_SCALE := 0.825
 const MID := Vector2(640, 360)
 const STOCK := ["wood", "stone", "food", "relic"]
 const SKILL_Y := 606
-const RALLY_RECT := Rect2(234, 570, 244, 54)
+const RALLY_RECT := Rect2(194, 570, 244, 54)
 
 
 static func stock(s: Dictionary) -> Array:
@@ -116,50 +116,63 @@ static func population(c: Paint, s: Dictionary) -> void:
 		c.text("%d FPS" % Engine.get_frames_per_second(), 44, 104, 24, Paint.MINT, HORIZONTAL_ALIGNMENT_LEFT, false, 0, 2)
 
 
-static func _skill(c: Paint, x: int, icon: String, action := "", cooldown := 0.0, duration := 1.0, flash := 0.0) -> void:
-	var locked: bool = action == "power" and not c.ui.game.hearth
-	var ready := cooldown <= 0 and icon != "" and not locked
+static func _skill(c: Paint, x: int, icon: String, action: String, cooldown: float, duration: float, flash: float) -> void:
+	var h: Dictionary = c.ui.game.hero
+	var locked: bool = action != "dodge" and not c.ui.game.hearth
+	var ultimate := action == "ultimate"
+	var ready: bool = not locked and cooldown <= 0
+	if ultimate:
+		ready = ready and h.charge >= Rules.ULTIMATE_KILLS and not h.has("ultimate")
+		if ready:
+			flash = 0.5 + 0.32 * sin(c.time * 5)
 	var rim := Paint.GOLD if ready else Color("736858")
 	var y := SKILL_Y
 	c.cut(x - 2, y - 2, 64, 64, Color("080709ef"), 5)
 	c.cut(x, y, 60, 60, rim.lerp(Color.WHITE, flash), 4)
 	c.cut(x + 2, y + 2, 56, 56, Color("151318"), 3)
 	c.gradient(Rect2(x + 4, y + 4, 52, 52), Color("82664755"), Color("21182300"))
-	if not icon:
-		c.diamond(x + 30, y + 30, 12, Color("635747"))
-		c.diamond(x + 30, y + 30, 9, Color("1d1b1b"))
-		c.diamond(x + 30, y + 30, 3, Color("8c7c66"))
-		return
-	c.icon(icon, x + 30, y + 29, 5, Color(1, 1, 1, 0.4) if locked else Color.WHITE)
+	var tint := Color(1, 1, 1, 0.5) if locked or (ultimate and not ready) else Color.WHITE
+	c.icon(icon, x + 30, y + (25 if ultimate else 29), 5, tint)
 	if locked:
 		return
-	if cooldown > 0:
+	if ultimate:
+		var pitch := 54.0 / Rules.ULTIMATE_KILLS
+		for i in Rules.ULTIMATE_KILLS:
+			c.box(x + 4 + i * pitch, y + 50, pitch - 2, 5, Paint.GOLD if i < h.charge else Color("534638"))
+		if not ready:
+			var progress := "%d/%d" % [h.charge, Rules.ULTIMATE_KILLS]
+			c.text(progress, x + 30, y + 35, 29, Paint.CREAM, CENTER, false, 0, 4)
+		else:
+			for edge in [x, x + 60]:
+				c.diamond(edge, y + 30, 7, Paint.INK)
+				c.diamond(edge, y + 30, 5, Paint.GOLD)
+	elif cooldown > 0:
 		var shade := roundf(54 * minf(1, cooldown / duration))
-		c.box(x + 3, y + 3, 54, shade, Color("08090ecc"))
+		c.box(x + 3, y + 3, 54, shade, Color("08090eaa"))
 		c.box(x + 3, y + 3 + shade, 54, 2, Paint.MUTED)
 		c.text(str(ceili(cooldown)), x + 30, y + 30, 35, Paint.CREAM, CENTER, false, 0, 4)
-	elif flash > 0:
+	if flash > 0:
 		c.cut(x + 2, y + 2, 56, 56, Color(Paint.GOLD, flash * 0.4), 3)
-	if action:
-		c.hint(action, "", x + 30 - c.key_width(action) / 2, y + 73)
-		c.action_target(Rect2(x, y, 60, 88), action)
-	else:
-		c.text("Auto", x + 30, y + 75, 24, Paint.CREAM, CENTER, false, 0, 3)
+	c.skill_hint(action, x + 30, y + 76)
+	c.action_target(Rect2(x, y, 60, 92), action)
 
 
-static func hero(c: Paint, s: Dictionary, ready: Vector2) -> void:
+static func hero(c: Paint, s: Dictionary, ready: Vector4) -> void:
 	var h: Dictionary = s.hero
-	c.cut(498, 570, 284, 32, Color("0d0b10"), 5)
-	c.cut(500, 572, 280, 28, Color("b18d61"), 4)
-	c.box(502, 574, 276, 24, Color("38191b"))
-	var fill := roundf(276.0 * h.hp / h.maxHp)
-	c.gradient(Rect2(502, 574, fill, 24), Color("e85844"), Color("ad2c2d"))
-	c.box(502, 574, fill, 2, Color("ffac73"))
+	c.cut(458, 570, 364, 32, Color("0d0b10"), 5)
+	c.cut(460, 572, 360, 28, Color("b18d61"), 4)
+	c.box(462, 574, 356, 24, Color("38191b"))
+	var fill := roundf(356.0 * h.hp / h.maxHp)
+	c.gradient(Rect2(462, 574, fill, 24), Color("e85844"), Color("ad2c2d"))
+	c.box(462, 574, fill, 2, Color("ffac73"))
 	c.text("%d / %d" % [ceili(h.hp), h.maxHp], 640, 587, 27, Paint.CREAM, CENTER, false, 0, 3)
-	_skill(c, 502, "strike")
-	_skill(c, 574, "")
-	_skill(c, 646, "dodge", "dodge", h.dodge, Rules.dodge_cooldown(s), ready.x)
-	_skill(c, 718, h.kind, "power", h.power, Rules.hero_data(s).cooldown, ready.y)
+	var skills: Array = Rules.hero_data(s).skills
+	var icons: Array = Paint.SKILL_ICONS[h.kind]
+	_skill(c, 462, "dodge", "dodge", h.dodge, Rules.dodge_cooldown(s), ready.x)
+	_skill(c, 538, icons[0], "skill_one", h.skillOne, skills[0].cooldown, ready.y)
+	_skill(c, 610, icons[1], "skill_two", h.skillTwo, skills[1].cooldown, ready.z)
+	_skill(c, 682, icons[2], "power", h.power, skills[2].cooldown, ready.w)
+	_skill(c, 758, icons[3], "ultimate", 0, 0, 0)
 
 
 static func rally(c: Paint, s: Dictionary, troops: Dictionary) -> Rect2:
@@ -294,7 +307,7 @@ static func placement(c: Paint, s: Dictionary) -> void:
 
 static func mouse_menu(c: Paint, s: Dictionary, troops: Dictionary) -> void:
 	var mouse := c.ui.pointer_pos
-	if not Rect2(0, 616, 490, 104).has_point(mouse):
+	if not Rect2(0, 616, 454, 104).has_point(mouse):
 		return
 	var actions := {"map": "Map", "pause": "Pause"}
 	if s.hearth:
@@ -302,7 +315,7 @@ static func mouse_menu(c: Paint, s: Dictionary, troops: Dictionary) -> void:
 		if troops.free and not s.rallyAll:
 			actions.rally = "Send home" if s.rally else "Rally"
 		actions.pause = "Pause"
-	var x := 36.0
+	var x := 16.0
 	for action: String in actions:
 		var w := ceilf(c.width(actions[action], 24)) + 24
 		var rect := Rect2(x, 650, w, 42)
@@ -357,7 +370,7 @@ static func indicator(c: Paint, target: Dictionary, color: Color, sides: Array[R
 	# Reserve space above the interaction prompt for the Herald's label.
 	var limit := half - Vector2(70, 230 if screen.y < MID.y else 260)
 	var side := to_hud * sides[0 if screen.x < MID.x else 1]
-	var hidden := absf(screen.x - MID.x) < 160 and screen.y > bounds.end.y - 164
+	var hidden := absf(screen.x - MID.x) < 200 and screen.y > bounds.end.y - 164
 	if rally_bounds.has_area() and rally_bounds.grow(12).has_point(point):
 		hidden = true
 	if side.has_area():
@@ -439,7 +452,7 @@ static func threats(scene: Dictionary) -> Array:
 		return e.kind in ["boar", "crab"] or Rules.within_sight_range(scene, e))
 
 
-static func draw(c: Paint, enemies: Array, ready: Vector2, feed: Feed) -> void:
+static func draw(c: Paint, enemies: Array, ready: Vector4, feed: Feed) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
 

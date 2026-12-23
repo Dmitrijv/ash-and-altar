@@ -155,8 +155,13 @@ static func select(c: Paint) -> void:
 			c.diamond(x, y, 7, Paint.INK)
 			c.diamond(x, y, 4, Paint.GOLD)
 		c.text(h.name, x, y + 226, 35, Paint.GOLD if chosen else Paint.CREAM, CENTER, true)
-		c.text(h.power, x, y + 295, 26, Color(h.color), CENTER, true)
-		c.paragraph(h.description, x, y + 337, 330, 28, true)
+		c.paragraph(h.description, x, y + 286, 326, 26, true)
+		for slot: int in h.skills.size():
+			var left := x - 144 + slot % 2 * 162
+			var top := y + (365 if slot < 2 else 414)
+			var color := Paint.GOLD if slot == 3 else Color(h.color)
+			c.icon(Paint.SKILL_ICONS[kind][slot], left, top)
+			c.text(h.skills[slot].name, left + 24, top + 1, 26, color)
 		if not chosen:
 			c.box(x - 182, y + 5, 364, 444, Color("08070746"))
 		ui.targets.append({"index": i, "rect": Rect2(x - 186, y, 372, 454)})

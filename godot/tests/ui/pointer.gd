@@ -382,27 +382,39 @@ func _hud() -> void:
 	for tick in 9:
 		app.frame(0.1)
 	_expect(not Rules.lookout_report(s).is_empty(), "staffed tower reports the approaching raid")
+	s.hero.charge = Rules.ULTIMATE_KILLS - 1
 	await _capture("hud-raid-close")
-	_click(Vector2(604, 636))
-	_expect(not ui.panel and not s.hero.power and not s.hero.dodge, "reserved skill is inert")
-	_click(Vector2(748, 636))
-	_click(Vector2(676, 636))
+	s.enemies.append(Rules.actor("husk", {"x": s.hero.x + 60, "y": s.hero.y}, 180))
+	_click(Vector2(788, 636))
+	_expect(s.hero.charge == Rules.ULTIMATE_KILLS - 1 and not s.hero.has("ultimate"), "partial charge stays banked")
+	for x in [712, 640, 568, 492]:
+		_click(Vector2(x, 636))
 	for tick in 8:
 		app.frame(0.1)
-	_expect(s.hero.power > 20 and s.hero.dodge > 0, "skill clicks trigger Toll and Dodge")
+	_expect(s.hero.power > 20 and s.hero.dodge > 0 and s.hero.skillOne > 0 and s.hero.skillTwo > 0,
+			"Close clicks trigger Toll, Vortex, Fork and Dodge")
 	ui.pad = true
 	var shapes: bool = ui.options.shapes
 	ui.options.shapes = false
 	await _capture("hud-cooldown")
 	ui.options.wide = true
 	ui.options.shapes = true
+	s.hero.charge = Rules.ULTIMATE_KILLS
 	await _capture("hud-raid-wide")
+	_click(Vector2(762, 651))
+	_expect(s.hero.has("ultimate") and not s.hero.charge, "Wide click spends Requiem")
 	for kind: String in s.stock:
 		s.stock[kind] = 0
 	Rules._damage(s.hearth, 15)
 	for tick in 14:
 		app.frame(0.1)
 	await _capture("hud-empty")
+	ui.open("guide")
+	await _capture("hud-guide")
+	_click(Vector2(910, 151))
+	_expect(ui.tab == 3, "click directly from Settling to Combat")
+	ui.pad = true
+	await _capture("combat-guide")
 	ui.options.shapes = shapes
 	ui.pad = false
 	ui.to_title()
@@ -1479,7 +1491,8 @@ func _expedition() -> void:
 	_expect(not ui.panel and not Rules.posted_troop(s, tower, "guard") and s.people[1].kind == "guard", "recall Finn without retraining")
 	_expect(Rules.posted_troop(s, tower, "deck") == s.people[3], "guard recall leaves Bryn on deck")
 	await _capture("rally-mixed")
-	_click(Vector2(490, 631))
+	# Hit the lower right of the scaled pennant, outside the Close target.
+	_click(Vector2(640, 720).lerp(Hud.RALLY_RECT.end - Vector2(10, 10), Hud.WIDE_SCALE))
 	_expect(s.rally and Rules.manning_deck(s, s.people[3]), "Wide Rally target toggles only the free guard")
 	_key(KEY_R, 5)
 	_expect(s.rallyAll and s.rally, "holding R calls the posted archer after the tap")

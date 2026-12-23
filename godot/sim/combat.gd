@@ -1,19 +1,31 @@
-extends "res://sim/colony.gd"
+extends "res://sim/abilities.gd"
 
 const Boar = preload("res://sim/boar.gd")
 const Crab = preload("res://sim/crab.gd")
 const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
 const SECOND_WAVE = DUSK + 35
+const FLANK_WAVE = SECOND_WAVE + 12
 const BOW_DRAW = 0.06
 const ARROW_SPEED = 540.0
 const ARROW_FADE = 0.05
 
 # Unit, lateral offset and distance behind the lead rank, in world pixels.
 const SCOUTS = [["wolf", 0, 0], ["wraith", 0, 48], ["wolf", 0, 144]]
-const PACK = [["wolf", -65, 0], ["wolf", 65, 0], ["husk", 0, 36]]
+const PACK = [["wolf", -65, 0], ["wolf", 65, 0], ["husk", 0, 36], ["wolf", 0, 88]]
 const PAIRS = [["wolf", -48, 0], ["wolf", 48, 0], ["wolf", 48, 112], ["husk", -48, 112]]
-const CHARGE = [["wolf", 0, 0], ["herald", 0, 58], ["wolf", -65, 32], ["wolf", 65, 32]]
+const CHARGE = [
+	["wolf", 0, 0], ["herald", 0, 58], ["wolf", -65, 32], ["wolf", 65, 32],
+	["husk", 0, 108], ["wolf", -40, 96], ["wolf", 40, 96], ["wraith", 0, 144],
+]
+const SIEGE = [
+	["husk", -32, 0], ["husk", 32, 0], ["wraith", -64, 48], ["wraith", 64, 48],
+	["husk", 0, 64], ["wolf", -32, 132], ["wolf", 32, 132], ["wraith", 0, 100],
+]
+const SKIRMISH = [
+	["wraith", 0, 0], ["wolf", 76, 8], ["wolf", -76, 8], ["husk", 0, 60],
+	["wolf", -64, 96], ["wolf", 64, 96], ["wraith", -32, 128], ["wraith", 32, 128],
+]
 const ESCORT = [
 	["brute", 0, 0], ["herald", 0, 72], ["husk", -68, 132],
 	["wraith", 68, 132], ["wolf", -68, 0], ["wolf", 68, 0],
@@ -26,10 +38,15 @@ static func _formation(s: Dictionary, time: float, boss: bool, count: int) -> Ar
 		pattern = ESCORT
 	elif time < DUSK:
 		pattern = SCOUTS
-	elif s.day >= HERALD_NIGHT and time < SECOND_WAVE:
-		pattern = CHARGE
+	elif time >= FLANK_WAVE:
+		pattern = PACK
 	elif time >= SECOND_WAVE:
-		pattern = SCOUTS if s.day == 1 else PAIRS
+		if s.day < HERALD_NIGHT:
+			pattern = SCOUTS if s.day == 1 else PAIRS
+		else:
+			pattern = SIEGE if s.day % 2 == 0 else SKIRMISH
+	elif s.day >= HERALD_NIGHT:
+		pattern = CHARGE
 	var group := pattern.slice(0, count)
 	for i in count - pattern.size():
 		group.append(["wolf" if i % 2 else "wraith", (i % 5 - 2) * 28, 168 + floori(i / 5.0) * 36])
@@ -69,6 +86,8 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 	# Forecasts use a private bearing so weather and travelers cannot shift them.
 	var phase := int(time >= DUSK) + int(time >= SECOND_WAVE)
 	var start := random({"rng": s.seed ^ (20855 * s.day + 873 * phase)}) * TAU
+	if time >= FLANK_WAVE:
+		start += PI
 	var preferred := Vector2.from_angle(start)
 	var paths := PackedInt32Array()
 	if s.map.has("generator"):
@@ -213,12 +232,20 @@ static func herald_near(s: Dictionary, wolf: Dictionary) -> bool:
 	return false
 
 
+static func use_skill(s: Dictionary, slot: int, input: Dictionary = {}) -> String:
+	if s.status != "playing":
+		return ""
+	if not s.hearth:
+		return "Light the hearth first"
+	return cast(s) if slot == 2 else hero_skill(s, slot, input)
+
+
 static func cast(s: Dictionary) -> String:
 	var h: Dictionary = s.hero
 	if h.power > 0:
 		return "Power returns in %ds" % ceili(h.power)
 	var def := hero_data(s)
-	h.power = def.cooldown
+	h.power = def.skills[2].cooldown
 	var altar := hero_altar(s)
 	match h.kind:
 		"warden":
@@ -260,11 +287,6 @@ static func _trigger_common_altars(s: Dictionary) -> void:
 			var target: Variant = nearest(b, s.enemies, COMMON_ALTAR_RADIUS)
 			if target:
 				_impact(s, b, target, altar_strength(s, b.kind), stats.color, true)
-
-
-# Test each target once, even where the hero and altar circles overlap.
-static func _in_power(s: Dictionary, altar: Dictionary, target: Dictionary, radius := POWER_RADIUS) -> bool:
-	return distance(s.hero, target) <= radius or (altar and distance(altar, target) <= radius)
 
 
 static func _wildheart(s: Dictionary, altar: Dictionary) -> void:
@@ -354,41 +376,9 @@ static func _strike(s: Dictionary, attacker: Dictionary, target: Dictionary, sta
 		return false
 	_wind_up(attacker, target, stats)
 	var sound := _impact(s, attacker, target, power, color, stats.range > 45)
-	var hurt := is_same(target, s.hero) or is_same(target, s.hearth)
+	var hurt: bool = (is_same(target, s.hero) and not s.hero.dash) or is_same(target, s.hearth)
 	s.sounds.append("hurt" if hurt else sound)
 	return true
-
-
-static func _far_sight(s: Dictionary) -> int:
-	return 40 if s.hero.kind == "ember" and Tech.TALENT in s.tech else 0
-
-
-static func defense_range(s: Dictionary, kind: String) -> int:
-	var radius: int = BUILDINGS[kind].get("range", 0)
-	return radius + _far_sight(s) if radius else 0
-
-
-static func sight_radius(s: Dictionary, source: Dictionary) -> int:
-	if source.kind in TOWERS:
-		return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
-	if source.kind == "fire":
-		return 114 + source.level * 15 + bonus(s, Tech.LANTERNS)
-	if source.kind in HEROES:
-		return 144
-	if source.kind in PEOPLE:
-		return 108
-	return maxi(50, defense_range(s, source.kind))
-
-
-static func in_sight(s: Dictionary, enemy: Dictionary) -> bool:
-	return not night(s) or within_sight_range(s, enemy)
-
-
-static func within_sight_range(s: Dictionary, enemy: Dictionary) -> bool:
-	for source in [s.hero] + s.people + s.buildings:
-		if distance(source, enemy) <= sight_radius(s, source):
-			return true
-	return false
 
 
 static func _defend(s: Dictionary, b: Dictionary) -> void:
@@ -709,12 +699,6 @@ static func _king_target(s: Dictionary, king: Dictionary, reach: int) -> Diction
 	return blocker if blocker else s.hearth
 
 
-static func _in_toll(s: Dictionary, enemy: Dictionary, altar: Dictionary) -> bool:
-	var radius := toll_radius(s)
-	return _in_power(s, altar, enemy, radius) \
-		or (Tech.LEGACY in s.tech and distance(enemy, s.hearth) <= radius)
-
-
 static func _flee(s: Dictionary, hunter: Dictionary, boar: Dictionary) -> void:
 	hunter.hit = maxf(0, hunter.hit - STEP)
 	hunter.attack = maxf(0, hunter.attack - STEP)
@@ -749,7 +733,61 @@ static func _barrier_in_reach(map: Dictionary, enemy: Dictionary, target: Dictio
 	return {}
 
 
+static func _incoming(s: Dictionary, victim: Dictionary, damage: float, altar: Dictionary) -> float:
+	if victim.kind == "guard":
+		damage *= 1.0 - bonus(s, Tech.SHIELDS) / 100.0
+	if boosted_confidence(s, victim):
+		damage *= 1.0 - CONFIDENCE / 100.0
+	if altar and Tech.OATH in s.tech and victim.kind in TROOPS and distance(victim, altar) <= toll_radius(s):
+		damage *= 0.75
+	return damage
+
+
+static func _telegraph(e: Dictionary, victim: Dictionary, stats: Dictionary) -> void:
+	var center := victim
+	var duration := 0.8
+	var radius := 24
+	if e.kind == "wraith":
+		duration = 1.1
+		radius = 32
+	elif e.kind == "brute":
+		var enraged: bool = e.hp * 2 <= e.maxHp
+		center = e
+		duration = 0.9 if enraged else 1.3
+		radius = 68 if enraged else 52
+		e.erase("slam")
+	_wind_up(e, victim, stats)
+	e.cooldown += duration
+	e.attack = duration + 0.15
+	# Snapshot the ground point. A defender who leaves the circle escapes.
+	e.windup = {"x": center.x, "y": center.y, "radius": radius, "duration": duration, "left": duration}
+
+
+static func _rupture(s: Dictionary, e: Dictionary, targets: Array, altar: Dictionary) -> void:
+	var area: Dictionary = e.windup
+	e.erase("windup")
+	var damage := roundi(UNITS[e.kind].damage * (2.0 if e.kind == "husk" else 1.5))
+	for victim: Dictionary in targets:
+		if not victim.hp or distance(area, victim) > area.radius:
+			continue
+		_damage(victim, _incoming(s, victim, damage, altar))
+		if victim.kind == "visitor" and not victim.hp:
+			Boar.hunter_fell(s)
+	if distance(area, s.hearth) <= area.radius:
+		_damage(s.hearth, damage)
+	effect(s, "rupture", area, area, "#ff7970", 0.4)
+	s.effects.back().radius = area.radius
+	s.sounds.append("crash" if e.kind == "brute" else "hit")
+
+
+static func _wound(s: Dictionary, target: Dictionary, before: float) -> void:
+	if target.hp < before:
+		effect(s, "wound", target, target, "#ff7970", 0.55)
+		s.effects.back().amount = roundi(before - target.hp)
+
+
 static func fight(s: Dictionary, dt: float) -> void:
+	advance_skills(s, dt)
 	var h: Dictionary = s.hero
 	if not s.enemies:
 		if distance(h, s.hearth) < 62:
@@ -776,11 +814,14 @@ static func fight(s: Dictionary, dt: float) -> void:
 
 	var altar := hero_altar(s) if h.kind == "cantor" else {}
 	var toll := toll_active(s)
+	var hero_hp: float = h.hp
+	var fire_hp: float = s.hearth.hp
 	# A raider cannot follow a boat onto the lake.
 	var targets: Array = allies.filter(func(p): return not p.has("voyage")) if s.enemies else allies
 	for e in s.enemies:
 		if not e.hp:
 			s.kills += 1
+			charge_ultimate(s)
 			effect(s, "ring", e, e, "#ea9dae")
 			if e.kind == "boar":
 				Boar.fallen(s, e)
@@ -791,11 +832,21 @@ static func fight(s: Dictionary, dt: float) -> void:
 				ring.life += e.hit - HIT_FLASH
 				ring.fallen = e
 			continue
+		var held: bool = e.get("snare", 0) > 0 or (toll and _in_toll(s, e, altar))
 		if e.kind == "boar":
-			Boar.pursue(s, e, targets, toll and _in_toll(s, e, altar))
+			Boar.pursue(s, e, targets, held)
+			continue
+		if e.get("stun", 0) > 0:
+			e.moving = false
+			e.erase("windup")
+			e.attack = 0.0
+			continue
+		if e.has("windup"):
+			e.windup.left -= dt
+			if e.windup.left <= 0.000001:
+				_rupture(s, e, targets, altar)
 			continue
 		var stats: Dictionary = UNITS[e.kind]
-		var held := toll and _in_toll(s, e, altar)
 		var victim: Variant
 		if e.kind == "crab":
 			victim = Crab.forage(s, e, targets, held)
@@ -804,7 +855,7 @@ static func fight(s: Dictionary, dt: float) -> void:
 		elif e.kind == "brute":
 			victim = _king_target(s, e, stats.range)
 		else:
-			victim = nearest(e, targets, 68)
+			victim = nearest(e, targets, maxi(68, stats.range))
 		if not victim:
 			victim = s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)
@@ -829,14 +880,17 @@ static func fight(s: Dictionary, dt: float) -> void:
 			if not walk(s.map, e, victim, dt * speed, reach, s):
 				continue
 
-		var damage: float = stats.damage
-		if victim.kind == "guard":
-			damage *= 1.0 - bonus(s, Tech.SHIELDS) / 100.0
-		if boosted_confidence(s, victim):
-			damage *= 1.0 - CONFIDENCE / 100.0
-		if altar and Tech.OATH in s.tech and victim.kind in TROOPS and distance(victim, altar) <= toll_radius(s):
-			damage *= 0.75
-		_strike(s, e, victim, stats, damage, "#ff7970")
+		if e.cooldown > 0:
+			continue
+		var slam: bool = e.kind == "brute" and (e.get("slam", false) or e.hp * 2 <= e.maxHp)
+		if slam or e.kind in ["husk", "wraith"]:
+			_telegraph(e, victim, stats)
+			continue
+		_strike(s, e, victim, stats, _incoming(s, victim, stats.damage, altar), "#ff7970")
+		if e.kind == "brute":
+			e.slam = true
 		if victim.kind == "visitor" and not victim.hp:
 			Boar.hunter_fell(s)
+	_wound(s, h, hero_hp)
+	_wound(s, s.hearth, fire_hp)
 	s.enemies = s.enemies.filter(func(e): return e.hp > 0)

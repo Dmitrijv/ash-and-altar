@@ -4,8 +4,9 @@ const Controller = preload("res://ui/controller.gd")
 const ResearchMap = Controller.ResearchMap
 const ACTIONS = [
 	"up", "down", "left", "right", "accept", "back", "dodge", "build",
-	"power", "council", "map", "pause", "speed", "full", "rally", "visitor", "dev_console"
-]
+	"council", "map", "pause", "speed", "full", "rally", "visitor", "dev_console"
+] + Controller.SKILL_ACTIONS
+const SKILL_CHORDS = {"build": "skill_one", "accept": "skill_two", "power": "ultimate"}
 const DIRECTIONS = ["up", "down", "left", "right"]
 const CANVAS = Rect2(0, 0, 1280, 720)
 
@@ -109,9 +110,12 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 	elif event is InputEventKey:
 		key = str(event.physical_keycode)
 	if not event.is_action_pressed(name):
+		var visit: bool = pad and held.get(key) == "visitor" and not ui.panel
 		held.erase(key)
 		if name == "rally":
 			ui.release_rally(key)
+		elif visit:
+			ui.action("visitor")
 		movement()
 		return
 	if held.has(key):
@@ -123,9 +127,22 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 		ui.pad = false
 	held[key] = name
 	movement()
+	if name in DIRECTIONS:
+		return
+	# LT opens a visit on release only if it wasn't used as a modifier.
+	if pad:
+		if name == "visitor":
+			if ui.panel:
+				held[key] = ""
+			return
+		var trigger := "pad/%d/visitor" % device
+		if held.has(trigger):
+			held[trigger] = ""
+			if not ui.panel:
+				name = SKILL_CHORDS.get(name, name)
 	if name == "rally":
 		ui.begin_rally(key)
-	elif name not in DIRECTIONS:
+	else:
 		ui.action(name)
 
 
@@ -220,6 +237,10 @@ func pointer(event: InputEventMouse) -> void:
 		if not hit.rect.has_point(event.position):
 			continue
 		Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
+		if hit.has("tab"):
+			if event is InputEventMouseButton:
+				ui.select_tab(hit.tab)
+			return
 		if hit.has("index"):
 			ui.focus(hit.index)
 		if event is InputEventMouseButton:

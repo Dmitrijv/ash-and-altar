@@ -105,9 +105,24 @@ static func _trace(hero: String) -> String:
 	var cues := PackedStringArray()
 	for night in Rules.NIGHTS:
 		for frame in Rules.CYCLE * 30:
-			if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
-				Rules.cast(s)
-			Rules.step(s)
+			if s.enemies and Rules.nearest(s.hero, s.enemies, 110):
+				if not s.hero.skillTwo:
+					Rules.use_skill(s, 1)
+				if not s.hero.skillOne:
+					Rules.use_skill(s, 0)
+				if not s.hero.power:
+					Rules.use_skill(s, 2)
+				if s.hero.charge == Rules.ULTIMATE_KILLS:
+					Rules.use_skill(s, 3)
+			var movement := Rules.STILL
+			if hero == "warden":
+				# Close with ranged attackers before they can bombard the farms.
+				var threat: Variant = Rules.nearest(s.hearth, s.enemies, 160)
+				var goal: Dictionary = threat if threat else s.hearth
+				if Rules.distance(s.hero, goal) > (26 if threat else 3):
+					var direction := Vector2(goal.x - s.hero.x, goal.y - s.hero.y).normalized()
+					movement = {"x": direction.x, "y": direction.y}
+			Rules.step(s, movement)
 			if s.sounds:
 				var tick := night * Rules.CYCLE * 30 + frame + 1
 				cues.append(str(tick) + "," + ",".join(s.sounds))

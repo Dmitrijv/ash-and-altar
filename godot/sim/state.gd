@@ -246,7 +246,7 @@ static func create_game(seed: int, hero: String = "warden", region := "valley") 
 		"waves": [], "kills": 0, "losses": 0,
 		"news": [], "message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
-	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0})
+	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0, "skillOne": 0.0, "skillTwo": 0.0, "charge": 0})
 	for i in 4:
 		add_settler(s, start)
 	spawn_wildlife(s)
@@ -311,7 +311,7 @@ static func hero_data(s: Dictionary) -> Dictionary:
 
 
 static func toll_active(s: Dictionary) -> bool:
-	return s.hero.kind == "cantor" and s.hero.power > HEROES.cantor.cooldown - TOLL_DURATION
+	return s.hero.kind == "cantor" and s.hero.power > HEROES.cantor.skills[2].cooldown - TOLL_DURATION
 
 
 static func toll_radius(s: Dictionary) -> int:
@@ -332,6 +332,38 @@ static func bonus(s: Dictionary, id: int, field := "bonus") -> int:
 
 static func multiplier(s: Dictionary, id: int) -> float:
 	return 1.0 + bonus(s, id) / 100.0
+
+
+static func _far_sight(s: Dictionary) -> int:
+	return 40 if s.hero.kind == "ember" and Tech.TALENT in s.tech else 0
+
+
+static func defense_range(s: Dictionary, kind: String) -> int:
+	var radius: int = BUILDINGS[kind].get("range", 0)
+	return radius + _far_sight(s) if radius else 0
+
+
+static func sight_radius(s: Dictionary, source: Dictionary) -> int:
+	if source.kind in TOWERS:
+		return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
+	if source.kind == "fire":
+		return 114 + source.level * 15 + bonus(s, Tech.LANTERNS)
+	if source.kind in HEROES:
+		return 144
+	if source.kind in PEOPLE:
+		return 108
+	return maxi(50, defense_range(s, source.kind))
+
+
+static func in_sight(s: Dictionary, enemy: Dictionary) -> bool:
+	return not night(s) or within_sight_range(s, enemy)
+
+
+static func within_sight_range(s: Dictionary, enemy: Dictionary) -> bool:
+	for source in [s.hero] + s.people + s.buildings:
+		if distance(source, enemy) <= sight_radius(s, source):
+			return true
+	return false
 
 
 static func cottage_beds(s: Dictionary) -> int:

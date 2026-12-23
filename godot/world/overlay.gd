@@ -1,6 +1,7 @@
 extends Node2D
 
 const Rules = preload("res://sim/rules.gd")
+const CombatArt = preload("combat_art.gd")
 const Sprites = preload("sprites.gd")
 const Carts = preload("carts.gd")
 const Terrain = preload("terrain.gd")
@@ -294,7 +295,9 @@ func _effects() -> void:
 			"slash":
 				var a := (end - start).angle() + f
 				draw_arc(end - Vector2(0, 7), 9 + f * 4, a - 1.8, a + 1.2, 18, c, 3 - f * 2, true)
-			_:
+			"wound", "damage", "ready", "ultimate":
+				continue
+			"power", "ring":
 				var power: bool = fx.kind == "power"
 				var r: float = (Rules.POWER_RADIUS if power else 25) * f
 				if power:
@@ -306,6 +309,8 @@ func _effects() -> void:
 				for i in 12:
 					var offset := Vector2(sin(i * 3.8) * r, -f * 17 + cos(i * 3.8) * r * 0.65)
 					draw_rect(Rect2(start + offset, Vector2(2, 2)), c)
+			_:
+				CombatArt.spell(self, fx, start, end, f, c, _glow)
 	var fire: Variant = _run.hearth
 	if fire:
 		if fire.has("research"):
@@ -317,6 +322,30 @@ func _effects() -> void:
 			var x: float = fire.x + sin(_time * 3 + i) * (4 + 8 * f) + 10 * f
 			var y: float = fire.y - 12 - f * (23 + 6 * fire.level)
 			draw_rect(Rect2(floorf(x), floorf(y), 1, 2), Color("ff8b38") if i % 2 else Color("ffda89"))
+
+
+func _combat_labels() -> void:
+	var placed: Array[Vector2] = []
+	for fx: Dictionary in _run.effects:
+		if fx.kind not in ["wound", "damage", "ready", "ultimate"]:
+			continue
+		var f: float = 1 - fx.life / fx.duration
+		var tint := Color(fx.color, minf(1, 3 * (1 - f)))
+		var at := Vector2(fx.x, fx.y - 28 - 17 * f)
+		if fx.kind in ["ultimate", "ready"]:
+			if fx.kind == "ready" and _run.hero.has("ultimate"):
+				continue
+			var name: String = Rules.hero_data(_run).skills[3].name
+			CombatArt.label(self, at - Vector2(0, 45), name + " ready" if fx.kind == "ready" else name, 18, tint)
+			continue
+		if placed.size() >= 16 and fx.kind == "damage":
+			continue
+		for pos in placed:
+			if absf(at.x - pos.x) < 14 and absf(at.y - pos.y) < 10:
+				at.y = pos.y - 11
+		placed.append(at)
+		var wound: bool = fx.kind == "wound"
+		CombatArt.label(self, at, ("-" if wound else "") + str(fx.amount), 18 if wound else 15, tint)
 
 
 func _bar(unit: Dictionary, height: int, color: Color, fraction: float) -> void:
@@ -417,7 +446,15 @@ func _markers() -> void:
 		elif not animal.has("food"):
 			_tip(animal, 18, Color("ffae85"), 4)
 	for enemy in _run.enemies:
-		var height := 36 if enemy.kind == "brute" else 24
+		if enemy.kind == "brute":
+			var pos := Sprites.actor_position(self, enemy) - Vector2(26, 40)
+			var fraction: float = enemy.hp / enemy.maxHp
+			draw_rect(Rect2(pos - Vector2.ONE, Vector2(54, 6)), Color("211c28"))
+			draw_rect(Rect2(pos, Vector2(ceili(52 * fraction), 4)), Color("ff492b") if fraction <= 0.5 else Color("ff925c"))
+			for i in 5:
+				draw_rect(Rect2(pos + Vector2(i * 13, -1), Vector2(1, 2)), Color("ffde89"))
+			continue
+		var height := 24
 		if enemy.kind == "boar":
 			height = 56
 			_boar(enemy)
@@ -492,7 +529,7 @@ func _toll() -> void:
 				draw_arc(pos, 9, PI * 0.2, PI * 0.8, 14, color, 2, true)
 	if not active:
 		return
-	var remaining: float = _run.hero.power - (Rules.HEROES.cantor.cooldown - Rules.TOLL_DURATION)
+	var remaining: float = _run.hero.power - (Rules.HEROES.cantor.skills[2].cooldown - Rules.TOLL_DURATION)
 	var pulse := 1.0 - fposmod(remaining, 1.0)
 	for source in [_run.hero, altar, _run.hearth if Rules.Tech.LEGACY in _run.tech else null]:
 		if not source:
@@ -539,8 +576,11 @@ func _draw() -> void:
 	draw_set_transform(-_origin)
 	if _run.hero.kind == "cantor":
 		_toll()
+	CombatArt.fields(self, _run.hero, _run.elapsed, _glow)
 	_effects()
+	CombatArt.threats(self, _run.enemies, _run.elapsed)
 	_markers()
+	_combat_labels()
 
 	var hero: Dictionary = _run.hero
 	if not _run.hearth:

@@ -4,11 +4,18 @@ const Rules = preload("res://sim/rules.gd")
 enum Tab { RESEARCH, WORK, PEOPLE }
 const TABS = ["Research", "Work", "People"]
 const BUILD_TABS = ["Buildings", "Fortifications"]
+const GUIDE_TABS = ["Settling", "Survival", "Controls", "Combat"]
 const DEFENSES = Rules.WALLS + Rules.GATES + Rules.TOWERS + Rules.BRIDGES
 const CONSOLE_COMMANDS = {
 	"raid": "Send raiders in %ds" % Rules.RAID_WARNING, "hunter": "Great Boar",
 	"build": "Free, instant construction", "wave": "Send raiders now",
 }
+
+
+static func tabs(panel: String) -> Array:
+	if panel == "guide":
+		return GUIDE_TABS
+	return BUILD_TABS if panel == "build" else TABS
 
 
 static func nearby(s: Dictionary) -> Dictionary:

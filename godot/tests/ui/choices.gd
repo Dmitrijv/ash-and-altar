@@ -11,11 +11,57 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _salt_coast, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant]:
+	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _salt_coast, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant, _hero_skills]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
 	return errors
+
+
+static func _left_trigger(input: Controls, value: float) -> void:
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_LEFT
+	trigger.axis_value = value
+	input.handle(trigger)
+
+
+static func _hero_skills() -> String:
+	for pad in [false, true]:
+		var ui := Controller.new(Test.Memory.new())
+		var input := Controls.new(ui)
+		ui.start_fresh("warden", 42)
+		var s := ui.game
+		Test._tap(input, KEY_3)
+		if s.hero.power or not ui.error_time:
+			return "skills should require a lit hearth"
+		ui.action("accept")
+		ui.error_time = 0
+		Test._tap(input, KEY_1)
+		if s.hero.skillOne or ui.error_text != Rules.NO_FOE_IN_REACH:
+			return "an empty cast should explain the miss and stay ready"
+		s.enemies.append(Rules.actor("husk", {"x": s.hero.x + 46, "y": s.hero.y}, 180))
+		s.hero.charge = Rules.ULTIMATE_KILLS
+		if pad:
+			_left_trigger(input, 1)
+			_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_Y])
+			if s.hero.power:
+				return "LT + Y also cast the altar power"
+			_left_trigger(input, 0)
+			_pad(input, [JOY_BUTTON_Y])
+		else:
+			for key: Key in [KEY_2, KEY_1, KEY_4, KEY_3]:
+				Test._tap(input, key)
+		if ui.panel or s.hero.charge or not s.hero.has("ultimate") or not s.hero.power \
+				or not s.hero.skillOne or not s.hero.skillTwo:
+			return "all four abilities should fire without opening a menu"
+		ui.open("guide")
+		ui.action("council")
+		if ui.tab != 3:
+			return "the last guide page should show the hero's abilities"
+		ui.action("map")
+		if ui.tab != 0:
+			return "cycle from combat back to settling"
+	return ""
 
 
 static func _merchant() -> String:
@@ -37,16 +83,14 @@ static func _merchant() -> String:
 	if ui.panel != "visitor" or ui.rows[ui.index].action or ui.rows[1].action != "barter":
 		return "merchant must default to deciding later"
 	Test._tap(input, KEY_ENTER)
-	var trigger := InputEventJoypadMotion.new()
-	trigger.axis = JOY_AXIS_TRIGGER_LEFT
-	trigger.axis_value = 1
-	input.handle(trigger)
-	for code: JoyButton in [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A]:
-		var button := InputEventJoypadButton.new()
-		button.button_index = code
-		for pressed in [true, false]:
-			button.pressed = pressed
-			input.handle(button)
+	_left_trigger(input, 1)
+	_pad(input, [JOY_BUTTON_Y])
+	_left_trigger(input, 0)
+	if ui.panel or s.hero.power:
+		return "an uncharged ultimate opened a visitor or cast the altar power"
+	_left_trigger(input, 1)
+	_left_trigger(input, 0)
+	_pad(input, [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
 	if ui.panel or s.stock.wood != 15 or s.stock.stone != 2 or s.visitors.size() != 1:
 		return "gamepad trade changed the other guest or charged the wrong stock"
 	return ""

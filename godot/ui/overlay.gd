@@ -10,8 +10,8 @@ var lettering: Title
 var feed := Feed.new()
 var _game: Dictionary
 var _enemies: Array
-var _cooldown := Vector2.ZERO
-var _ready_flash := Vector2.ZERO
+var _cooldown := Vector4.ZERO
+var _ready_flash := Vector4.ZERO
 
 
 func _ready() -> void:
@@ -26,14 +26,15 @@ func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> v
 	if not is_same(_game, ui.game):
 		_game = ui.game
 		feed = Feed.new()
-		_cooldown = Vector2.ZERO
-		_ready_flash = Vector2.ZERO
+		_cooldown = Vector4.ZERO
+		_ready_flash = Vector4.ZERO
 	if _game and not ui.panel:
 		_enemies = Hud.threats(scene)
 		var raid := _enemies.any(func(e: Dictionary): return e.kind not in ["boar", "crab"])
 		feed.update(self, dt, raid)
-		var cooldown := Vector2(_game.hero.dodge, _game.hero.power)
-		for i in 2:
+		var h: Dictionary = _game.hero
+		var cooldown := Vector4(h.dodge, h.skillOne, h.skillTwo, h.power)
+		for i in 4:
 			_ready_flash[i] = 1.0 if _cooldown[i] > 0 and not cooldown[i] else maxf(0, _ready_flash[i] - dt * 4)
 		_cooldown = cooldown
 	lettering.visible = ui.panel == "title"

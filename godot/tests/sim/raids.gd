@@ -6,7 +6,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_campaign, _warning, _approach, _detours, _endless, _large_wave, _king]:
+	for check in [_campaign, _warning, _approach, _pincer, _detours, _endless, _large_wave, _blast, _king]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -26,11 +26,16 @@ static func _campaign() -> String:
 		s.waves.clear()
 		Rules._schedule(s)
 		var scout: bool = day in [4, 7, 11, 14]
-		if s.waves.size() != (3 if scout else 2) or (scout and s.waves.front().time >= Rules.DUSK):
+		var flank: bool = day in [5, 10, 14]
+		if s.waves.size() != 2 + int(scout) + int(flank) or (scout and s.waves.front().time >= Rules.DUSK):
 			return "daylight pressure on day %d" % day
-		if s.waves[-2].time != Rules.DUSK or s.waves[-1].time != Rules.SECOND_WAVE:
+		var waves: Array = s.waves.slice(int(scout))
+		if waves[0].time != Rules.DUSK or waves[1].time != Rules.SECOND_WAVE:
 			return "incorrect night schedule"
-		if s.waves[-1].boss != (day == 15) or s.waves[-2].count + s.waves[-1].count != Rules.RAID_SIZES[day - 1]:
+		if flank and waves[2].time != Rules.SECOND_WAVE + 12:
+			return "incorrect flank timing"
+		var total: int = waves[0].count + waves[1].count + (waves[2].count if flank else 0)
+		if waves[1].boss != (day == 15) or total != Rules.RAID_SIZES[day - 1]:
 			return "unexpected raid on night %d" % day
 	s.waves = [s.waves.back()]
 	s.clock = Rules.SECOND_WAVE - Rules.RAID_WARNING
@@ -68,8 +73,8 @@ static func _warning() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
-	if s.waves.map(func(w): return w.count) != [2, 2]:
-		return "expected two pairs and no scouts on the first day"
+	if s.waves.map(func(w): return w.count) != [3, 3]:
+		return "expected two groups of three and no scouts on the first day"
 	s.clock = s.waves[0].time - Rules.DUSK_WARNING - Rules.STEP
 	if Rules.raid_imminent(s):
 		return "daylight warning too early"
@@ -89,8 +94,8 @@ static func _warning() -> String:
 	s.clock = s.waves[0].time - 0.01
 	var message: String = s.message
 	Rules.step(s)
-	if Rules.raid_imminent(s) or s.enemies.size() != 2 or not s.enemies[0].moving or s.message != message:
-		return "the first pair must start walking without a global announcement"
+	if Rules.raid_imminent(s) or s.enemies.size() != 3 or not s.enemies[0].moving or s.message != message:
+		return "the first pack must start walking without a global announcement"
 	if Rules.distance(s.enemies[0], positions[0]) > Rules.TILE:
 		return "first raider missed the saved warning"
 	return ""
@@ -149,6 +154,33 @@ static func _approach() -> String:
 				break
 		if not s.enemies.all(func(e): return e.attack > 0 and Rules.distance(e, s.hearth) <= Rules.UNITS[e.kind].range + 11):
 			return "raiders failed to walk to the hearth and strike it on seed %d" % seed
+	return ""
+
+
+static func _pincer() -> String:
+	var s := Rules.create_game(471064)
+	Rules.build(s, "fire", s.hero)
+	s.day = 10
+	s.clock = Rules.SECOND_WAVE - 0.01
+	s.waves = Rules._day_waves(s).slice(1)
+	Rules.step(s)
+	var first: Dictionary = s.enemies[0]
+	if first.kind != "husk" or s.enemies[2].kind != "wraith":
+		return "expected a husk screen ahead of the wraiths"
+	var size: int = s.enemies.size()
+	s.clock = Rules.FLANK_WAVE - Rules.RAID_WARNING
+	Rules.step(s)
+	var flank: Dictionary = s.waves[0].positions[0]
+	if Rules.distance(first, flank) <= maxi(Rules.distance(first, s.hearth), Rules.distance(flank, s.hearth)):
+		return "both groups approached from the same side"
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed:
+		return "could not resume the flank warning"
+	for run: Dictionary in [s, resumed]:
+		run.clock = Rules.FLANK_WAVE - 0.01
+		Rules.step(run)
+	if s.enemies != resumed.enemies or s.enemies.size() != size + 4 or s.enemies[size].kind != "wolf":
+		return "flank lost its bearing, composition or timing on reload"
 	return ""
 
 
@@ -221,6 +253,44 @@ static func _large_wave() -> String:
 	return ""
 
 
+static func _blast() -> String:
+	var s := Rules.create_game(42)
+	Rules.build(s, "fire", s.hero)
+	s.hero.cooldown = 10.0
+	for p in s.people:
+		p.x -= 160
+	s.hero.x += 64
+	var wraith := Rules.actor("wraith", {"x": s.hero.x + 82, "y": s.hero.y}, 54)
+	s.enemies = [wraith]
+	Rules.step(s)
+	if not wraith.has("windup") or Rules.distance(wraith.windup, s.hero) or s.hero.hit:
+		return "the wraith should mark the ground before striking"
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed or resumed.enemies[0].windup != wraith.windup:
+		return "lost the marked ground on reload"
+	var interrupted := s.duplicate(true)
+	interrupted.enemies[0].stun = 0.5
+	s.hero.x -= wraith.windup.radius + 1
+	for tick in roundi(wraith.windup.duration / Rules.STEP):
+		for run: Dictionary in [s, resumed, interrupted]:
+			Rules.step(run)
+	if s.hero.hit or not resumed.hero.hit or resumed.enemies[0].has("windup"):
+		return "the blast should resolve at the original position"
+	if interrupted.hero.hit or interrupted.enemies[0].has("windup"):
+		return "stun failed to interrupt the blast"
+	var husk := Rules.actor("husk", s.hero, 65)
+	s.enemies = [husk]
+	Rules.step(s)
+	if not husk.has("windup"):
+		return "husk did not wind up"
+	husk.windup.left = Rules.STEP
+	Rules.dodge(s, {"x": 1, "y": 0})
+	Rules.step(s)
+	if s.hero.hit or husk.has("windup") or s.effects.any(func(fx): return fx.kind == "wound"):
+		return "a well-timed dodge inside the hazard should avoid damage"
+	return ""
+
+
 static func _king() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", s.hero)
@@ -251,16 +321,28 @@ static func _king() -> String:
 	s.hero.x = king.x - 25
 	king.cooldown = 0.0
 	Rules.fight(s, Rules.STEP)
-	if king.moving or not s.hero.hit:
-		return "hero failed to intercept"
+	if king.moving or not king.has("windup") or s.hero.hit:
+		return "hero failed to draw a slam after the King's first strike"
+	var radius: int = king.windup.radius
 	s.hero.x = s.hearth.x
+	for tick in roundi(king.windup.duration / Rules.STEP):
+		Rules.fight(s, Rules.STEP)
 	Rules.fight(s, Rules.STEP)
-	if not king.moving:
-		return "King stopped after hero withdrew"
+	if not king.moving or s.hero.hit:
+		return "King failed to miss and resume his march after hero withdrew"
 	king.x = s.hearth.x + 38
 	king.cooldown = 0.0
 	s.hero.x = king.x
 	Rules.fight(s, Rules.STEP)
 	if s.hearth.hp != s.hearth.maxHp - 19:
 		return "hearth must take priority in range"
+	king.hp = king.maxHp / 2.0
+	king.cooldown = 0.0
+	Rules.fight(s, Rules.STEP)
+	if not king.has("windup") or king.windup.radius <= radius:
+		return "the wounded King should threaten a wider area"
+	for tick in roundi(king.windup.duration / Rules.STEP):
+		Rules.fight(s, Rules.STEP)
+	if not s.hero.hit or s.hearth.hp >= s.hearth.maxHp - 19:
+		return "the slam missed defenders inside its circle"
 	return ""

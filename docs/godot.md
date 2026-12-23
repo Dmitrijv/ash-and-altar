@@ -69,6 +69,16 @@ Walls stop everyone. Gates open for allies and travelers. Raiders break through 
 
 Start a bridge at the bank and extend it one tile at a time. Builders work from land or finished sections. Anyone can cross a finished deck. Wood spans water. Only stone spans magma.
 
+## Hero abilities
+
+Light the hearth, then open **Pause → Field Guide → Combat** for the selected hero's four abilities. Use **1 / LT + X / L2 + Square** to attack along your movement direction. Stand still to aim at the nearest foe. **2 / LT + A / L2 + Cross** targets the nearest pack. **3 / Y / Triangle** triggers the hero's original power and linked altars. **Q** still works. You can also click the icons.
+
+The Warden can Snare a pack, then close in for extra damage with Briar Cut. The Ember's Sear pierces a line and hits harder inside Firebreak. The Cantor can draw enemies together with Vortex, stop them with Toll and chain Fork through four targets. Basic attacks remain automatic.
+
+Every six enemy kills fill the golden meter, including kills by troops and defenses. Trigger the ultimate with **4 / LT + Y / L2 + Triangle**. Stampede follows the Warden, Starfall tracks the Ember's nearest visible foes between impacts, and Requiem heals allies while striking enemies around the Cantor. Kills during an ultimate count toward the next one. Charge carries over between waves. A cast with no valid target keeps its charge or cooldown.
+
+Step out of the red circles or dodge with **Shift / B / Circle** as the inner ring reaches the edge. Snare and Vortex interrupt a windup. Expect a flanking pack twelve seconds after the second wave on nights 5, 10 and 14. The Hollow King's slam gets faster and wider at half health.
+
 ## Rally
 
 Tap **R**, **RT / R2** or the pennant beside the combat bar to call free troops. Tap again to send them home.
@@ -139,6 +149,8 @@ The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and 
 **Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Three-night demo journeys, including imported browser saves, require a new journey. Their files stay on disk and reserve their slots. Existing 15-night journeys, endless continuations of those journeys and settings carry over.
 
 The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map stores `biome: "ashlands"` or `biome: "salt_coast"`. Maps without this field use the Valley.
+
+Hero cooldowns, ultimate charge, ongoing spells, enemy windups and their target positions survive a save. Earlier campaign saves start with both new regular abilities ready and zero charge. Existing waves keep their scheduled times and counts.
 
 Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
 
