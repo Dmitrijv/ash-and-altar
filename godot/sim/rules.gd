@@ -109,12 +109,15 @@ static func _start_day(s: Dictionary) -> void:
 
 static func _day_waves(s: Dictionary) -> Array:
 	var total: int = RAID_SIZES[mini(s.day, NIGHTS) - 1] + maxi(0, s.day - NIGHTS)
-	var first := floori(total * 0.5)
+	var flank := floori(total * 0.25) if s.day in [5, 10, 14] else 0
+	var first := floori((total - flank) * 0.5)
 	var boss: bool = s.day >= NIGHTS and (s.day - NIGHTS) % 5 == 0
 	var waves := [
 		{"time": DUSK, "count": first},
-		{"time": SECOND_WAVE, "count": total - first, "boss": boss},
+		{"time": SECOND_WAVE, "count": total - first - flank, "boss": boss},
 	]
+	if flank:
+		waves.append({"time": FLANK_WAVE, "count": flank})
 	if s.day >= 4 and (s.day - 4) % 7 in [0, 3]:
 		waves.push_front({"time": DUSK * (0.45 + random(s) * 0.1), "count": 3})
 	return waves

@@ -6,6 +6,7 @@ const ResearchMap = preload("res://ui/research_map.gd")
 const Saves = preload("res://platform/saves.gd")
 const VISIBLE_JOURNEYS := 7
 const RALLY_HOLD := 0.35
+const SKILL_ACTIONS = ["skill_one", "skill_two", "power", "ultimate"]
 const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
 var platform: Object
@@ -515,8 +516,10 @@ func play(name: String) -> void:
 		speed = 2 if speed == 1 else 1
 	elif name in ["build", "council", "visitor"]:
 		open(name)
-	elif name == "power":
-		Rules.cast(game)
+	elif name in SKILL_ACTIONS:
+		var issue := Rules.use_skill(game, SKILL_ACTIONS.find(name), move)
+		if issue == Rules.NO_FOE_IN_REACH and error_time <= 0:
+			error(issue)
 
 
 func place(name: String, direction: Vector2i) -> void:
@@ -534,6 +537,15 @@ func place(name: String, direction: Vector2i) -> void:
 
 func on_research_tab() -> bool:
 	return panel == "council" and tab == Menus.Tab.RESEARCH
+
+
+func select_tab(next: int) -> void:
+	tab = next
+	candidate_id = 0
+	targets.clear()
+	error_time = 0
+	_reset_selection()
+	cues.append("move")
 
 
 func action(name: String, pointer := Vector2.INF) -> void:
@@ -595,13 +607,7 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	elif panel in ["council", "guide", "build"] and (direction.x or name in ["council", "map"]):
 		if not delta:
 			delta = 1 if name == "map" else -1
-		var count := Menus.BUILD_TABS.size() if panel == "build" else Menus.TABS.size()
-		tab = posmod(tab + delta, count)
-		candidate_id = 0
-		targets.clear()
-		error_time = 0
-		_reset_selection()
-		cues.append("move")
+		select_tab(posmod(tab + delta, Menus.tabs(panel).size()))
 	elif panel == "settings" and direction.x:
 		adjust(delta)
 	elif delta and rows:

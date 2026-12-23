@@ -671,6 +671,18 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	for e: Variant in s.enemies:
 		if not _actor(e, ["wolf", "husk", "wraith", "herald", "brute", "boar", "crab"], s.map):
 			return false
+		if not e.get("slam", false) is bool:
+			return false
+		for timer in ["stun", "snare"]:
+			if e.has(timer) and (not _number(e[timer]) or e[timer] < 0 or e[timer] > 3):
+				return false
+		if e.has("windup"):
+			var area: Variant = e.windup
+			if e.kind not in ["husk", "wraith", "brute"] or not _position(area, s.map) \
+					or not _fields(area, ["radius"], ["duration", "left"]):
+				return false
+			if area.radius <= 0 or area.radius > 68 or area.left <= 0 or area.left > area.duration or area.duration > 1.3:
+				return false
 		if e.kind == "crab":
 			if crab or not Rules.is_ashlands(s.map) or not _fields(e, ["root"], ["life", "feeding"]):
 				return false
@@ -750,6 +762,28 @@ static func _project(s: Dictionary, project: Variant) -> bool:
 		and project.remaining > 0 and project.remaining <= Rules.Tech.NODES[project.id].seconds
 
 
+static func _skills(h: Dictionary, map: Dictionary) -> bool:
+	h.merge({"charge": 0, "skillOne": 0.0, "skillTwo": 0.0})
+	if not _fields(h, ["charge"], ["skillOne", "skillTwo"]) or h.charge < 0 or h.charge > Rules.ULTIMATE_KILLS:
+		return false
+	if h.skillOne < 0 or h.skillTwo < 0:
+		return false
+	if h.has("field"):
+		if h.kind == "warden" or not _position(h.field, map) or not _number(h.field.get("left")):
+			return false
+		if h.field.left <= 0 or h.field.left > (3.0 if h.kind == "ember" else 2.0):
+			return false
+		if h.kind == "ember" and not _number(h.field.get("tick")):
+			return false
+	if h.has("ultimate"):
+		var stats: Dictionary = Rules.ULTIMATES[h.kind]
+		if not _fields(h.ultimate, ["beats"], ["tick"]) or h.ultimate.beats <= 0 or h.ultimate.beats > stats.beats:
+			return false
+		if h.ultimate.tick < 0 or h.ultimate.tick > stats.interval or (h.kind == "ember" and not _position(h.ultimate, map)):
+			return false
+	return true
+
+
 static func _restore(s: Variant) -> bool:
 	# Three-night saves share the filename but lack the campaign marker.
 	if not s is Dictionary or not s.get("campaign") is bool or not s.campaign:
@@ -782,6 +816,8 @@ static func _restore(s: Variant) -> bool:
 	if Vector2i(s.map.cols, s.map.rows) != Rules.VALLEY_SIZE:
 		return false
 	if not _actor(s.get("hero"), Rules.HEROES.keys(), s.map) or not _fields(s.hero, [], ["dash", "dodge", "power"]):
+		return false
+	if not _skills(s.hero, s.map):
 		return false
 	if s.hero.dash > 0 and not _fields(s.hero, [], ["dx", "dy"]):
 		return false

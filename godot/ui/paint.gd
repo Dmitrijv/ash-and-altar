@@ -1,6 +1,7 @@
 extends Control
 
 const Controller = preload("res://ui/controller.gd")
+const Controls = preload("res://input/controls.gd")
 const Rules = preload("res://sim/rules.gd")
 const JERSEY = preload("res://art/fonts/jersey10.ttf")
 const CINZEL = preload("res://art/fonts/cinzel.ttf")
@@ -22,7 +23,8 @@ const HUD_GAP := 9
 const HUD_ICON_SIZE := 9 * 3
 
 const KEYS = {
-	"accept": "E", "back": "Esc", "build": "B", "power": "Q", "council": "C", "map": "M",
+	"accept": "E", "back": "Esc", "build": "B", "council": "C", "map": "M",
+	"skill_one": "1", "skill_two": "2", "power": "3", "ultimate": "4",
 	"pause": "Esc", "move": "WASD", "choose": "Enter", "dodge": "Shift", "speed": "Tab",
 	"full": "F", "rally": "R", "visitor": "V", "dev_console": "F1"
 }
@@ -37,6 +39,11 @@ const SHAPES = {
 }
 const BUTTON_COLORS = {"A": "96e8a4", "B": "ff9382", "X": "98caff", "Y": "ffdc7f"}
 const SHAPE_COLORS = {"Cross": "96caff", "Circle": "ff897c", "Square": "f992bc", "Triangle": "7cf3d2"}
+const SKILL_ICONS = {
+	"warden": ["cut", "snare", "warden", "stampede"],
+	"ember": ["sear", "firebreak", "ember", "starfall"],
+	"cantor": ["fork", "vortex", "cantor", "requiem"]
+}
 const ICONS = {
 	"strike": [".......dc","......ddc",".....ddc.","....ddc..",".b.ddc...","..cbc....","..accb...",".ba..c...","dc......."],
 	"rally": [".d.......",".ccbb....",".cddcbbbc",".cbdcbbca",".cbbbaab.",".caa.bbac",".c.......",".c.......",".b......."],
@@ -44,6 +51,15 @@ const ICONS = {
 	"warden": ["....c....",".a..bc.a.",".bc.cd.b.",".cdbdbdc.","..bdddba.","bc.bdbc.c","cdb.d.bdb",".bbcdbba.","....b...."],
 	"ember": ["....c....","...cbd...","...bacc..",".b.caacb.","bbbaaaccb","abaacaaba","aabcccbaa",".acdddc..","..bddb..."],
 	"cantor": ["....d....","...cdb...","..bcdcb..","..dcbaa..","..dcbaa..",".cddcbba.","bcccccccb","..ba.a...","...cdc..."],
+	"cut": [".....abdc","....abdca","..aabdda.","...bdca..",".abddaa..",".bdca..a.","bdcaa.ab.","dc..abb..","c.aba...."],
+	"snare": ["..b....cb","..cb..bc.",".bc...c.b","cb.d.bc.c","c..bc..bc","bc...abc.","..bcdcb..",".bd.a.db.","ca..b..ac"],
+	"stampede": ["d.......d","cb.c.c.bc","bdbd.dbdb",".bdc.cdb.",".acdddcba","..dacad..","..bcacb..","...cdc...","...aba..."],
+	"sear": ["....a..cd","..ba..cdc",".....cdc.","..abddc.a",".abddc..b","abddca.b.","bddca.a..","ddca.....","dca..ba.."],
+	"firebreak": ["...ba....","..bda..b.","..aca.bda",".b.a.bdc.","bd..b.ca.","cba..b.dc","acbccbbca",".acdddca.","...aba..."],
+	"starfall": [".....c..d","..c....dc","......dc.","..d.bdc..",".bdbdc..c","cdddda.c.",".bdb....a",".cdc..ca.","b.c......"],
+	"fork": ["....ccdd.","...cddc..","..cddc...","..dd....b",".cdddddcb","..abdcb..","...dcb.c.","..dc..b..",".d......."],
+	"vortex": ["..bcdda..",".dc..bda.","cb.ab..c.","d.bcd..cb","d.cd..b.d","bc...cb.c",".cbddb.b.","..a...dc.","...bddb.."],
+	"requiem": ["..d...d..","b..cdc..b","dc..d..cd","bdc.d.cdb",".bdcdcdb.","..cdddc..",".b..d..b.","...cdc...","....c...."],
 	"warning": ["....c....","...ccc...","...cdc...","..ccdcc..","..cbdbc..",".cbbabbc.",".cbadabc.","cbbbbbabc","aaaaaaaaa"],
 	"heal": ["....a....",".a.bcb.a.","...bdb...",".bbcdcbb.","acdddddca",".bbcdcbb.","...bdb...",".a.bcb.a.","....a...."],
 	"hymn": ["....c....",".b.cdc.b.","bc..d..cb",".bc.d.cb.","..bcdcb..","d..bcb..d",".dc.b.cd.","..dc.cd..","...cdc..."],
@@ -73,6 +89,15 @@ const PALETTE = {
 	"warden": ["246452","48a263","94df74","ebffac"],
 	"ember": ["df4224","9b271c","ff9923","fff0a1"],
 	"cantor": ["364693","4976c6","83c4f6","ecfaff"],
+	"cut": ["286444","55b566","b8f582","f2ffe3"],
+	"snare": ["5f402a","b48543","97df75","ecffbc"],
+	"stampede": ["306149","63c5a0","f7bb64","fff7ce"],
+	"sear": ["a42a16","ee4820","ffac42","fff6b8"],
+	"firebreak": ["8e3219","d74919","ff8a2c","ffdb66"],
+	"starfall": ["ac4226","f55d1d","ffba39","ffffbb"],
+	"fork": ["423884","6372e0","a5d9ff","f6fcff"],
+	"vortex": ["41438e","7868de","b4acff","f2faff"],
+	"requiem": ["59429d","5f83ec","99daff","fff5b4"],
 	"warning": ["932f25","ca4634","ff8252","fff2c3"],
 	"heal": ["467d64","389671","8dffd1","fffad7"],
 	"hymn": ["314572","4d85c1","8edfff","f5faff"],
@@ -379,6 +404,15 @@ func button_shape(key: String, p: Vector2) -> void:
 func key_width(action: String) -> float:
 	var key := key_name(action)
 	return 30 if key in SHAPE_COLORS else maxf(30, ceilf(width(key, 23) + 16))
+
+
+func skill_hint(action: String, x: float, y: float) -> void:
+	var face: Variant = Controls.SKILL_CHORDS.find_key(action) if ui.pad else null
+	if face:
+		text(key_name("visitor") + "+", x - 16, y + 1, 23, CREAM, HORIZONTAL_ALIGNMENT_CENTER, false, 0, 3)
+		hint(face, "", x + 2, y)
+	else:
+		hint(action, "", x - key_width(action) / 2, y)
 
 
 func hint(action: String, label: String, x: float, y: float, click := false) -> float:

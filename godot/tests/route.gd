@@ -342,8 +342,20 @@ func _campaign() -> void:
 				_expect(s.day == (15 if kind == "brute" else 3), "first " + kind)
 				encounters[kind] = true
 				await _shot("king" if kind == "brute" else kind)
-		if s.enemies and not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
-			_pad([Y])
+		if s.enemies and Rules.nearest(s.hero, s.enemies, 130):
+			var skills := []
+			if s.hero.charge == Rules.ULTIMATE_KILLS:
+				skills.append(Y)
+			if not s.hero.skillTwo:
+				skills.append(A)
+			if not s.hero.skillOne:
+				skills.append(X)
+			if skills:
+				_axis(JOY_AXIS_TRIGGER_LEFT, 1)
+				_pad(skills)
+				_axis(JOY_AXIS_TRIGGER_LEFT, 0)
+			if not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
+				_pad([Y])
 		if s.weather != first and not weather.has(s.weather) and Rules.weather_blend(s) == 1:
 			weather[s.weather] = true
 			await _shot(s.weather)

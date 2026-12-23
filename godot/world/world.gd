@@ -273,6 +273,11 @@ func _draw() -> void:
 		else:
 			Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
 	Fishing.docks(self, _run, _time)
+	for e: Dictionary in _run.enemies:
+		if e.has("windup"):
+			var area: Dictionary = e.windup
+			var alpha: float = 0.14 + 0.18 * (1 - area.left / area.duration)
+			draw_circle(Vector2(area.x, area.y), area.radius, Color("ff2638", alpha))
 	if Rules.Boar.active(_run) and _run.enemies[0].attack > 0:
 		Overlay.charge_path(self, _run.enemies[0])
 

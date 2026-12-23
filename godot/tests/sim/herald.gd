@@ -81,7 +81,7 @@ static func _aura() -> String:
 static func _death() -> String:
 	var s := _camp()
 	var wolf := Rules.actor("wolf", {"x": s.hearth.x + 96, "y": s.hearth.y}, 57)
-	var herald := Rules.actor("herald", {"x": s.hearth.x + 20, "y": s.hearth.y}, 22)
+	var herald := Rules.actor("herald", {"x": s.hearth.x + 20, "y": s.hearth.y}, Rules.HEROES.warden.damage)
 	s.enemies = [wolf, herald]
 	var x: float = wolf.x
 	Rules.fight(s, Rules.STEP)

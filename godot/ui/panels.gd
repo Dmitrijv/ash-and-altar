@@ -336,8 +336,9 @@ static func modal(c: Paint) -> void:
 		c.text("%s  %d    /    Day %d" % [Rules.region_name(s.map), s.seed, s.day], 640, y + h + 40, 27, Paint.CREAM, CENTER)
 
 
-static func tabs(c: Paint, labels: Array) -> void:
+static func tabs(c: Paint) -> void:
 	var ui := c.ui
+	var labels := Menus.tabs(ui.panel)
 	for i in 2:
 		var action := "map" if i else "council"
 		var key := c.key_name(action) if ui.pad else ("D" if i else "A")
@@ -345,19 +346,44 @@ static func tabs(c: Paint, labels: Array) -> void:
 		c.frame(x - 24, 132, 48, 36)
 		c.text(key, x, 152, 24, Paint.CREAM, CENTER)
 		ui.targets.append({"rect": Rect2(x - 30, 120, 60, 60), "action": action})
+	var spacing: int = {2: 332, 3: 244, 4: 180}[labels.size()]
 	for i in labels.size():
-		var x := 474 + i * 332 if labels.size() == 2 else 396 + i * 244
+		var x := 640 + (i - (labels.size() - 1) * 0.5) * spacing
 		var active: bool = ui.tab == i
 		c.text(labels[i], x, 151, 28, Paint.GOLD if active else Paint.MUTED, CENTER, true)
 		if active:
 			c.rule(x - 78, 182, 156)
 		else:
-			var action := "map" if (ui.tab + 1) % labels.size() == i else "council"
-			var half := 132 if labels.size() == 2 else 105
-			ui.targets.append({"rect": Rect2(x - half, 119, half * 2, 60), "action": action})
+			var half := minf(132, spacing * 0.45)
+			ui.targets.append({"rect": Rect2(x - half, 119, half * 2, 60), "tab": i})
+
+
+static func combat_guide(c: Paint) -> void:
+	var s := c.ui.game
+	var hero := Rules.hero_data(s)
+	var aim := "Move to aim %s. Stand still to target the nearest foe." % hero.skills[0].name
+	c.text(aim, 640, 218, 26, Paint.CREAM, CENTER)
+	for slot: int in hero.skills.size():
+		var skill: Dictionary = hero.skills[slot]
+		var y := 268 + slot * 82
+		var cost := "%ss" % skill.cooldown if slot < 3 else "Ultimate  ·  %d kills" % Rules.ULTIMATE_KILLS
+		if slot == 2 and not c.ui.pad:
+			cost += "  ·  Also bound to Q"
+		c.icon(Paint.SKILL_ICONS[s.hero.kind][slot], 208, y + 13, 5)
+		c.skill_hint(c.ui.SKILL_ACTIONS[slot], 286, y + 13)
+		c.text(skill.name, 346, y, 29, Paint.GOLD)
+		c.text(cost, 366 + c.width(skill.name, 29), y, 25, Paint.MUTED)
+		c.paragraph(skill.text, 346, y + 28, 748, 24)
+	c.text("Light the hearth to unlock abilities. Kills by troops and defenses count too.", 640, 606, 24, Paint.MINT, CENTER)
 
 
 static func guide(c: Paint) -> void:
+	c.frame(136, 92, 1008, 552, true)
+	tabs(c)
+	c.hint("back", "Back", 573, 677, true)
+	if Menus.GUIDE_TABS[c.ui.tab] == "Combat":
+		combat_guide(c)
+		return
 	var mouse_build := "" if c.ui.pad else " Hover bottom left for shortcuts. Click to place, right-click to go back."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var coast: bool = c.ui.game and Rules.is_coast(c.ui.game.map)
@@ -383,28 +409,26 @@ static func guide(c: Paint) -> void:
 			hunt,
 			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
 			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans need 3 food, a bed and no training slot. Tavern merchants trade once." % [c.key_name("visitor"), c.key_name("build")]],
-			["Build altars", "Mercy heals and Wrath strikes when you cast. Your hero's first upgrade unlocks an altar that echoes your power. Overlapping echoes never stack."]
+			["Build altars", "Your third ability triggers Mercy and Wrath. Your hero's first upgrade unlocks an altar that echoes that ability. Overlapping echoes never stack."]
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
 			["Campfires and Toolcraft", "Dots mark open sites. Campfires take deliveries up to %d tiles past the mint line. Idle settlers haul timber from huts to the hearth. Mills add timber. Quarries run dry." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
 			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. Rallying everyone leaves posts unguarded." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE]],
-			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
+			["Hold the line", "Dodge out of marked circles. Kill the Herald to slow wolves. Block the King with a guard or hero on Night %d. Lure the boar into a tree to stun it." % Rules.NIGHTS],
 			[explore, "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
 			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
 			["Settlement", "%s Build. %s Work. %s Map.%s One builder per site. Interact to pause or resume. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
-			["Combat", "Heroes attack automatically. %s dodges. %s heals (Warden), hastens allies (Ember) or stops foes (Cantor). Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("dodge"), c.key_name("power"), c.key_name("rally")]],
+			["Dodge and rally", "Basic attacks are automatic. See Combat for abilities. %s dodges. Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("dodge"), c.key_name("rally")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
 	]
 	if c.ui.console_enabled:
 		sections[2].append(["Developer console", "Press %s during play. Run raid for an extra wave or hunter for the Great Boar. %s closes the console." % [c.key_name("dev_console"), c.key_name("back")]])
-	c.frame(136, 92, 1008, 552, true)
-	tabs(c, ["Settling", "Survival", "Controls"])
 	var page: Array = sections[c.ui.tab]
 	var compact := page.size() == 6
 	for i in page.size():
@@ -413,7 +437,6 @@ static func guide(c: Paint) -> void:
 		c.diamond(192, y, 6, Paint.GOLD)
 		c.text(item[0], 214, y, 26 if compact else 29, Paint.GOLD)
 		c.paragraph(item[1], 214, y + (23 if compact else 28), 864, 22 if compact else 24)
-	c.hint("back", "Back", 573, 677, true)
 
 
 static func detail(c: Paint) -> void:
@@ -422,10 +445,8 @@ static func detail(c: Paint) -> void:
 	var selected: Dictionary = ui.rows[ui.index]
 	Hud.inventory(c, s, 25)
 	c.frame(147, 106, 986, 516, true)
-	if ui.panel == "council":
-		tabs(c, Menus.TABS)
-	elif ui.panel == "build":
-		tabs(c, Menus.BUILD_TABS)
+	if ui.panel in ["council", "build"]:
+		tabs(c)
 	else:
 		var title := "Train troops"
 		if ui.panel == "priest":

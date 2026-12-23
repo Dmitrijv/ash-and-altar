@@ -78,7 +78,7 @@ static func _attacks() -> String:
 	s.enemies = [wraith, king]
 	Rules.cast(s)
 	Rules.fight(s, Rules.STEP)
-	if s.hero.hp != s.hero.maxHp - 9 or s.hearth.hp != s.hearth.maxHp - 19:
+	if not wraith.has("windup") or s.hero.hp != s.hero.maxHp or s.hearth.hp != s.hearth.maxHp - 19:
 		return "a halted wraith or King failed to attack in reach"
 	king.x -= 1
 	king.cooldown = 0.0

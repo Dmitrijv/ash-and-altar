@@ -12,7 +12,7 @@ const QUIET_TIME = 60
 const DUSK_WARNING = 30
 const RAID_WARNING = 10
 const HERALD_NIGHT = 3
-const RAID_SIZES = [4, 6, 7, 6, 9, 8, 10, 8, 11, 12, 12, 14, 12, 16, 20]
+const RAID_SIZES = [6, 8, 10, 9, 12, 12, 14, 12, 16, 18, 18, 20, 18, 24, 28]
 const NIGHTS = 15
 const HEARTH_UPGRADES = [4, 9]
 const WEATHER_DURATION = Vector2i(480, 720)
@@ -25,6 +25,7 @@ const STARTING_STOCK = {"wood": 12, "stone": 3, "food": 20.0, "relic": 0}
 const POWER_RADIUS = 128
 const COMMON_ALTAR_RADIUS = 96
 const TOLL_DURATION = 4
+const ULTIMATE_KILLS = 6
 const BUILD_RADIUS = 226
 const BUILD_RADII = {"fire": BUILD_RADIUS, "campfire": 6 * TILE}
 const CAMPFIRE_MARGIN = 5 * TILE
@@ -41,8 +42,14 @@ const HEROES = {
 	"warden": {
 		"name": "The Warden", "title": "Keeper of the wilds", "color": "#81e2ae",
 		"building": "grove", "altar": "briar_altar",
-		"power": "Wildheart", "cooldown": 22, "range": 42, "damage": 22, "delay": 0.62,
-		"description": "A close-range guardian. Heal allies and double the harvest near you.",
+		"range": 42, "damage": 16, "delay": 0.62,
+		"description": "Pin a pack in place and cut through it. Keep your allies alive.",
+		"skills": [
+			{"name": "Briar Cut", "cooldown": 2.4, "text": "Sweep a wide arc for 32 damage. Snared foes take 54 instead."},
+			{"name": "Snare", "cooldown": 7, "text": "Root the nearest pack for 3s and interrupt its attacks."},
+			{"name": "Wildheart", "cooldown": 22, "text": "Heal allies for 55 and double the harvest near you and your Briar Altar."},
+			{"name": "Stampede", "cooldown": 0, "text": "Carry three waves of thorns into battle. Each stuns foes and heals you."},
+		],
 		"tech": [
 			{"name": "Living roots", "cost": {"stone": 3}, "text": "Unlock the Healing Grove and Briar Altar."},
 			{"name": "Deep soil", "cost": {"wood": 6}, "text": "Plantations yield 50% more food."},
@@ -53,8 +60,14 @@ const HEROES = {
 	"ember": {
 		"name": "The Ember", "title": "Daughter of cinders", "color": "#ffac72",
 		"building": "forge", "altar": "cinder_altar",
-		"power": "Overfire", "cooldown": 24, "range": 106, "damage": 18, "delay": 0.82,
-		"description": "A ranged spellcaster. Scorch nearby foes and hasten your troops and defenses.",
+		"range": 106, "damage": 12, "delay": 0.82,
+		"description": "Burn a path through the ranks and call fire from the sky.",
+		"skills": [
+			{"name": "Sear", "cooldown": 2.8, "text": "Pierce a line for 30 damage. Foes inside Firebreak take 48 instead."},
+			{"name": "Firebreak", "cooldown": 8, "text": "Ignite the ground under the nearest foe. Burn enemies there for 3s."},
+			{"name": "Overfire", "cooldown": 24, "text": "Deal 40 damage and hasten troops and defenses near you and your Cinder Altar."},
+			{"name": "Starfall", "cooldown": 0, "text": "Rain down five meteors. Each targets the nearest foe and blasts the area."},
+		],
 		"tech": [
 			{"name": "Fire craft", "cost": {"stone": 3}, "text": "Unlock the Sun Forge and Cinder Altar."},
 			{"name": "Far sight", "cost": {"wood": 6}, "text": "Defenses and tower sight gain 40 range."},
@@ -65,8 +78,14 @@ const HEROES = {
 	"cantor": {
 		"name": "The Cantor", "title": "Voice of the abbey", "color": "#a7c7ff",
 		"altar": "hall", # Keep the Muster Hall's saved building ID.
-		"power": "Toll", "cooldown": 24, "range": 92, "damage": 17, "delay": 0.76,
-		"description": "Halt foes near you and your Bell Altar for 4s. They can still attack.",
+		"range": 92, "damage": 12, "delay": 0.76,
+		"description": "Draw foes together, then send lightning through the crowd.",
+		"skills": [
+			{"name": "Fork", "cooldown": 3, "text": "Lightning jumps to up to four foes for 23 damage each, or 38 inside Toll."},
+			{"name": "Vortex", "cooldown": 8, "text": "Pull nearby foes toward the nearest one for 2s. Interrupt their attacks."},
+			{"name": "Toll", "cooldown": 24, "text": "Halt foes near you and your Bell Altar for 4s. They can still attack."},
+			{"name": "Requiem", "cooldown": 0, "text": "Four chimes strike surrounding foes with lightning and heal nearby allies."},
+		],
 		"tech": [
 			{"name": "Call to arms", "cost": {"stone": 3}, "text": "Unlock the Bell Altar."},
 			{"name": "Far echoes", "cost": {"wood": 6}, "text": "Extend each circle of Toll from 96 to 120 range."},
@@ -253,8 +272,8 @@ const UNITS = {
 	"crab": {"health": 100, "range": 23, "damage": 15, "delay": 1.25, "speed": 38},
 	"husk": {"health": 65, "range": 19, "damage": 6, "delay": 1.6, "speed": 26},
 	"herald": {"health": 54, "range": 20, "damage": 7, "delay": 1.2, "speed": 31},
-	"wraith": {"health": 54, "range": 58, "damage": 9, "delay": 1.6, "speed": 28},
-	"brute": {"health": 230, "range": 27, "damage": 19, "delay": 1.4, "speed": 21},
+	"wraith": {"health": 54, "range": 95, "damage": 9, "delay": 1.6, "speed": 28},
+	"brute": {"health": 420, "range": 27, "damage": 19, "delay": 1.4, "speed": 21},
 }
 
 const HEAL = {"id": "heal", "mana": 10, "health": 12, "color": "#8dffd1"}
