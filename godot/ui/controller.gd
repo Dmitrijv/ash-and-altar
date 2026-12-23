@@ -220,11 +220,27 @@ func start_fresh(kind: String, world_seed: int, biome := "valley") -> void:
 
 
 func start(run: Dictionary) -> void:
+	_enter_map(run)
+	persist()
+
+
+func _enter_map(run: Dictionary) -> void:
 	game = run
 	speed = 1
 	open("")
 	cues.append("settle")
-	persist()
+
+
+func travel() -> void:
+	var next := Rules.travel(game)
+	if not next:
+		error("Approach the Old Altar")
+		return
+	# Keep the settlement playable if the new map cannot replace this save.
+	if not platform.save_game(next, false, slot):
+		error("Could not save your journey. You stayed here.")
+		return
+	_enter_map(next)
 
 
 func load_journey(selected: int) -> void:
@@ -403,6 +419,8 @@ func back() -> void:
 	cues.append("back")
 	match panel:
 		"place": return_to_build()
+		"world": open("map")
+		"travel": open("altar")
 		"delete":
 			open("journeys")
 			index = mini(delete_index, maxi(0, journeys.size() - 1))
@@ -430,6 +448,9 @@ func interact() -> void:
 	var nearby := Menus.nearby(game)
 	if not nearby:
 		open("council")
+		return
+	if is_same(nearby.get("target"), game.altar):
+		open("altar")
 		return
 	if not game.hearth:
 		var pos := {"x": Rules.center(game.hero.x), "y": Rules.center(game.hero.y)}
@@ -494,11 +515,6 @@ func interact() -> void:
 			open("council")
 			index = rows.find_custom(func(row): return row.kind == "wood")
 			rows[index].target = Rules.find_work(game, "wood", target)
-		"altar":
-			if game.sacrificed:
-				error("The altar is silent")
-			else:
-				open("altar")
 		"barracks", "archery", "chapel": open_training(target.kind)
 		_:
 			if target.has("amount"):
@@ -702,7 +718,9 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	var delta := direction.x + direction.y
 	if panel == "place":
 		place(name, direction)
-	elif panel == "map" and name in ["map", "accept"]:
+	elif panel == "map" and name == "build":
+		open("world")
+	elif panel in ["map", "world"] and name in ["map", "accept"]:
 		back()
 	elif panel == "guide" and name == "accept":
 		back()
@@ -748,7 +766,8 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"load": load_journey(row.slot)
 		"delete": delete_journey()
 		"begin": start_fresh(row.kind, seed, region)
-		"retry": start(Rules.create_game(game.seed, game.hero.kind, game.map.get("biome", "valley")))
+		"retry": start(Rules.retry(game))
+		"depart": travel()
 		"endless":
 			game.endless = true
 			game.status = "playing"

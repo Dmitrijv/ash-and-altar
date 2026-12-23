@@ -14,11 +14,17 @@ const COAST_FORECASTS = {
 	"clear": "Sunlight on the strand", "scattered": "Sea clouds drift inland",
 	"rain": "Rain quickens the harvest", "gale": "Gale  ·  Salvage planks and gather mussels in Work",
 }
+const FROST_FORECASTS = {
+	"clear": "The peaks gleam in the sun", "scattered": "Clouds drift over the ice",
+	"cloudy": "Clouds veil the peaks", "snow": "Snowfall  ·  Fish bite twice as fast",
+}
 const STILL = {"x": 0.0, "y": 0.0}
 const CONSOLE_RAIDS = {"S": 3, "M": 6, "L": 10, "XL": 16, "XXL": 28}
 
 
 static func forecasts(map: Dictionary) -> Dictionary:
+	if is_frostmere(map):
+		return FROST_FORECASTS
 	if is_coast(map):
 		return COAST_FORECASTS
 	return ASH_FORECASTS if is_ashlands(map) else FORECASTS
@@ -36,6 +42,8 @@ static func _next_weather(s: Dictionary) -> String:
 	var first := "cinders" if is_ashlands(s.map) else "rain"
 	if is_coast(s.map):
 		first = "gale"
+	elif is_frostmere(s.map):
+		first = "snow"
 	var index: int = s.front % order.size()
 	var batch: int = s.front - index
 	var draw := random_stream(hash([s.seed, batch]))

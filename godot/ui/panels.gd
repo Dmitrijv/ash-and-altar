@@ -4,6 +4,7 @@ const Paint = preload("res://ui/paint.gd")
 const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
 const Hud = preload("res://ui/hud.gd")
+const WorldMap = preload("res://ui/world_map.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "delete": "Delete journey?",
@@ -23,6 +24,7 @@ static func draw(c: Paint) -> void:
 		"build", "train", "council", "priest": detail(c)
 		"guide": guide(c)
 		"map": valley(c)
+		"world", "travel": WorldMap.draw(c)
 		_: modal(c)
 
 
@@ -190,6 +192,8 @@ static func modal(c: Paint) -> void:
 				body = "Level 2 lets you build a boat here."
 			elif choice.action == "boat":
 				body = "Fish offshore. Big fish can snap the rod."
+			elif Rules.is_frostmere(s.map):
+				body = "Fish bite twice as fast during snowfall."
 			elif person:
 				body = "%s will bring fish back here." % person.name
 			elif choice.action == "release":
@@ -289,7 +293,11 @@ static func modal(c: Paint) -> void:
 				body = "%s the %s seeks shelter." % [name, Rules.trade_name(visitor).to_lower()]
 		"altar":
 			kind = "altar"
-			body = "Sacrifice one idle settler forever to unlock the Night Spire, a tower that calls down lightning."
+			body = "Travel to %s for free." % Rules.REGIONS[Rules.destination(s.map)]
+			if s.sacrificed:
+				body += " The Night Spire is yours."
+			elif s.hearth:
+				body += " Sacrifice one idle settler to unlock the Night Spire."
 		"lost", "won":
 			kind = "fire" if ui.panel == "won" else "brute"
 			if ui.panel == "won":
@@ -421,6 +429,9 @@ static func guide(c: Paint) -> void:
 		explore = "Explore the coast"
 		hunt = ["Hunt the shore", "Post an archer at a tower or Hunter's Hut. Hunt seals on the beach and deer inland. Idle settlers bring home %d food per catch." % Rules.Hunting.FOOD]
 		research = ["Wreck Strand", "Gulls circle before a gale. Find planks and mussels on the map. Send a woodcutter or forager in Work. A Forward Campfire shortens the haul."]
+	elif c.ui.game and Rules.is_frostmere(c.ui.game.map):
+		explore = "Explore Frostmere"
+		food = "Research Fishing. Fish bite twice as fast in snow. Keep a settler free to haul."
 	food += " Windmill wheat grows +%d%% on two opposite sides, +%d%% on four. Eat every %ds. Two missed meals kill." % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS, Rules.MEAL]
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
@@ -438,7 +449,7 @@ static func guide(c: Paint) -> void:
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
 			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. Rallying everyone leaves posts unguarded." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE]],
 			["Hold the line", "Dodge out of marked circles. Kill the Herald to slow wolves. Block the King with a guard or hero on Night %d. Lure the boar into a tree to stun it." % Rules.NIGHTS],
-			[explore, "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
+			[explore, "Find the Old Altar to mark it. Open its world map to travel or offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day."]
 		],
 		[
 			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
@@ -595,20 +606,26 @@ static func valley(c: Paint) -> void:
 	var map: Dictionary = s.map
 	var ashlands := Rules.is_ashlands(map)
 	var coast := Rules.is_coast(map)
+	var frostmere := Rules.is_frostmere(map)
 	var gulls := Rules.gale_soon(s)
 	var tracking: bool = ashlands and Rules.Tech.HUNTING in s.tech
 	var cell := floori(480.0 / map.rows)
 	var width: int = map.cols * cell
 	var terrain := {"water": Color("284857"), "mountain": Color("504c52"), "meadow": Color("87965d")}
+	var ground := Color("716b54")
 	if ashlands:
+		ground = Color("667889")
 		terrain = {"magma": Color("de5026"), "mountain": Color("232938"), "scoria": Color("424756")}
+	elif frostmere:
+		ground = Color("718599")
+		terrain = {"water": Color("1d596b"), "mountain": Color("354052"), "meadow": Color("94a9bb")}
 	elif coast:
 		terrain.water = Color("235765")
 		terrain.sand = Color("b79867")
 	c.frame(91, 57, 1098, 583, true)
 	c.draw_set_transform(Vector2(138, 107))
 	c.box(-3, -3, width + 6, 486, Color("a58051"))
-	c.box(0, 0, width, 480, Color("667889") if ashlands else Color("716b54"))
+	c.box(0, 0, width, 480, ground)
 	for i in map.tiles.size():
 		var tile: String = map.tiles[i]
 		if tile in ["grass", "ash"]:
@@ -617,7 +634,7 @@ static func valley(c: Paint) -> void:
 		var y := floori(i / float(map.cols)) * cell
 		c.box(x, y, cell, cell, terrain[tile])
 		if tile == "mountain" and (i < map.cols or map.tiles[i - map.cols] != tile):
-			c.box(x, y, cell, 3, Color("939fad") if ashlands else Color("a19d92"))
+			c.box(x, y, cell, 3, Color("939fad") if ashlands or frostmere else Color("a19d92"))
 	var wood := Color("101420") if ashlands else Color("272e24")
 	var colors := {"wood": wood, "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
 	var petals := Color("ff8fc9")
@@ -686,6 +703,8 @@ static func valley(c: Paint) -> void:
 		labels.append_array([["Scoria", terrain.scoria], ["Mountain", terrain.mountain], ["Magma", terrain.magma]])
 	elif coast:
 		labels.append_array([["Meadow", terrain.meadow], ["Beach", terrain.sand], ["Mountain", terrain.mountain], ["Sea", terrain.water]])
+	elif frostmere:
+		labels.append_array([["Snowdrift", terrain.meadow], ["Mountain", terrain.mountain], ["Spring", terrain.water]])
 	else:
 		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
 	var spacing := mini(47, floori(374.0 / (labels.size() - 1)))
@@ -698,4 +717,5 @@ static func valley(c: Paint) -> void:
 		else:
 			c.box(legend - 94, y - 8, 16, 16, labels[i][1])
 		c.text(labels[i][0], legend - 57, y + 2, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 214)
-	c.hint("back", "Close map", 550, 675, true)
+	c.hint("build", "World map", 435, 675, true)
+	c.hint("back", "Close map", 685, 675, true)

@@ -122,7 +122,7 @@ static func journeys(c: Paint) -> void:
 		c.portrait(row.hero, Rect2(260, y + 6, 48, 48))
 		c.text(row.name, 324, y + 18, 30, Paint.GOLD if active else Paint.CREAM)
 		c.text("Journey %d  ·  %s %d" % [row.slot, row.region, row.seed], 324, y + 43, 24, Paint.MUTED)
-		var day := "Day %d" % row.day
+		var day := "Map %d  ·  Day %d" % [row.mapNumber, row.day]
 		if row.endless:
 			day += "  ·  Endless"
 		c.text(day, 875, y + 18, 28, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -175,6 +175,9 @@ static func select(c: Paint) -> void:
 		"salt_coast":
 			features = "Fish the inlet or salvage wrecks after a gale"
 			color = Color("8edee1")
+		"frostmere":
+			features = "Defend three crossings. Fish bite twice as fast in snow."
+			color = Color("b1e6ff")
 	c.text("%s  %d     ·     %s" % [region, ui.seed, features], 640, 627, 27, color, CENTER)
 	c.hint("back", "Back", 181, 674, true)
 	c.hint("build", "Reroll seed", 364, 674, true)

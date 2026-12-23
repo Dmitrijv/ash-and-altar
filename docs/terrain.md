@@ -21,6 +21,10 @@ Woodcutters fell trees five pixels above the ground contact point. The roots sta
 
 Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 27 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
 
+## Frostmere
+
+[Terrain](../godot/world/terrain.gd) uses frames 0–11 for Frostmere's forest and adds snow to exposed edges and bright needles at runtime. Check that tree trunks stay dark as they fall. [Ground](../godot/world/ground.gd) paints snowdrifts, ice shelves and open springs. [Mountains](../godot/world/mountains.gd) lowers the snow line.
+
 ## Salt Coast
 
 [salt-coast.png](../godot/art/salt-coast.png) uses seven 64 × 80 cells in one row with pivot (32, 70). Frames 57–58 show a wreck with and without loose planks. Frames 59–60 show a full and empty mussel bed. Frames 61–63 are windblown pines. Keep the red pennant visible above the surf. [Ground](../godot/world/ground.gd) paints sand and shingle. The [surf shader](../godot/world/surf.gdshader) uses the water mask for foam and whitecaps.

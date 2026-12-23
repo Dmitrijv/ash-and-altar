@@ -139,6 +139,8 @@ func _run() -> void:
 		region = "ashlands"
 	elif "--salt-coast" in OS.get_cmdline_user_args():
 		region = "salt_coast"
+	elif "--frostmere" in OS.get_cmdline_user_args():
+		region = "frostmere"
 	if region != "valley":
 		captures = captures.path_join(region)
 	if rendered:
@@ -191,6 +193,8 @@ func _settle() -> void:
 		_pad([RB])
 	elif region == "salt_coast":
 		_pad([RB, RB])
+	elif region == "frostmere":
+		_pad([RB, RB, RB])
 	await _shot("heroes", "select")
 	_pad([A])
 	_expect(ui.game.get("seed") == 471064 and ui.game.hero.kind == "ember", "Ember 471064")
@@ -289,7 +293,7 @@ func _campaign() -> void:
 	await _shot("auto-accept", "visitor")
 	_pad([UP, A])
 	_tick(580)
-	var first: String = {"valley": "rain", "ashlands": "cinders", "salt_coast": "gale"}[region]
+	var first: String = {"valley": "rain", "ashlands": "cinders", "salt_coast": "gale", "frostmere": "snow"}[region]
 	_expect(s.people.size() == 5 and s.weather == first, "first weather and welcome")
 	await _shot(first)
 	_pad([LB, UP, A, B])

@@ -38,6 +38,7 @@ static func paint(image: Image, indices: PackedByteArray, map: Dictionary, magma
 	var width := image.get_width()
 	var levels := _levels(map)
 	var stone := BASALT if magma else CLIFF
+	var snow_line := 14 if Data.is_frostmere(map) else 53
 	var noise := FastNoiseLite.new()
 	noise.noise_type = FastNoiseLite.TYPE_PERLIN
 	noise.seed = map.seed ^ 2143
@@ -78,7 +79,7 @@ static func paint(image: Image, indices: PackedByteArray, map: Dictionary, magma
 				var sy := h - north
 				var light := (sx * 0.85 + sy * 0.4) / sqrt(1 + sx * sx + sy * sy)
 				var shade := clampi(floori(3.9 + light * 4.5 + sin(depth * 11 + seam * 9) * 0.8 + grain), 0, 8)
-				var snowy := not magma and h > 53 + 20 * seam and sy > -1.35
+				var snowy := not magma and h > snow_line + 20 * seam and sy > -1.35
 				var color: Color = SNOW[shade] if snowy else stone[shade]
 				for py in range(maxi(0, y - maxi(roundi(h), roundi(north))), y - roundi(h) + 1):
 					image.set_pixel(x, py, color)

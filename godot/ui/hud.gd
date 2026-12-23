@@ -488,7 +488,7 @@ static func draw(c: Paint, enemies: Array, ready: Vector4, feed: Feed) -> void:
 	mouse_menu(c, s, troops)
 	c.scale_around(Vector2(640, 720), SCALE)
 	hero(c, s, ready)
-	if not s.hearth:
+	if not s.hearth and not ui.context.has("target"):
 		var issue := Rules.site_error(s, {"x": Rules.center(s.hero.x), "y": Rules.center(s.hero.y)})
 		if issue:
 			c.notice(issue, 534, Paint.CORAL)

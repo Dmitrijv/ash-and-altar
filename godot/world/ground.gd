@@ -36,6 +36,22 @@ const SEA := [
 	Color("113343"), Color("163f50"), Color("1a4c5a"), Color("235968"),
 	Color("2d6c73"), Color("40888a"), Color("6bafa5"), Color("93c8b6"),
 ]
+const SNOW := [
+	Color("52637c"), Color("61748c"), Color("73879c"), Color("8298ab"), Color("93a9b9"),
+	Color("a4b7c5"), Color("b4c6cf"), Color("c2d1d6"), Color("cedcde"),
+	Color("414d64"), Color("505e74"), Color("5e7086"), Color("6c8298"), Color("7c92a5"),
+	Color("8ea4b7"), Color("a1b6c4"), Color("b4c4cf"), Color("c5d4db"),
+	Color("74849c"), Color("8193a9"), Color("93a5b9"), Color("a4b6c7"), Color("b6c6d3"),
+	Color("c5d2dd"), Color("d3dfe4"), Color("dfe9eb"), Color("eaf1ee"),
+]
+const ICE := [
+	Color("cce8eb"), Color("e5f7f4"), Color("8ecbd6"),
+	Color("699bb9"), Color("3c6b8b"), Color("204565"),
+]
+const SPRING := [
+	Color("103552"), Color("144762"), Color("175a72"), Color("207485"),
+	Color("308d97"), Color("54adb1"), Color("90d5d0"),
+]
 const SCORIA_OFFSET := 18
 const ASHLANDS := [
 	Color("212735"), Color("282f3e"), Color("303949"), Color("374151"), Color("3e4a5b"),
@@ -49,7 +65,7 @@ const LIP := [
 	Color("141724"), Color("45424b"), Color("211922"),
 	Color("120f19"), Color("461d23"), Color("812f20"),
 ]
-enum { WAVE, TUFT, LEAF, SPARK }
+enum { WAVE, TUFT, LEAF, SPARK, GLINT }
 
 var image: Image
 var water_mask: Image
@@ -61,6 +77,7 @@ var _depth := PackedInt32Array()
 var _indices := PackedByteArray()
 var _ashlands := false
 var _coast := false
+var _frostmere := false
 
 
 func _random() -> float:
@@ -104,8 +121,8 @@ func _field(scale: int, stretch := 1, tiles: Array = [], kind := "") -> PackedFl
 func _base(tiles: Array) -> void:
 	# Wind stretches ash into low drifts across the underlying tile boundaries.
 	var broad := _field(119)
-	var medium := _field(39, 2 if _ashlands else 1)
-	var fine := _field(8, 3 if _ashlands else 1)
+	var medium := _field(39, 2 if _ashlands or _frostmere else 1)
+	var fine := _field(8, 3 if _ashlands or _frostmere else 1)
 	var shore := _field(Data.TILE, 1, tiles, "magma" if _ashlands else "water")
 	var cover := _field(Data.TILE, 1, tiles, "scoria" if _ashlands else "meadow")
 	var beach := _field(Data.TILE, 1, tiles, "sand") if _coast else PackedFloat64Array()
@@ -135,6 +152,11 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 	if _coast:
 		land += SAND
 	var bank := LIP if _ashlands else BANK
+	var lake := POND
+	if _frostmere:
+		land = SNOW
+		bank = ICE
+		lake = SPRING
 	var width := _width
 	var top := index * STRIP_HEIGHT
 	var end := mini(top + STRIP_HEIGHT, _height)
@@ -221,7 +243,7 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 			else:
 				mask.set_pixel(x, y - top, Color.WHITE)
 				var shade := floori(2.2 * light + 1.4 * patch + edge + jitter * 0.3 + 0.5)
-				color = POND[7 - d if d < 4 else shade]
+				color = lake[7 - d if d < 4 else shade]
 			if _ashlands and water > 0.0 and d > -11 and d <= 0:
 				mask.set_pixel(x, y - top, Color((d + 11) * 0.045, 0, 0))
 			strip.set_pixel(x, y - top, color)
@@ -404,6 +426,23 @@ func _ash_details(x: int, y: int, depth: int, scoria: bool) -> void:
 			_rect(Color("191e2a"), px - 1, y, 3)
 
 
+func _snow_details(x: int, y: int, depth: int) -> void:
+	if depth > -3:
+		if not _roll(5):
+			_rect(Color("c5fff3ae"), x, y, 2 + _roll(8))
+		return
+	_rect(Color("f3fbff55") if _roll(2) else Color("4b658438"), x, y, 1 + _roll(6))
+	if not _roll(36):
+		motes.append(Vector4(x, y, GLINT, _roll(30)))
+	if not _roll(40):
+		_oval(Color("56738c70"), x + 1, y + 1, 5, 1)
+		for i in 4:
+			var px := x + _roll(7) - 3
+			var h := 2 + _roll(5)
+			_line(px, y, _roll(4) - 1, -h, Color("475c71"))
+		_rect(Color("d4e4ee"), x - 3, y, 5)
+
+
 func _details() -> void:
 	for n in ceili(_width * _height / 41.0):
 		var x := _roll(_width)
@@ -428,6 +467,8 @@ func _details() -> void:
 				_rect(Color("14283169"), x - 1, y + 1, 1 + _roll(7))
 			if not _roll(18):
 				motes.append(Vector4(x, y, WAVE, _roll(30)))
+		elif _frostmere:
+			_snow_details(x, y, d)
 		elif _coast and d > 0:
 			continue
 		elif d > -5:
@@ -469,6 +510,7 @@ func paint(map: Dictionary) -> void:
 	_rng = int(map.seed) ^ 4171
 	_ashlands = Data.is_ashlands(map)
 	_coast = Data.is_coast(map)
+	_frostmere = Data.is_frostmere(map)
 	motes.clear()
 	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
 	_base(map.tiles)

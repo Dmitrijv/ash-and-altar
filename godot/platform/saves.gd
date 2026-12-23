@@ -207,7 +207,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		return false
 	var ashlands := Rules.is_ashlands(valley)
 	var coast := Rules.is_coast(valley)
-	if valley.has("biome") and not ashlands and not coast:
+	var frostmere := Rules.is_frostmere(valley)
+	if valley.has("biome") and not ashlands and not coast and not frostmere:
 		return false
 	var tiles := ["ash", "scoria", "magma", "mountain"] if ashlands else ["grass", "meadow", "water", "mountain"]
 	if coast:
@@ -221,6 +222,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		var layouts := ["Ember Rift"] if ashlands else ["Lakeside Meadow", "Two Passes"]
 		if coast:
 			layouts = ["Wreck Strand"]
+		elif frostmere:
+			layouts = ["Three Narrows"]
 		if valley.get("layout") not in layouts or not valley.get("sites") is Array or valley.sites.size() != 2:
 			return false
 		for p: Variant in valley.sites:
@@ -228,7 +231,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 		if valley.sites[0] == valley.sites[1] or not valley.has("altar"):
 			return false
-	elif coast or valley.has("sites") or valley.has("layout"):
+	elif coast or frostmere or valley.has("sites") or valley.has("layout"):
 		return false
 	if valley.has("altar") and (not _position(valley.altar, valley) or Rules.distance(valley.altar, s.altar) != 0):
 		return false
@@ -745,6 +748,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 
 static func _research(s: Dictionary) -> bool:
 	var learned := {}
+	var inherited := {}
 	for i in s.tech.size():
 		var raw: Variant = s.tech[i]
 		if not _number(raw) or raw != int(raw):
@@ -754,8 +758,12 @@ static func _research(s: Dictionary) -> bool:
 			return false
 		s.tech[i] = id
 		learned[id] = true
+		if i < s.arrival.techCount:
+			inherited[id] = true
 	for id: int in s.tech:
 		if Rules.prerequisites(s, id):
+			return false
+		if id in inherited and not inherited.has_all(Rules.Tech.NODES[id].needs):
 			return false
 	return true
 
@@ -830,6 +838,16 @@ static func _restore(s: Variant) -> bool:
 	for key in ["buildings", "people", "enemies", "waves", "tech", "visitors"]:
 		if not s.get(key) is Array:
 			return false
+	if not s.has("arrival"):
+		s.arrival = Rules.FIRST_ARRIVAL.duplicate()
+	if not _fields(s.arrival, ["number", "techCount"]) or not s.arrival.get("spire") is bool:
+		return false
+	if s.arrival.number < 1 or s.arrival.techCount < 0 or s.arrival.techCount > s.tech.size():
+		return false
+	if s.arrival.number == 1 and s.arrival != Rules.FIRST_ARRIVAL:
+		return false
+	if s.arrival.spire and not s.sacrificed:
+		return false
 	for wave: Variant in s.waves:
 		if not _fields(wave, ["count"], ["time"]) or not wave.get("boss", false) is bool or wave.count < 0:
 			return false
@@ -978,7 +996,7 @@ static func summary(run: Dictionary, slot: int, saved_at: float) -> Dictionary:
 	var local := int(saved_at) + int(Time.get_time_zone_from_system().bias) * 60
 	return {
 		"slot": slot, "hero": run.hero.kind, "seed": run.seed, "day": run.day,
-		"region": Rules.region_name(run.map),
+		"region": Rules.region_name(run.map), "mapNumber": run.arrival.number,
 		"endless": run.endless, "saved_at": saved_at,
 		"date": Time.get_datetime_string_from_unix_time(local, true).left(16)
 	}

@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _salt_coast, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant, _hero_skills]:
+	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _salt_coast, _travel, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant, _hero_skills]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -148,7 +148,7 @@ static func _salt_coast() -> String:
 	var ui := Controller.new(Test.Memory.new(), 471064)
 	ui.action("accept")
 	var input := Controls.new(ui)
-	for expected: String in ["ashlands", "salt_coast", "valley", "ashlands", "salt_coast"]:
+	for expected: String in ["ashlands", "salt_coast", "frostmere", "valley", "ashlands", "salt_coast"]:
 		Test._tap(input, KEY_M)
 		if ui.region != expected or ui.seed != 471064:
 			return "M should cycle all regions without changing the seed"
@@ -174,6 +174,73 @@ static func _salt_coast() -> String:
 		return "retry lost the coast"
 	ui.to_title()
 	return "missing Salt Coast save label" if ui.journeys[0].region != "Salt Coast" else ""
+
+
+static func _travel() -> String:
+	var memory := Test.Memory.new()
+	var ui := Controller.new(memory)
+	var input := Controls.new(ui)
+	ui.start_fresh("warden", 42)
+	ui.to_title()
+	ui.start_fresh("cantor", 471064)
+	var s := ui.game
+	if Rules.travel(s):
+		return "travel was available away from the altar"
+	_pad(input, [JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_X])
+	if ui.panel != "world" or ui.rows:
+		return "the world preview should be read-only"
+	_pad(input, [JOY_BUTTON_B, JOY_BUTTON_B, JOY_BUTTON_A])
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FISHING, Rules.Tech.BOATBUILDING]
+	s.hero.x = s.altar.x
+	s.hero.y = s.altar.y
+	Rules.step(s)
+	if Rules.sacrifice(s):
+		return "could not unlock the Night Spire"
+	ui.persist()
+	var before := memory.saved.duplicate()
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	if ui.panel != "travel" or ui.index != 0:
+		return "world map must default to staying"
+	_pad(input, [JOY_BUTTON_DPAD_RIGHT])
+	if ui.rows[ui.index].action != "depart":
+		return "right should focus the destination"
+	_pad(input, [JOY_BUTTON_DPAD_LEFT])
+	if ui.index != 0:
+		return "left should focus staying"
+	_pad(input, [JOY_BUTTON_B])
+	if ui.panel != "altar" or ui.index != 0 or not is_same(ui.game, s) or memory.saved != before:
+		return "back from the route changed the settlement"
+	memory.writable = false
+	_pad(input, [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	if not ui.error_time or ui.panel != "travel" or not is_same(ui.game, s) or memory.saved != before:
+		return "save failure lost the current settlement"
+	memory.writable = true
+	for region: String in ["frostmere", "salt_coast", "ashlands", "valley"]:
+		if not ui.panel:
+			s.hero.x = s.altar.x
+			s.hero.y = s.altar.y
+			Rules.step(s)
+			_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN])
+		_pad(input, [JOY_BUTTON_A])
+		if ui.panel or ui.slot != 2 or memory.saved[1] != before[1] or ui.game.map.get("biome", "valley") != region:
+			return "wrong destination or slot for " + region
+		var saved := memory.load_game(2)
+		if not saved or saved.seed != ui.game.seed or saved.seed == s.seed or saved.arrival.number != s.arrival.number + 1:
+			return "crossing not persisted on " + region
+		if saved.hero.kind != "cantor" or saved.tech != s.tech or not saved.sacrificed or saved.altar.discovered:
+			return "lost unlocks or revealed the altar on " + region
+		if saved.hearth or saved.people.size() != 4 or saved.day != 1 or saved.stock != Rules.STARTING_STOCK or saved.elapsed:
+			return "settlement leaked across maps"
+		ui.load_journey(2)
+		s = ui.game
+	if s.seed == 471064 or s.arrival.number != 5:
+		return "the next circuit reused the starting valley"
+	s.tech.append(Rules.Tech.FARMING)
+	ui.open("lost")
+	ui.action("accept")
+	if ui.game.arrival != s.arrival or ui.game.seed != s.seed or not ui.game.sacrificed or ui.game.tech != s.tech.slice(0, 3):
+		return "retry did not restore the last arrival"
+	return ""
 
 
 static func _settle() -> Controller:

@@ -20,6 +20,8 @@ static func tabs(panel: String) -> Array:
 
 static func nearby(s: Dictionary) -> Dictionary:
 	if not s.hearth:
+		if Rules.distance(s.hero, s.altar) <= Rules.INTERACT_REACH:
+			return {"label": Rules.BUILDINGS.altar.name, "target": s.altar}
 		return {"label": "Light the hearth"}
 	var target: Variant
 	var cart_reach: float = Rules.Cart.REACH
@@ -34,7 +36,7 @@ static func nearby(s: Dictionary) -> Dictionary:
 		for b in buildings:
 			if b.kind == "mill":
 				sites.append({"x": b.x + Rules.TILE, "y": b.y, "building": b})
-		target = Rules.nearest(s.hero, sites, 37)
+		target = Rules.nearest(s.hero, sites, Rules.INTERACT_REACH)
 		for piece in s.map.structures.values():
 			if piece.kind in Rules.BRIDGES or Rules.distance(s.hero, piece) > 26:
 				continue
@@ -743,19 +745,19 @@ static func menu(ui: RefCounted) -> Array:
 			return [row("Leave the boar" if ui.cart.id == "boar" else "Leave the cart", ""), send]
 		"tower", "hunting_hut", "campfire": return post_choices(s, ui.post)
 		"altar":
+			var choices := [row("Leave in peace", ""), row("World map", "travel")]
+			if not s.hearth or s.sacrificed:
+				return choices
 			var idle := Rules.idle(s)
 			var person: String = idle[0].name if idle else "a settler"
-			return [
-				row("Leave in peace", ""),
-				row("Offer " + person, "sacrifice", {
-					"issue": "Need a spare idle settler" if not idle or s.people.size() < 2 else ""
-				})
-			]
+			choices.append(row("Offer " + person, "sacrifice", {
+				"issue": "Need a spare idle settler" if not idle or s.people.size() < 2 else ""
+			}))
+			return choices
+		"travel":
+			return [row("Stay here", "back"), row("Travel to " + Rules.REGIONS[Rules.destination(s.map)], "depart")]
 		"lost":
-			var retry := "Try the Ashlands again" if Rules.is_ashlands(s.map) else "Try this valley again"
-			if Rules.is_coast(s.map):
-				retry = "Try the Salt Coast again"
-			return [row(retry, "retry"), row("Return to title", "title")]
+			return [row("Retry " + Rules.region_name(s.map), "retry"), row("Return to title", "title")]
 		"won":
 			return [row("Keep playing", "endless"), row("Return to title", "title")]
 	return []

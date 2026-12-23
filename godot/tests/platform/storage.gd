@@ -45,6 +45,7 @@ static func run() -> Array[String]:
 	_valley_size(saves, errors)
 	_arrivals(errors)
 	_landmarks(errors)
+	_crossing(errors)
 	_expedition(saves, errors)
 	_mid_toll(errors)
 	_journeys(saves, errors)
@@ -205,6 +206,8 @@ static func _landmarks(errors: Array[String]) -> void:
 	if not old or not old.altar.discovered:
 		errors.append("Lost an existing journey's Old Altar marker")
 		return
+	if old.arrival != Rules.FIRST_ARRIVAL:
+		errors.append("An existing campaign must start on its current map")
 	for status in ["available", "armed", "spent"]:
 		old.map.bell = {"kind": "bell", "status": status, "x": 924, "y": 828}
 		old.message = "A Rain Bell sounds in the woods"
@@ -218,6 +221,27 @@ static func _landmarks(errors: Array[String]) -> void:
 		if not loaded or loaded.map.has("bell") or loaded.stock.relic != int(status == "armed"):
 			errors.append("Rain Bell or its refund repeated after loading")
 			return
+
+
+static func _crossing(errors: Array[String]) -> void:
+	var s := Rules.create_game(471064)
+	s.hero.x = s.altar.x
+	s.hero.y = s.altar.y
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FISHING]
+	var next := Rules.travel(s)
+	var loaded := Saves.decode_run(Saves.encode_run(next))
+	if not loaded or loaded.arrival != next.arrival or loaded.tech != s.tech or loaded.map != next.map:
+		errors.append("Crossing lost the new map or inherited research")
+		return
+	for field: String in ["number", "techCount", "spire"]:
+		var bad := next.duplicate(true)
+		bad.arrival[field] = {"number": 0, "techCount": 3, "spire": true}[field]
+		if Saves.decode_run(Saves.encode_run(bad)):
+			errors.append("Accepted invalid arrival field " + field)
+	next.tech.reverse()
+	next.arrival.techCount = 1
+	if Saves.decode_run(Saves.encode_run(next)):
+		errors.append("Retry would inherit Fishing without its prerequisite")
 
 
 static func _expedition(saves: Saves, errors: Array[String]) -> void:

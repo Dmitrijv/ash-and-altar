@@ -18,6 +18,12 @@ Leave one guard free and post an archer on a tower. Tap **R** or **L3** and walk
 
 In a new campaign check that the Provision Cart appears on Day 2, the Mason’s Cart on Day 4 and the Relic Cart on Day 7. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Check that the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. On northbound trips look for the cart's rear gate. On southbound trips the puller should grip both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
 
+## World map and Frostmere
+
+On Valley seed 471064, preview **World map** from the local map. All four regions should fit on one screen at any world zoom. Check that the preview reveals no altar location. At the Old Altar, choose **World map**, cancel once, then travel to Frostmere. Continue should load map 2 on seed 575793 in the original slot. Compare `ui/world-preview`, `ui/world-map`, `ui/world-depart` and `ui/frostmere-route` for the highlighted crossing, readable one-way warning and next destination.
+
+On hero selection press **M / RB / R1** three times to start directly in Frostmere. Run `& $godot --headless --path godot --script res://tests/journey.gd -- --frostmere` for the Ember's 15 nights there. Run `& $godot --headless --path godot --script res://tests/sim/frostmere.gd -- --survey` to check both clearings, deliveries, fishing banks, altar access and raid formations on 1,256 seeds.
+
 ## Salt Coast
 
 Run `& $godot --headless --path godot --script res://tests/journey.gd -- --salt-coast` for the Ember's 15 nights on Wreck Strand. Run `& $godot --headless --path godot --script res://tests/sim/salt_coast.gd -- --survey` to check both clearings, dry routes, starter deliveries, fishing and raid formations on 1,256 seeds.

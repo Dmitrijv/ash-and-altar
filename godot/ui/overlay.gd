@@ -40,8 +40,10 @@ func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> v
 	lettering.visible = ui.panel == "title"
 	if ui.on_research_tab() or ui.panel == "journeys":
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	elif not ui.game or ui.panel in ["world", "travel"]:
+		texture_filter = TEXTURE_FILTER_LINEAR
 	else:
-		texture_filter = TEXTURE_FILTER_LINEAR if not ui.game else TEXTURE_FILTER_NEAREST
+		texture_filter = TEXTURE_FILTER_NEAREST
 	queue_redraw()
 
 

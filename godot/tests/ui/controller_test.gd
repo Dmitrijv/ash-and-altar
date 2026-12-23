@@ -896,9 +896,10 @@ static func choices(errors: Array) -> void:
 	ui.action("accept")
 	if s.people.size() != 4:
 		errors.append("Altar refusal took a settler")
-	actions(ui, ["accept", "down", "accept", "accept"])
-	if s.people.size() != 3 or not s.sacrificed or ui.panel or "silent" not in ui.error_text:
-		errors.append("Altar must be single-use")
+	actions(ui, ["accept", "down", "down", "accept", "accept"])
+	if s.people.size() != 3 or not s.sacrificed or ui.panel != "altar" or ui.rows.size() != 2 or ui.rows[1].action != "travel":
+		errors.append("A single offering must leave travel available")
+	ui.action("back")
 	s.stock.wood = 0
 	actions(ui, ["build", "down", "accept"])
 	if ui.panel != "build" or ui.index != 1 or not ui.error_time or s.buildings.size() != 1:

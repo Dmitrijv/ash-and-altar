@@ -11,13 +11,25 @@ $godot = './output/godot-tools/Godot_v4.8-stable_win64_console.exe'
 
 To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved map.
 
-On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands and Salt Coast without changing the seed. Each new journey defaults to the Valley. Retry keeps both the seed and region.
+On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands, Salt Coast and Frostmere without changing the seed. Each new journey defaults to the Valley.
+
+## World map and the Old Altar
+
+Open the local map with **M / RB / R1**, then press **B / X / Square** to preview the route. Travel follows **Valley → Frostmere → Salt Coast → Ashlands → Valley**. Each crossing generates a new map, including the next time you visit a region.
+
+Find the Old Altar and interact with **E / A / Cross**. Choose **World map**, then **Travel** to leave. You can travel while scouting, after settling or in endless play. The altar defaults to **Leave in peace** and the crossing defaults to **Stay here**. An offering unlocks the Night Spire and is optional.
+
+**Travel is one way.** The new map replaces the old settlement in the same journey slot. Keep your hero, completed research, Night Spire unlock and auto-accept preference. Fishing and Boatbuilding become Hunting and Smoke curing in the Ashlands and switch back on departure. Start Day 1 with four new settlers, starting supplies and a fresh 15-night defense. Retry restores the same seed, region and unlocks held on arrival.
 
 ## World zoom
 
 Use the **mouse wheel** or **+ / −** to zoom while scouting, playing or placing a building. On a controller, hold **LT / L2** and tap **LB / L1** to zoom out or **RB / R1** to zoom in. During placement, the wheel keeps the site under the pointer where the map edges allow.
 
 **Settings → World zoom** offers 90%, 100%, 125%, 150% and 200%. The game remembers the selection across journeys. The default is 100%. Existing Wide and Close settings carry over as 100% and 200%. The HUD stays the same size, and night sight stays the same distance.
+
+## Frostmere
+
+Three narrow land bridges connect the island to the outer forest. Build a Fisherman's Hut on a spring bank. The first weather change brings snow. During snowfall, casts progress twice as fast from shore and by boat. Leave a settler free to collect the extra fish.
 
 ## Salt Coast
 
@@ -160,7 +172,9 @@ The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and 
 
 **Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Three-night demo journeys, including imported browser saves, require a new journey. Their files stay on disk and reserve their slots. Existing 15-night journeys, endless continuations of those journeys and settings carry over.
 
-The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map stores `biome: "ashlands"` or `biome: "salt_coast"`. Maps without this field use the Valley.
+The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map's `biome` is `ashlands`, `salt_coast` or `frostmere`. Maps without this field use the Valley.
+
+The `arrival` record stores the map number, the number of completed projects carried over at arrival and whether the Night Spire was already unlocked. Keep completed projects in learning order for retries. Older campaigns begin on map 1 in their saved region.
 
 Hero cooldowns, ultimate charge, ongoing spells, enemy windups and their target positions survive a save. Earlier campaign saves start with both new regular abilities ready and zero charge. Existing waves keep their scheduled times and counts.
 

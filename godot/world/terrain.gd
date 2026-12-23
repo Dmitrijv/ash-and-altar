@@ -23,6 +23,8 @@ const PIVOT := Vector2(32, 70)
 const SHADOW := Vector2(96, 40)
 
 var _shadows: ImageTexture
+var _winter_trees: ImageTexture
+var _trees: Texture2D = SHEET
 var _grass: ImageTexture
 var _ground: ImageTexture
 var _motes: PackedVector4Array
@@ -86,6 +88,31 @@ static func _shadow_oval(image: Image, center: Vector2i, rx: int, ry: int, color
 			image.set_pixelv(p, image.get_pixelv(p).blend(color))
 
 
+static func _snowy_pines() -> ImageTexture:
+	# Snow catches on the exposed upper edges and lit needles of the twelve pines.
+	var source := SHEET.get_image()
+	var trees := Image.create_empty(source.get_width(), 160, false, Image.FORMAT_RGBA8)
+	for frame in 12:
+		var origin := Vector2i(_source_cell(frame))
+		for x in 64:
+			var cover := 0
+			for y in 80:
+				var p := origin + Vector2i(x, y)
+				var color := source.get_pixelv(p)
+				if not color.a:
+					cover = 0
+					continue
+				if y < 62 and color.g >= color.r:
+					var light := color.g + maxf(0, 3 - cover) * 0.075
+					if light > 0.27:
+						color = Color("e1f4f4") if light > 0.4 else Color("8aacbe")
+					elif light > 0.19:
+						color = Color("45667d")
+				trees.set_pixelv(p, color)
+				cover += 1
+	return ImageTexture.create_from_image(trees)
+
+
 static func _coastal_pine(seed_value: int, node: Dictionary) -> int:
 	# Shuffle each trio of tiles independently so felling one pine never changes its neighbors.
 	var col := floori(node.x / float(Data.TILE))
@@ -100,6 +127,8 @@ static func variant_for(seed_value: int, node: Dictionary, region := "valley") -
 	var frames: Array = FRAMES[node.kind]
 	if region == "ashlands" and node.kind in ASH_FRAMES:
 		frames = ASH_FRAMES[node.kind]
+	elif region == "frostmere" and node.kind == "wood":
+		frames = [0, 11]
 	elif region == "salt_coast" and node.kind == "wood":
 		var pine := _coastal_pine(seed_value, node)
 		frames = [pine, pine]
@@ -136,7 +165,7 @@ func prepare(map: Dictionary, view: Rect2) -> void:
 
 
 func _load_map(map: Dictionary) -> void:
-	if _ground == null or _map.seed != map.seed or _map.tiles != map.tiles:
+	if _ground == null or _map.seed != map.seed or _map.get("biome") != map.get("biome") or _map.tiles != map.tiles:
 		var painter := Ground.new()
 		painter.paint(map)
 		_ground = ImageTexture.create_from_image(painter.image)
@@ -147,21 +176,28 @@ func _load_map(map: Dictionary) -> void:
 			_shadows = _shadows_sheet()
 	_map = map
 	_ashlands = Data.is_ashlands(map)
+	_trees = SHEET
+	if Data.is_frostmere(map):
+		if not _winter_trees:
+			_winter_trees = _snowy_pines()
+		_trees = _winter_trees
 	_resources = map.nodes
 	_variants = {}
 	for node in map.nodes:
 		_variants[node.id] = variant_for(map.seed, node, map.get("biome", "valley"))
 
 
-static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1) -> void:
+static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1, trees: Texture2D = SHEET) -> void:
 	var src := Rect2(_source_cell(frame), CELL)
-	var texture := SHEET if frame < 32 else PLANTS
+	var texture := trees if frame < LOG_FRAME else SHEET
 	if frame >= 57:
 		texture = COAST
 	elif frame >= 53:
 		texture = ASH_PLANTS
 	elif frame >= ASH_FIRST:
 		texture = ASHLANDS
+	elif frame >= 32:
+		texture = PLANTS
 	canvas.draw_texture_rect_region(texture, Rect2(p - PIVOT * scale_by, CELL * scale_by), src, Color(Color.WHITE, opacity))
 
 
@@ -194,7 +230,7 @@ func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
 				if _map.tiles[row * _map.cols + col] == "water":
 					continue
 				frame = 61 + n % 3
-			_object(canvas, Vector2(x + n % 13, y + n % 7), frame)
+			_object(canvas, Vector2(x + n % 13, y + n % 7), frame, 1.0, 1, _trees)
 	canvas.draw_rect(view, Color("0c11166e") if coast else Color("0c1116ae"))
 
 
@@ -206,6 +242,11 @@ func _animate(canvas: CanvasItem, view: Rect2, time: float) -> void:
 		if not bounds.has_point(Vector2(x, y)):
 			continue
 		match int(mote.z):
+			Ground.GLINT:
+				var glow := maxf(0, sin(time * 2.4 + mote.w + x * 0.3) * 8 - 7)
+				if glow > 0:
+					canvas.draw_rect(Rect2(x - 1, y, 3, 1), Color(Color.WHITE, glow))
+					canvas.draw_rect(Rect2(x, y - 2, 1, 5), Color(Color.WHITE, glow))
 			Ground.SPARK:
 				var phase := fposmod(time * 0.52 + mote.w, 1.0)
 				var pos := Vector2(x + phase * 7 + sin(time * 5 + x) * 2, y - 27 * phase)
@@ -296,7 +337,7 @@ func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: 
 		# Keep the roots planted below the axe cut.
 		var cut := Vector2(0, 5)
 		var pivot := PIVOT - cut
-		var texture := ASHLANDS if _ashlands else SHEET
+		var texture := ASHLANDS if _ashlands else _trees
 		if Data.is_coast(_map):
 			texture = COAST
 		var src := _source_cell(v.z)
@@ -319,7 +360,7 @@ func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: 
 
 func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float) -> void:
 	var v: Vector3i = _variants[node.id]
-	_object(canvas, Vector2(v.x, v.y), v.z if node.amount else BARE[node.kind], opacity)
+	_object(canvas, Vector2(v.x, v.y), v.z if node.amount else BARE[node.kind], opacity, 1, _trees)
 	if node.kind == "bloom" and node.amount:
 		for i in 3:
 			var t := fmod(time * 10 + i * 7 + v.x, 21) / 21.0

@@ -212,7 +212,7 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 			return
 	var spot := cell_center(s.map, p.spot)
 	p.facing = -1 if spot.x < p.x else 1
-	p.work += dt
+	p.work += dt * (2.0 if s.weather == "snow" and is_frostmere(s.map) else 1.0)
 	if p.work < CAST_TIME:
 		return
 	p.work = 0.0

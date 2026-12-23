@@ -1652,6 +1652,11 @@ func _cantor() -> void:
 		return
 	ui.action("map")
 	await _capture("rain-map")
+	_click(Vector2(496, 675))
+	_expect(ui.panel == "world" and not ui.rows, "preview the world without a travel action")
+	await _capture("world-preview")
+	_click(Vector2(112, 678))
+	_expect(ui.panel == "map", "return to the local map")
 	ui.action("back")
 
 	# Separate the two circles while keeping the Bell Altar in view.
@@ -1681,4 +1686,46 @@ func _cantor() -> void:
 	_key(KEY_M)
 	await _capture("altar-map")
 	_key(KEY_M)
+	_key(KEY_S, 20)
+	_key(KEY_E)
+	await _capture("altar-return")
+	_click(Vector2(620, 480))
+	_expect(ui.panel == "travel" and ui.index == 0, "travel defaults to staying")
+	if failed:
+		return
+	await _capture("world-map")
+	_click(Vector2(467, 678))
+	_expect(ui.panel == "altar" and ui.index == 0 and is_same(s, ui.game), "stay at the altar")
+	await _capture("altar-stay")
+	_click(Vector2(620, 480))
+	ui.pad = true
+	var shapes: bool = ui.options.shapes
+	ui.options.shapes = false
+	await _capture("world-letters")
+	ui.options.shapes = true
+	await _capture("world-shapes")
+	ui.options.shapes = shapes
+	_hover(Vector2(755, 678))
+	_expect(ui.index == 1, "hover focuses travel to Frostmere")
+	await _capture("world-depart")
+	_click(Vector2(755, 678))
+	_expect(not ui.panel and Rules.is_frostmere(ui.game.map) and ui.game.tech == s.tech, "travel to Frostmere with research")
+	if failed:
+		return
+	ui.options.zoom = 100
+	await _capture("frostmere-wide")
+	_key(KEY_E)
+	ui.options.zoom = 200
+	await _capture("frostmere-close")
+	_key(KEY_M)
+	await _capture("frostmere-map")
+	_key(KEY_B)
+	await _capture("frostmere-route")
+	_key(KEY_ESCAPE)
+	_key(KEY_M)
+	ui.options.zoom = 100
+	ui.game.nextWeather = 0.0
+	for tick in 130:
+		app.frame(0.1)
+	await _capture("frostmere-snow")
 	ui.to_title()

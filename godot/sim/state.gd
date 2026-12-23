@@ -3,6 +3,7 @@ extends "res://sim/movement.gd"
 const Valley = preload("res://sim/valley.gd")
 const Ashlands = preload("res://sim/ashlands.gd")
 const SaltCoast = preload("res://sim/salt_coast.gd")
+const Frostmere = preload("res://sim/frostmere.gd")
 const HERD_SIZE = 12
 const WILDLIFE = ["deer", "seal", "lizard", "crab"]
 const HIT_FLASH = 0.2
@@ -13,6 +14,7 @@ static func generate_map(seed: int, region := "valley") -> Dictionary:
 	match region:
 		"ashlands": map = Ashlands.new().generate(seed)
 		"salt_coast": map = SaltCoast.new().generate(seed)
+		"frostmere": map = Frostmere.new().generate(seed)
 		_: map = Valley.new().generate(seed)
 	map.structures = {}
 	index_resources(map)
@@ -235,6 +237,7 @@ static func create_game(seed: int, hero: String = "warden", region := "valley") 
 	var altar: Dictionary = map.altar
 	var s := {
 		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
+		"arrival": FIRST_ARRIVAL.duplicate(),
 		"hero": actor(hero, start, 150), "hearth": null,
 		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0, "discovered": false},
 		"buildings": [], "sites": {}, "people": [], "enemies": [], "effects": [], "sounds": [],
@@ -251,6 +254,33 @@ static func create_game(seed: int, hero: String = "warden", region := "valley") 
 		add_settler(s, start)
 	spawn_wildlife(s)
 	return s
+
+
+static func destination(map: Dictionary) -> String:
+	return WORLD_ROUTE[map.get("biome", "valley")]
+
+
+static func travel(s: Dictionary) -> Dictionary:
+	if s.status != "playing" or distance(s.hero, s.altar) > INTERACT_REACH:
+		return {}
+	# Walk all six-digit seeds before repeating, independently of time spent here.
+	var seed := 100000 + posmod(s.seed - 100000 + 104729, 900000)
+	var next := create_game(seed, s.hero.kind, destination(s.map))
+	next.arrival = {"number": s.arrival.number + 1, "techCount": s.tech.size(), "spire": s.sacrificed}
+	next.tech = s.tech.duplicate()
+	next.sacrificed = s.sacrificed
+	next.autoWelcome = s.autoWelcome
+	announce(next, "%s  ·  Map %d" % [region_name(next.map), next.arrival.number], "")
+	return next
+
+
+static func retry(s: Dictionary) -> Dictionary:
+	var run := create_game(s.seed, s.hero.kind, s.map.get("biome", "valley"))
+	# Research is append-only. A retry keeps only the unlocks brought through the altar.
+	run.arrival = s.arrival.duplicate()
+	run.tech = s.tech.slice(0, s.arrival.techCount)
+	run.sacrificed = s.arrival.spire
+	return run
 
 
 static func actor(kind: String, pos: Dictionary, hp: float) -> Dictionary:

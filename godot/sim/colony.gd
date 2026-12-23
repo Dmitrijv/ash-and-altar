@@ -835,7 +835,7 @@ static func _equip(p: Dictionary, kind: String) -> void:
 
 static func sacrifice(s: Dictionary) -> String:
 	if s.sacrificed:
-		return "The altar is silent"
+		return "Night Spire already unlocked"
 	if not s.hearth or distance(s.hero, s.altar) > 48:
 		return "Approach the Old Altar"
 	var available := idle(s)
