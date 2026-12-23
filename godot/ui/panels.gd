@@ -194,6 +194,8 @@ static func modal(c: Paint) -> void:
 				body = "Fish offshore. Big fish can snap the rod."
 			elif Rules.is_frostmere(s.map):
 				body = "Fish bite twice as fast during snowfall."
+			elif Rules.is_riverlands(s.map):
+				body = "Salmon runs yield %d food per cast on the marked fork." % Rules.SALMON_FOOD
 			elif person:
 				body = "%s will bring fish back here." % person.name
 			elif choice.action == "release":
@@ -432,6 +434,10 @@ static func guide(c: Paint) -> void:
 	elif c.ui.game and Rules.is_frostmere(c.ui.game.map):
 		explore = "Explore Frostmere"
 		food = "Research Fishing. Fish bite twice as fast in snow. Keep a settler free to haul."
+	elif c.ui.game and Rules.is_riverlands(c.ui.game.map):
+		explore = "Explore the rivers"
+		food = "Research Fishing. Staff a hut on each fork. Leave a settler free to haul."
+		research = ["Three Fords", "One tower can cover the twin fords. Watch for leaping salmon or check the map. A cloudburst brings %d food per cast on the marked fork." % Rules.SALMON_FOOD]
 	food += " Windmill wheat grows +%d%% on two opposite sides, +%d%% on four. Eat every %ds. Two missed meals kill." % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS, Rules.MEAL]
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
@@ -607,7 +613,11 @@ static func valley(c: Paint) -> void:
 	var ashlands := Rules.is_ashlands(map)
 	var coast := Rules.is_coast(map)
 	var frostmere := Rules.is_frostmere(map)
+	var riverlands := Rules.is_riverlands(map)
 	var gulls := Rules.gale_soon(s)
+	var soon := Rules.salmon_soon(s)
+	var fork := Rules.Riverlands.salmon_run(s, soon)
+	var salmon := Color("ffac76")
 	var tracking: bool = ashlands and Rules.Tech.HUNTING in s.tech
 	var cell := floori(480.0 / map.rows)
 	var width: int = map.cols * cell
@@ -622,6 +632,10 @@ static func valley(c: Paint) -> void:
 	elif coast:
 		terrain.water = Color("235765")
 		terrain.sand = Color("b79867")
+	elif riverlands:
+		ground = Color("4a644a")
+		terrain.water = Color("136373")
+		terrain.meadow = Color("8ba864")
 	c.frame(91, 57, 1098, 583, true)
 	c.draw_set_transform(Vector2(138, 107))
 	c.box(-3, -3, width + 6, 486, Color("a58051"))
@@ -635,6 +649,16 @@ static func valley(c: Paint) -> void:
 		c.box(x, y, cell, cell, terrain[tile])
 		if tile == "mountain" and (i < map.cols or map.tiles[i - map.cols] != tile):
 			c.box(x, y, cell, 3, Color("939fad") if ashlands or frostmere else Color("a19d92"))
+	for spot in fork:
+		var x: int = (spot % map.cols) * cell
+		var y := floori(spot / float(map.cols)) * cell
+		c.box(x, y, cell, cell, Color(salmon, 0.38))
+	for spot in Rules.Riverlands.midstream(fork, map.cols):
+		if (spot % map.cols) % 2:
+			continue
+		var pos := Rules.cell_center(map, spot)
+		marker(c, pos, 7, Paint.INK)
+		marker(c, pos, 5, salmon)
 	var wood := Color("101420") if ashlands else Color("272e24")
 	var colors := {"wood": wood, "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
 	var petals := Color("ff8fc9")
@@ -691,6 +715,8 @@ static func valley(c: Paint) -> void:
 		labels.append(["Ash lizard", Paint.MINT])
 	if coast:
 		labels.append_array([["Planks", salvage.planks], ["Mussels", salvage.mussels]])
+	if fork:
+		labels.append(["Salmon soon" if soon else "Salmon run", salmon])
 	if s.altar.discovered:
 		labels.insert(1, ["Old Altar", Color("dd98ff")])
 	if s.hearth:
@@ -706,7 +732,7 @@ static func valley(c: Paint) -> void:
 	elif frostmere:
 		labels.append_array([["Snowdrift", terrain.meadow], ["Mountain", terrain.mountain], ["Spring", terrain.water]])
 	else:
-		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
+		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["River" if riverlands else "Lake", terrain.water]])
 	var spacing := mini(47, floori(374.0 / (labels.size() - 1)))
 	for i in labels.size():
 		var y := 219 + i * spacing

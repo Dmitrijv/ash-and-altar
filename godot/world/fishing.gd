@@ -7,6 +7,7 @@ const SLIPWAY = preload("res://art/slipway.png")
 const SLIPWAY_FRAME = {Vector2.LEFT: 0, Vector2.RIGHT: 1, Vector2.UP: 2, Vector2.DOWN: 3}
 const FOAM = Color("d7fff1")
 const SILVER = Color("87d9d4")
+const SALMON = Color("ff9655")
 const SCHOOL_FADE = 1.0
 const FIN_ORBIT = Vector2(12, 6)
 const STRUGGLE_START = Rules.CAST_TIME - 3.0
@@ -38,6 +39,9 @@ static func _fish(c: CanvasItem, at: Vector2, facing: int, color: Color, alpha :
 static func schools(c: CanvasItem, run: Dictionary, view: Rect2, time: float) -> void:
 	var map: Dictionary = run.map
 	var bounds := view.grow(Rules.TILE)
+	var fork := Rules.Riverlands.salmon_run(run, Rules.salmon_soon(run))
+	if fork:
+		_salmon(c, map, fork, bounds, view.position, time)
 	var change: Dictionary = map.schoolChange
 	var fade := 1.0
 	var incoming := -1
@@ -47,7 +51,33 @@ static func schools(c: CanvasItem, run: Dictionary, view: Rect2, time: float) ->
 		if fade < 1 and change.from >= 0:
 			_school(c, run, change.from, bounds, view.position, time, 1 - fade)
 	for cell: int in map.schools:
-		_school(c, run, cell, bounds, view.position, time, fade if cell == incoming else 1.0)
+		if cell not in fork:
+			_school(c, run, cell, bounds, view.position, time, fade if cell == incoming else 1.0)
+
+
+static func _salmon(c: CanvasItem, map: Dictionary, fork: PackedInt32Array, bounds: Rect2,
+		origin: Vector2, time: float) -> void:
+	var cols: int = map.cols
+	for cell in Rules.Riverlands.midstream(fork, cols):
+		var x := cell % cols
+		var center := (Vector2(x, cell / cols) + Vector2(0.5, 0.5)) * Rules.TILE
+		if not bounds.has_point(center):
+			continue
+		var phase := fposmod(time * 0.85 + x * 0.38, 1.0)
+		var t := minf(phase / 0.68, 1.0)
+		var pos := center + Vector2(9 - 18 * t, 5 * sin(x * 2))
+		var splash := 1.0 - smoothstep(0.68, 1.0, phase)
+		c.draw_set_transform(pos - origin, 0, Vector2(1, 0.35))
+		c.draw_arc(Vector2.ZERO, 6 + 12 * (1 - splash), 0, TAU, 15, Color(FOAM, 0.8 * splash), 2)
+		if t < 1:
+			var height := 4 * t * (1 - t) * (13 + x % 5)
+			c.draw_set_transform(pos - origin - Vector2(0, height), (0.5 - t) * 1.7, Vector2(1.7, 1.5))
+			_fish(c, Vector2.ZERO, -1, SALMON)
+		else:
+			for i in 4:
+				var spray := Vector2((i - 1.5) * 10, -(i % 2 + 1) * 21 * splash) * (1 - splash)
+				c.draw_rect(Rect2(spray, Vector2(2, 5)), Color(FOAM, splash))
+	c.draw_set_transform(-origin)
 
 
 static func _school(c: CanvasItem, run: Dictionary, cell: int, bounds: Rect2,

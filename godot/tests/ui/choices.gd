@@ -148,7 +148,7 @@ static func _salt_coast() -> String:
 	var ui := Controller.new(Test.Memory.new(), 471064)
 	ui.action("accept")
 	var input := Controls.new(ui)
-	for expected: String in ["ashlands", "salt_coast", "frostmere", "valley", "ashlands", "salt_coast"]:
+	for expected: String in ["ashlands", "salt_coast", "frostmere", "riverlands", "valley", "ashlands", "salt_coast"]:
 		Test._tap(input, KEY_M)
 		if ui.region != expected or ui.seed != 471064:
 			return "M should cycle all regions without changing the seed"
@@ -215,7 +215,7 @@ static func _travel() -> String:
 	if not ui.error_time or ui.panel != "travel" or not is_same(ui.game, s) or memory.saved != before:
 		return "save failure lost the current settlement"
 	memory.writable = true
-	for region: String in ["frostmere", "salt_coast", "ashlands", "valley"]:
+	for region: String in ["frostmere", "salt_coast", "riverlands", "ashlands", "valley"]:
 		if not ui.panel:
 			s.hero.x = s.altar.x
 			s.hero.y = s.altar.y
@@ -233,7 +233,7 @@ static func _travel() -> String:
 			return "settlement leaked across maps"
 		ui.load_journey(2)
 		s = ui.game
-	if s.seed == 471064 or s.arrival.number != 5:
+	if s.seed == 471064 or s.arrival.number != 6:
 		return "the next circuit reused the starting valley"
 	s.tech.append(Rules.Tech.FARMING)
 	ui.open("lost")

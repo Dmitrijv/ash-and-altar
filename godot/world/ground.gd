@@ -52,6 +52,18 @@ const SPRING := [
 	Color("103552"), Color("144762"), Color("175a72"), Color("207485"),
 	Color("308d97"), Color("54adb1"), Color("90d5d0"),
 ]
+const PASTURE := [
+	Color("243c36"), Color("2c483a"), Color("34533f"), Color("416047"), Color("526e49"),
+	Color("647c51"), Color("758957"), Color("88995f"), Color("a5ab70"),
+]
+const FLOODPLAIN := [
+	Color("304838"), Color("39573b"), Color("46663e"), Color("537944"), Color("6b8c48"),
+	Color("819e50"), Color("9bb05d"), Color("adba6b"), Color("cbc77d"),
+]
+const RIVER := [
+	Color("103c49"), Color("144957"), Color("185965"), Color("226975"),
+	Color("337d7e"), Color("519e91"), Color("93cdb0"),
+]
 const SCORIA_OFFSET := 18
 const ASHLANDS := [
 	Color("212735"), Color("282f3e"), Color("303949"), Color("374151"), Color("3e4a5b"),
@@ -78,6 +90,7 @@ var _indices := PackedByteArray()
 var _ashlands := false
 var _coast := false
 var _frostmere := false
+var _riverlands := false
 
 
 func _random() -> float:
@@ -103,8 +116,8 @@ func _field(scale: int, stretch := 1, tiles: Array = [], kind := "") -> PackedFl
 		for x in stride:
 			if tiles.is_empty():
 				grid[x] = _random()
-			elif _coast and kind == "water":
-				# Extend the sea past the map edge so the foam follows only real beaches.
+			elif (_coast or _riverlands) and kind == "water":
+				# Extend open water past the map edge so it doesn't end in a false bank.
 				var col := clampi(x - 1, 0, stride - 3)
 				var row := clampi(y - 1, 0, rows - 3)
 				grid[x] = float(tiles[row * (stride - 2) + col] == kind)
@@ -157,6 +170,9 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 		land = SNOW
 		bank = ICE
 		lake = SPRING
+	elif _riverlands:
+		land = PASTURE + EARTH + FLOODPLAIN
+		lake = RIVER
 	var width := _width
 	var top := index * STRIP_HEIGHT
 	var end := mini(top + STRIP_HEIGHT, _height)
@@ -462,7 +478,10 @@ func _details() -> void:
 		elif _coast and d <= 0 and (_indices[index] >= SAND_OFFSET or d >= -2):
 			_beach(x, y)
 		elif d > 4:
-			if not _roll(4):
+			if _riverlands and not _roll(5):
+				_rect(Color("b4fbe44a"), x, y, 4 + _roll(17))
+				_rect(Color("c9ffef60"), x + 5, y - 2, 1 + _roll(7))
+			elif not _roll(4):
 				_rect(Color("b7c5bb3b"), x, y, 2 + _roll(11))
 				_rect(Color("14283169"), x - 1, y + 1, 1 + _roll(7))
 			if not _roll(18):
@@ -511,6 +530,7 @@ func paint(map: Dictionary) -> void:
 	_ashlands = Data.is_ashlands(map)
 	_coast = Data.is_coast(map)
 	_frostmere = Data.is_frostmere(map)
+	_riverlands = Data.is_riverlands(map)
 	motes.clear()
 	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
 	_base(map.tiles)

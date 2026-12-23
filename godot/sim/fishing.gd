@@ -49,9 +49,11 @@ static func school_reserved(s: Dictionary, spot: int) -> bool:
 	return false
 
 
-static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, lake: PackedInt32Array) -> void:
+static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, dock: int, lake: PackedInt32Array) -> void:
 	var banks := []
 	var schools := []
+	var salmon := []
+	var run := Riverlands.salmon_run(s)
 	var occupied := {}
 	for b in s.buildings:
 		occupied[_index(s.map, b.x, b.y)] = true
@@ -68,27 +70,37 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, lake: PackedIn
 			if not land(s.map, pos.x, pos.y) or not _clear(s.map, hut, pos):
 				continue
 			var bank := _index(s.map, pos.x, pos.y)
-			if bank == p.get("bank") or occupied.has(bank) or s.map.structures.has(bank):
+			if occupied.has(bank) or s.map.structures.has(bank):
 				continue
 			for spot in neighbors(s.map, bank):
 				if lake[spot] < 0:
 					continue
 				var choice := {"bank": bank, "spot": spot}
-				if spot in s.map.schools and not school_reserved(s, spot):
+				if spot in run and not school_reserved(s, spot):
+					salmon.append(choice)
+				elif bank == p.get("bank"):
+					continue
+				elif spot in s.map.schools and not school_reserved(s, spot):
 					schools.append(choice)
 				else:
 					banks.append(choice)
+	if not salmon and dock in run and not school_reserved(s, dock):
+		p.bank = _index(s.map, hut.x, hut.y)
+		p.spot = dock
+		return
 	var choices: Array = schools if schools else banks
+	if salmon:
+		choices = salmon
 	if not choices:
 		# On a single usable bank, the hut's own waterline is always reachable.
-		choices.append({"bank": _index(s.map, hut.x, hut.y), "spot": berth(s.map, hut)})
+		choices.append({"bank": _index(s.map, hut.x, hut.y), "spot": dock})
 	p.merge(choices[floori(random(s) * choices.size())], true)
 
 
-static func _launch(s: Dictionary, p: Dictionary, dock: int, lake: PackedInt32Array) -> void:
+static func _boat_target(s: Dictionary, p: Dictionary, lake: PackedInt32Array, spots: Array) -> int:
 	var best := INF
 	var target := -1
-	for cell: int in s.map.schools:
+	for cell: int in spots:
 		if lake[cell] < 0 or school_reserved(s, cell):
 			continue
 		var distance_to := distance(p, cell_center(s.map, cell))
@@ -96,6 +108,14 @@ static func _launch(s: Dictionary, p: Dictionary, dock: int, lake: PackedInt32Ar
 		if score < best:
 			best = score
 			target = cell
+	return target
+
+
+static func _launch(s: Dictionary, p: Dictionary, dock: int, lake: PackedInt32Array) -> void:
+	var run := Riverlands.salmon_run(s)
+	var target := _boat_target(s, p, lake, Array(run)) if run else -1
+	if target < 0:
+		target = _boat_target(s, p, lake, s.map.schools)
 	if target < 0:
 		var open := []
 		for cell in lake.size():
@@ -198,7 +218,7 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 		if boat:
 			_launch(s, p, dock, lake)
 		else:
-			_shore(s, p, hut, lake)
+			_shore(s, p, hut, dock, lake)
 	if p.has("voyage"):
 		if not _row(s.map, p, hut, dt):
 			return
@@ -216,8 +236,9 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 	if p.work < CAST_TIME:
 		return
 	p.work = 0.0
+	var salmon: bool = p.spot in Riverlands.salmon_run(s)
 	var school: bool = p.spot in s.map.schools
-	if school:
+	if school and not salmon:
 		s.map.schools.erase(p.spot)
 		if p.spot in s.map.finCells and random(s) < BIG_FISH_ESCAPE:
 			p.brokenRod = true
@@ -227,10 +248,14 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 			return
 	if not p.has("voyage"):
 		p.erase("spot")
-	if not school and random(s) >= CATCH_CHANCE:
+	if not salmon and not school and random(s) >= CATCH_CHANCE:
 		effect(s, "ring", spot, spot, "#93c6d9")
 		return
 	p.carrying = "food"
+	if salmon:
+		p.load = SALMON_FOOD
+		effect(s, "catch", spot, p, "#ff9655", 0.5)
+		return
 	p.load = SCHOOL_FOOD if school else CATCH_FOOD
 	if school and random(s) < SCHOOL_BONUS_CHANCE:
 		p.driftwood = true
@@ -249,4 +274,4 @@ static func delivered(s: Dictionary, p: Dictionary, hut: Dictionary) -> void:
 		s.stock.wood += 2
 		announce(s, "Driftwood in the catch  ·  +%d food  ·  +2 timber" % p.load, "")
 	else:
-		post_news(s, "Fish", "food", p.load)
+		post_news(s, "Salmon" if p.load == SALMON_FOOD else "Fish", "food", p.load)

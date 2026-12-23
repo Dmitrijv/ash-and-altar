@@ -7,6 +7,7 @@ const Hud = preload("res://ui/hud.gd")
 const Menus = preload("res://ui/menus.gd")
 const Rules = preload("res://sim/rules.gd")
 const Fixtures = preload("res://tests/fixtures.gd")
+const Riverlands = preload("res://tests/sim/riverlands.gd")
 
 var app: Node
 var captures := ProjectSettings.globalize_path("res://../output/godot-captures/ui")
@@ -376,6 +377,8 @@ func _route() -> void:
 			await _ash_food()
 		if not failed:
 			await _salt_coast()
+		if not failed:
+			await _riverlands()
 		if not failed:
 			await _expedition()
 		if not failed:
@@ -763,6 +766,61 @@ func _salt_coast() -> void:
 	_expect(not Fixtures.build(s, "tavern", Rules.suggested_site(s, "tavern")), "build a coastal Tavern")
 	ui.open("tavern")
 	await _capture("coast-tavern")
+	ui.open("travel")
+	ui.focus(1)
+	await _capture("coast-riverlands")
+	ui.to_title()
+
+
+func _riverlands() -> void:
+	var ui: RefCounted = app.ui
+	ui.open("select")
+	for i in 3:
+		_key(KEY_M)
+	await _capture("river-switch")
+	_click(Vector2(678, 674))
+	await _capture("river-heroes")
+	_click(Vector2(640, 200))
+	var s: Dictionary = ui.game
+	_expect(Rules.is_riverlands(s.map) and s.seed == 471064, "click to choose Riverlands")
+	if failed:
+		return
+	ui.options.zoom = 100
+	await _capture("river-wide")
+	s.hero.x = Rules.cell_center(s.map, s.map.forks[0][0]).x
+	app.frame(0.1)
+	await _capture("river-meadow")
+	_key(KEY_E)
+	s.nextWeather = s.elapsed + 5.0
+	app.frame(0.1)
+	_key(KEY_M)
+	await _capture("river-map")
+	_key(KEY_B)
+	await _capture("river-route")
+	_key(KEY_ESCAPE)
+	_key(KEY_M)
+	var fork := Rules.Riverlands.salmon_run(s, true)
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FISHING]
+	var bank := Riverlands._bank(s, fork)
+	_expect(bank and not Fixtures.build(s, "fishery", bank), "build on the marked fork")
+	if failed:
+		return
+	var hut: Dictionary = s.buildings.back()
+	Rules.assign(s, hut)
+	s.hero.x = bank.x
+	s.hero.y = bank.y + Rules.TILE
+	ui.options.zoom = 200
+	await _capture("river-close")
+	for tick in 130:
+		app.frame(0.1)
+	_expect(Rules.Riverlands.salmon_run(s) == fork, "cloudburst follows the marked fork")
+	await _capture("river-salmon")
+	ui.options.zoom = 100
+	await _capture("river-storm")
+	ui.open("guide")
+	ui.action("right")
+	ui.action("right")
+	await _capture("river-guide")
 	ui.to_title()
 
 

@@ -7,6 +7,9 @@ const PLANTS := preload("res://art/plants.png")
 const ASHLANDS := preload("res://art/ashlands.png")
 const ASH_PLANTS := preload("res://art/ash-plants.png")
 const COAST := preload("res://art/salt-coast.png")
+const WILLOWS := preload("res://art/willows.png")
+const WILLOW_FIRST := 64
+const WILLOW_COUNT := 6
 const FRAMES := {
 	"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31],
 	"bilberries": [32, 32], "hazel": [33, 33],
@@ -43,6 +46,8 @@ static func _cell(frame: int) -> Vector2:
 
 
 static func _source_cell(frame: int) -> Vector2:
+	if frame >= WILLOW_FIRST:
+		return _cell(frame - WILLOW_FIRST) * CELL
 	if frame >= 57:
 		return _cell(frame - 57) * CELL
 	if frame >= 53:
@@ -54,8 +59,8 @@ static func _source_cell(frame: int) -> Vector2:
 # branches remain continuous.
 static func _shadows_sheet() -> ImageTexture:
 	var source := SHEET.get_image()
-	var result := Image.create_empty(768, 320, false, Image.FORMAT_RGBA8)
-	for frame in 64:
+	var result := Image.create_empty(768, 360, false, Image.FORMAT_RGBA8)
+	for frame in WILLOW_FIRST + WILLOW_COUNT:
 		if frame == 32:
 			source = PLANTS.get_image()
 		elif frame == ASH_FIRST:
@@ -64,6 +69,8 @@ static func _shadows_sheet() -> ImageTexture:
 			source = ASH_PLANTS.get_image()
 		elif frame == 57:
 			source = COAST.get_image()
+		elif frame == WILLOW_FIRST:
+			source = WILLOWS.get_image()
 		var src := Vector2i(_source_cell(frame))
 		var dest := Vector2i(_cell(frame) * SHADOW)
 		for y in range(9, 34):
@@ -132,6 +139,8 @@ static func variant_for(seed_value: int, node: Dictionary, region := "valley") -
 	elif region == "salt_coast" and node.kind == "wood":
 		var pine := _coastal_pine(seed_value, node)
 		frames = [pine, pine]
+	elif region == "riverlands" and node.kind == "wood":
+		frames = [WILLOW_FIRST, WILLOW_FIRST + WILLOW_COUNT - 1]
 
 	var frame: int = frames[0] + floori(random.call() * (frames[1] - frames[0] + 1))
 	var x := int(node.x) + floori(random.call() * 9) - 4
@@ -190,7 +199,9 @@ func _load_map(map: Dictionary) -> void:
 static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1, trees: Texture2D = SHEET) -> void:
 	var src := Rect2(_source_cell(frame), CELL)
 	var texture := trees if frame < LOG_FRAME else SHEET
-	if frame >= 57:
+	if frame >= WILLOW_FIRST:
+		texture = WILLOWS
+	elif frame >= 57:
 		texture = COAST
 	elif frame >= 53:
 		texture = ASH_PLANTS
@@ -208,6 +219,7 @@ static func preview_resource(canvas: CanvasItem, kind: String, foot: Vector2, st
 
 func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
 	var coast := Data.is_coast(_map)
+	var riverlands := Data.is_riverlands(_map)
 	if coast:
 		# The northern strip is open water on every coast.
 		var left := clampf(view.position.x, 0, size.x - view.size.x)
@@ -224,12 +236,12 @@ func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
 			if _ashlands and n % 3:
 				continue
 			var frame := ASH_FIRST + 2 + n % 8 if _ashlands else n % 11
-			if coast:
+			if coast or riverlands:
 				var col := clampi(floori(x / float(Data.TILE)), 0, _map.cols - 1)
 				var row := clampi(floori(y / float(Data.TILE)), 0, _map.rows - 1)
 				if _map.tiles[row * _map.cols + col] == "water":
 					continue
-				frame = 61 + n % 3
+				frame = WILLOW_FIRST + n % WILLOW_COUNT if riverlands else 61 + n % 3
 			_object(canvas, Vector2(x + n % 13, y + n % 7), frame, 1.0, 1, _trees)
 	canvas.draw_rect(view, Color("0c11166e") if coast else Color("0c1116ae"))
 
@@ -340,6 +352,8 @@ func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: 
 		var texture := ASHLANDS if _ashlands else _trees
 		if Data.is_coast(_map):
 			texture = COAST
+		elif Data.is_riverlands(_map):
+			texture = WILLOWS
 		var src := _source_cell(v.z)
 		var tint := Color(Color.WHITE, 1 - smoothstep(0.0, 0.22, landed))
 		var roots := Vector2(CELL.x, CELL.y - pivot.y)

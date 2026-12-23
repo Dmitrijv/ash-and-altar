@@ -11,11 +11,11 @@ $godot = './output/godot-tools/Godot_v4.8-stable_win64_console.exe'
 
 To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved map.
 
-On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands, Salt Coast and Frostmere without changing the seed. Each new journey defaults to the Valley.
+On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands, Salt Coast, Frostmere and Riverlands without changing the seed. Each new journey defaults to the Valley.
 
 ## World map and the Old Altar
 
-Open the local map with **M / RB / R1**, then press **B / X / Square** to preview the route. Travel follows **Valley → Frostmere → Salt Coast → Ashlands → Valley**. Each crossing generates a new map, including the next time you visit a region.
+Open the local map with **M / RB / R1**, then press **B / X / Square** to preview the route. Travel follows **Valley → Frostmere → Salt Coast → Riverlands → Ashlands → Valley**. Each crossing generates a new map, including the next time you visit a region.
 
 Find the Old Altar and interact with **E / A / Cross**. Choose **World map**, then **Travel** to leave. You can travel while scouting, after settling or in endless play. The altar defaults to **Leave in peace** and the crossing defaults to **Stay here**. An offering unlocks the Night Spire and is optional.
 
@@ -38,6 +38,12 @@ On Wreck Strand, settle beside the fishing inlet or follow the beach toward the 
 The first wreck starts with six timber and the mussel bed beside it holds eight food. **Salvage planks** and **Gather mussels** in Work choose the shortest walk from the hearth. Interact at a site to pick it yourself. A woodcutter or forager can bring home the matching load in one trip. Other workers need two.
 
 The first gale is due four minutes after settlement. Gulls circle the wrecks and the map shows all three pairs of sites 30 seconds before a gale is due. Raids and other events can delay it. A gale refills unclaimed sites and leaves active jobs alone. Supplies stay until gathered.
+
+## Riverlands
+
+On Three Fords, a posted archer in a Watchtower between the twin crossings can cover both approaches. The wider meadow by the third ford has room for a Fisherman's Hut on each fork. Research Fishing and leave a settler free to collect the catch.
+
+The first cloudburst is due four minutes after settlement. Leaping salmon and orange diamonds on the local map mark the next fork 30 seconds ahead. Raids and other events can delay the storm. While it lasts, shore and boat fishers favor the marked water. Each cast finished there brings seven food back to the hut. The next cloudburst favors the opposite fork.
 
 ## The Ashlands
 
@@ -172,7 +178,7 @@ The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and 
 
 **Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Three-night demo journeys, including imported browser saves, require a new journey. Their files stay on disk and reserve their slots. Existing 15-night journeys, endless continuations of those journeys and settings carry over.
 
-The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map's `biome` is `ashlands`, `salt_coast` or `frostmere`. Maps without this field use the Valley.
+The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map's `biome` is `ashlands`, `salt_coast`, `frostmere` or `riverlands`. Maps without this field use the Valley.
 
 The `arrival` record stores the map number, the number of completed projects carried over at arrival and whether the Night Spire was already unlocked. Keep completed projects in learning order for retries. Older campaigns begin on map 1 in their saved region.
 

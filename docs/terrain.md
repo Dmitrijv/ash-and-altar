@@ -25,6 +25,10 @@ Light comes from the upper left. Draw the object and its own shading. The game c
 
 [Terrain](../godot/world/terrain.gd) uses frames 0–11 for Frostmere's forest and adds snow to exposed edges and bright needles at runtime. Check that tree trunks stay dark as they fall. [Ground](../godot/world/ground.gd) paints snowdrifts, ice shelves and open springs. [Mountains](../godot/world/mountains.gd) lowers the snow line.
 
+## Riverlands
+
+[willows.png](../godot/art/willows.png) holds six trees in one row of 64 × 80 cells with pivot (32, 70). Frames 64–69 share the Valley's fallen log. Check the hanging branches against the banks and the orange salmon against the water during a cloudburst.
+
 ## Salt Coast
 
 [salt-coast.png](../godot/art/salt-coast.png) uses seven 64 × 80 cells in one row with pivot (32, 70). Frames 57–58 show a wreck with and without loose planks. Frames 59–60 show a full and empty mussel bed. Frames 61–63 are windblown pines. Keep the red pennant visible above the surf. [Ground](../godot/world/ground.gd) paints sand and shingle. The [surf shader](../godot/world/surf.gdshader) uses the water mask for foam and whitecaps.

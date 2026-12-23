@@ -219,6 +219,10 @@ static func clock(c: Paint, s: Dictionary) -> void:
 	var weather: String = "Blooms %ds" % blooms if blooms else s.weather.capitalize()
 	if Rules.gale_soon(s):
 		weather = "Gale soon"
+	elif Rules.salmon_soon(s):
+		weather = "Salmon soon"
+	elif Rules.is_riverlands(s.map) and s.weather == "storm":
+		weather = "Salmon run"
 	var label := "%s %d · %s" % ["Night" if dark else "Day", s.day, weather]
 	var countdown := "%s in %d:%02d" % [until, floori(left / 60.0), left % 60] if s.hearth else "Morning"
 	c.frame(1030, 28, 212, 54)

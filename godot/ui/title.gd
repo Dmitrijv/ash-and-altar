@@ -178,6 +178,9 @@ static func select(c: Paint) -> void:
 		"frostmere":
 			features = "Defend three crossings. Fish bite twice as fast in snow."
 			color = Color("b1e6ff")
+		"riverlands":
+			features = "Hold the fords or fish the salmon run in a cloudburst"
+			color = Color("87e4c8")
 	c.text("%s  %d     ·     %s" % [region, ui.seed, features], 640, 627, 27, color, CENTER)
 	c.hint("back", "Back", 181, 674, true)
 	c.hint("build", "Reroll seed", 364, 674, true)

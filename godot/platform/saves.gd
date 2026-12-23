@@ -32,6 +32,7 @@ static func encode_run(run: Dictionary) -> String:
 	data.map.erase("schoolPools")
 	data.map.erase("schoolChange")
 	data.map.erase("finCells")
+	data.map.erase("forks")
 	data.effects = []
 	data.sounds = []
 	return JSON.stringify(data, "", false, true)
@@ -208,7 +209,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var ashlands := Rules.is_ashlands(valley)
 	var coast := Rules.is_coast(valley)
 	var frostmere := Rules.is_frostmere(valley)
-	if valley.has("biome") and not ashlands and not coast and not frostmere:
+	var riverlands := Rules.is_riverlands(valley)
+	if valley.has("biome") and not ashlands and not coast and not frostmere and not riverlands:
 		return false
 	var tiles := ["ash", "scoria", "magma", "mountain"] if ashlands else ["grass", "meadow", "water", "mountain"]
 	if coast:
@@ -224,6 +226,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			layouts = ["Wreck Strand"]
 		elif frostmere:
 			layouts = ["Three Narrows"]
+		elif riverlands:
+			layouts = ["Three Fords"]
 		if valley.get("layout") not in layouts or not valley.get("sites") is Array or valley.sites.size() != 2:
 			return false
 		for p: Variant in valley.sites:
@@ -231,7 +235,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 		if valley.sites[0] == valley.sites[1] or not valley.has("altar"):
 			return false
-	elif coast or frostmere or valley.has("sites") or valley.has("layout"):
+	elif coast or frostmere or riverlands or valley.has("sites") or valley.has("layout"):
 		return false
 	if valley.has("altar") and (not _position(valley.altar, valley) or Rules.distance(valley.altar, s.altar) != 0):
 		return false
@@ -440,6 +444,10 @@ static func _water_cells(map: Dictionary, cells: Array) -> bool:
 	return true
 
 
+static func _catch_size(map: Dictionary, food: int) -> bool:
+	return food in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD] or (food == Rules.SALMON_FOOD and Rules.is_riverlands(map))
+
+
 static func _hut(s: Dictionary, hut: Dictionary, jobs: Dictionary) -> bool:
 	if not Rules.land(s.map, hut.x, hut.y) or Rules.Fishing.berth(s.map, hut) < 0:
 		return false
@@ -456,7 +464,7 @@ static func _hut(s: Dictionary, hut: Dictionary, jobs: Dictionary) -> bool:
 		if not fish.has(id):
 			continue
 		var cargo: Variant = fish[id]
-		if not _fields(cargo, ["food"]) or cargo.get("id") != id or cargo.food not in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD]:
+		if not _fields(cargo, ["food"]) or cargo.get("id") != id or not _catch_size(s.map, cargo.food):
 			return false
 		if cargo.has("driftwood") and (cargo.driftwood != true or cargo.food != Rules.SCHOOL_FOOD):
 			return false
@@ -469,7 +477,7 @@ static func _hut(s: Dictionary, hut: Dictionary, jobs: Dictionary) -> bool:
 	for item: Variant in hut.get("catches", []):
 		if not _fields(item, ["food"], ["time"]) or item.time < 0 or item.time > s.elapsed:
 			return false
-		if item.food not in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD]:
+		if not _catch_size(s.map, item.food):
 			return false
 	return true
 
@@ -479,7 +487,7 @@ static func _fisherman(s: Dictionary, p: Dictionary) -> bool:
 	var hut: Dictionary = Rules.employed_at(s, p)
 	if (p.carrying or p.has("spot")) and Rules.hut_loads(s, hut).size() >= Rules.storage_capacity(s):
 		return false
-	if p.carrying != null and (p.carrying != "food" or p.load not in [Rules.CATCH_FOOD, Rules.SCHOOL_FOOD]):
+	if p.carrying != null and (p.carrying != "food" or not _catch_size(map, p.load)):
 		return false
 	if p.has("driftwood") and (p.driftwood != true or p.load != Rules.SCHOOL_FOOD):
 		return false

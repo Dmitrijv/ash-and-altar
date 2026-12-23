@@ -23,6 +23,8 @@ const CONSOLE_RAIDS = {"S": 3, "M": 6, "L": 10, "XL": 16, "XXL": 28}
 
 
 static func forecasts(map: Dictionary) -> Dictionary:
+	if is_riverlands(map):
+		return Riverlands.FORECASTS
 	if is_frostmere(map):
 		return FROST_FORECASTS
 	if is_coast(map):
@@ -44,6 +46,8 @@ static func _next_weather(s: Dictionary) -> String:
 		first = "gale"
 	elif is_frostmere(s.map):
 		first = "snow"
+	elif is_riverlands(s.map):
+		first = "storm"
 	var index: int = s.front % order.size()
 	var batch: int = s.front - index
 	var draw := random_stream(hash([s.seed, batch]))
@@ -64,6 +68,10 @@ static func _next_weather(s: Dictionary) -> String:
 
 static func gale_soon(s: Dictionary) -> bool:
 	return is_coast(s.map) and s.nextWeather - s.elapsed <= 30.0 and _next_weather(s) == "gale"
+
+
+static func salmon_soon(s: Dictionary) -> bool:
+	return is_riverlands(s.map) and s.nextWeather - s.elapsed <= 30.0 and _next_weather(s) == "storm"
 
 
 static func _update_weather(s: Dictionary) -> void:

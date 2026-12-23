@@ -4,6 +4,7 @@ const Valley = preload("res://sim/valley.gd")
 const Ashlands = preload("res://sim/ashlands.gd")
 const SaltCoast = preload("res://sim/salt_coast.gd")
 const Frostmere = preload("res://sim/frostmere.gd")
+const Riverlands = preload("res://sim/riverlands.gd")
 const HERD_SIZE = 12
 const WILDLIFE = ["deer", "seal", "lizard", "crab"]
 const HIT_FLASH = 0.2
@@ -15,6 +16,7 @@ static func generate_map(seed: int, region := "valley") -> Dictionary:
 		"ashlands": map = Ashlands.new().generate(seed)
 		"salt_coast": map = SaltCoast.new().generate(seed)
 		"frostmere": map = Frostmere.new().generate(seed)
+		"riverlands": map = Riverlands.new().generate(seed)
 		_: map = Valley.new().generate(seed)
 	map.structures = {}
 	index_resources(map)
@@ -82,6 +84,8 @@ static func _water_areas(map: Dictionary, fill_puddles: bool) -> PackedInt32Arra
 
 static func index_water(map: Dictionary, fill_puddles := false) -> void:
 	var areas := _water_areas(map, fill_puddles)
+	if is_riverlands(map):
+		map.forks = Riverlands.forks(map)
 	# Shorelines stay fixed. Preserve cell order for the seeded school draws.
 	var shallows := PackedInt32Array()
 	var deep := PackedInt32Array()

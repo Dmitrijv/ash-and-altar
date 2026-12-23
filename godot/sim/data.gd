@@ -344,6 +344,7 @@ const CAST_TIME = 15.0
 const CATCH_CHANCE = 0.75
 const CATCH_FOOD = 3
 const SCHOOL_FOOD = 5
+const SALMON_FOOD = 7
 const SCHOOL_BONUS_CHANCE = 0.25
 const SCHOOL_INTERVAL = 45.0
 const MIN_POND_TILES = 9
@@ -356,9 +357,13 @@ const SETTLER_HEALTH = 55
 const VALLEY_SIZE := Vector2i(120, 80)
 const VALLEY_VERSION = 3
 const START = {"x": 1452, "y": 972}
-const REGIONS = {"valley": "Valley", "ashlands": "Ashlands", "salt_coast": "Salt Coast", "frostmere": "Frostmere"}
+const REGIONS = {
+	"valley": "Valley", "ashlands": "Ashlands", "salt_coast": "Salt Coast",
+	"frostmere": "Frostmere", "riverlands": "Riverlands",
+}
 const WORLD_ROUTE = {
-	"valley": "frostmere", "frostmere": "salt_coast", "salt_coast": "ashlands", "ashlands": "valley",
+	"valley": "frostmere", "frostmere": "salt_coast", "salt_coast": "riverlands",
+	"riverlands": "ashlands", "ashlands": "valley",
 }
 const FIRST_ARRIVAL = {"number": 1, "techCount": 0, "spire": false}
 const INTERACT_REACH = 37
@@ -374,6 +379,10 @@ static func is_coast(map: Dictionary) -> bool:
 
 static func is_frostmere(map: Dictionary) -> bool:
 	return map.get("biome") == "frostmere"
+
+
+static func is_riverlands(map: Dictionary) -> bool:
+	return map.get("biome") == "riverlands"
 
 
 static func region_name(map: Dictionary) -> String:

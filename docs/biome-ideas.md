@@ -1,6 +1,6 @@
 # Biome ideas for Ash & Altar
 
-**[Wreck Strand](godot.md#salt-coast) is playable on the Salt Coast.** Fish in a sheltered inlet or collect timber on the exposed beach. On the proposed Seal Ring the same shore curves back on itself, so one tower can cover two approaches. For a smaller experiment, try [Windfall](#orchard-country) in the Valley or [The Cauldron](#the-ashlands) in the Ashlands.
+**[Wreck Strand](godot.md#salt-coast) and [Three Fords](godot.md#riverlands) are playable.** Fish in a sheltered inlet or collect timber on the exposed beach. On the proposed Seal Ring the same shore curves back on itself, so one tower can cover two approaches. For a smaller experiment, try [Windfall](#orchard-country) in the Valley or [The Cauldron](#the-ashlands) in the Ashlands.
 
 The [Path of Exile 1 Atlas](#atlas-index) inspired these 17 biomes and 49 layouts. In A&A, a good map makes the same road matter twice. Workers haul supplies along it by day, then raiders march down it at night.
 
@@ -22,7 +22,7 @@ Salt bleaches the pines above the wrecks. Fishing families, seals and goblin wre
 
 A braided river runs through willow pasture. Ferrymen and goblin poachers watch otters for signs of fish. **Cloudbursts** send salmon up one fork. A line of leaping fish shows which bank will get the run.
 
-**Three Fords.** Two fords lie within bowshot of the same knoll. Settle there for an easy defense, or take the wide meadow at the third ford for fishing access to both forks.
+**[Three Fords](godot.md#riverlands).** Two fords lie within bowshot of the same knoll. Settle there for an easy defense, or take the wide meadow at the third ford for fishing access to both forks.
 
 **Mill Race.** A millstream runs beside the main channel. During rain the old waterwheel boosts a Lumber Mill's timber yield. The wheel takes up the best fishing bank.
 

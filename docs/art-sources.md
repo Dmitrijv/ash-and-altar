@@ -6,7 +6,7 @@ OpenAI’s built-in image generation tool produced [title.png](../godot/art/titl
 
 The actors, buildings, terrain and animations are original pixel art drawn in code. AI tools assisted with this artwork, the interface and sound effects during development. The game uses no live generative AI. See [sprites](sprites.md) and [terrain](terrain.md) for PNG replacement. The README image is a screenshot of the Godot game.
 
-The [Salt Coast wrecks and mussel beds](../godot/art/salt-coast.png) and [seal animation](../godot/art/seal.png) were drawn in JavaScript. OpenAI’s built-in image generation tool produced the coastal pines using the original Salt Coast and Valley terrain sheets as references. The pines were reduced to an 11-color palette and their trunks and roots were redrawn at game scale. Edit the PNGs directly.
+The [Salt Coast wrecks and mussel beds](../godot/art/salt-coast.png), [seal animation](../godot/art/seal.png) and [Riverlands willows](../godot/art/willows.png) were drawn in JavaScript. OpenAI’s built-in image generation tool produced the coastal pines using the original Salt Coast and Valley terrain sheets as references. The pines were reduced to an 11-color palette and their trunks and roots were redrawn at game scale. Edit the PNGs directly.
 
 The [Ashlands sheet](../godot/art/ashlands.png) was drawn in JavaScript. Two supplied landscapes informed the twisted silhouettes, slate-blue ash and scattered embers. A third reference, `toby-lewin-paint-349-floatingrocks-copy.jpg`, guided the color and glow of the [lava](../godot/world/magma.gdshader). None of the references are bundled with the game.
 
@@ -64,7 +64,7 @@ The [Ash & Altar UI skill](../.agents/skills/ash-and-altar-ui/SKILL.md) contains
 
 ## World map prompt
 
-OpenAI's built-in image generation tool produced the [world map landscape](../godot/art/world-map.png) from the prompt below. The [region markers](../godot/art/region-markers.svg) are original drawings in four 128 × 128 cells. Keep the order Valley, Frostmere, Salt Coast, Ashlands. [World map](../godot/ui/world_map.gd) positions the markers on the painting and draws the route, mist, labels and controls separately.
+OpenAI's built-in image generation tool produced the [world map landscape](../godot/art/world-map.png) from the prompt below. The [region markers](../godot/art/region-markers.svg) are original drawings in five 128 × 128 cells. Keep the order Valley, Frostmere, Salt Coast, Ashlands, Riverlands. [World map](../godot/ui/world_map.gd) positions the markers on the painting and draws the route, mist, labels and controls separately.
 
 ```text
 Create an original landscape illustration for a fantasy game's world map background, 16:9 widescreen, full bleed. A very high aerial view looking DOWN through scattered wisps of cloud at a single continuous vast, wild northern realm. Almost orthographic from a steep 65 degree angle, dramatic three-dimensional relief. Terrain fills the entire frame, NO horizon or sky. Realistic sculptural mountain chains with sunlit crests and blue-grey shadow, moody Nordic atmosphere, crisp painterly matte painting with natural brushwork, restrained sophisticated colors. The whole region reads as one richly textured miniature world seen from miles above. No UI, just the aerial landscape.

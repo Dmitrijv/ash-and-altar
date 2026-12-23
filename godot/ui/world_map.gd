@@ -13,12 +13,14 @@ const NEXT := Color("c2efdb")
 const POSITIONS := {
 	"valley": Vector2(307, 141), "frostmere": Vector2(1002, 151),
 	"salt_coast": Vector2(964, 383), "ashlands": Vector2(268, 408),
+	"riverlands": Vector2(674, 337),
 }
 const FEATURES := {
 	"valley": "Hunt deer in the woods and sow wheat before the rains.",
 	"frostmere": "Guard three crossings. Fish bite twice as fast during snowfall.",
 	"salt_coast": "Hunt seals along the beach. Gales wash fresh supplies ashore.",
 	"ashlands": "Cross the magma rift and gather blooms in a shower of cinders.",
+	"riverlands": "Hold the twin fords or fish the salmon run from the meadow.",
 }
 
 static var _mist: NoiseTexture2D
@@ -51,8 +53,9 @@ static func _crossing(c: Paint, start: Vector2, end: Vector2, active: bool) -> v
 	var normal := axis.orthogonal()
 	var side := absf(axis.y) > 0.5
 	# Approach the side markers horizontally to clear the names beneath them.
-	var bend := Vector2(signf(axis.y) * 182, 0) if side else normal * 44
-	var middle := 12 if side else 16
+	var span := start.distance_to(end)
+	var bend := Vector2(signf(axis.y) * 182, 0) if side else Vector2.UP * minf(44, span * 0.07)
+	var middle := 12 if side else roundi(span / 42)
 	var tint := HERE if active else Color("f1f3f47a")
 	var shadow := Color("070c12") if active else Color("070c1270")
 
