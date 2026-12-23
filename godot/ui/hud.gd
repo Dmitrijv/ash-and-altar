@@ -479,7 +479,6 @@ static func draw(c: Paint, enemies: Array, ready: Vector4, feed: Feed) -> void:
 	var rally_bounds := rally(c, s, troops)
 	c.scale_around(MID, SCALE)
 	if s.hearth:
-		indicator(c, s.hearth, Paint.GOLD, sides, rally_bounds, "Hearth")
 		var arrows: Array[Vector2] = []
 		for enemy: Dictionary in enemies:
 			var label := String(enemy.kind).capitalize() if enemy.kind in ["boar", "crab", "herald"] else ""
