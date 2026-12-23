@@ -64,6 +64,7 @@ class Memory:
 static func run() -> Array:
 	var errors := []
 	input_test(errors)
+	attack_input(errors)
 	rally_input(errors)
 	console_test(errors)
 	raid_sizes(errors)
@@ -251,6 +252,67 @@ static func _tap(input: Controls, code: Key, unicode := 0) -> void:
 		input.handle(key)
 
 
+static func attack_input(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	var input := Controls.new(ui)
+	var clock := Clock.new()
+	ui.start_fresh("warden", 42)
+	_tap(input, KEY_J)
+	ui.action("accept")
+	var s := ui.game
+	var left := Rules.actor("wolf", {"x": s.hero.x - 26, "y": s.hero.y}, 80)
+	var right := Rules.actor("wolf", {"x": s.hero.x + 17, "y": s.hero.y}, 80)
+	s.enemies = [left, right]
+	clock.advance(ui, Rules.STEP)
+	if s.hero.cooldown or right.hp != 80:
+		errors.append("An attack before settlement carried into play")
+	_tap(input, KEY_J)
+	clock.advance(ui, Rules.STEP * 2)
+	if right.hp != 64 or left.hp != 80:
+		errors.append("A quick stationary tap must aim at the nearest foe once")
+	s.hero.cooldown = 0.1
+	_tap(input, KEY_J)
+	clock.advance(ui, 0.1)
+	if right.hp != 48:
+		errors.append("A tap just before recovery should fire on the first available tick")
+	var axis := InputEventJoypadMotion.new()
+	axis.device = 0
+	axis.axis = JOY_AXIS_RIGHT_X
+	axis.axis_value = -0.8
+	input.handle(axis)
+	if ui.move != Rules.STILL or ui.aim_stick != Vector2.LEFT:
+		errors.append("Right stick should aim without walking")
+	axis.axis = JOY_AXIS_LEFT_X
+	axis.axis_value = 0.32
+	input.handle(axis)
+	axis.axis = JOY_AXIS_TRIGGER_RIGHT
+	axis.axis_value = 1.0
+	input.handle(axis)
+	s.hero.cooldown = 0
+	for i in 6:
+		clock.advance(ui, 0.1)
+	if left.hp != 80 or not s.hero.has("drawTime") or s.hero.facing != -1:
+		errors.append("RT should charge while walking away without attacking")
+	axis.axis_value = 0.0
+	input.handle(axis)
+	clock.advance(ui, Rules.STEP)
+	if left.hp != 48 or right.hp != 48 or s.rally or ui.attack_source:
+		errors.append("Release should swing toward the right stick without rallying")
+	s.hero.cooldown = 0
+	axis.axis_value = 1.0
+	input.handle(axis)
+	clock.advance(ui, 0.1)
+	input.disconnected(0)
+	if ui.panel != "pause" or ui.attack_source or s.hero.has("drawTime") or ui.aim_stick:
+		errors.append("Disconnect should clear a held attack and aim")
+	ui.action("back")
+	axis.axis_value = 0.0
+	input.handle(axis)
+	clock.advance(ui, Rules.STEP)
+	if s.hero.cooldown:
+		errors.append("Release after resuming fired a cancelled attack")
+
+
 static func rally_input(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
 	var input := Controls.new(ui)
@@ -287,25 +349,24 @@ static func rally_input(errors: Array) -> void:
 		errors.append("Tapping R should rally only free troops")
 
 	ui.speed = 2
-	var trigger := InputEventJoypadMotion.new()
-	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	var trigger := InputEventJoypadButton.new()
+	trigger.button_index = JOY_BUTTON_LEFT_STICK
 	trigger.device = 0
-	trigger.axis_value = 0.8
+	trigger.pressed = true
 	input.handle(trigger)
 	input.poll(0.2)
-	trigger.axis_value = 1.0
 	input.handle(trigger)
 	if s.rallyAll or not s.rally:
 		errors.append("Double speed changed the hold threshold")
 	input.poll(0.16)
 	input.handle(key)
 	if not s.rallyAll or not Rules.rallied(s, s.people[0]):
-		errors.append("Trigger motion or another key release interrupted the hold")
+		errors.append("A repeated press or another key release interrupted the hold")
 	input.poll(0.5)
-	trigger.axis_value = 0.0
+	trigger.pressed = false
 	input.handle(trigger)
 	if not s.rallyAll or not s.rally or ui.cues.count("rally") != 1:
-		errors.append("Holding RT should rally everyone once and stay active on release")
+		errors.append("Holding L3 should rally everyone once and stay active on release")
 	_tap(input, KEY_R)
 	if not s.rallyAll or not s.rally:
 		errors.append("A tap during a full rally changed the previous orders")
@@ -339,7 +400,7 @@ static func rally_input(errors: Array) -> void:
 	input.handle(key)
 	if not s.rally or ui.rally_source:
 		errors.append("Losing focus during a tap changed orders")
-	trigger.axis_value = 1.0
+	trigger.pressed = true
 	input.handle(trigger)
 	input.poll(Controller.RALLY_HOLD)
 	input.disconnected(0)

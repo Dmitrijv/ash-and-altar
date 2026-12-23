@@ -71,9 +71,13 @@ Start a bridge at the bank and extend it one tile at a time. Builders work from 
 
 ## Hero abilities
 
-Light the hearth, then open **Pause → Field Guide → Combat** for the selected hero's four abilities. Use **1 / LT + X / L2 + Square** to attack along your movement direction. Stand still to aim at the nearest foe. **2 / LT + A / L2 + Cross** targets the nearest pack. **3 / Y / Triangle** triggers the hero's original power and linked altars. **Q** still works. You can also click the icons.
+Light the hearth to fight. **Left-click** toward a foe, press **J**, or aim with the right stick and squeeze **RT / R2**. Tap for a quick attack. Hold until the bar under the hero turns gold, then release for a charged attack. It takes half a second of game time after recovery. Dodge to cancel. A miss still costs recovery time. Troops and defenses fight on their own.
 
-The Warden can Snare a pack, then close in for extra damage with Briar Cut. The Ember's Sear pierces a line and hits harder inside Firebreak. The Cantor can draw enemies together with Vortex, stop them with Toll and chain Fork through four targets. Basic attacks remain automatic.
+The Warden sweeps an arc. Charge to reach farther and interrupt a windup. The Ember fires a bolt that hits the first foe in its path. A charged bolt explodes there or at maximum range. The Cantor pierces a line. Charge to widen the line and strike it again 0.4 seconds later, even if you move away.
+
+Open **Pause → Field Guide → Combat** for the selected hero's four abilities. **1 / LT + X / L2 + Square** uses the right stick or movement direction. When you use this ability or attack with **J / RT / R2** without aiming, moving sets your direction and standing still targets the nearest foe. **2 / LT + A / L2 + Cross** targets the nearest pack. **3 / Y / Triangle** triggers the hero's original power and linked altars. **Q** still works. You can also click the icons.
+
+The Warden can Snare a pack, then close in for extra damage with Briar Cut. The Ember's Sear pierces a line and hits harder inside Firebreak. The Cantor can draw enemies together with Vortex, stop them with Toll and chain Fork through four targets.
 
 Every six enemy kills fill the golden meter, including kills by troops and defenses. Trigger the ultimate with **4 / LT + Y / L2 + Triangle**. Stampede follows the Warden, Starfall tracks the Ember's nearest visible foes between impacts, and Requiem heals allies while striking enemies around the Cantor. Kills during an ultimate count toward the next one. Charge carries over between waves. A cast with no valid target keeps its charge or cooldown.
 
@@ -81,7 +85,7 @@ Step out of the red circles or dodge with **Shift / B / Circle** as the inner ri
 
 ## Rally
 
-Tap **R**, **RT / R2** or the pennant beside the combat bar to call free troops. Tap again to send them home.
+Tap **R**, click the left stick (**L3**) or tap the pennant beside the combat bar to call free troops. Tap again to send them home.
 
 Hold for 0.35 seconds at either game speed to call everyone, including tower crews, campfire defenders and hunters. Let go when the horn sounds. Troops keep following you, even after opening a menu or loading a save. Gold rings mark responding troops. Towers lose their lookout and combat bonuses. Priests finish praying before they join you.
 

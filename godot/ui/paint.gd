@@ -26,11 +26,11 @@ const KEYS = {
 	"accept": "E", "back": "Esc", "build": "B", "council": "C", "map": "M",
 	"skill_one": "1", "skill_two": "2", "power": "3", "ultimate": "4",
 	"pause": "Esc", "move": "WASD", "choose": "Enter", "dodge": "Shift", "speed": "Tab",
-	"full": "F", "rally": "R", "visitor": "V", "dev_console": "F1"
+	"full": "F", "attack": "J", "rally": "R", "visitor": "V", "dev_console": "F1"
 }
 const PAD = {
 	"accept": "A", "back": "B", "build": "X", "power": "Y", "council": "LB", "map": "RB",
-	"pause": "Menu", "move": "LS", "choose": "A", "dodge": "B", "speed": "View", "rally": "RT", "visitor": "LT",
+	"pause": "Menu", "move": "LS", "choose": "A", "dodge": "B", "speed": "View", "attack": "RT", "rally": "L3", "visitor": "LT",
 	"dev_console": "R3"
 }
 const SHAPES = {

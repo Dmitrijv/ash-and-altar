@@ -376,8 +376,9 @@ static func tabs(c: Paint) -> void:
 static func combat_guide(c: Paint) -> void:
 	var s := c.ui.game
 	var hero := Rules.hero_data(s)
-	var aim := "Move to aim %s. Stand still to target the nearest foe." % hero.skills[0].name
-	c.text(aim, 640, 218, 26, Paint.CREAM, CENTER)
+	var aim := "Aim with the right stick. Tap %s or hold and release." % c.key_name("attack") if c.ui.pad else "Aim and left-click, or press J. Hold and release to charge."
+	c.text(aim, 640, 205, 27, Paint.GOLD, CENTER)
+	c.text(hero.primary, 640, 232, 24, Paint.CREAM, CENTER)
 	for slot: int in hero.skills.size():
 		var skill: Dictionary = hero.skills[slot]
 		var y := 268 + slot * 82
@@ -389,7 +390,9 @@ static func combat_guide(c: Paint) -> void:
 		c.text(skill.name, 346, y, 29, Paint.GOLD)
 		c.text(cost, 366 + c.width(skill.name, 29), y, 25, Paint.MUTED)
 		c.paragraph(skill.text, 346, y + 28, 748, 24)
-	c.text("Light the hearth to unlock abilities. Kills by troops and defenses count too.", 640, 606, 24, Paint.MINT, CENTER)
+	c.text("Move to aim %s. Stand still without aiming to target the nearest foe." % hero.skills[0].name,
+			640, 590, 23, Paint.CREAM, CENTER)
+	c.text("Light the hearth to unlock attacks. Kills by troops and defenses count too.", 640, 617, 23, Paint.MINT, CENTER)
 
 
 static func guide(c: Paint) -> void:
@@ -438,7 +441,7 @@ static func guide(c: Paint) -> void:
 			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
 			["Settlement", "%s Build. %s Work. %s Map.%s One builder per site. Interact to pause or resume. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
-			["Dodge and rally", "Basic attacks are automatic. See Combat for abilities. %s dodges. Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("dodge"), c.key_name("rally")]],
+			["Combat", "Tap %s to attack. Hold and release to charge. %s dodges. Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("attack") if c.ui.pad else "J or left-click", c.key_name("dodge"), c.key_name("rally")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
 	]

@@ -578,6 +578,8 @@ func _draw() -> void:
 		_toll()
 	CombatArt.fields(self, _run.hero, _run.elapsed, _glow)
 	_effects()
+	if not _ui.panel:
+		CombatArt.aim(self, _run, _ui.get("aim", Vector2.ZERO), _glow)
 	CombatArt.threats(self, _run.enemies, _run.elapsed)
 	_markers()
 	_combat_labels()

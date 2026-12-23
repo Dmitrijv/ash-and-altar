@@ -313,6 +313,12 @@ func _route() -> void:
 	_expect(ui.game and ui.game.hero.kind == "ember" and ui.game.hearth, "click to load the settlement")
 	if failed:
 		return
+	var h: Dictionary = ui.game.hero
+	var hand: Vector2 = (Vector2(h.x, h.y - 10) - ui.camera) * ui.world_scale()
+	_click((hand + Vector2(-130, -65)) * ratio + offset)
+	app.frame(0.04)
+	_expect(h.has("bolt") and Vector2(h.bolt.dx, h.bolt.dy).distance_to(Vector2(-2, -1).normalized()) < 0.02,
+			"world click aims through the window stretch")
 	ui.to_title()
 	await _capture("reloaded")
 	_click(Vector2(248, 473) * ratio + offset)
@@ -327,6 +333,7 @@ func _route() -> void:
 	_expect(ui.panel == "title" and ui.rows[0].name == "New Journey", "back to a title without Continue")
 	if root.size == Vector2i(1280, 720):
 		await _hud()
+		await _primary()
 		await _clearings()
 		await _plants()
 		await _fishing()
@@ -358,6 +365,50 @@ func _route() -> void:
 			for journey: Dictionary in ui.journeys:
 				app.platform.delete_game(journey.slot)
 			ui.to_title()
+
+
+func _primary() -> void:
+	var ui: RefCounted = app.ui
+	for kind: String in Rules.HEROES:
+		ui.start_fresh(kind, 471064)
+		ui.options.wide = false
+		_key(KEY_E)
+		var s: Dictionary = ui.game
+		s.hero.y -= 96
+		var at := Vector2(s.hero.x, s.hero.y)
+		var dir := Vector2(4, -1).normalized()
+		for distance: int in [-44, 66, 94]:
+			var pos := at + dir * distance
+			s.enemies.append(Rules.actor("wolf", {"x": pos.x, "y": pos.y}, 80))
+		await _capture(kind + "-ready")
+		var point: Vector2 = (at - Vector2(0, 10) - ui.camera + dir * 100) * ui.world_scale()
+		_mouse_button(point, true)
+		for i in 6:
+			app.frame(0.1)
+		_expect(s.enemies[1].hp == 80 and s.hero.get("drawTime", 0) == Rules.DRAW_TIME,
+				"hold must charge without attacking as " + kind)
+		await _capture(kind + "-aim")
+		_mouse_button(point, false)
+		app.frame(0.1)
+		if kind == "ember":
+			await _capture("ember-flight")
+			app.frame(0.1)
+		await _capture(kind + "-strike")
+		_expect(s.enemies[0].hp == 80 and s.enemies[1].hp < 80 and (s.enemies[2].hp < 80) == (kind != "warden"),
+				"aim past the closer wolf and hit only foes in reach as " + kind)
+		ui.options.wide = true
+		for i in 5:
+			app.frame(0.1)
+		_mouse_button(Vector2(860, 305), true)
+		for i in 6:
+			app.frame(0.1)
+		await _capture(kind + "-aim-wide")
+		_key(KEY_ESCAPE)
+		_mouse_button(Vector2(860, 305), false)
+		_key(KEY_ESCAPE)
+		app.frame(0.1)
+		_expect(not ui.attack_source and not s.hero.cooldown, "pause must cancel the drawn attack")
+		ui.to_title()
 
 
 func _hud() -> void:
@@ -393,6 +444,7 @@ func _hud() -> void:
 		app.frame(0.1)
 	_expect(s.hero.power > 20 and s.hero.dodge > 0 and s.hero.skillOne > 0 and s.hero.skillTwo > 0,
 			"Close clicks trigger Toll, Vortex, Fork and Dodge")
+	_expect(not ui.attack_source and not s.hero.cooldown, "HUD clicks must not fire a primary")
 	ui.pad = true
 	var shapes: bool = ui.options.shapes
 	ui.options.shapes = false
@@ -582,6 +634,7 @@ func _ash_food() -> void:
 	s.hero.x = crab.x - 4 * Rules.TILE
 	s.hero.y = crab.y
 	_expect(Rules.land(s.map, s.hero.x, s.hero.y), "dry approach to the crab")
+	_key(KEY_J)
 	for tick in 12:
 		app.frame(0.1)
 	await _capture("ashlands-crab")
@@ -592,7 +645,10 @@ func _ash_food() -> void:
 	_expect(crab.attack > 0 and s.hero.hp < s.hero.maxHp, "crab closes and strikes")
 	await _capture("ashlands-claws")
 	for tick in 55:
+		if s.enemies and not s.hero.cooldown:
+			_key(KEY_J)
 		app.frame(0.1)
+	_expect(not s.enemies and not crab.hp, "manual firebolts finish the crab")
 	await _capture("ashlands-shell")
 	s.hero.x = s.hearth.x
 	s.hero.y = s.hearth.y

@@ -24,6 +24,7 @@ const TAKES = {
 }
 const CUES = [
 	"move", "confirm", "back", "error", "settle", "arrival", "dawn", "power",
+	"charge-ready", "sweep", "firebolt", "blast", "cantor-note",
 	"altar", "win", "lose", "research", "train", "build", "gather", "chop", "mine", "shoot", "bow", "hit",
 	"hurt", "thunder", "spark", "owl", "toll", "herald", "rally", "boar", "crash", "tree-fall"
 ]
@@ -82,7 +83,7 @@ func _cue(track: String, speed := 1) -> void:
 	last[track] = time
 	var player: AudioStreamPlayer = players[track]
 	player.volume_linear = volume
-	if track in ["spark", "owl", "thunder", "gather", "hit", "shoot"]:
+	if track in ["spark", "owl", "thunder", "gather", "hit", "shoot", "sweep", "firebolt", "blast"]:
 		player.pitch_scale = random.randf_range(0.94, 1.06)
 	# Skip part of the creak at double speed so the thud still lands with the trunk.
 	var offset := Rules.TREE_FALL_TIME * 0.5 if track == "tree-fall" and speed == 2 else 0.0

@@ -84,7 +84,7 @@ static func _death() -> String:
 	var herald := Rules.actor("herald", {"x": s.hearth.x + 20, "y": s.hearth.y}, Rules.HEROES.warden.damage)
 	s.enemies = [wolf, herald]
 	var x: float = wolf.x
-	Rules.fight(s, Rules.STEP)
+	Rules.fight(s, Rules.STEP, {"attack": "release", "aim": Vector2.RIGHT})
 	if herald.hp or s.kills != 1 or not is_equal_approx(x - wolf.x, 35 * Rules.STEP):
 		return "the Warden's killing blow should end the bonus before this wolf moves"
 	return ""

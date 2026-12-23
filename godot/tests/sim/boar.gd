@@ -94,8 +94,9 @@ static func _approach() -> String:
 	if Saves.decode_run(Saves.encode_run(invalid)):
 		return "accepted a charge with negative distance left"
 	for tick in 1200:
-		Rules.step(s)
-		Rules.step(resumed)
+		var defend := {"x": 0, "y": 0, "attack": "release"} if tick % 16 == 0 and not s.visitors else Rules.STILL
+		Rules.step(s, defend)
+		Rules.step(resumed, defend)
 		if not s.enemies:
 			break
 	if s.enemies or s.visitors or s.kills != 1 or not s.map.carts.has("boar"):
@@ -116,7 +117,11 @@ static func _rescue() -> String:
 	for tick in 600:
 		var delta := Vector2(boar.x - s.hero.x, boar.y - s.hero.y)
 		var move := delta.normalized() if tick > 40 and delta.length() > 19 else Vector2.ZERO
-		Rules.step(s, {"x": move.x, "y": move.y})
+		var input := {"x": move.x, "y": move.y}
+		if delta.length() <= Rules.hero_data(s).range and not s.hero.cooldown:
+			input.attack = "release"
+			input.aim = delta
+		Rules.step(s, input)
 		if not s.enemies:
 			break
 	if s.enemies or not hunter.hp or s.hero.hp == s.hero.maxHp:

@@ -47,6 +47,9 @@ var research_map := ResearchMap.new()
 var context: Dictionary = {}
 var camera := Vector2.ZERO
 var move := {"x": 0.0, "y": 0.0}
+var aim_stick := Vector2.ZERO
+var attack_source := ""
+var released_aim := Vector2.INF
 var rally_source := ""
 var rally_time := 0.0
 var pad := false
@@ -68,9 +71,12 @@ func _init(storage: Object, fixed_seed: Variant = null) -> void:
 
 func world_state(elapsed: float) -> Dictionary:
 	context = Menus.nearby(game) if game and panel.is_empty() else {}
+	var aim := Vector2.ZERO
+	if not panel and game.hearth and (attack_source or (pad and aim_stick)):
+		aim = Rules.primary_aim(game, attack_direction())
 	return {
 		"panel": panel, "cursor": cursor, "free_build": free_build,
-		"context": context, "time": elapsed, "hero": game.hero,
+		"context": context, "time": elapsed, "hero": game.hero, "aim": aim,
 	}
 
 
@@ -85,6 +91,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 			return
 	else:
 		guests.clear()
+	clear_attack()
 	clear_rally_press()
 	panel = destination
 	if panel not in ["build", "place"]:
@@ -482,6 +489,45 @@ func begin_rally(source: String) -> void:
 	rally_source = source
 
 
+func attack_direction() -> Vector2:
+	if attack_source == "mouse":
+		return camera + pointer_pos / world_scale() - Vector2(game.hero.x, game.hero.y - 10)
+	if pad and aim_stick:
+		return aim_stick
+	return Vector2(move.x, move.y)
+
+
+func begin_attack(source: String) -> void:
+	if not panel and game and game.hearth and not attack_source:
+		attack_source = source
+
+
+func release_attack(source: String) -> void:
+	if attack_source != source:
+		return
+	# Save short taps between ticks, including a press just before recovery ends.
+	if game.hero.cooldown <= 0.15 and not game.hero.dash:
+		released_aim = attack_direction()
+	attack_source = ""
+
+
+func clear_attack() -> void:
+	attack_source = ""
+	released_aim = Vector2.INF
+	if game:
+		game.hero.erase("drawTime")
+
+
+func step_input() -> Dictionary:
+	if released_aim.is_finite() and game.hero.cooldown <= Rules.STEP + 0.00001:
+		var aim := released_aim
+		released_aim = Vector2.INF
+		return move.merged({"attack": "release", "aim": aim})
+	if attack_source:
+		return move.merged({"attack": "hold", "aim": attack_direction()})
+	return move
+
+
 func advance_rally(dt: float) -> void:
 	if not rally_source:
 		return
@@ -511,6 +557,8 @@ func play(name: String) -> void:
 	if name == "pause" or (name == "back" and not pad):
 		pause()
 	elif name in ["dodge", "back"]:
+		if not game.hero.dodge:
+			clear_attack()
 		Rules.dodge(game, move)
 	elif name == "map":
 		open("map")
@@ -527,7 +575,8 @@ func play(name: String) -> void:
 	elif name in ["build", "council", "visitor"]:
 		open(name)
 	elif name in SKILL_ACTIONS:
-		var issue := Rules.use_skill(game, SKILL_ACTIONS.find(name), move)
+		var aim := {"x": aim_stick.x, "y": aim_stick.y} if pad and aim_stick else move
+		var issue := Rules.use_skill(game, SKILL_ACTIONS.find(name), aim)
 		if issue == Rules.NO_FOE_IN_REACH and error_time <= 0:
 			error(issue)
 

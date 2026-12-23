@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_charge, _cut, _sear, _fork, _sight, _resume]:
+	for check in [_sweep, _bolt, _flight, _note, _charge, _cut, _sear, _fork, _sight, _resume]:
 		var error: String = check.call()
 		if error:
 			issues.append("%s: %s" % [check.get_method(), error])
@@ -34,6 +34,110 @@ static func _foe(s: Dictionary, x: float, y := 0.0, kind := "wolf") -> Dictionar
 	var enemy := Rules.actor(kind, {"x": s.hero.x + x, "y": s.hero.y + y}, 250)
 	s.enemies.append(enemy)
 	return enemy
+
+
+static func _release(s: Dictionary, charged := false) -> void:
+	if charged:
+		for i in roundi(Rules.DRAW_TIME / Rules.STEP):
+			Rules.step(s, {"x": 0, "y": 0, "attack": "hold", "aim": Vector2.RIGHT})
+	Rules.step(s, {"x": 0, "y": 0, "attack": "release", "aim": Vector2.RIGHT})
+
+
+static func _sweep() -> String:
+	var s := _camp("warden")
+	s.hero.cooldown = 0.0
+	var front := _foe(s, 36, 0, "wraith")
+	var back := _foe(s, -15)
+	Rules.step(s)
+	if front.hp != 250 or back.hp != 250 or s.hero.cooldown:
+		return "the hero attacked without input"
+	_release(s)
+	_release(s)
+	if front.hp != 234 or back.hp != 250:
+		return "tap ignored aim or recovery"
+	s.hero.cooldown = 0.0
+	var side := _foe(s, 22, 46, "wraith")
+	_release(s, true)
+	if s.sounds.count("charge-ready") != 1 or s.sounds.count("sweep") != 2:
+		return "expected one ready chime and one sweep per release"
+	if front.hp != 202 or side.hp != 218 or back.hp != 250 or front.has("windup") or not front.get("stun"):
+		return "charged sweep did not reach the flank and interrupt the cast"
+	return ""
+
+
+static func _bolt() -> String:
+	var s := _camp("ember")
+	s.hero.cooldown = 0.0
+	s.tech = [Rules.Tech.ORIGIN, Rules.Tech.OATH]
+	var far := _foe(s, 90, 0, "wraith")
+	var front := _foe(s, 60, 0, "wraith")
+	var back := _foe(s, -20, 0, "wraith")
+	_release(s)
+	if front.hp != 250:
+		return "the bolt hit before arriving"
+	for i in 5:
+		Rules.step(s)
+	if front.hp != 226 or far.hp != 250 or back.hp != 250:
+		return "a tap must hit the first foe in its path with Hot coals"
+	s.hero.cooldown = 0.0
+	_release(s, true)
+	Rules.step(s)
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not saved.hero.has("bolt"):
+		return "lost firebolt in flight"
+	for i in 9:
+		Rules.step(saved)
+	if saved.enemies[0].hp != 214 or saved.enemies[1].hp != 190 or saved.enemies[2].hp != 250 or saved.hero.has("bolt"):
+		return "charged bolt must burst once on contact"
+	s.hero.bolt.dx = 7
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted invalid bolt direction"
+	return ""
+
+
+static func _flight() -> String:
+	var s := _camp("ember")
+	s.hero.cooldown = 0.0
+	var wolf := _foe(s, 36)
+	_release(s)
+	Rules.step(s)
+	wolf.x = s.hero.x + Rules.BOLT_SPEED * Rules.STEP - 1
+	Rules.step(s)
+	if wolf.hp != 238 or s.hero.has("bolt"):
+		return "a foe crossing the moving tip slipped through"
+	s.enemies.clear()
+	s.hero.cooldown = 0.0
+	s.hero.boost = 10.0
+	_release(s, true)
+	var flank := _foe(s, 142, 25, "wraith")
+	var miss := _foe(s, 142, -48, "wraith")
+	for i in 9:
+		Rules.step(s)
+	if flank.hp != 226 or miss.hp != 250 or s.hero.has("bolt") or s.hero.cooldown > 0.00001:
+		return "a boosted bolt must detonate at maximum range before the next release"
+	return ""
+
+
+static func _note() -> String:
+	var s := _camp("cantor")
+	s.hero.cooldown = 0.0
+	var near := _foe(s, 35, 0, "wraith")
+	var far := _foe(s, 85, 0, "wraith")
+	var side := _foe(s, 60, 24, "wraith")
+	_release(s, true)
+	if near.hp != 235 or far.hp != 235 or side.hp != 250:
+		return "note did not pierce the line"
+	s.hero.y += 40
+	far.y += 28
+	side.y -= 24
+	var saved := Saves.decode_run(Saves.encode_run(s))
+	if not saved or not saved.hero.has("echo"):
+		return "lost delayed note"
+	for i in 20:
+		Rules.step(saved)
+	if saved.enemies[0].hp != 220 or saved.enemies[1].hp != 235 or saved.enemies[2].hp != 235 or saved.hero.has("echo"):
+		return "echo should hit the original lane once, even after moving"
+	return ""
 
 
 static func _charge() -> String:

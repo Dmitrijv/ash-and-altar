@@ -342,7 +342,10 @@ static func move_hero(s: Dictionary, input: Dictionary, dt: float) -> void:
 		slide(s.map, h, h.dx * dt * 244, h.dy * dt * 244)
 		return
 	var speed := 88 * multiplier(s, Tech.STRIDE)
+	var facing: int = h.facing
 	slide(s.map, h, input.x * dt * speed, input.y * dt * speed)
+	if h.attack > 0:
+		h.facing = facing
 
 
 static func _impact(s: Dictionary, attacker: Dictionary, target: Dictionary, power: float, color: String, ranged: bool) -> String:
@@ -786,8 +789,9 @@ static func _wound(s: Dictionary, target: Dictionary, before: float) -> void:
 		s.effects.back().amount = roundi(before - target.hp)
 
 
-static func fight(s: Dictionary, dt: float) -> void:
+static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 	advance_skills(s, dt)
+	advance_primary(s, input, dt)
 	var h: Dictionary = s.hero
 	if not s.enemies:
 		if distance(h, s.hearth) < 62:
@@ -795,11 +799,6 @@ static func fight(s: Dictionary, dt: float) -> void:
 		var recovery := bonus(s, Tech.REKINDLE)
 		if recovery:
 			heal(s.hearth, dt * recovery)
-	var hero_stats := hero_data(s)
-	var target: Variant = nearest(h, s.enemies, hero_stats.range)
-	if target:
-		var extra := 12 if h.kind == "ember" and Tech.OATH in s.tech else 0
-		_strike(s, h, target, hero_stats, hero_stats.damage + extra, hero_stats.color)
 
 	for b in s.buildings:
 		_defend(s, b)

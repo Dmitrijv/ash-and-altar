@@ -378,7 +378,7 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		if phase == roundi(Crab.FIRST_VISIT / STEP) and hunting_safe(s):
 			Crab.emerge(s)
 	var fighting := raiding(s)
-	fight(s, STEP)
+	fight(s, STEP, input)
 	if fighting and not raiding(s):
 		s.quietUntil = s.elapsed + QUIET_TIME
 	advance_research(s)

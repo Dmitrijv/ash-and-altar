@@ -3,7 +3,7 @@ extends RefCounted
 const Controller = preload("res://ui/controller.gd")
 const ResearchMap = Controller.ResearchMap
 const ACTIONS = [
-	"up", "down", "left", "right", "accept", "back", "dodge", "build",
+	"up", "down", "left", "right", "accept", "back", "dodge", "attack", "build",
 	"council", "map", "pause", "speed", "full", "rally", "visitor", "dev_console"
 ] + Controller.SKILL_ACTIONS
 const SKILL_CHORDS = {"build": "skill_one", "accept": "skill_two", "power": "ultimate"}
@@ -13,6 +13,7 @@ const CANVAS = Rect2(0, 0, 1280, 720)
 var ui: Controller
 var held: Dictionary = {}
 var axes: Dictionary = {}
+var aim_axes: Dictionary = {}
 var device := -1
 var direction := ""
 var repeat_in := 0.0
@@ -36,6 +37,9 @@ static func stick(x: float, y: float) -> Dictionary:
 func clear() -> void:
 	held.clear()
 	axes.clear()
+	aim_axes.clear()
+	ui.aim_stick = Vector2.ZERO
+	ui.clear_attack()
 	ui.clear_rally_press()
 	grab = Vector2.INF
 	device = -1
@@ -45,6 +49,7 @@ func clear() -> void:
 
 func disconnected(id: int) -> void:
 	axes.erase(id)
+	aim_axes.erase(id)
 	if device == id:
 		clear()
 		ui.pause()
@@ -62,6 +67,15 @@ func handle(event: InputEvent) -> void:
 		if event.echo:
 			return
 	var pad := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y]:
+		var raw: Vector2 = aim_axes.get(event.device, Vector2.ZERO)
+		raw[event.axis - JOY_AXIS_RIGHT_X] = event.axis_value
+		aim_axes[event.device] = raw
+		if raw.length() >= 0.22:
+			activate_pad(event.device)
+		if event.device == device:
+			ui.aim_stick = raw.normalized() if raw.length() >= 0.22 else Vector2.ZERO
+		return
 	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y]:
 		var raw: Vector2 = axes.get(event.device, Vector2.ZERO)
 		raw[event.axis] = event.axis_value
@@ -91,14 +105,18 @@ func console_key(event: InputEventKey) -> bool:
 
 
 func activate_pad(id: int) -> void:
-	ui.pointer_pos = Vector2.INF
+	if ui.attack_source != "mouse":
+		ui.pointer_pos = Vector2.INF
 	if id != device:
 		# Do not leave a previous controller's D-pad latched when changing devices.
 		for key: String in held.keys():
 			if key.begins_with("pad/"):
 				if key == ui.rally_source:
 					ui.clear_rally_press()
+				if key == ui.attack_source:
+					ui.clear_attack()
 				held.erase(key)
+		ui.aim_stick = Vector2.ZERO
 		device = id
 	ui.pad = true
 
@@ -114,16 +132,19 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 		held.erase(key)
 		if name == "rally":
 			ui.release_rally(key)
+		elif name == "attack":
+			ui.release_attack(key)
 		elif visit:
 			ui.action("visitor")
 		movement()
 		return
 	if held.has(key):
 		return
-	ui.pointer_pos = Vector2.INF
 	if pad:
 		activate_pad(event.device)
 	else:
+		if ui.attack_source != "mouse":
+			ui.pointer_pos = Vector2.INF
 		ui.pad = false
 	held[key] = name
 	movement()
@@ -142,6 +163,8 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 				name = SKILL_CHORDS.get(name, name)
 	if name == "rally":
 		ui.begin_rally(key)
+	elif name == "attack":
+		ui.begin_attack(key)
 	else:
 		ui.action(name)
 
@@ -171,7 +194,7 @@ func poll(dt: float) -> void:
 	if ui.on_research_tab():
 		ui.research_map.advance(dt)
 	pointer_idle += dt
-	if pointer_idle > 2 and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
+	if pointer_idle > 2 and ui.attack_source != "mouse" and Input.mouse_mode == Input.MOUSE_MODE_VISIBLE:
 		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 		ui.pointer_pos = Vector2.INF
 	if direction:
@@ -199,6 +222,12 @@ func pointer(event: InputEventMouse) -> void:
 			Input.set_default_cursor_shape(Input.CURSOR_DRAG)
 		return
 	if event is InputEventMouseButton and not event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and ui.attack_source == "mouse":
+			if CANVAS.has_point(event.position):
+				ui.release_attack("mouse")
+			else:
+				ui.clear_attack()
+			return
 		if event.button_index == MOUSE_BUTTON_LEFT and ui.rally_source == "mouse":
 			ui.release_rally("mouse")
 			return
@@ -250,8 +279,11 @@ func pointer(event: InputEventMouse) -> void:
 			else:
 				ui.action(action, event.position)
 		return
-	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	var can_attack: bool = not ui.panel and ui.game and ui.game.hearth
+	Input.set_default_cursor_shape(Input.CURSOR_CROSS if can_attack else Input.CURSOR_ARROW)
 	if ui.panel == "place":
 		ui.point(event.position)
 		if event is InputEventMouseButton:
 			ui.action("accept")
+	elif can_attack and event is InputEventMouseButton and event.is_action_pressed("attack"):
+		ui.begin_attack("mouse")

@@ -13,6 +13,7 @@ const DOWN = JOY_BUTTON_DPAD_DOWN
 const RIGHT = JOY_BUTTON_DPAD_RIGHT
 const LB = JOY_BUTTON_LEFT_SHOULDER
 const RB = JOY_BUTTON_RIGHT_SHOULDER
+const L3 = JOY_BUTTON_LEFT_STICK
 const RT = -1
 const LT = -2
 const VIEW = JOY_BUTTON_BACK
@@ -286,10 +287,10 @@ func _campaign() -> void:
 	_pad([LB, DOWN, DOWN, DOWN, DOWN, DOWN])
 	if region == "salt_coast":
 		_pad([DOWN, DOWN])
-	_pad([A, A, RT])
+	_pad([A, A, L3])
 	_expect(s.rally and s.people.any(func(p): return p.kind == "archer"), "rally archer")
 	await _shot("rally")
-	_pad([RT, LB, DOWN, DOWN, A, LB, DOWN, A])
+	_pad([L3, LB, DOWN, DOWN, A, LB, DOWN, A])
 	if region == "salt_coast":
 		_pad([LB, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN])
 		await _shot("mussels", "council")
@@ -343,6 +344,8 @@ func _campaign() -> void:
 				encounters[kind] = true
 				await _shot("king" if kind == "brute" else kind)
 		if s.enemies and Rules.nearest(s.hero, s.enemies, 130):
+			if not s.hero.cooldown and Rules.nearest(s.hero, s.enemies, Rules.hero_data(s).range):
+				_pad([RT])
 			var skills := []
 			if s.hero.charge == Rules.ULTIMATE_KILLS:
 				skills.append(Y)

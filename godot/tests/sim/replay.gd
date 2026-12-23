@@ -122,6 +122,8 @@ static func _trace(hero: String) -> String:
 				if Rules.distance(s.hero, goal) > (26 if threat else 3):
 					var direction := Vector2(goal.x - s.hero.x, goal.y - s.hero.y).normalized()
 					movement = {"x": direction.x, "y": direction.y}
+			if not s.hero.cooldown and Rules.nearest(s.hero, s.enemies, Rules.hero_data(s).range):
+				movement = movement.merged({"attack": "release"})
 			Rules.step(s, movement)
 			if s.sounds:
 				var tick := night * Rules.CYCLE * 30 + frame + 1

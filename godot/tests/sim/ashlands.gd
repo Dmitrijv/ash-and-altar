@@ -173,7 +173,7 @@ static func _crab() -> String:
 	s.hero.y = crab.y
 	var food: float = s.stock.food
 	for tick in 210:
-		Rules.step(s)
+		Rules.step(s, {"x": 0, "y": 0, "attack": "release"} if tick % 18 == 0 else Rules.STILL)
 	if s.hero.hp >= s.hero.maxHp or s.enemies or s.stock.food != food:
 		return "crab combat or premature stock"
 	var catches: Array = s.wildlife.values().filter(func(a): return a.kind == "crab")

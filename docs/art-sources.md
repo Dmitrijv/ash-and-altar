@@ -18,6 +18,8 @@ The original [sound cues](audio.md) were synthesized with Web Audio and encoded 
 
 The [Rally horn](../godot/audio/tracks/rally.ogg) uses two rising notes synthesized in JavaScript with brass harmonics, breath noise and echoes. FFmpeg encoded the result without external samples.
 
+The [charge chime](../godot/audio/tracks/charge-ready.ogg), [sweep](../godot/audio/tracks/sweep.ogg), [firebolt](../godot/audio/tracks/firebolt.ogg), [blast](../godot/audio/tracks/blast.ogg) and [Cantor's note](../godot/audio/tracks/cantor-note.ogg) use original synthesized tones and filtered noise made in JavaScript and encoded with FFmpeg.
+
 The wind and snow loops use filtered noise with slowly changing resonances. The owl uses a synthesized call with echoes. The cricket loop blends recorded calls with synthesized trills.
 
 The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune synthesized from plucked string harmonics in JavaScript and encoded with FFmpeg and libvorbis.

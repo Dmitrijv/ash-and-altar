@@ -134,6 +134,8 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 		if actor.kind == "deer":
 			return _graze(actor)
 		return int(fmod(time + actor.variant, 2.4) < 0.3)
+	if actor.has("drawTime") and not actor.moving:
+		return 6
 	if actor.attack > 0:
 		if actor.get("role", actor.kind) == "archer":
 			return 6 if Rules.attack_duration(actor) - actor.attack < Rules.BOW_DRAW else 7

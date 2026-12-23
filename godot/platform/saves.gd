@@ -764,6 +764,22 @@ static func _project(s: Dictionary, project: Variant) -> bool:
 
 static func _skills(h: Dictionary, map: Dictionary) -> bool:
 	h.merge({"charge": 0, "skillOne": 0.0, "skillTwo": 0.0})
+	# Held input ends on load. A shot already released must finish exactly once.
+	h.erase("drawTime")
+	for key: String in ["bolt", "echo"]:
+		if not h.has(key):
+			continue
+		var shot: Variant = h[key]
+		if not _position(shot, map) or not _fields(shot, [], ["dx", "dy"]) or not Vector2(shot.dx, shot.dy).is_normalized():
+			return false
+		if key == "bolt":
+			if h.kind != "ember" or not shot.get("charged") is bool or not _number(shot.get("travel")):
+				return false
+			var stats: Dictionary = Rules.HEROES.ember
+			if shot.travel < 0 or shot.travel >= (stats.chargedRange if shot.charged else stats.range):
+				return false
+		elif h.kind != "cantor" or not _number(shot.get("left")) or shot.left <= 0 or shot.left > Rules.ECHO_DELAY:
+			return false
 	if not _fields(h, ["charge"], ["skillOne", "skillTwo"]) or h.charge < 0 or h.charge > Rules.ULTIMATE_KILLS:
 		return false
 	if h.skillOne < 0 or h.skillTwo < 0:

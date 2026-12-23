@@ -136,7 +136,7 @@ func _travelers(s: Dictionary) -> void:
 	_status("visitor", title, Menus.departure(s), "", Paint.CORAL if urgent else Paint.GOLD)
 
 
-func _warnings(s: Dictionary, combat: bool) -> void:
+func _warnings(c: Paint, s: Dictionary, combat: bool) -> void:
 	var report := Rules.lookout_report(s)
 	if report:
 		var detail: String = report.lookout.name + " on watch"
@@ -148,6 +148,9 @@ func _warnings(s: Dictionary, combat: bool) -> void:
 	if combat and not _combat:
 		var raid := _entry("raid")
 		raid.title = "Raiders in sight"
+		if c.ui.options.hints:
+			var attack := c.key_name("attack") if c.ui.pad else "Left click / J"
+			raid.detail = "%s to attack  ·  Hold to charge" % attack
 		raid.color = Paint.CORAL
 		raid.icon = "warning"
 		raid.remaining = 4.0
@@ -175,7 +178,7 @@ func update(c: Paint, dt: float, combat: bool) -> void:
 	var objective := ""
 	if s.hearth:
 		_travelers(s)
-		_warnings(s, combat)
+		_warnings(c, s, combat)
 		var warning := "Out of food" if s.stock.food < 1 else ""
 		if Menus.hungry(s):
 			warning = "Settlers are starving"

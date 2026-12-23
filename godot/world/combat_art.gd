@@ -7,6 +7,7 @@ const INK := Color("181528")
 const MINT := Color("80f6ac")
 const ICE := Color("9cecff")
 const FIRE := Color("ff7936")
+const HAND := Vector2(0, 10)
 
 
 static func _star(c: CanvasItem, at: Vector2, size: float, color: Color) -> void:
@@ -54,7 +55,84 @@ static func threats(c: CanvasItem, enemies: Array, t: float) -> void:
 			_star(c, orb, 5, Color("ffe6ae"))
 
 
+static func _lane(c: CanvasItem, start: Vector2, end: Vector2, width: float, color: Color) -> void:
+	var side := (end - start).normalized().orthogonal() * width
+	for edge: Vector2 in [side, -side]:
+		c.draw_dashed_line(start + edge, end + edge, Color(INK, 0.8), 3, 5)
+		c.draw_dashed_line(start + edge, end + edge, color, 1, 5)
+
+
+static func aim(c: CanvasItem, s: Dictionary, dir: Vector2, glow: Texture2D) -> void:
+	var h: Dictionary = s.hero
+	if not dir and not h.cooldown:
+		return
+	var stats := Rules.hero_data(s)
+	var origin := Vector2(h.x, h.y)
+	var start := origin - HAND
+	var drawn: float = h.get("drawTime", 0.0) / Rules.DRAW_TIME
+	var ready := drawn == 1.0
+	var tint := GOLD if ready else Color(stats.color)
+	if h.cooldown > 0.00001 or drawn:
+		var bar := (origin + Vector2(-13, 6)).round()
+		var fill := drawn if drawn else 1.0 - clampf(h.cooldown / stats.delay, 0, 1)
+		c.draw_rect(Rect2(bar - Vector2.ONE, Vector2(28, 5)), INK)
+		c.draw_rect(Rect2(bar, Vector2(26 * fill, 3)), tint if drawn else Color("b4a893"))
+		if ready:
+			_star(c, bar + Vector2(13, 1), 4, Color.WHITE)
+	if not dir or h.dash > 0:
+		return
+
+	var reach: float = stats.chargedRange if ready else stats.range
+	var end := start + dir * reach
+	var a := dir.angle()
+	match h.kind:
+		"warden":
+			var angle := Rules.CUT_ANGLE if ready else Rules.SWEEP_ANGLE
+			c.draw_arc(start, reach, a - angle, a + angle, 36, INK, 3)
+			c.draw_arc(start, reach, a - angle, a + angle, 36, tint, 1.5)
+			for edge: float in [a - angle, a + angle]:
+				c.draw_line(start + Vector2.from_angle(edge) * (reach - 10), start + Vector2.from_angle(edge) * reach, tint, 2)
+		"ember":
+			var foe := Rules.bolt_target(s, origin, dir, 0, reach)
+			if foe:
+				end = Vector2(foe.x, foe.y) - HAND
+			if ready:
+				c.draw_arc(end, Rules.BLAST_RADIUS, 0, TAU, 48, INK, 3)
+				c.draw_arc(end, Rules.BLAST_RADIUS, 0, TAU, 48, tint, 1.5)
+			if start.distance_to(end) > 20:
+				c.draw_dashed_line(start + dir * 16, end, tint, 2, 5)
+		"cantor":
+			_lane(c, start, end, Rules.ECHO_WIDTH if ready else Rules.NOTE_WIDTH, tint)
+	var tip := start + dir * 21
+	_spike(c, tip - dir * 5, dir, 11, 6, INK)
+	_spike(c, tip - dir * 4, dir, 8, 4, tint)
+	if ready:
+		c.draw_texture_rect(glow, Rect2(tip, Vector2.ZERO).grow(18), false, Color(tint, 0.6))
+		_star(c, end, 5, INK)
+		_star(c, end, 3, Color.WHITE)
+
+
+static func _firebolt(c: CanvasItem, bolt: Dictionary, glow: Texture2D) -> void:
+	var dir := Vector2(bolt.dx, bolt.dy)
+	var pos: Vector2 = Vector2(bolt.x, bolt.y) - HAND + dir * bolt.travel
+	var r := 6 if bolt.charged else 3
+	c.draw_texture_rect(glow, Rect2(pos, Vector2.ZERO).grow(r * 4), false, FIRE)
+	_spike(c, pos, -dir, r * 5, r, FIRE)
+	_spike(c, pos, -dir, r * 3, r - 1, GOLD)
+	c.draw_circle(pos, r, GOLD)
+	_star(c, pos, r - 1, Color("fffde6"))
+	for i in 6:
+		var p := pos - dir * (i * 4 + r) + dir.orthogonal() * sin(i * 8 + bolt.travel) * (i + 2)
+		c.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(GOLD, 1 - i * 0.15))
+
+
 static func fields(c: CanvasItem, h: Dictionary, t: float, glow: Texture2D) -> void:
+	if h.has("bolt"):
+		_firebolt(c, h.bolt, glow)
+	if h.has("echo"):
+		var start := Vector2(h.echo.x, h.echo.y) - HAND
+		var end := start + Vector2(h.echo.dx, h.echo.dy) * Rules.HEROES.cantor.chargedRange
+		_lane(c, start, end, Rules.ECHO_WIDTH, Color(ICE, 1 - h.echo.left))
 	if h.has("field"):
 		var center := Vector2(h.field.x, h.field.y)
 		if h.kind == "ember":
@@ -149,6 +227,27 @@ static func _burst(c: CanvasItem, center: Vector2, radius: float, f: float, colo
 
 static func spell(c: CanvasItem, fx: Dictionary, start: Vector2, end: Vector2, f: float, color: Color, glow: Texture2D) -> void:
 	match fx.kind:
+		"sweep":
+			var dir := (end - start).angle()
+			var angle := Rules.CUT_ANGLE if fx.charged else Rules.SWEEP_ANGLE
+			var a := dir - angle + 2 * angle * f * f
+			var b := dir - angle + 2 * angle * minf(1, 0.22 + f * 2)
+			var r := start.distance_to(end)
+			c.draw_arc(start - HAND, r - 7, a, b, 32, Color(MINT, color.a * 0.38), 14)
+			c.draw_arc(start - HAND, r - 2, a, b, 32, color, 5)
+			c.draw_arc(start - HAND, r, a, b, 32, Color(GOLD if fx.charged else Color.WHITE, color.a), 2)
+			_star(c, start - HAND + Vector2.from_angle(b) * r, 4, color)
+		"note":
+			var width := Rules.ECHO_WIDTH if fx.charged else Rules.NOTE_WIDTH
+			var dir := (end - start).normalized()
+			var front := start.lerp(end, minf(1, f * 2)) - HAND
+			c.draw_line(start - HAND, end - HAND, Color(ICE, 0.18 * color.a), 2 * width)
+			for i in 3:
+				var center := front - dir * (width + 7 * i)
+				c.draw_arc(center, width, dir.angle() - 1.3, dir.angle() + 1.3, 16, color, 2)
+			_star(c, front, 4, Color(Color.WHITE, color.a))
+		"blast", "spark":
+			_burst(c, start - HAND, Rules.BLAST_RADIUS if fx.kind == "blast" else 9.0, f, color, glow)
 		"briar":
 			_briar_cut(c, start - Vector2(0, 7), end - Vector2(0, 7), f, color)
 		"sear":

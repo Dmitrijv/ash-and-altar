@@ -74,7 +74,7 @@ func advance(ui: RefCounted, seconds: float) -> void:
 		remainder -= Rules.STEP
 		if remainder < Rules.STEP:
 			_remember(s)
-		Rules.step(s, ui.move)
+		Rules.step(s, ui.step_input())
 		if s.status != "playing":
 			ui.open(s.status)
 			reset()

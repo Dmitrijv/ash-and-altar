@@ -1,6 +1,14 @@
 extends "res://sim/colony.gd"
 
 const NO_FOE_IN_REACH = "No foe in reach"
+const DRAW_TIME := 0.5
+const SWEEP_ANGLE := 0.88
+const BOLT_SPEED := 480.0
+const BOLT_RADIUS := 10.0
+const BLAST_RADIUS := 38.0
+const NOTE_WIDTH := 12.0
+const ECHO_WIDTH := 19.0
+const ECHO_DELAY := 0.4
 const CUT_RANGE = 84
 const CUT_ANGLE = 1.32
 const SEAR_RANGE = 186
@@ -70,6 +78,138 @@ static func _interrupt(e: Dictionary, seconds: float) -> void:
 		e.erase("charge")
 		e.attack = 0.0
 	e.stun = maxf(e.get("stun", 0.0), seconds)
+
+
+static func primary_aim(s: Dictionary, direction: Vector2) -> Vector2:
+	var h: Dictionary = s.hero
+	if direction.is_zero_approx():
+		var target: Variant = nearest(h, _skill_targets(s), hero_data(s).chargedRange)
+		if target:
+			direction = Vector2(target.x - h.x, target.y - h.y)
+	return Vector2(h.facing, 0) if direction.is_zero_approx() else direction.normalized()
+
+
+static func advance_primary(s: Dictionary, input: Dictionary, dt: float) -> void:
+	var h: Dictionary = s.hero
+	if h.has("bolt"):
+		_fly_bolt(s, h.bolt, dt)
+	if h.has("echo"):
+		h.echo.left -= dt
+		if h.echo.left <= 0.00001:
+			_note(s, h.echo, Vector2(h.echo.dx, h.echo.dy), true)
+			h.erase("echo")
+
+	var action: String = input.get("attack", "")
+	if not action or h.dash > 0 or h.cooldown > 0.00001:
+		if h.has("drawTime"):
+			h.erase("drawTime")
+		return
+	var aim := primary_aim(s, input.get("aim", Vector2.ZERO))
+	if absf(aim.x) > 0.001:
+		h.facing = 1 if aim.x > 0 else -1
+	var drawn: float = h.get("drawTime", 0.0)
+	if action == "hold":
+		if drawn < DRAW_TIME:
+			h.drawTime = drawn + dt
+			if h.drawTime >= DRAW_TIME - 0.00001:
+				h.drawTime = DRAW_TIME
+				s.sounds.append("charge-ready")
+		return
+	h.erase("drawTime")
+	if action != "release":
+		return
+	var stats := hero_data(s)
+	var charged := drawn == DRAW_TIME
+	h.cooldown = stats.delay / (1.75 if h.boost > 0 else 1.0)
+	h.attack = 0.25
+	match h.kind:
+		"warden":
+			_sweep(s, aim, charged)
+		"ember":
+			h.bolt = {"x": h.x, "y": h.y, "dx": aim.x, "dy": aim.y, "travel": 0.0, "charged": charged}
+			s.sounds.append("firebolt")
+		"cantor":
+			_note(s, h, aim, charged)
+			if charged:
+				h.echo = {"x": h.x, "y": h.y, "dx": aim.x, "dy": aim.y, "left": ECHO_DELAY}
+
+
+static func _sweep(s: Dictionary, aim: Vector2, charged: bool) -> void:
+	var h: Dictionary = s.hero
+	var stats := hero_data(s)
+	var reach: float = stats.chargedRange if charged else stats.range
+	var limit := cos(CUT_ANGLE if charged else SWEEP_ANGLE)
+	var connected := false
+	for e: Dictionary in s.enemies:
+		var delta := Vector2(e.x - h.x, e.y - h.y)
+		if e.hp and delta.length() <= reach and delta.dot(aim) >= limit * delta.length():
+			connected = true
+			_skill_hit(s, e, stats.damage * (2 if charged else 1))
+			if charged:
+				_interrupt(e, 0.4)
+	effect(s, "sweep", h, {"x": h.x + aim.x * reach, "y": h.y + aim.y * reach}, stats.color, 0.24)
+	s.effects.back().charged = charged
+	s.sounds.append("sweep")
+	if connected:
+		s.sounds.append("hit")
+
+
+static func bolt_target(s: Dictionary, origin: Vector2, aim: Vector2, start: float, tip: float) -> Dictionary:
+	var hit: Dictionary = {}
+	for e: Dictionary in s.enemies:
+		var delta := Vector2(e.x, e.y) - origin
+		var along := delta.dot(aim)
+		if not e.hp or along < 0 or along > tip:
+			continue
+		# A moving foe may have crossed the previous tip between ticks.
+		if delta.distance_squared_to(aim * maxf(start, along)) > BOLT_RADIUS * BOLT_RADIUS:
+			continue
+		if in_sight(s, e):
+			hit = e
+			tip = along
+	return hit
+
+
+static func _fly_bolt(s: Dictionary, bolt: Dictionary, dt: float) -> void:
+	var stats := hero_data(s)
+	var reach: float = stats.chargedRange if bolt.charged else stats.range
+	var aim := Vector2(bolt.dx, bolt.dy)
+	var origin := Vector2(bolt.x, bolt.y)
+	var tip := minf(reach, bolt.travel + BOLT_SPEED * dt)
+	# Sweep the whole tick so a fast bolt cannot skip a nearby target.
+	var hit := bolt_target(s, origin, aim, bolt.travel, tip)
+	bolt.travel = tip
+	if not hit and tip < reach:
+		return
+	s.hero.erase("bolt")
+	var damage: int = stats.damage + (12 if Tech.OATH in s.tech else 0)
+	if bolt.charged:
+		var end := Vector2(hit.x, hit.y) if hit else origin + aim * tip
+		var center := {"x": end.x, "y": end.y}
+		for e: Dictionary in s.enemies:
+			if e.hp and distance(center, e) <= BLAST_RADIUS and in_sight(s, e):
+				_skill_hit(s, e, damage + stats.damage)
+		effect(s, "blast", center, center, stats.color, 0.32)
+		s.sounds.append("blast")
+	elif hit:
+		_skill_hit(s, hit, damage)
+		effect(s, "spark", hit, hit, stats.color, 0.2)
+		s.sounds.append("hit")
+
+
+static func _note(s: Dictionary, origin: Dictionary, aim: Vector2, charged: bool) -> void:
+	var stats := hero_data(s)
+	var reach: float = stats.chargedRange if charged else stats.range
+	var width := ECHO_WIDTH if charged else NOTE_WIDTH
+	for e: Dictionary in s.enemies:
+		var delta := Vector2(e.x - origin.x, e.y - origin.y)
+		var along := delta.dot(aim)
+		if e.hp and along >= 0 and along <= reach and absf(delta.cross(aim)) <= width and in_sight(s, e):
+			_skill_hit(s, e, stats.damage + (3 if charged else 0))
+	var end := {"x": origin.x + aim.x * reach, "y": origin.y + aim.y * reach}
+	effect(s, "note", origin, end, stats.color, 0.28)
+	s.effects.back().charged = charged
+	s.sounds.append("cantor-note")
 
 
 static func _aimed_attack(s: Dictionary, aim: Vector2) -> bool:
