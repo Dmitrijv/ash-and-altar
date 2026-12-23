@@ -24,6 +24,7 @@ var exiting := false
 var panel: String
 var console_enabled := OS.is_debug_build() or "--dev-console" in OS.get_cmdline_user_args()
 var command := ""
+var free_build := false
 var rows: Array
 var index := 0
 var tab := 0
@@ -66,7 +67,10 @@ func _init(storage: Object, fixed_seed: Variant = null) -> void:
 
 func world_state(elapsed: float) -> Dictionary:
 	context = Menus.nearby(game) if game and panel.is_empty() else {}
-	return {"panel": panel, "cursor": cursor, "context": context, "time": elapsed, "hero": game.hero}
+	return {
+		"panel": panel, "cursor": cursor, "free_build": free_build,
+		"context": context, "time": elapsed, "hero": game.hero,
+	}
 
 
 func world_scale() -> float:
@@ -82,6 +86,8 @@ func open(destination: String, target: Dictionary = {}) -> void:
 		guests.clear()
 	clear_rally_press()
 	panel = destination
+	if panel not in ["build", "place"]:
+		free_build = false
 	targets.clear()
 	context = {}
 	if panel != "place":
@@ -347,16 +353,20 @@ func point(position: Vector2) -> void:
 	error_time = 0
 
 
+func return_to_build() -> void:
+	var build_tab := tab
+	open("build")
+	if build_tab == 1:
+		tab = build_tab
+		rows = Menus.menu(self)
+	if build_tab == 1 or free_build:
+		index = rows.find_custom(func(row): return row.kind == cursor.kind)
+
+
 func back() -> void:
 	cues.append("back")
 	match panel:
-		"place":
-			var build_tab := tab
-			open("build")
-			if build_tab == 1:
-				tab = build_tab
-				rows = Menus.menu(self)
-				index = Menus.DEFENSES.find(cursor.kind)
+		"place": return_to_build()
 		"delete":
 			open("journeys")
 			index = mini(delete_index, maxi(0, journeys.size() - 1))
@@ -523,31 +533,63 @@ func place(name: String, direction: Vector2i) -> void:
 	if direction:
 		move_site(cursor.x + direction.x * Rules.TILE, cursor.y + direction.y * Rules.TILE)
 	elif name == "accept":
-		var issue := Rules.build(game, cursor.kind, cursor)
-		if issue or cursor.kind not in Rules.FORTIFICATIONS:
-			resolve(issue)
-		else:
+		var issue := Rules.build(game, cursor.kind, cursor, free_build)
+		if issue:
+			error(issue)
+		elif cursor.kind in Rules.FORTIFICATIONS:
 			cursor.queued = true
 			cues.append("confirm")
 			error_time = 0
+		elif free_build:
+			return_to_build()
+		else:
+			open("")
 
 
 func on_research_tab() -> bool:
 	return panel == "council" and tab == Menus.Tab.RESEARCH
 
 
+func console_name() -> String:
+	return command.strip_edges().get_slice(" ", 0).to_lower()
+
+
+func console_size() -> String:
+	var parts := command.strip_edges().split(" ", false, 1)
+	return parts[1].strip_edges().to_upper() if parts.size() > 1 else "S"
+
+
+func console_action(name: String) -> void:
+	var key := console_name()
+	if name in ["dev_console", "back", "pause"]:
+		open("")
+	elif name == "build":
+		var commands := Menus.CONSOLE_COMMANDS.keys()
+		command = commands[(commands.find(key) + 1) % commands.size()]
+		error_time = 0
+	elif name in ["council", "map"] and key in ["raid", "wave"]:
+		var sizes := Rules.CONSOLE_RAIDS.keys()
+		var delta := 1 if name == "map" else -1
+		command = key + " " + sizes[posmod(sizes.find(console_size()) + delta, sizes.size())]
+		error_time = 0
+	elif name == "accept":
+		if key in ["raid", "wave"]:
+			resolve(Rules.trigger_raid(game, key == "wave", console_size()))
+			return
+		match command.strip_edges().to_lower():
+			"hunter": resolve(Rules.trigger_hunter(game))
+			"build":
+				if not game.hearth:
+					error("Light the hearth first")
+					return
+				free_build = true
+				open("build")
+			_: error("Unknown command")
+
+
 func action(name: String, pointer := Vector2.INF) -> void:
 	if panel == "console":
-		if name in ["dev_console", "back", "pause"]:
-			open("")
-		elif name == "build":
-			command = "hunter" if command == "raid" else "raid"
-			error_time = 0
-		elif name == "accept":
-			match command.strip_edges().to_lower():
-				"raid": resolve(Rules.trigger_raid(game))
-				"hunter": resolve(Rules.trigger_hunter(game))
-				_: error("Unknown command  ·  Type raid or hunter")
+		console_action(name)
 		return
 	if name == "dev_console":
 		if console_enabled and not panel and game:

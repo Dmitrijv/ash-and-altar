@@ -775,7 +775,12 @@ static func _restore(s: Variant) -> bool:
 		if not s.get(key) is Array:
 			return false
 	for wave: Variant in s.waves:
-		if not _fields(wave, ["count"], ["time"]) or not wave.get("boss", false) is bool or wave.count < 0 or wave.count > 4 + 2 * s.day:
+		if not _fields(wave, ["count"], ["time"]) or not wave.get("boss", false) is bool or wave.count < 0:
+			return false
+		if wave.has("consoleSize"):
+			if wave.get("boss", false) or Rules.CONSOLE_RAIDS.get(wave.consoleSize) != wave.count:
+				return false
+		elif wave.count > 4 + 2 * s.day:
 			return false
 	if not _fields(s.get("map"), ["seed", "cols", "rows"]) or s.map.seed != s.seed:
 		return false

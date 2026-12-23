@@ -95,11 +95,17 @@ A basket at the entrance means food is waiting. Idle settlers collect it in safe
 
 ## Developer console
 
-During play, press **F1**, type `raid` and press **Enter**. On a controller, click the right stick (**R3**) and confirm the prefilled command with **A / Cross**. The console pauses play. **Esc** or **B / Circle** cancels.
+Light the hearth, press **F1**, type a command and press **Enter**. On a controller, click the right stick (**R3**), cycle commands with **X / Square** and confirm with **A / Cross**. The console pauses play. **Esc** or **B / Circle** cancels.
 
-Light the hearth first. The command resumes play and adds three attackers after 10 game seconds. A staffed Watchtower can spot them during that time. The regular waves stay scheduled. The extra raid affects the current journey and saves normally. If a raid is already approaching or fewer than 10 seconds remain before dawn, try again afterward.
+`build` opens Build with free, instant construction. Place as many buildings and fortifications as you like while play stays paused. Normal research, placement and building limits apply. Planting still requires a sapling in stock but keeps it. Back out of Build to restore normal costs and construction times. Completed work saves with the journey.
 
-After lighting the hearth, run `hunter` at any time, including at night or during a raid. Wait for other guests to leave first. On a controller use **R3**, then **X / Square** to switch commands and **A / Cross** to run. This uses the journey's one encounter.
+Both `raid` and `wave` accept an optional size, for example `raid XXL` or `wave m`. Choose **S** (3 attackers, the default), **M** (6), **L** (10), **XL** (16) or **XXL** (28). On a controller, use **LB / L1** and **RB / R1** to cycle sizes.
+
+`wave` spawns the attackers offscreen immediately and resumes play. They march toward the hearth even if another raid is approaching.
+
+`raid` sends the attackers after 10 game seconds. A staffed Watchtower can spot them during that time. If a raid is already approaching or fewer than 10 seconds remain before dawn, try again afterward. Both commands keep the regular waves scheduled and save the extra attack with the journey.
+
+`hunter` starts the Great Boar encounter, even at night or during a raid. Wait for other guests to leave first. This uses the journey's one encounter.
 
 The console is available in the editor and debug builds. To enable it in a release build, run `./output/godot/Ash-and-Altar.exe -- --dev-console`.
 

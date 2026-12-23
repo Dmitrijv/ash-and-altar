@@ -5,6 +5,10 @@ enum Tab { RESEARCH, WORK, PEOPLE }
 const TABS = ["Research", "Work", "People"]
 const BUILD_TABS = ["Buildings", "Fortifications"]
 const DEFENSES = Rules.WALLS + Rules.GATES + Rules.TOWERS + Rules.BRIDGES
+const CONSOLE_COMMANDS = {
+	"raid": "Send raiders in %ds" % Rules.RAID_WARNING, "hunter": "Great Boar",
+	"build": "Free, instant construction", "wave": "Send raiders now",
+}
 
 
 static func nearby(s: Dictionary) -> Dictionary:
@@ -211,7 +215,7 @@ static func prey_name(map: Dictionary) -> String:
 	return "ash lizards" if Rules.is_ashlands(map) else "deer"
 
 
-static func construction(s: Dictionary, defenses := false) -> Array:
+static func construction(s: Dictionary, defenses := false, free_build := false) -> Array:
 	var result := []
 	var hero := Rules.hero_data(s)
 	var prey := prey_name(s.map)
@@ -227,9 +231,10 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 			continue
 
 		var definition: Dictionary = Rules.BUILDINGS[kind]
+		var cost := Rules.build_cost(kind, free_build)
 		var issue := Rules.locked(s, kind)
 		if issue.is_empty():
-			issue = Rules.missing(s, definition.cost)
+			issue = Rules.missing(s, cost)
 		var detail: String = definition.text
 		if definition.has("health"):
 			detail = "%d health. " % definition.health + detail
@@ -254,7 +259,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 				var seconds := roundi(Rules.HARVEST_TIME / Rules.multiplier(s, Rules.Tech.IRRIGATION))
 				detail = detail % [String.num(Rules.harvest(s)).trim_suffix(".0"), seconds]
 		result.append(row(definition.name, "place", {
-			"kind": kind, "detail": detail, "cost": definition.cost, "issue": issue
+			"kind": kind, "detail": detail, "cost": cost, "issue": issue
 		}))
 		if kind == "farm":
 			for crop: String in Rules.PLANTS:
@@ -269,7 +274,7 @@ static func construction(s: Dictionary, defenses := false) -> Array:
 					description += " Plant near magma to lure crabs."
 				result.append(row("Plant " + Rules.RESOURCES[crop].name.to_lower(), "place", {
 					"kind": crop, "value": "× %d" % count,
-					"detail": "Use one sapling on open ground. " + description
+					"detail": ("Plant on open ground. " if free_build else "Use one sapling on open ground. ") + description
 				}))
 	return result
 
@@ -664,7 +669,7 @@ static func menu(ui: RefCounted) -> Array:
 				row("Back", "back")
 			]
 		"build":
-			return construction(s, ui.tab == 1)
+			return construction(s, ui.tab == 1, ui.free_build)
 		"barrier":
 			return [row("Leave standing", ""), row("Dismantle", "dismantle")]
 		"council":

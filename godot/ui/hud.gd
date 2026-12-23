@@ -239,12 +239,15 @@ static func placement(c: Paint, s: Dictionary) -> void:
 	if not c.ui.error_time:
 		var kind: String = c.ui.cursor.kind
 		var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
+		if c.ui.free_build:
+			label = "Free build  ·  " + label
 		if repeat:
 			if c.ui.cursor.get("queued", false):
 				issue = ""
-				label += " queued  ·  Move to place another"
+				label += " built" if c.ui.free_build else " queued"
+				label += "  ·  Move to place another"
 			elif not issue:
-				issue = Rules.missing(s, Rules.BUILDINGS[kind].cost)
+				issue = Rules.missing(s, Rules.build_cost(kind, c.ui.free_build))
 		elif kind == "campfire":
 			label += "  ·  Up to %d tiles past the mint line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
 		elif kind == "rune_tower":

@@ -389,7 +389,7 @@ static func set_blooms(s: Dictionary, open: bool) -> void:
 			node.amount = PLANTS.bloom.food
 
 
-static func plant(s: Dictionary, kind: String, pos: Dictionary) -> String:
+static func plant(s: Dictionary, kind: String, pos: Dictionary, free_build := false) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
 	if Tech.FARMING not in s.tech:
@@ -401,7 +401,8 @@ static func plant(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	var issue := site_error(s, pos, kind)
 	if issue:
 		return issue
-	s.hearth.saplings[kind] -= 1
+	if not free_build:
+		s.hearth.saplings[kind] -= 1
 	var id := "n" + str(_index(s.map, pos.x, pos.y))
 	# Replace any depleted resource on this tile, retaining one job ID per cell.
 	s.map.nodes = s.map.nodes.filter(func(n): return n.id != id)
@@ -430,22 +431,26 @@ static func build_seconds(kind: String) -> int:
 	return 6 if kind == "farm" or (site_half_size(kind) < TILE and kind != "mill") else 10
 
 
-static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
+static func build_cost(kind: String, free_build: bool) -> Dictionary:
+	return {} if free_build else BUILDINGS[kind].cost
+
+
+static func build(s: Dictionary, kind: String, pos: Dictionary, free_build := false) -> String:
 	if kind in PLANTS:
-		return plant(s, kind, pos)
+		return plant(s, kind, pos, free_build)
 	if s.hearth and kind == "fire":
 		return "Hearth already lit"
 	if not s.hearth and kind != "fire":
 		return "Light your hearth first"
-	var def: Dictionary = BUILDINGS[kind]
+	var cost := build_cost(kind, free_build)
 	var issue := locked(s, kind)
 	if not issue:
-		issue = missing(s, def.cost)
+		issue = missing(s, cost)
 	if not issue:
 		issue = site_error(s, pos, kind)
 	if issue:
 		return issue
-	_pay(s, def.cost)
+	_pay(s, cost)
 	if kind == "fire":
 		_finish_building(s, kind, pos)
 		return ""
@@ -453,10 +458,14 @@ static func build(s: Dictionary, kind: String, pos: Dictionary) -> String:
 	var site := {"id": id, "kind": kind, "x": pos.x, "y": pos.y, "remaining": float(build_seconds(kind))}
 	s.sites[id] = site
 	_clear_stall(s, site)
+	if free_build:
+		_finish_building(s, kind, site)
+		return ""
+
 	staff_sites(s)
 	if not worker(s, site):
 		var reason := "Waiting for the next section" if waiting_for_bridge(s, site) else "Waiting for an idle settler"
-		announce(s, def.name + "  ·  " + reason, "")
+		announce(s, BUILDINGS[kind].name + "  ·  " + reason, "")
 	return ""
 
 

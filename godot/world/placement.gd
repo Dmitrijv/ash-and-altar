@@ -21,9 +21,10 @@ func update_view(run: Dictionary, ui: Dictionary, view: Rect2) -> void:
 		_kind = ""
 		return
 
-	if kind != _kind or run.sites.size() != _site_count:
+	var site_count: int = run.sites.size() + run.map.structures.size()
+	if kind != _kind or site_count != _site_count:
 		_kind = kind
-		_site_count = run.sites.size()
+		_site_count = site_count
 		_last = Vector2i(-1, -1)
 		_extra.clear()
 		_area = {} if kind == "quarry" else Rules.build_area(run.map, run.buildings)

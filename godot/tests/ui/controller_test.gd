@@ -66,6 +66,8 @@ static func run() -> Array:
 	input_test(errors)
 	rally_input(errors)
 	console_test(errors)
+	raid_sizes(errors)
+	free_build_test(errors)
 	motion(errors)
 	cantor(errors)
 	journeys(errors)
@@ -409,12 +411,22 @@ static func console_test(errors: Array) -> void:
 			input.handle(button)
 	if ui.panel != "console" or not ui.error_time or ui.game.waves:
 		errors.append("A raid needs a hearth")
+	actions(ui, ["build", "build", "accept"])
+	if ui.command != "build" or ui.panel != "console" or not ui.error_time or ui.free_build:
+		errors.append("Free build needs a hearth")
+	actions(ui, ["build", "accept"])
+	if ui.command != "wave" or ui.panel != "console" or not ui.error_time or ui.game.enemies:
+		errors.append("An immediate wave needs a hearth")
 	ui.action("back")
 	ui.action("accept")
 	ui.action("dev_console")
 	ui.action("accept")
 	if ui.panel or not Rules.raid_imminent(ui.game):
 		errors.append("Controller could not run the prefilled raid command")
+	var queued: Array = ui.game.waves.duplicate(true)
+	actions(ui, ["dev_console", "build", "build", "build", "accept"])
+	if ui.panel or ui.game.clock or ui.game.enemies.size() != 3 or ui.game.waves != queued:
+		errors.append("Immediate wave should spawn without advancing time or replacing a pending raid")
 
 	ui.start_fresh("warden", 471064)
 	ui.action("accept")
@@ -425,6 +437,109 @@ static func console_test(errors: Array) -> void:
 	ui.action("accept")
 	if ui.panel or not Rules.Boar.active(ui.game) or Rules.waiting(ui.game) or not Rules.raid_imminent(ui.game):
 		errors.append("Could not switch from raid to hunter during a night raid warning")
+
+
+static func raid_sizes(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	var input := Controls.new(ui)
+	ui.console_enabled = true
+	ui.start_fresh("ember", 471064)
+	ui.action("accept")
+	var s := ui.game
+	_tap(input, KEY_F1)
+	for invalid: String in ["raid XS", "wave S M", "raid 999"]:
+		ui.command = invalid
+		ui.action("accept")
+		if ui.panel != "console" or not ui.error_time or s.waves or s.enemies:
+			errors.append("Invalid size changed the game: " + invalid)
+			return
+	ui.command = ""
+	for letter: String in "raid  xxl":
+		_tap(input, letter.to_upper().unicode_at(0) as Key, letter.unicode_at(0))
+	_tap(input, KEY_ENTER)
+	if ui.panel or s.waves.size() != 1 or s.waves[0].count != 28:
+		errors.append("Typing raid XXL should queue the largest wave")
+		return
+	Rules.step(s)
+	var loaded := Saves.decode_run(Saves.encode_run(s))
+	if not loaded or loaded.waves.size() != 3 or loaded.waves[0].positions.size() != 28:
+		errors.append("Day-one XXL raid lost its formation on reload")
+		return
+	for i in 28:
+		if Rules.distance(loaded.waves[0].positions[i], s.waves[0].positions[i]) > 0.001:
+			errors.append("XXL raid moved on reload")
+			return
+	s.waves[0].consoleSize = "L"
+	if Saves.decode_run(Saves.encode_run(s)):
+		errors.append("Accepted a raid with a mismatched size")
+	s.waves[0].erase("consoleSize")
+	if Saves.decode_run(Saves.encode_run(s)):
+		errors.append("Accepted an oversized day-one campaign wave")
+	for tick in Rules.RAID_WARNING * 30:
+		Rules.step(loaded)
+	if loaded.enemies.size() != 28 or loaded.waves.size() != 2:
+		errors.append("XXL attackers did not arrive together alongside the campaign schedule")
+
+	ui.start_fresh("warden", 42)
+	ui.pad = true
+	actions(ui, ["accept", "dev_console", "council"])
+	if ui.command != "raid XXL":
+		errors.append("Previous size should wrap from small to XXL")
+	actions(ui, ["build", "build", "build"])
+	for size: String in ["M", "L", "XL", "XXL", "S"]:
+		ui.action("map")
+		if ui.command != "wave " + size:
+			errors.append("Controller could not select wave " + size)
+	actions(ui, ["map", "accept"])
+	if ui.panel or ui.game.enemies.size() != 6 or ui.game.waves:
+		errors.append("Controller wave M should send six attackers immediately")
+
+
+static func free_build_test(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	var input := Controls.new(ui)
+	ui.console_enabled = true
+	ui.start_fresh("warden", 471064)
+	ui.action("accept")
+	var s := ui.game
+	if Rules.build(s, "tower", Rules.suggested_site(s, "tower")):
+		errors.append("Could not start a paid tower before free build")
+		return
+	var pending: Dictionary = s.sites.duplicate(true)
+	var workers: Array = s.people.duplicate(true)
+	s.stock.wood = 0
+	s.stock.stone = 0
+	var stock: Dictionary = s.stock.duplicate()
+	_tap(input, KEY_F1)
+	for letter: String in ["b", "u", "i", "l", "d"]:
+		_tap(input, letter.to_upper().unicode_at(0) as Key, letter.unicode_at(0))
+	_tap(input, KEY_ENTER)
+	if ui.panel != "build" or not ui.free_build or ui.rows[0].cost or ui.rows[0].issue:
+		errors.append("Free build should open construction with empty stock")
+		return
+	if ui.rows.any(func(row): return row.kind == "farm"):
+		errors.append("Free build bypassed research")
+	ui.action("accept")
+	ui.move_site(s.hearth.x, s.hearth.y)
+	ui.action("accept")
+	if ui.panel != "place" or not ui.error_time or s.buildings.size() != 1:
+		errors.append("Free build allowed an occupied site")
+		return
+	actions(ui, ["back", "accept", "accept"])
+	if ui.panel != "build" or s.buildings.size() != 2 or s.buildings.back().kind != "tower":
+		errors.append("Free build should finish the tower and stay in Build")
+		return
+	actions(ui, ["map", "accept", "accept"])
+	if ui.panel != "place" or not ui.cursor.get("queued", false) or s.map.structures.size() != 1:
+		errors.append("Free build should finish a wall and allow another")
+	actions(ui, ["back", "back", "build"])
+	if ui.free_build or not ui.rows[0].issue or not ui.rows[0].cost:
+		errors.append("Leaving free build did not restore costs")
+	if s.stock != stock or s.sites != pending or s.people != workers or s.clock:
+		errors.append("Free build changed resources, jobs or time")
+	var loaded := Saves.decode_run(Saves.encode_run(s))
+	if not loaded or loaded.buildings.size() != 2 or loaded.map.structures.size() != 1 or loaded.sites.size() != 1:
+		errors.append("Free construction did not save alongside unfinished work")
 
 
 static func motion(errors: Array) -> void:

@@ -73,7 +73,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 		var connected := Sprites.joins_walls(kind)
 		_placement_issue = Rules.site_error(run, ui.cursor)
 		if not _placement_issue and (connected or kind in Rules.BRIDGES):
-			_placement_issue = Rules.missing(run, Rules.BUILDINGS[kind].cost)
+			_placement_issue = Rules.missing(run, Rules.build_cost(kind, ui.free_build))
 		if not _placement_issue and (connected or kind in ["farm", "windmill"]):
 			structure_preview = ui.cursor
 

@@ -15,6 +15,7 @@ const COAST_FORECASTS = {
 	"rain": "Rain quickens the harvest", "gale": "Gale  ·  Salvage planks and gather mussels in Work",
 }
 const STILL = {"x": 0.0, "y": 0.0}
+const CONSOLE_RAIDS = {"S": 3, "M": 6, "L": 10, "XL": 16, "XXL": 28}
 
 
 static func forecasts(map: Dictionary) -> Dictionary:
@@ -120,14 +121,24 @@ static func _day_waves(s: Dictionary) -> Array:
 	return waves
 
 
-static func trigger_raid(s: Dictionary) -> String:
+static func trigger_raid(s: Dictionary, immediate := false, size := "S") -> String:
+	if size not in CONSOLE_RAIDS:
+		return "Choose a raid size  ·  " + " / ".join(CONSOLE_RAIDS.keys())
 	if not s.hearth:
 		return "Light the hearth first"
+	var count: int = CONSOLE_RAIDS[size]
+	if immediate:
+		var before: int = s.enemies.size()
+		spawn_raid(s, count)
+		if s.enemies.size() == before:
+			return "No clear approach"
+		announce(s, "Attack wave started")
+		return ""
 	if raid_imminent(s):
 		return "A raid is already approaching"
 	if s.clock + RAID_WARNING + STEP >= CYCLE:
 		return "Wait until dawn to trigger a raid"
-	s.waves.push_front({"time": s.clock + RAID_WARNING, "count": SCOUTS.size()})
+	s.waves.push_front({"time": s.clock + RAID_WARNING, "count": count, "consoleSize": size})
 	return ""
 
 
