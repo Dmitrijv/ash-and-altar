@@ -30,26 +30,19 @@ static func update_schools(s: Dictionary) -> void:
 	var next: int = pool[floori(draw.call() * pool.size())]
 	var previous := -1
 	for cell: int in map.schools:
-		if not pool.has(cell):
-			continue
-		if previous >= 0:
-			# Old saves can have two schools in one pool. Retire the extra.
-			next = -1
+		if cell in pool:
+			previous = cell
 			break
-		previous = cell
 
-	if previous == next or (previous >= 0 and _reserved(s, previous)):
-		return
-	if previous < 0 and map.schools.size() >= count:
-		return
 	if previous >= 0:
+		if previous == next or school_reserved(s, previous):
+			return
 		map.schools.erase(previous)
-	if next >= 0:
-		map.schools.append(next)
+	map.schools.append(next)
 	map.schoolChange = {"from": previous, "to": next, "at": s.elapsed, "interval": interval}
 
 
-static func _reserved(s: Dictionary, spot: int) -> bool:
+static func school_reserved(s: Dictionary, spot: int) -> bool:
 	for person in s.people:
 		if person.get("spot") == spot:
 			return true
@@ -81,7 +74,7 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, lake: PackedIn
 				if lake[spot] < 0:
 					continue
 				var choice := {"bank": bank, "spot": spot}
-				if spot in s.map.schools and not _reserved(s, spot):
+				if spot in s.map.schools and not school_reserved(s, spot):
 					schools.append(choice)
 				else:
 					banks.append(choice)
@@ -96,7 +89,7 @@ static func _launch(s: Dictionary, p: Dictionary, dock: int, lake: PackedInt32Ar
 	var best := INF
 	var target := -1
 	for cell: int in s.map.schools:
-		if lake[cell] < 0 or _reserved(s, cell):
+		if lake[cell] < 0 or school_reserved(s, cell):
 			continue
 		var distance_to := distance(p, cell_center(s.map, cell))
 		var score := distance_to + (6 * TILE if near_shore(s.map, cell) else 0)

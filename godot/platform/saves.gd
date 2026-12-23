@@ -808,6 +808,24 @@ static func _parse(text: String) -> Variant:
 	return json.data if not text.is_empty() and json.parse(text) == OK else null
 
 
+static func _restore_schools(s: Dictionary) -> void:
+	var map: Dictionary = s.map
+	Rules.index_water(map)
+	# Older shores can leave schools in puddles or put two in the same pool.
+	var pool_at := {}
+	for i in map.schoolPools.size():
+		for cell: int in map.schoolPools[i]:
+			pool_at[cell] = i
+	var schools := {}
+	for cell: int in map.schools:
+		if not pool_at.has(cell):
+			continue
+		var pool: int = pool_at[cell]
+		if not schools.has(pool) or not Rules.Fishing.school_reserved(s, schools[pool]):
+			schools[pool] = cell
+	map.schools = schools.values()
+
+
 static func decode_run(json: String) -> Dictionary:
 	var run: Variant = _parse(json)
 	if not _restore(run) or run.status == "lost" or run.people.is_empty():
@@ -819,7 +837,7 @@ static func decode_run(json: String) -> Dictionary:
 		if "Rain Bell" in run.message:
 			run.message = ""
 			run.messageTime = 0.0
-	Rules.index_water(run.map)
+	_restore_schools(run)
 	if run.status == "won":
 		run.status = "playing"
 		run.endless = true

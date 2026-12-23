@@ -80,9 +80,6 @@ static func _water_areas(map: Dictionary, fill_puddles: bool) -> PackedInt32Arra
 
 static func index_water(map: Dictionary, fill_puddles := false) -> void:
 	var areas := _water_areas(map, fill_puddles)
-	if map.has("schools"):
-		map.schools = map.schools.filter(func(cell: int) -> bool: return areas[cell] >= MIN_SCHOOL_TILES)
-
 	# Shorelines stay fixed. Preserve cell order for the seeded school draws.
 	var shallows := PackedInt32Array()
 	var deep := PackedInt32Array()

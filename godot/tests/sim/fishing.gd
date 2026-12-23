@@ -183,9 +183,12 @@ static func _schools() -> String:
 	if s.map.schools.size() != first.size() or moved.to not in s.map.schools:
 		return "depleted water never refilled"
 	s.map.schools.append(moved.from)
-	Fish.update_schools(s)
-	if s.map.schools.size() != first.size() or s.map.schoolChange.to != -1:
-		return "failed to retire an extra school from an old save"
+	resumed = Saves.decode_run(Saves.encode_run(s))
+	if not resumed or resumed.map.schools.size() != first.size() or moved.to in resumed.map.schools:
+		return "failed to retire an extra school when loading an old save"
+	Fish.update_schools(resumed)
+	if resumed.map.schools != expected:
+		return "retiring a duplicate changed the next school move"
 
 	s.map.schools.append(Rules._index(s.map, s.hero.x, s.hero.y))
 	if Saves.decode_run(Saves.encode_run(s)):
@@ -215,7 +218,14 @@ static func _bank() -> String:
 		return "lost cast on reload"
 
 	var fisher: Dictionary = saved.people[0]
-	saved.map.schools = [fisher.spot]
+	for pool: PackedInt32Array in saved.map.schoolPools:
+		if fisher.spot in pool:
+			saved.map.schools = [fisher.spot, pool[1] if pool[0] == fisher.spot else pool[0]]
+			break
+	saved = Saves.decode_run(Saves.encode_run(saved))
+	if not saved or saved.map.schools != [fisher.spot]:
+		return "loading an old pool should keep the school being fished"
+	fisher = saved.people[0]
 	saved.rng = 0
 	fisher.work = Rules.CAST_TIME
 	Rules.step(saved)
