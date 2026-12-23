@@ -2,12 +2,18 @@ extends "res://sim/movement.gd"
 
 const Valley = preload("res://sim/valley.gd")
 const Ashlands = preload("res://sim/ashlands.gd")
+const SaltCoast = preload("res://sim/salt_coast.gd")
 const HERD_SIZE = 12
+const WILDLIFE = ["deer", "seal", "lizard", "crab"]
 const HIT_FLASH = 0.2
 
 
-static func generate_map(seed: int, ashlands := false) -> Dictionary:
-	var map := Ashlands.new().generate(seed) if ashlands else Valley.new().generate(seed)
+static func generate_map(seed: int, region := "valley") -> Dictionary:
+	var map: Dictionary
+	match region:
+		"ashlands": map = Ashlands.new().generate(seed)
+		"salt_coast": map = SaltCoast.new().generate(seed)
+		_: map = Valley.new().generate(seed)
 	map.structures = {}
 	index_resources(map)
 	index_water(map, true)
@@ -130,24 +136,30 @@ static func spawn_schools(map: Dictionary) -> void:
 		map.schools.append(pool[floori(draw.call() * pool.size())])
 
 
-static func pasture(s: Dictionary, cell: int) -> bool:
+static func pasture(s: Dictionary, cell: int, kind := "") -> bool:
 	if cell < 0 or not walkable(s.map.tiles[cell]) or s.map.structures.has(cell):
+		return false
+	if kind == "seal" and s.map.tiles[cell] != "sand":
+		return false
+	if kind == "deer" and s.map.tiles[cell] == "sand":
 		return false
 	var index: int = s.map.nodeByCell[cell]
 	return index < 0 or not node_present(s.map.nodes[index])
 
 
-static func _room_to_roam(s: Dictionary, pos: Dictionary) -> bool:
+static func _room_to_roam(s: Dictionary, pos: Dictionary, kind: String) -> bool:
 	for direction: Vector2 in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
 		var step := direction * TILE
 		var next := Vector2(pos.x, pos.y) + step
 		var end := next + step
-		if pasture(s, _index(s.map, next.x, next.y)) and pasture(s, _index(s.map, end.x, end.y)):
+		if pasture(s, _index(s.map, next.x, next.y), kind) and pasture(s, _index(s.map, end.x, end.y), kind):
 			return true
 	return false
 
 
-static func wildlife_kind(map: Dictionary) -> String:
+static func wildlife_kind(map: Dictionary, variant: int) -> String:
+	if is_coast(map) and variant < 4:
+		return "seal"
 	return "lizard" if is_ashlands(map) else "deer"
 
 
@@ -160,11 +172,11 @@ static func preferred_habitat(map: Dictionary, cell: int) -> bool:
 	return false
 
 
-static func _wildlife_site(s: Dictionary, draw: Callable, nearby: bool, avoid: Rect2) -> Dictionary:
+static func _wildlife_site(s: Dictionary, kind: String, draw: Callable, nearby: bool, avoid: Rect2) -> Dictionary:
 	var best := {}
 	var score := -INF
 	var others: Array = s.wildlife.values()
-	for attempt in 24:
+	for attempt in (64 if kind == "seal" else 24):
 		var cell: int
 		if nearby:
 			var x: float = s.hero.x + (draw.call() - 0.5) * 22 * TILE
@@ -172,7 +184,7 @@ static func _wildlife_site(s: Dictionary, draw: Callable, nearby: bool, avoid: R
 			cell = _index(s.map, x, y)
 		else:
 			cell = floori(draw.call() * s.map.tiles.size())
-		if not pasture(s, cell):
+		if not pasture(s, cell, kind):
 			continue
 		var pos := cell_center(s.map, cell)
 		if avoid.has_point(Vector2(pos.x, pos.y)) or distance(s.hero, pos) < 5 * TILE:
@@ -182,7 +194,7 @@ static func _wildlife_site(s: Dictionary, draw: Callable, nearby: bool, avoid: R
 		if nearest(pos, others, (4 if nearby else 8) * TILE) or nearest(pos, s.buildings, 32):
 			continue
 		var value: float = draw.call() + (0.45 if preferred_habitat(s.map, cell) else 0.0)
-		if value > score and _room_to_roam(s, pos):
+		if value > score and _room_to_roam(s, pos, kind):
 			score = value
 			best = pos
 	return best
@@ -192,13 +204,13 @@ static func spawn_wildlife(s: Dictionary, avoid := Rect2(), cinders := false) ->
 	var opening := not s.has("wildlife")
 	if opening:
 		s.wildlife = {}
-	var kind := wildlife_kind(s.map)
 	for i in HERD_SIZE:
+		var kind := wildlife_kind(s.map, i)
 		var id := kind + str(i)
 		if s.wildlife.has(id):
 			continue
 		var seed_value := hash([s.seed, s.day, id])
-		var site := _wildlife_site(s, random_stream(seed_value), cinders or (opening and i < 2), avoid)
+		var site := _wildlife_site(s, kind, random_stream(seed_value), cinders or (opening and i < 2), avoid)
 		if not site:
 			continue
 		add_animal(s, site, i, seed_value)
@@ -208,7 +220,7 @@ static func spawn_wildlife(s: Dictionary, avoid := Rect2(), cinders := false) ->
 
 
 static func add_animal(s: Dictionary, site: Dictionary, variant: int, seed_value: int) -> Dictionary:
-	var animal := actor(wildlife_kind(s.map), site, 1)
+	var animal := actor(wildlife_kind(s.map, variant), site, 1)
 	animal.variant = variant
 	animal.id = animal.kind + str(variant)
 	animal.rng = seed_value
@@ -220,8 +232,8 @@ static func add_animal(s: Dictionary, site: Dictionary, variant: int, seed_value
 	return animal
 
 
-static func create_game(seed: int, hero: String = "warden", ashlands := false) -> Dictionary:
-	var map := generate_map(seed, ashlands)
+static func create_game(seed: int, hero: String = "warden", region := "valley") -> Dictionary:
+	var map := generate_map(seed, region)
 	var start: Dictionary = map.sites[0] if map.has("sites") else START
 	var altar: Dictionary = map.altar
 	var s := {

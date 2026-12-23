@@ -22,7 +22,7 @@ static func run(count := 16) -> Array[String]:
 	var stats := {"waves": 0, "side": 0, "delivery": {}}
 	for i in count:
 		var seed := 100000 + (371064 + i * 104729) % 900000
-		var s := Rules.create_game(seed, "ember", true)
+		var s := Rules.create_game(seed, "ember", "ashlands")
 		var map: Dictionary = s.map
 		if map.get("layout") != "Ember Rift" or not Rules.is_ashlands(map) or not map.tiles.has("magma"):
 			return ["Missing rift on %d" % seed]
@@ -30,7 +30,7 @@ static func run(count := 16) -> Array[String]:
 			return ["Water, fish, or gameplay rolls on %d" % seed]
 		if map.nodes.any(func(n): return n.kind == "berries" or (n.kind == "bloom" and n.amount)):
 			return ["Valley berries or early flowers on %d" % seed]
-		if i < 2 and (map != Rules.generate_map(seed, true) or not Saves.decode_run(Saves.encode_run(s))):
+		if i < 2 and (map != Rules.generate_map(seed, "ashlands") or not Saves.decode_run(Saves.encode_run(s))):
 			return ["Could not reproduce or resume %d" % seed]
 		var paths := Rules._paths(map, Rules._index(map, s.hero.x, s.hero.y))
 		if paths.count(-1) != map.tiles.count("mountain") + map.tiles.count("magma"):
@@ -55,7 +55,7 @@ static func run(count := 16) -> Array[String]:
 
 
 static func _camp() -> Dictionary:
-	var s := Rules.create_game(471064, "ember", true)
+	var s := Rules.create_game(471064, "ember", "ashlands")
 	Rules.build(s, "fire", s.hero)
 	return s
 

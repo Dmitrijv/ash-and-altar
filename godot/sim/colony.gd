@@ -20,7 +20,8 @@ static func trade_name(p: Dictionary) -> String:
 
 
 static func matches_trade(p: Dictionary, kind: String) -> bool:
-	return trade(p) == ("berries" if kind in PLANTS else kind)
+	var cargo := cargo_kind(kind)
+	return trade(p) == ("berries" if cargo == "food" else cargo)
 
 
 static func load_limit(p: Dictionary, kind: String) -> int:
@@ -249,6 +250,8 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 	for n in resources_in(s.map, base.grow(6)):
 		if not base.intersects(Rect2(n.x - 6, n.y - 6, 12, 12)):
 			continue
+		if n.get("kind") in SALVAGE:
+			return "Leave the wreck beach clear"
 		if node_present(n):
 			return "Clear resources first"
 		if worker(s, n):
@@ -669,12 +672,17 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 		return "Still under construction"
 	if target.kind == "crab":
 		return "Post an archer at a Hunter's Hut"
-	if target.kind in ["deer", "lizard"]:
+	if target.kind in WILDLIFE:
 		return "Idle settlers fetch game automatically"
 	if target.kind in POST_SLOTS:
 		return "Post a troop here"
 	if target.kind in PLANTS and not s.map.nodes.any(func(n): return is_same(n, target)):
 		return "Plant unavailable"
+	if target.kind in SALVAGE:
+		if not s.map.nodes.any(func(n): return is_same(n, target)):
+			return "Salvage unavailable"
+		if not target.amount and not worker(s, target):
+			return "Wait for the next gale"
 	if target.kind == "fishery" and not s.buildings.any(func(b): return is_same(b, target)):
 		return "Choose a Fisherman's Hut"
 	if target.kind in ["mill", "woodcutter_hut"]:
@@ -1018,7 +1026,19 @@ static func find_work(s: Dictionary, kind: String, origin: Dictionary = {}) -> V
 		var matches: bool = n.kind in PLANTS if kind == "forage" else n.kind == kind
 		if matches and n.get("amount", 1) and not worker(s, n):
 			open.append(n)
-	return nearest(origin if origin else s.hearth, open)
+	var start: Dictionary = origin if origin else s.hearth
+	if kind not in SALVAGE:
+		return nearest(start, open)
+
+	# The far tip of the strand can look closer across the water.
+	var best: Variant = null
+	var shortest := INF
+	for site: Dictionary in open:
+		var trip := _trip_length(s.map, start, site)
+		if trip < shortest:
+			shortest = trip
+			best = site
+	return best
 
 
 static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionary) -> void:
@@ -1270,7 +1290,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			destination.amount += p.load
 		else:
 			s.stock[p.carrying] += p.load
-			if node.kind not in ["fishery", "deer", "lizard", "crab"]:
+			if node.kind != "fishery" and node.kind not in WILDLIFE:
 				post_news(s, RESOURCES[p.carrying].name, p.carrying, p.load)
 		if p.carrying == "food":
 			Tavern.serve(Tavern.find(s), node.kind)
@@ -1278,7 +1298,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		effect(s, "ring", p, p, "#ffda80")
 		if node.kind == "fishery":
 			Fishing.delivered(s, p, node)
-		elif node.kind in ["deer", "lizard", "crab"]:
+		elif node.kind in WILDLIFE:
 			s.wildlife.erase(node.id)
 			p.job = null
 			var meat := "Venison" if node.kind == "deer" else String(node.kind).capitalize()
@@ -1312,7 +1332,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		return
 
 	p.work = 0.0
-	p.carrying = "food" if resource in PLANTS else resource
+	p.carrying = cargo_kind(resource)
 	p.load = mini(node.amount, load_limit(p, resource))
 	node.amount -= p.load
 	_choose_dropoff(s, p)

@@ -136,7 +136,7 @@ func _weather(kind: String, strength: float) -> void:
 		return
 	var size := _screen.size
 	var area := _screen.get_area() / (BASE_SIZE.x * BASE_SIZE.y)
-	if kind == "rain" or kind == "storm":
+	if kind in ["rain", "storm", "gale"]:
 		var tint := Color("0c1a2950") if kind == "storm" else Color("2638422a")
 		_sky.draw_rect(_screen, Color(tint, tint.a * strength))
 	elif kind == "snow":
@@ -563,7 +563,7 @@ func _draw() -> void:
 		var color := Color("ff7570") if _placement_issue else Color("a9ffb2")
 		draw_rect(base.grow(-2), Color(color, 66.0 / 255))
 		if cursor.kind in Rules.PLANTS:
-			Terrain.preview_plant(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
+			Terrain.preview_resource(self, cursor.kind, Vector2(cursor.x, cursor.y), false, 1)
 		elif not structure_preview:
 			Sprites.draw_building(self, cursor, _time, 0.8, _run)
 		if not _placement_issue and cursor.kind in ["farm", "windmill"]:

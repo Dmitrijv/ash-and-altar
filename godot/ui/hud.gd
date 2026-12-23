@@ -167,6 +167,8 @@ static func clock(c: Paint, s: Dictionary) -> void:
 	var until := "Dawn" if dark else "Dusk"
 	var blooms := Rules.bloom_time(s)
 	var weather: String = "Blooms %ds" % blooms if blooms else s.weather.capitalize()
+	if Rules.gale_soon(s):
+		weather = "Gale soon"
 	var label := "%s %d · %s" % ["Night" if dark else "Day", s.day, weather]
 	var countdown := "%s in %d:%02d" % [until, floori(left / 60.0), left % 60] if s.hearth else "Morning"
 	c.frame(1030, 28, 212, 54)
@@ -216,7 +218,7 @@ static func placement(c: Paint, s: Dictionary) -> void:
 			else:
 				label += "  ·  Hunting radius  %d" % Rules.Hunting.hut_radius(s)
 			var count := Rules.prey_in_range(s, c.ui.cursor).size()
-			var prey := "deer"
+			var prey := "prey" if Rules.is_coast(s.map) else "deer"
 			if Rules.is_ashlands(s.map):
 				prey = "lizard" if count == 1 else "lizards"
 			label += "  ·  %d %s in range" % [count, prey]

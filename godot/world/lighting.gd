@@ -9,6 +9,7 @@ const CLOUDS := {
 	"clear": Vector3(0.83, 0.0, 0.0), "scattered": Vector3(0.64, 0.72, 0.15), "cloudy": Vector3(0.49, 1.0, 0.32),
 	"rain": Vector3(0.46, 0.6, 0.38), "storm": Vector3(0.41, 0.7, 0.7), "snow": Vector3(0.48, 0.4, 0.15),
 	"cinders": Vector3(0.51, 0.57, 0.46),
+	"gale": Vector3(0.44, 0.76, 0.45),
 }
 var firelight := ColorRect.new()
 var _shader := ShaderMaterial.new()

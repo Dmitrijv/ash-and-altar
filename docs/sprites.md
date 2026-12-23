@@ -119,6 +119,10 @@ The [Hunter's Hut](../godot/art/hunters-hut.png) uses eight 64 × 72 cells with 
 
 Standing deer use the grazing sheet. Frame 1 keeps the head up at the start and end of a stop and during short pauses. Frames 2–4 lower the head and play in reverse to raise it. In frames 5–8 keep the nose, muzzle outline, eye, antlers and grass roots fixed. Bend the grass through frames 5–7 and reverse to release it. Alternate frames 5 and 8 for a slight change in lip shading as the deer chews.
 
+## Seals
+
+[seal.png](../godot/art/seal.png) uses eight 64 × 72 cells in one row with pivot (32, 54). Draw the seal facing right. Frames 1–2 show it resting and blinking. Frames 3–6 advance every four pixels along the beach. Frames 7–8 show the fall and resting catch. Hunters carry frame 8 on their shoulders.
+
 ## Ash lizards
 
 [ash-lizard.png](../godot/art/ash-lizard.png) uses eight 64 × 72 cells in one row with pivot (32, 54). Draw the lizard facing right. Frames 1–2 show it basking, frames 3–6 advance every four pixels of travel and frames 7–8 show the fall and resting catch.

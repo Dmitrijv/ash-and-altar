@@ -27,6 +27,15 @@ const BANK := [
 	Color("70664c"), Color("8d805f"), Color("65543f"),
 	Color("4d4438"), Color("392f2a"), Color("20272b"),
 ]
+const SAND_OFFSET := 27
+const SAND := [
+	Color("6a5546"), Color("79614e"), Color("886e55"), Color("967c5f"), Color("a38b69"),
+	Color("b09a76"), Color("bca981"), Color("cab98d"), Color("d8c99e"),
+]
+const SEA := [
+	Color("113343"), Color("163f50"), Color("1a4c5a"), Color("235968"),
+	Color("2d6c73"), Color("40888a"), Color("6bafa5"), Color("93c8b6"),
+]
 const SCORIA_OFFSET := 18
 const ASHLANDS := [
 	Color("212735"), Color("282f3e"), Color("303949"), Color("374151"), Color("3e4a5b"),
@@ -51,6 +60,7 @@ var _height: int
 var _depth := PackedInt32Array()
 var _indices := PackedByteArray()
 var _ashlands := false
+var _coast := false
 
 
 func _random() -> float:
@@ -76,6 +86,11 @@ func _field(scale: int, stretch := 1, tiles: Array = [], kind := "") -> PackedFl
 		for x in stride:
 			if tiles.is_empty():
 				grid[x] = _random()
+			elif _coast and kind == "water":
+				# Extend the sea past the map edge so the foam follows only real beaches.
+				var col := clampi(x - 1, 0, stride - 3)
+				var row := clampi(y - 1, 0, rows - 3)
+				grid[x] = float(tiles[row * (stride - 2) + col] == kind)
 			else:
 				var i := (y - 1) * (stride - 2) + x - 1
 				grid[x] = 1.0 if x > 0 and x < stride - 1 and i >= 0 and i < tiles.size() and tiles[i] == kind else 0.0
@@ -93,6 +108,7 @@ func _base(tiles: Array) -> void:
 	var fine := _field(8, 3 if _ashlands else 1)
 	var shore := _field(Data.TILE, 1, tiles, "magma" if _ashlands else "water")
 	var cover := _field(Data.TILE, 1, tiles, "scoria" if _ashlands else "meadow")
+	var beach := _field(Data.TILE, 1, tiles, "sand") if _coast else PackedFloat64Array()
 	# Resolve random draws in order, then shade independent row strips.
 	var noise := PackedFloat64Array()
 	noise.resize(ceili(_width / 3.0) * _height)
@@ -100,7 +116,7 @@ func _base(tiles: Array) -> void:
 		noise[i] = _random() - 0.5
 	var strips: Array[Dictionary] = []
 	strips.resize(ceili(_height / float(STRIP_HEIGHT)))
-	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, cover, noise)
+	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, cover, beach, noise)
 	var task := WorkerThreadPool.add_group_task(paint_strip, strips.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
 	water_mask = Image.create_empty(_width, _height, false, Image.FORMAT_R8)
@@ -114,8 +130,10 @@ func _base(tiles: Array) -> void:
 
 func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Array,
 		medium: PackedFloat64Array, fine: PackedFloat64Array, shore: PackedFloat64Array,
-		cover: PackedFloat64Array, noise: PackedFloat64Array) -> void:
+		cover: PackedFloat64Array, beach: PackedFloat64Array, noise: PackedFloat64Array) -> void:
 	var land := ASHLANDS if _ashlands else GRASS + EARTH + MEADOW
+	if _coast:
+		land += SAND
 	var bank := LIP if _ashlands else BANK
 	var width := _width
 	var top := index * STRIP_HEIGHT
@@ -173,8 +191,21 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 					palette = GRASS.size() if dirt else 0
 					if amount + patch * 0.35 + edge * 0.3 + jitter * 0.13 > 0.85:
 						palette = MEADOW_OFFSET
+					if _coast:
+						var sand := lerpf(beach[ishore + x], beach[ishore + x + width], s)
+						if sand + water + 0.36 * edge + 0.25 * patch + jitter * 0.14 > 0.72:
+							palette = SAND_OFFSET
+							shade = floori(light * 2 + patch * 3 + edge * 2 + jitter + 1.0 - 6 * water)
 				indices[i] = clampi(shade, 0, 8) + palette
 				color = land[indices[i]]
+			elif _coast:
+				if d <= 0:
+					color = SAND[1 if d < 0 else 0]
+				else:
+					var shade := floori(light * 2 + patch * 1.6 + edge + jitter * 0.35)
+					color = SEA[clampi(maxi(shade, 8 - d), 0, SEA.size() - 1)]
+					# Encode the shallows in the upper half so fishing silhouettes stay visible.
+					mask.set_pixel(x, y - top, Color(0.5 + minf(d, 12) / 24, 0, 0))
 			elif d <= 0:
 				color = bank[d + 2]
 			elif y >= 4 and depth[i - width * 4] <= 0:
@@ -286,6 +317,25 @@ func _deadwood(x: int, y: int) -> void:
 	_rect(Color("ad9369"), x, y - 1, 2)
 
 
+func _beach(x: int, y: int) -> void:
+	_rect(Color("fff3bc3b") if _roll(2) else Color("62483655"), x, y, 1 + _roll(5))
+	match _roll(48):
+		0:
+			_deadwood(x, y)
+		1, 2:
+			_shingle(x, y)
+		3, 4, 5:
+			_rect(Color("503c35"), x, y, 4, 2)
+			_rect(Color("dfb99b"), x, y - 1, 3, 2)
+			_rect(Color("fff3cb"), x + 1, y - 2, 2)
+		6, 7:
+			for i in 6:
+				var dx := x + _roll(9)
+				var h := 2 + _roll(6)
+				_line(dx, y, 3, -h, Color("565235"))
+				_line(dx - 1, y - 2, 3, -h, Color("b3ad68"))
+
+
 func _reeds(x: int, y: int) -> void:
 	for n in 11:
 		var dx := x + _roll(13) - 6
@@ -370,12 +420,16 @@ func _details() -> void:
 			continue
 		if _ashlands:
 			_ash_details(x, y, d, _indices[index] >= SCORIA_OFFSET)
+		elif _coast and d <= 0 and (_indices[index] >= SAND_OFFSET or d >= -2):
+			_beach(x, y)
 		elif d > 4:
 			if not _roll(4):
 				_rect(Color("b7c5bb3b"), x, y, 2 + _roll(11))
 				_rect(Color("14283169"), x - 1, y + 1, 1 + _roll(7))
 			if not _roll(18):
 				motes.append(Vector4(x, y, WAVE, _roll(30)))
+		elif _coast and d > 0:
+			continue
 		elif d > -5:
 			if not _roll(8):
 				_shingle(x, y)
@@ -414,6 +468,7 @@ func paint(map: Dictionary) -> void:
 	_height = map.rows * Data.TILE
 	_rng = int(map.seed) ^ 4171
 	_ashlands = Data.is_ashlands(map)
+	_coast = Data.is_coast(map)
 	motes.clear()
 	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
 	_base(map.tiles)

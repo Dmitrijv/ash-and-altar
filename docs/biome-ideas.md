@@ -1,6 +1,6 @@
 # Biome ideas for Ash & Altar
 
-**Start with the Salt Coast.** On Wreck Strand you can fish in a sheltered inlet or collect timber on the exposed beach. On Seal Ring the same shore curves back on itself, so one tower can cover two approaches. For a smaller experiment, try [Windfall](#orchard-country) in the Valley or [The Cauldron](#the-ashlands) in the Ashlands.
+**[Wreck Strand](godot.md#salt-coast) is playable on the Salt Coast.** Fish in a sheltered inlet or collect timber on the exposed beach. On the proposed Seal Ring the same shore curves back on itself, so one tower can cover two approaches. For a smaller experiment, try [Windfall](#orchard-country) in the Valley or [The Cauldron](#the-ashlands) in the Ashlands.
 
 The [Path of Exile 1 Atlas](#atlas-index) inspired these 17 biomes and 49 layouts. In A&A, a good map makes the same road matter twice. Workers haul supplies along it by day, then raiders march down it at night.
 

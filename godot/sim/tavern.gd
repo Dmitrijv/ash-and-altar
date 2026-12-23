@@ -1,6 +1,6 @@
 extends "res://sim/state.gd"
 
-const DISHES = {"farm": "Grain", "cabbage": "Greens", "forage": "Forage", "fishery": "Fish", "deer": "Venison", "lizard": "Lizard", "crab": "Crab"}
+const DISHES = {"farm": "Grain", "cabbage": "Greens", "forage": "Forage", "fishery": "Fish", "deer": "Venison", "seal": "Seal", "lizard": "Lizard", "crab": "Crab"}
 const EARLIER = 45
 const CHANCE = 0.05
 const SONG_COST = {"food": 3}
@@ -14,7 +14,12 @@ const UNFOLD = 0.8
 
 
 static func dishes(map: Dictionary) -> Array:
-	return ["farm", "cabbage", "forage", "lizard", "crab"] if is_ashlands(map) else ["farm", "cabbage", "forage", "fishery", "deer"]
+	if is_ashlands(map):
+		return ["farm", "cabbage", "forage", "lizard", "crab"]
+	var menu := ["farm", "cabbage", "forage", "fishery", "deer"]
+	if is_coast(map):
+		menu.append("seal")
+	return menu
 
 
 static func find(s: Dictionary) -> Dictionary:
@@ -31,7 +36,7 @@ static func appeal(inn: Dictionary) -> int:
 
 
 static func serve(inn: Dictionary, source: String) -> void:
-	var dish := "forage" if source in PLANTS else source
+	var dish := "forage" if source in PLANTS or source == "mussels" else source
 	if inn and dish in DISHES and dish not in inn.fare:
 		inn.fare.append(dish)
 

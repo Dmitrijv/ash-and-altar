@@ -251,10 +251,15 @@ func icon(kind: String, x: float, y: float, scale_by := 3, tint := Color.WHITE) 
 
 
 func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:
+	if kind in Rules.SALVAGE:
+		var stocked: bool = ui.rows[ui.index].target != null
+		var offset := 42 if kind == "planks" else 24
+		Terrain.preview_resource(self, kind, Vector2(x, y + offset), stocked, 2 if kind == "planks" else 4)
+		return
 	if kind in Rules.PLANTS:
 		var ripe: bool = ui.panel != "plant" or ui.plant.amount > 0
 		var offset := 52 if kind == "hazel" else 36
-		Terrain.preview_plant(self, kind, Vector2(x, y + offset), ripe, 4)
+		Terrain.preview_resource(self, kind, Vector2(x, y + offset), ripe, 4)
 		return
 	if kind == "fishery" and ui.panel == "fishery":
 		if ui.rows[ui.index].action == "boat":

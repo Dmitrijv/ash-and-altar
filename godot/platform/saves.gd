@@ -162,6 +162,8 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 	if not s.wildlife is Dictionary:
 		return false
 	var kinds := ["lizard", "crab"] if Rules.is_ashlands(s.map) else ["deer"]
+	if Rules.is_coast(s.map):
+		kinds.append("seal")
 	var pending := {}
 	for id: String in s.wildlife:
 		var animal: Variant = s.wildlife[id]
@@ -171,6 +173,8 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 			if animal.hp or not id.begins_with("crab") or not id.substr(4).is_valid_int():
 				return false
 		elif not _grazing_animal(s, animal, id):
+			return false
+		elif animal.kind == "seal" and animal.hp and s.map.tiles[Rules._index(s.map, animal.x, animal.y)] != "sand":
 			return false
 		if animal.has("food") and (not animal.has("hut") or not _fields(animal, ["food"]) or not _meat(s, animal.kind, animal.food)):
 			return false
@@ -201,9 +205,12 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	if not valley.get("tiles") is Array or valley.tiles.size() != valley.cols * valley.rows or not valley.get("nodes") is Array:
 		return false
 	var ashlands := Rules.is_ashlands(valley)
-	if valley.has("biome") and not ashlands:
+	var coast := Rules.is_coast(valley)
+	if valley.has("biome") and not ashlands and not coast:
 		return false
 	var tiles := ["ash", "scoria", "magma", "mountain"] if ashlands else ["grass", "meadow", "water", "mountain"]
+	if coast:
+		tiles.append("sand")
 	for tile: Variant in valley.tiles:
 		if tile not in tiles:
 			return false
@@ -211,6 +218,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		if not _fields(valley, ["generator"]) or valley.generator != Rules.VALLEY_VERSION:
 			return false
 		var layouts := ["Ember Rift"] if ashlands else ["Lakeside Meadow", "Two Passes"]
+		if coast:
+			layouts = ["Wreck Strand"]
 		if valley.get("layout") not in layouts or not valley.get("sites") is Array or valley.sites.size() != 2:
 			return false
 		for p: Variant in valley.sites:
@@ -218,7 +227,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 				return false
 		if valley.sites[0] == valley.sites[1] or not valley.has("altar"):
 			return false
-	elif valley.has("sites") or valley.has("layout"):
+	elif coast or valley.has("sites") or valley.has("layout"):
 		return false
 	if valley.has("altar") and (not _position(valley.altar, valley) or Rules.distance(valley.altar, s.altar) != 0):
 		return false
@@ -235,7 +244,10 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	for node: Variant in valley.nodes:
 		if not _position(node, valley) or not _fields(node, ["amount"]) or node.amount < 0:
 			return false
-		if node.get("kind") not in Rules.PLANTS and node.get("kind") not in ["wood", "stone", "relic"]:
+		if node.get("kind") in Rules.SALVAGE:
+			if not coast or node.amount > Rules.SALVAGE[node.kind]:
+				return false
+		elif node.get("kind") not in Rules.PLANTS and node.get("kind") not in ["wood", "stone", "relic"]:
 			return false
 		if node.has("felledAt"):
 			if node.kind != "wood" or not _number(node.felledAt) or node.felledAt < 0 or node.felledAt > s.elapsed:
@@ -252,6 +264,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if node.ripeAt < 0 or node.ripeAt > ceili(s.elapsed) + Rules.PLANTS[node.kind].seconds:
 				return false
 		var cell: int = floori(node.x / Rules.TILE) + valley.cols * floori(node.y / Rules.TILE)
+		if node.kind in Rules.SALVAGE and valley.tiles[cell] != "sand":
+			return false
 		if node.get("id") != "n" + str(cell) or jobs.has(node.id) or not Rules.walkable(valley.tiles[cell]):
 			return false
 		jobs[node.id] = node.kind
@@ -604,7 +618,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if (not quarry.amount and not p.carrying) or quarry.amount + p.load > Rules.bonus(s, Rules.Tech.QUARRYING):
 					return false
 				kind = "stone"
-			if kind in ["deer", "lizard", "crab"]:
+			if kind in Rules.WILDLIFE:
 				var animal: Dictionary = s.wildlife[p.job]
 				if p.carrying != "food" or not _meat(s, kind, p.load) or p.load != animal.get("food", p.load):
 					return false
@@ -624,12 +638,16 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				if p.carrying != "wood" or p.load < 1 or p.load > Rules.TIMBER_BUNDLE:
 					return false
 			elif p.carrying != null:
-				if kind in ["farm", "construction"] or p.carrying != ("food" if kind in Rules.PLANTS else kind):
+				if kind in ["farm", "construction"] or p.carrying != Rules.cargo_kind(kind):
 					return false
 				if p.has("dig"):
 					if p.load != Rules.ROOT_FOOD:
 						return false
 				elif p.load < 1 or p.load > Rules.load_limit(p, kind):
+					return false
+			if kind in Rules.SALVAGE:
+				var salvage: Dictionary = Rules.employed_at(s, p)
+				if (not salvage.amount and not p.carrying) or salvage.amount + p.load > Rules.SALVAGE[kind]:
 					return false
 			if kind in Rules.PLANTS:
 				var plant: Dictionary = Rules.employed_at(s, p)

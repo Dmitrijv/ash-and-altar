@@ -8,6 +8,7 @@ uniform float strength;
 uniform bool snow;
 uniform bool cinders;
 uniform float storm;
+uniform float gale;
 uniform float breeze;
 uniform bool ground;
 
@@ -51,7 +52,7 @@ void vertex() {
 				size = cinders ? vec2(9.0) : vec2(rhythm.z < 0.45 ? 1.0 : (rhythm.z < 0.85 ? 2.0 : 3.0));
 				pos = floor(pos) + fract(size * 0.5);
 			} else {
-				float slope = mix(0.15, 0.28, storm) + 0.018 * breeze;
+				float slope = mix(0.15, 0.28, storm) + 0.018 * breeze + gale * 0.46;
 				size = vec2(1.0, mix(6.0, 9.0, storm) + rhythm.z * 5.0);
 				pos.x -= (height + (1.0 - UV.y) * size.y) * slope;
 				pos.y -= size.y * 0.5;

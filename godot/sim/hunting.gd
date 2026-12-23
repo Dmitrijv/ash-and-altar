@@ -73,13 +73,13 @@ static func _route_goal(s: Dictionary, animal: Dictionary) -> Dictionary:
 		for step in range(1, length + 1):
 			var point := start + direction * (step * TILE)
 			var cell := _index(s.map, point.x, point.y)
-			if not pasture(s, cell) or (nearby and _building_ahead(nearby, point, from)):
+			if not pasture(s, cell, animal.kind) or (nearby and _building_ahead(nearby, point, from)):
 				break
 			# A diagonal step can clip a blocked corner between two open cells.
 			var change := absi(cell - previous)
 			if change > 1 and change != s.map.cols:
 				var dx := 1 if direction.x > 0 else -1
-				if not pasture(s, previous + dx) or not pasture(s, cell - dx):
+				if not pasture(s, previous + dx, animal.kind) or not pasture(s, cell - dx, animal.kind):
 					break
 			previous = cell
 			from = point
@@ -119,7 +119,7 @@ static func _roam(s: Dictionary, animal: Dictionary) -> void:
 	var offset := delta.limit_length(stride)
 	var cell := _index(s.map, animal.x + offset.x, animal.y + offset.y)
 	var start := Vector2(animal.x, animal.y)
-	if pasture(s, cell) and not _building_ahead(s.buildings, start + offset, start):
+	if pasture(s, cell, animal.kind) and not _building_ahead(s.buildings, start + offset, start):
 		animal.x += offset.x
 		animal.y += offset.y
 		if delta.length_squared() > stride * stride:
@@ -145,7 +145,7 @@ static func update(s: Dictionary, safe: bool) -> Array:
 			_roam(s, animal)
 			continue
 		if animal.kind != "crab" and animal.hit > HIT_FLASH and animal.hit - STEP <= HIT_FLASH:
-			var prey := "Ash lizard" if animal.kind == "lizard" else "Deer"
+			var prey := "Ash lizard" if animal.kind == "lizard" else String(animal.kind).capitalize()
 			var trip := "Hunter returning to the hut" if needs_hunter(animal) else "Idle settlers will bring it home"
 			announce(s, prey + " down  ·  " + trip, "")
 		animal.hit = maxf(0, animal.hit - STEP)

@@ -11,6 +11,7 @@ const WEATHER = {
 	"storm": {"gusts": 0.20, "rain": 0.18, "downpour": 0.31},
 	"snow": {"snow": 0.16},
 	"cinders": {"gusts": 0.17, "fire": 0.2},
+	"gale": {"wind": 0.17, "gusts": 0.32, "rain": 0.18},
 }
 const COOLDOWN = {
 	"gather": 0.28, "chop": 0.22, "mine": 0.22, "hit": 0.14, "shoot": 0.21,
@@ -113,6 +114,8 @@ static func ambience(s: Dictionary, seconds: float = 0.0) -> Dictionary:
 		levels.birds = 0.0
 		levels.crickets = 0.0
 		levels.wind += 0.07 * breeze
+	elif Rules.is_coast(s.map):
+		levels.wind += 0.05 + 0.03 * sin(seconds * 1.4)
 	if s.hearth:
 		levels.fire = maxf(levels.fire, 0.29 * (1.0 - smoothstep(32, 168, Rules.distance(s.hero, s.hearth))))
 		var inn := Rules.Tavern.find(s)

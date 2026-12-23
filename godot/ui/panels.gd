@@ -48,7 +48,7 @@ static func _tavern(c: Paint, y: int) -> void:
 	var s := c.ui.game
 	var inn := Rules.Tavern.find(s)
 	var appeal := Rules.Tavern.appeal(inn)
-	var x := 404
+	var x := 376 if Rules.is_coast(s.map) else 404
 	for dish: String in Rules.Tavern.dishes(s.map):
 		var served: bool = dish in inn.fare
 		c.diamond(x, y + 230, 6, Paint.MINT if served else Color("695b4a"))
@@ -195,7 +195,7 @@ static func modal(c: Paint) -> void:
 		"hunting_hut":
 			kind = "hunting_hut"
 			title = Rules.BUILDINGS[kind].name
-			body = "An archer roams for deer by day."
+			body = "An archer roams for %s by day." % Menus.prey_name(s.map)
 			if Rules.is_ashlands(s.map):
 				body = "Hunts lizards and butchers fallen crabs."
 			totals = "Radius %d  ·  %s" % [Rules.Hunting.hut_radius(s), _storage(s, ui.post)]
@@ -233,7 +233,7 @@ static func modal(c: Paint) -> void:
 				elif crew == "priest":
 					body = "Priests heal allies from the deck."
 				else:
-					body = "Hunts ash lizards by day." if Rules.is_ashlands(s.map) else "Hunts deer by day."
+					body = "Hunts %s by day." % Menus.prey_name(s.map)
 					body += " Shoots two foes at once." if ui.post.level == 2 else " Idle settlers fetch the meat."
 				var reach := Rules.post_radius(s, crew, kind)
 				var base: int = Rules.UNITS[crew].range
@@ -360,13 +360,20 @@ static func tabs(c: Paint, labels: Array) -> void:
 static func guide(c: Paint) -> void:
 	var mouse_build := "" if c.ui.pad else " Hover bottom left for shortcuts. Click to place, right-click to go back."
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
+	var coast: bool = c.ui.game and Rules.is_coast(c.ui.game.map)
+	var explore := "Explore the valley"
 	var food := "Research Farming or Fishing. Idle settlers fetch fish from huts."
 	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles fish and meat storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
+		explore = "Explore the rift"
 		food = "Pick Ashroot for %d food every %ds or dig it up once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
 		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. Fight one, then let a posted hunter butcher it for %d food. Leave a settler free to haul." % Rules.Hunting.CRAB_FOOD]
 		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
+	elif coast:
+		explore = "Explore the coast"
+		hunt = ["Hunt the shore", "Post an archer at a tower or Hunter's Hut. Hunt seals on the beach and deer inland. Idle settlers bring home %d food per catch." % Rules.Hunting.FOOD]
+		research = ["Wreck Strand", "Gulls circle before a gale. Find planks and mussels on the map. Send a woodcutter or forager in Work. A Forward Campfire shortens the haul."]
 	food += " Windmill wheat grows +%d%% on two opposite sides, +%d%% on four. Eat every %ds. Two missed meals kill." % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS, Rules.MEAL]
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
@@ -384,7 +391,7 @@ static func guide(c: Paint) -> void:
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
 			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
 			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
-			["Explore the rift" if ashlands else "Explore the valley", "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
+			[explore, "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
 		[
 			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
@@ -542,12 +549,17 @@ static func valley(c: Paint) -> void:
 	var s: Dictionary = c.ui.game
 	var map: Dictionary = s.map
 	var ashlands := Rules.is_ashlands(map)
+	var coast := Rules.is_coast(map)
+	var gulls := Rules.gale_soon(s)
 	var tracking: bool = ashlands and Rules.Tech.HUNTING in s.tech
 	var cell := floori(480.0 / map.rows)
 	var width: int = map.cols * cell
 	var terrain := {"water": Color("284857"), "mountain": Color("504c52"), "meadow": Color("87965d")}
 	if ashlands:
 		terrain = {"magma": Color("de5026"), "mountain": Color("232938"), "scoria": Color("424756")}
+	elif coast:
+		terrain.water = Color("235765")
+		terrain.sand = Color("b79867")
 	c.frame(91, 57, 1098, 583, true)
 	c.draw_set_transform(Vector2(138, 107))
 	c.box(-3, -3, width + 6, 486, Color("a58051"))
@@ -564,8 +576,13 @@ static func valley(c: Paint) -> void:
 	var wood := Color("101420") if ashlands else Color("272e24")
 	var colors := {"wood": wood, "berries": Color("ed8f7a"), "stone": Color("ced3ce"), "relic": Paint.GOLD}
 	var petals := Color("ff8fc9")
+	var salvage := {"planks": Color("ffa2de"), "mussels": Color("83fff5")}
 	for node: Dictionary in map.nodes:
-		if node.amount:
+		if node.kind in Rules.SALVAGE:
+			if node.amount or gulls:
+				marker(c, node, 7, Paint.INK)
+				marker(c, node, 5, salvage[node.kind])
+		elif node.amount:
 			var color: Color = colors.berries if node.kind in Rules.PLANTS else colors[node.kind]
 			if node.kind == "bloom":
 				marker(c, node, 5, petals)
@@ -600,7 +617,7 @@ static func valley(c: Paint) -> void:
 	c.draw_set_transform(Vector2.ZERO)
 	var legend := 640 + (width >> 1)
 	c.text(map.get("layout", Rules.region_name(map)), legend, 120, 30, Paint.GOLD, CENTER, true, 238)
-	c.text("Seed   %d" % s.seed, legend, 160, 26, Paint.MUTED, CENTER)
+	c.text("Gale approaching" if gulls else "Seed   %d" % s.seed, legend, 160, 26, Paint.MUTED, CENTER)
 	c.rule(legend - 104, 187, 208)
 	var labels := [
 		["Hero", Paint.CREAM], ["Relic", Paint.GOLD], ["Stone", colors.stone],
@@ -610,6 +627,8 @@ static func valley(c: Paint) -> void:
 		labels.append(["Blooms  %ds" % Rules.bloom_time(s), petals])
 	if tracking:
 		labels.append(["Ash lizard", Paint.MINT])
+	if coast:
+		labels.append_array([["Planks", salvage.planks], ["Mussels", salvage.mussels]])
 	if s.altar.discovered:
 		labels.insert(1, ["Old Altar", Color("dd98ff")])
 	if s.hearth:
@@ -620,6 +639,8 @@ static func valley(c: Paint) -> void:
 	var markers := labels.size()
 	if ashlands:
 		labels.append_array([["Scoria", terrain.scoria], ["Mountain", terrain.mountain], ["Magma", terrain.magma]])
+	elif coast:
+		labels.append_array([["Meadow", terrain.meadow], ["Beach", terrain.sand], ["Mountain", terrain.mountain], ["Sea", terrain.water]])
 	else:
 		labels.append_array([["Meadow", terrain.meadow], ["Mountain", terrain.mountain], ["Lake", terrain.water]])
 	var spacing := mini(47, floori(374.0 / (labels.size() - 1)))

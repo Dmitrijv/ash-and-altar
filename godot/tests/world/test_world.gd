@@ -70,6 +70,8 @@ static func run() -> Array[String]:
 		errors.append("Ashlands need two logs, eight trees and six stone deposits")
 	if Terrain.ASH_PLANTS.get_size() != Vector2(256, 80):
 		errors.append("Ashroot and Cinder blooms need ripe and bare frames")
+	if Terrain.COAST.get_size() != Vector2(448, 80):
+		errors.append("Wrecks and mussel beds need full and empty frames beside three coastal pines")
 	for strip in [World.Carts.SHEET, World.Carts.LOADS, World.Carts.ENDS]:
 		if strip.get_size() != Vector2(128, 80):
 			errors.append("Expected two cart frames in " + strip.resource_path)
@@ -264,7 +266,7 @@ static func _streets(errors: Array[String]) -> void:
 					errors.append("%s step misses the street at (%d, %d)" % [kind, x, y])
 
 	for ashlands in [false, true]:
-		var s := Rules.create_game(471064, "ember", ashlands)
+		var s := Rules.create_game(471064, "ember", "ashlands" if ashlands else "valley")
 		Rules.build(s, "fire", s.hero)
 		var site := Rules.suggested_site(s, "house")
 		var preview := Streets.cottage(s.map, site, s.clock)

@@ -98,8 +98,12 @@ static func nearby(s: Dictionary) -> Dictionary:
 		var person: Variant = Rules.worker(s, target)
 		if person:
 			label = "Recall " + person.name
+		elif target.kind in Rules.SALVAGE and not target.amount:
+			label = Rules.RESOURCES[target.kind].name + "  ·  Wait for the next gale"
 		else:
 			label = resource_action(target.kind)
+			if target.kind in Rules.SALVAGE:
+				label += "  ·  %d %s" % [target.amount, Rules.RESOURCES[Rules.cargo_kind(target.kind)].name.to_lower()]
 	else:
 		label = Rules.BUILDINGS[target.kind].name
 	return {"target": target, "label": label}
@@ -136,7 +140,8 @@ static func objective(s: Dictionary) -> String:
 				continue
 			if animal.has("hut"):
 				return "Free a settler in People to haul meat from the hut"
-			return "Free a settler in People to bring home " + ("the lizard" if ashlands else "venison")
+			var meat := "venison" if animal.kind == "deer" else "the " + String(animal.kind)
+			return "Free a settler in People to bring home " + meat
 		for hut: Dictionary in s.buildings:
 			if hut.has("fish") and Rules.stored_food(s, hut):
 				return "Free a settler in People to haul fish from the hut"
@@ -200,10 +205,16 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 	return {"name": label, "action": action, "issue": "", "detail": "", "cost": {}}.merged(extra, true)
 
 
+static func prey_name(map: Dictionary) -> String:
+	if Rules.is_coast(map):
+		return "deer and seals"
+	return "ash lizards" if Rules.is_ashlands(map) else "deer"
+
+
 static func construction(s: Dictionary, defenses := false) -> Array:
 	var result := []
 	var hero := Rules.hero_data(s)
-	var prey := "ash lizards" if Rules.is_ashlands(s.map) else "deer"
+	var prey := prey_name(s.map)
 	var kinds := DEFENSES
 	if not defenses:
 		kinds = ["farm", "tower", "barracks", "archery", "house", "fishery"]
@@ -281,6 +292,8 @@ static func work(s: Dictionary) -> Array:
 	var result := []
 	var idle := Rules.idle(s)
 	var kinds := ["farm", "wood", "stone", "forage", "relic"]
+	if Rules.is_coast(s.map):
+		kinds.append_array(Rules.SALVAGE.keys())
 	if not Rules.research_lock(s, "fishery"):
 		kinds.append("fishery")
 	if Rules.Tech.QUARRYING in s.tech:
@@ -291,6 +304,11 @@ static func work(s: Dictionary) -> Array:
 		var detail: String
 		var unavailable := "No free sites"
 		match kind:
+			"planks", "mussels":
+				title = resource_action(kind)
+				var goods: String = Rules.RESOURCES[Rules.cargo_kind(kind)].name.to_lower()
+				detail = "Gales bring %d %s per site. A Forward Campfire shortens the haul." % [Rules.SALVAGE[kind], goods]
+				unavailable = "No free loads  ·  Gales bring more"
 			"forage":
 				if Rules.bloom_time(s):
 					var bloom: Variant = Rules.find_work(s, "bloom")
@@ -379,8 +397,7 @@ static func roster(s: Dictionary) -> Array:
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman" if person.job == job.id else "Fish  ·  +%d food" % person.load
 				"deer": role = "Venison  ·  +%d food" % person.load
-				"lizard": role = "Lizard  ·  +%d food" % person.load
-				"crab": role = "Crab  ·  +%d food" % person.load
+				"lizard", "crab", "seal": role = "%s  ·  +%d food" % [String(job.kind).capitalize(), person.load]
 				"ashroot": role = "Digging Ashroot" if person.has("dig") else "Ashroot shoots"
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
@@ -722,6 +739,8 @@ static func menu(ui: RefCounted) -> Array:
 			]
 		"lost":
 			var retry := "Try the Ashlands again" if Rules.is_ashlands(s.map) else "Try this valley again"
+			if Rules.is_coast(s.map):
+				retry = "Try the Salt Coast again"
 			return [row(retry, "retry"), row("Return to title", "title")]
 		"won":
 			return [row("Keep playing", "endless"), row("Return to title", "title")]

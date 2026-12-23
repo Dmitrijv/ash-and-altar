@@ -24,7 +24,7 @@ var folder := "user://journey-test-%d" % Time.get_ticks_usec()
 var captures := ProjectSettings.globalize_path("res://../output/godot-captures")
 var failed := false
 var rendered := DisplayServer.get_name() != "headless"
-var ashlands := "--ashlands" in OS.get_cmdline_user_args()
+var region := "valley"
 var phase := "all"
 
 @onready var tree := get_tree()
@@ -134,8 +134,12 @@ func _shot(label: String, panel: String = "") -> void:
 
 func _run() -> void:
 	await tree.process_frame
-	if ashlands:
-		captures = captures.path_join("ashlands")
+	if "--ashlands" in OS.get_cmdline_user_args():
+		region = "ashlands"
+	elif "--salt-coast" in OS.get_cmdline_user_args():
+		region = "salt_coast"
+	if region != "valley":
+		captures = captures.path_join(region)
 	if rendered:
 		DirAccess.make_dir_recursive_absolute(captures)
 		AudioServer.set_bus_mute(0, true)
@@ -182,12 +186,14 @@ func _settle() -> void:
 		_expect(Engine.max_fps == 0 and ui.options.fps == -1, "return to Auto")
 	await _shot("settings", "settings")
 	_pad([B, A, RIGHT])
-	if ashlands:
+	if region == "ashlands":
 		_pad([RB])
+	elif region == "salt_coast":
+		_pad([RB, RB])
 	await _shot("heroes", "select")
 	_pad([A])
 	_expect(ui.game.get("seed") == 471064 and ui.game.hero.kind == "ember", "Ember 471064")
-	_expect((ui.game.map.get("biome") == "ashlands") == ashlands, "selected region")
+	_expect(ui.game.map.get("biome", "valley") == region, "selected region")
 	await _shot("scouting")
 	_axis(JOY_AXIS_LEFT_X, 0.8)
 	app.suspend()
@@ -251,7 +257,7 @@ func _survive() -> void:
 	_expect(ui.rows[0].name == "Continue", "Continue available after relaunch")
 	_pad([A])
 	await _shot("resumed")
-	_expect((ui.game.map.get("biome") == "ashlands") == ashlands, "resume in the selected region")
+	_expect(ui.game.map.get("biome", "valley") == region, "resume in the selected region")
 	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
 	await _campaign()
 	if not failed:
@@ -271,16 +277,23 @@ func _campaign() -> void:
 	await _shot("auto-accept", "visitor")
 	_pad([UP, A])
 	_tick(580)
-	var first := "cinders" if ashlands else "rain"
+	var first: String = {"valley": "rain", "ashlands": "cinders", "salt_coast": "gale"}[region]
 	_expect(s.people.size() == 5 and s.weather == first, "first weather and welcome")
 	await _shot(first)
 	_pad([LB, UP, A, B])
 	_pad([X, DOWN, DOWN, DOWN, A, A])
 	_wait_for_building("archery")
-	_pad([LB, DOWN, DOWN, DOWN, DOWN, DOWN, A, A, RT])
+	_pad([LB, DOWN, DOWN, DOWN, DOWN, DOWN])
+	if region == "salt_coast":
+		_pad([DOWN, DOWN])
+	_pad([A, A, RT])
 	_expect(s.rally and s.people.any(func(p): return p.kind == "archer"), "rally archer")
 	await _shot("rally")
 	_pad([RT, LB, DOWN, DOWN, A, LB, DOWN, A])
+	if region == "salt_coast":
+		_pad([LB, DOWN, DOWN, DOWN, DOWN, DOWN, DOWN])
+		await _shot("mussels", "council")
+		_pad([A])
 	if failed:
 		return
 
@@ -307,6 +320,8 @@ func _campaign() -> void:
 			print("Day ", dawn, " hearth ", s.hearth.hp, " settlers ", s.people.size())
 			if dawn == 2:
 				await _shot("dawn")
+			if region == "salt_coast" and not Rules.worker(s, s.buildings[1]) and Rules.idle_person(s):
+				_pad([LB, A])
 			if dawn in [2, 3, 5]:
 				_pad([X, DOWN, DOWN, DOWN, DOWN, DOWN, A, A])
 				_wait_for_building("forge")
@@ -336,7 +351,7 @@ func _campaign() -> void:
 			await tree.process_frame
 	await _shot("outcome", "won")
 	_expect(departed and s.visitorsResolved >= 4, "unanswered travelers leave and later groups arrive")
-	var expected := 3 if ashlands else Rules.FORECASTS.size() - 1
+	var expected := Rules.forecasts(s.map).size() - 1
 	_expect(encounters.size() == 5 and weather.size() == expected and s.day == 16,
 			"see every forecast, survive 15 nights and defeat the King")
 
@@ -359,7 +374,7 @@ func _finish() -> void:
 		await _shot("journeys", "journeys")
 		_pad([A])
 		_expect(ui.game.get("endless", false) and ui.game.hero.kind == "ember", "load the older journey")
-		_expect((ui.game.map.get("biome") == "ashlands") == ashlands, "load the older region")
+		_expect(ui.game.map.get("biome", "valley") == region, "load the older region")
 		_pad([MENU, UP, UP, A, DOWN, DOWN, A, DOWN, X])
 		await _shot("delete", "delete")
 		_expect(ui.rows[ui.index].name == "Cancel", "delete defaults to cancel")

@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant]:
+	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _salt_coast, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -61,10 +61,10 @@ static func _ashlands() -> String:
 		key.physical_keycode = KEY_M
 		key.pressed = pressed
 		input.handle(key)
-	if not ui.ashlands or ui.seed != 471064:
+	if ui.region != "ashlands" or ui.seed != 471064:
 		return "M should switch the region and keep the seed"
 	ui.action("build")
-	if not ui.ashlands:
+	if ui.region != "ashlands":
 		return "reroll lost the region"
 	ui.seed = 471064
 	Test.actions(ui, ["left", "accept", "accept"])
@@ -93,11 +93,43 @@ static func _ashlands() -> String:
 	Rules.step(s)
 	ui.open("lost")
 	ui.action("accept")
-	if ui.game.map != Rules.generate_map(471064, true) or ui.game.hearth:
+	if ui.game.map != Rules.generate_map(471064, "ashlands") or ui.game.hearth:
 		return "retry lost the rift"
 	ui.to_title()
 	ui.open("select")
-	return "the Valley must remain the default" if ui.ashlands else ""
+	return "the Valley must remain the default" if ui.region != "valley" else ""
+
+
+static func _salt_coast() -> String:
+	var ui := Controller.new(Test.Memory.new(), 471064)
+	ui.action("accept")
+	var input := Controls.new(ui)
+	for expected: String in ["ashlands", "salt_coast", "valley", "ashlands", "salt_coast"]:
+		Test._tap(input, KEY_M)
+		if ui.region != expected or ui.seed != 471064:
+			return "M should cycle all regions without changing the seed"
+	Test.actions(ui, ["accept", "accept", "council"])
+	var s := ui.game
+	if not Rules.is_coast(s.map) or not s.hearth:
+		return "could not settle the coast"
+	ui.focus(ui.rows.find_custom(func(row): return row.kind == "planks"))
+	ui.action("accept")
+	var wreck: Dictionary = Rules.employed_at(s, s.people[0])
+	if ui.panel or wreck.kind != "planks":
+		return "no salvage order from Work"
+	s.hero.x = wreck.x
+	s.hero.y = wreck.y
+	ui.action("accept")
+	if s.people[0].job or not Rules.find_work(s, "planks"):
+		return "could not recall a salvager at the wreck"
+	s.hero.hp = 0
+	Rules.step(s)
+	ui.open("lost")
+	ui.action("accept")
+	if ui.game.map != Rules.generate_map(471064, "salt_coast") or ui.game.hearth:
+		return "retry lost the coast"
+	ui.to_title()
+	return "missing Salt Coast save label" if ui.journeys[0].region != "Salt Coast" else ""
 
 
 static func _settle() -> Controller:

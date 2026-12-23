@@ -25,7 +25,7 @@ static func run() -> Array[String]:
 
 
 static func _camp(volcanic := false) -> Dictionary:
-	var s := Rules.create_game(471064, "warden", volcanic)
+	var s := Rules.create_game(471064, "warden", "ashlands" if volcanic else "valley")
 	Rules.build(s, "fire", s.hero)
 	s.stock.stone = 10
 	for x in range(2, 7):

@@ -17,6 +17,7 @@ const WIDE_BUILDING_REACH := 38
 var _terrain := Terrain.new()
 var _ground := Node2D.new()
 var _magma := Sprite2D.new()
+var _surf := Sprite2D.new()
 var _schools := Node2D.new()
 var _school_shader := ShaderMaterial.new()
 var _objects := Node2D.new()
@@ -43,6 +44,10 @@ func _init() -> void:
 	_magma.material = ShaderMaterial.new()
 	_magma.material.shader = preload("magma.gdshader")
 	_ground.add_child(_magma)
+	_surf.centered = false
+	_surf.material = ShaderMaterial.new()
+	_surf.material.shader = preload("surf.gdshader")
+	_ground.add_child(_surf)
 	_ground.add_child(_rain.impacts)
 	_ground.add_child(_snow.impacts)
 	_school_shader.shader = preload("schools.gdshader")
@@ -144,6 +149,13 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 		_magma.texture = _terrain.water_mask
 		_magma.position = -view.position
 		_magma.material.set_shader_parameter("seconds", _time)
+	_surf.visible = Rules.is_coast(run.map)
+	if _surf.visible:
+		_surf.texture = _terrain.water_mask
+		_surf.position = -view.position
+		_surf.material.set_shader_parameter("seconds", _time)
+		var gale := lerpf(float(run.previousWeather == "gale"), float(run.weather == "gale"), Rules.weather_blend(run))
+		_surf.material.set_shader_parameter("gale", gale)
 	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
 	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
@@ -330,7 +342,7 @@ func _draw_objects() -> void:
 		var opacity := 1.0
 		if object.kind == "wood" and faded.has(object.id):
 			opacity = 0.47
-		elif object.kind == "cart" or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
+		elif object.kind in ["cart", "planks"] or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
 			if _obscures(object, priority_actors):
 				opacity = 0.47
 		if is_same(object, preview):
@@ -352,3 +364,5 @@ func _draw_objects() -> void:
 			_sprites.draw_actor(_objects, object, view.position, _time, _run)
 			if object.has("spot") and object.work > 0:
 				Fishing.cast(_objects, _run.map, object, _time)
+	if Rules.gale_soon(_run):
+		_terrain.draw_gulls(_objects, _time)

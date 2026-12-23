@@ -11,9 +11,17 @@ $godot = './output/godot-tools/Godot_v4.8-stable_win64_console.exe'
 
 To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved map.
 
-## The Ashlands
+On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands and Salt Coast without changing the seed. Each new journey defaults to the Valley. Retry keeps both the seed and region.
 
-On the hero screen, press **M** or **RB / R1** to switch between the Valley and the Ashlands. The seed stays the same. Each new journey defaults to the Valley. Retry keeps both the seed and region.
+## Salt Coast
+
+On Wreck Strand, settle beside the fishing inlet or follow the beach toward the wrecks. A [Forward Campfire](#forward-campfire) at the bend shortens the return trip. A posted archer in a Watchtower can hunt seals along the beach or deer inland. Each yields four food and counts as a separate dish at the Tavern.
+
+The first wreck starts with six timber and the mussel bed beside it holds eight food. **Salvage planks** and **Gather mussels** in Work choose the shortest walk from the hearth. Interact at a site to pick it yourself. A woodcutter or forager can bring home the matching load in one trip. Other workers need two.
+
+The first gale is due four minutes after settlement. Gulls circle the wrecks and the map shows all three pairs of sites 30 seconds before a gale is due. Raids and other events can delay it. A gale refills unclaimed sites and leaves active jobs alone. Supplies stay until gathered.
+
+## The Ashlands
 
 In the Ashlands, basalt crossings link the banks of the Ember Rift. The Ember's Sun Forge fires 50% faster when any side of its base touches magma. This stacks with Overfire.
 
@@ -63,7 +71,7 @@ Start a bridge at the bank and extend it one tile at a time. Builders work from 
 
 ## Hunting
 
-Research Sustainable living in the Valley or follow it with Hunting in the Ashlands. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer.
+Research Sustainable living in the Valley or on the Salt Coast. In the Ashlands, follow it with Hunting. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer.
 
 By day the hunter searches within 39 tiles of the hut, favoring meadows for deer and the edges of magma for ash lizards. The hunter spots game within 10 tiles of their own position and closes to normal bow range. At night the hut radius returns to 13 tiles and hunting stops.
 
@@ -116,7 +124,7 @@ The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and 
 
 **Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Three-night demo journeys, including imported browser saves, require a new journey. Their files stay on disk and reserve their slots. Existing 15-night journeys, endless continuations of those journeys and settings carry over.
 
-The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). Ashlands maps store `biome: "ashlands"`. Maps without this field use the Valley.
+The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map stores `biome: "ashlands"` or `biome: "salt_coast"`. Maps without this field use the Valley.
 
 Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
 

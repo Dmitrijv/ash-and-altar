@@ -21,6 +21,10 @@ Woodcutters fell trees five pixels above the ground contact point. The roots sta
 
 Light comes from the upper left. Draw the object and its own shading. The game casts shadows from the silhouette and adds glints to the chest. Allow for trees spaced one 24-pixel tile apart and a hero about 27 pixels tall. Keep trunks narrow, reserve broad shapes for crowns and check that neighboring resource types remain easy to tell apart.
 
+## Salt Coast
+
+[salt-coast.png](../godot/art/salt-coast.png) uses seven 64 × 80 cells in one row with pivot (32, 70). Frames 57–58 show a wreck with and without loose planks. Frames 59–60 show a full and empty mussel bed. Frames 61–63 are windblown pines. Keep the red pennant visible above the surf. [Ground](../godot/world/ground.gd) paints sand and shingle. The [surf shader](../godot/world/surf.gdshader) uses the water mask for foam and whitecaps.
+
 ## Ashlands
 
 [ashlands.png](../godot/art/ashlands.png) uses two rows of eight cells with the same grid and pivot. Frames 37–38 are burned logs, 39–46 are twisted trees and 47–52 are stone deposits. Use uneven splits and short streaks of exposed grain on the log ends. Bright rings look like eyes at game scale. Keep the roots dark and light the upper left edges with ash. Small orange cracks mark smoldering timber.

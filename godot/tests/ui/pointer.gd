@@ -340,6 +340,8 @@ func _route() -> void:
 		if not failed:
 			await _ash_food()
 		if not failed:
+			await _salt_coast()
+		if not failed:
 			await _expedition()
 		if not failed:
 			ui.open("journeys")
@@ -407,7 +409,7 @@ func _ashlands() -> void:
 	ui.open("select")
 	await _capture("ashlands-select")
 	_click(Vector2(678, 674))
-	_expect(ui.ashlands and ui.seed == 471064, "click to switch region without rerolling")
+	_expect(ui.region == "ashlands" and ui.seed == 471064, "click to switch region without rerolling")
 	await _capture("ashlands-heroes")
 	_click(Vector2(640, 200))
 	var s: Dictionary = ui.game
@@ -538,7 +540,7 @@ func _ashlands() -> void:
 
 func _ash_food() -> void:
 	var ui: RefCounted = app.ui
-	ui.start_fresh("ember", 471064, true)
+	ui.start_fresh("ember", 471064, "ashlands")
 	var s: Dictionary = ui.game
 	_key(KEY_E)
 	ui.options.wide = false
@@ -599,6 +601,67 @@ func _ash_food() -> void:
 	_click(Vector2(343, 380))
 	_expect(s.people[0].job and Rules.employed_at(s, s.people[0]).kind == "bloom", "click to gather blooms")
 	ui.options.wide = true
+	ui.to_title()
+
+
+func _salt_coast() -> void:
+	var ui: RefCounted = app.ui
+	ui.open("select")
+	_key(KEY_M)
+	await _capture("coast-switch")
+	_click(Vector2(678, 674))
+	await _capture("coast-heroes")
+	_click(Vector2(640, 200))
+	var s: Dictionary = ui.game
+	_expect(Rules.is_coast(s.map) and s.seed == 471064, "click to choose the Salt Coast")
+	if failed:
+		return
+	await _capture("coast-wide")
+	_key(KEY_E)
+	ui.options.wide = false
+	await _capture("coast-close")
+	var seal: Dictionary = Rules.nearest(s.hero, s.wildlife.values().filter(func(a): return a.kind == "seal"))
+	s.hero.x = seal.x + Rules.TILE * 2
+	s.hero.y = seal.y
+	await _capture("coast-seal")
+	var outer: Dictionary = s.map.nodes.filter(func(n): return n.kind == "planks")[1]
+	s.hero.x = outer.x
+	s.hero.y = outer.y + Rules.TILE
+	ui.options.wide = true
+	await _capture("coast-strand")
+	ui.options.wide = false
+	var wreck: Dictionary = Rules.find_work(s, "planks")
+	s.hero.x = wreck.x
+	s.hero.y = wreck.y + Rules.TILE
+	s.nextWeather = s.elapsed + 5.0
+	for tick in 15:
+		app.frame(0.1)
+	await _capture("coast-gulls")
+	_key(KEY_M)
+	await _capture("coast-map")
+	_key(KEY_M)
+	for tick in 170:
+		app.frame(0.1)
+	_expect(s.weather == "gale", "a gale follows the gulls")
+	await _capture("coast-gale")
+	ui.options.wide = true
+	await _capture("coast-gale-wide")
+	_key(KEY_C)
+	ui.focus(ui.rows.find_custom(func(row): return row.kind == "planks"))
+	await _capture("coast-planks")
+	_key(KEY_DOWN)
+	await _capture("coast-mussels")
+	_click(Vector2(320, 455))
+	_expect(s.people[0].job and Rules.employed_at(s, s.people[0]).kind == "mussels", "click to gather mussels")
+	ui.open("guide")
+	ui.action("right")
+	ui.action("right")
+	await _capture("coast-guide")
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
+	s.stock.wood = 24
+	_expect(not Fixtures.build(s, "tavern", Rules.suggested_site(s, "tavern")), "build a coastal Tavern")
+	ui.open("tavern")
+	await _capture("coast-tavern")
 	ui.to_title()
 
 
@@ -927,7 +990,7 @@ func _fortification_pos(kind: String) -> Vector2:
 
 func _fortifications() -> void:
 	var ui: RefCounted = app.ui
-	ui.start_fresh("warden", 471064, true)
+	ui.start_fresh("warden", 471064, "ashlands")
 	var s: Dictionary = ui.game
 	s.stock.stone = 15
 	_key(KEY_E)

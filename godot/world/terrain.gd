@@ -6,15 +6,18 @@ const SHEET := preload("res://art/terrain.png")
 const PLANTS := preload("res://art/plants.png")
 const ASHLANDS := preload("res://art/ashlands.png")
 const ASH_PLANTS := preload("res://art/ash-plants.png")
+const COAST := preload("res://art/salt-coast.png")
 const FRAMES := {
 	"wood": [0, 20], "stone": [21, 25], "berries": [26, 30], "relic": [31, 31],
 	"bilberries": [32, 32], "hazel": [33, 33],
 	"ashroot": [53, 53], "bloom": [55, 55],
+	"planks": [57, 57], "mussels": [59, 59],
 }
 const ASH_FIRST := 37
 const ASH_FRAMES := {"wood": [37, 46], "stone": [47, 52]}
 const LOG_FRAME := 20
-const BARE := {"berries": 34, "bilberries": 35, "hazel": 36, "ashroot": 54, "bloom": 56}
+const BARE := {"berries": 34, "bilberries": 35, "hazel": 36, "ashroot": 54, "bloom": 56,
+	"planks": 58, "mussels": 60}
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
 const SHADOW := Vector2(96, 40)
@@ -38,6 +41,8 @@ static func _cell(frame: int) -> Vector2:
 
 
 static func _source_cell(frame: int) -> Vector2:
+	if frame >= 57:
+		return _cell(frame - 57) * CELL
 	if frame >= 53:
 		return _cell(frame - 53) * CELL
 	return _cell(frame - ASH_FIRST if frame >= ASH_FIRST else frame % 32) * CELL
@@ -48,13 +53,15 @@ static func _source_cell(frame: int) -> Vector2:
 static func _shadows_sheet() -> ImageTexture:
 	var source := SHEET.get_image()
 	var result := Image.create_empty(768, 320, false, Image.FORMAT_RGBA8)
-	for frame in 57:
+	for frame in 64:
 		if frame == 32:
 			source = PLANTS.get_image()
 		elif frame == ASH_FIRST:
 			source = ASHLANDS.get_image()
 		elif frame == 53:
 			source = ASH_PLANTS.get_image()
+		elif frame == 57:
+			source = COAST.get_image()
 		var src := Vector2i(_source_cell(frame))
 		var dest := Vector2i(_cell(frame) * SHADOW)
 		for y in range(9, 34):
@@ -79,9 +86,13 @@ static func _shadow_oval(image: Image, center: Vector2i, rx: int, ry: int, color
 			image.set_pixelv(p, image.get_pixelv(p).blend(color))
 
 
-static func variant_for(seed_value: int, node: Dictionary, ashlands := false) -> Vector3i:
+static func variant_for(seed_value: int, node: Dictionary, region := "valley") -> Vector3i:
 	var random := Data.random_stream(seed_value ^ int(node.x * 5413 + node.y * 95713))
-	var frames: Array = ASH_FRAMES[node.kind] if ashlands and node.kind in ASH_FRAMES else FRAMES[node.kind]
+	var frames: Array = FRAMES[node.kind]
+	if region == "ashlands" and node.kind in ASH_FRAMES:
+		frames = ASH_FRAMES[node.kind]
+	elif region == "salt_coast" and node.kind == "wood":
+		frames = [61, 63]
 	var frame: int = frames[0] + floori(random.call() * (frames[1] - frames[0] + 1))
 	var x := int(node.x) + floori(random.call() * 9) - 4
 	var y := int(node.y) + floori(random.call() * 5) - 2
@@ -127,26 +138,36 @@ func _load_map(map: Dictionary) -> void:
 	_resources = map.nodes
 	_variants = {}
 	for node in map.nodes:
-		_variants[node.id] = variant_for(map.seed, node, _ashlands)
+		_variants[node.id] = variant_for(map.seed, node, map.get("biome", "valley"))
 
 
 static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1) -> void:
 	var src := Rect2(_source_cell(frame), CELL)
 	var texture := SHEET if frame < 32 else PLANTS
-	if frame >= 53:
+	if frame >= 57:
+		texture = COAST
+	elif frame >= 53:
 		texture = ASH_PLANTS
 	elif frame >= ASH_FIRST:
 		texture = ASHLANDS
 	canvas.draw_texture_rect_region(texture, Rect2(p - PIVOT * scale_by, CELL * scale_by), src, Color(Color.WHITE, opacity))
 
 
-static func preview_plant(canvas: CanvasItem, kind: String, foot: Vector2, ripe: bool, scale_by: int) -> void:
-	var frame: int = FRAMES[kind][0] if ripe else BARE[kind]
+static func preview_resource(canvas: CanvasItem, kind: String, foot: Vector2, stocked: bool, scale_by: int) -> void:
+	var frame: int = FRAMES[kind][0] if stocked else BARE[kind]
 	_object(canvas, foot, frame, 1.0, scale_by)
 
 
 func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
-	canvas.draw_rect(view, Color("394755") if _ashlands else Color("242825"))
+	var coast := Data.is_coast(_map)
+	if coast:
+		# The northern strip is open water on every coast.
+		var left := clampf(view.position.x, 0, size.x - view.size.x)
+		for y in range(floori(view.position.y / 144) * 144, ceili(view.end.y), 144):
+			var sea := Rect2(left, 12, view.size.x, 144)
+			canvas.draw_texture_rect_region(_ground, Rect2(Vector2(view.position.x, y), sea.size), sea)
+	else:
+		canvas.draw_rect(view, Color("394755") if _ashlands else Color("242825"))
 	for y in range(floori(view.position.y / 16) * 16, int(view.end.y) + 62, 16):
 		for x in range(floori(view.position.x / 22) * 22, int(view.end.x) + 34, 22):
 			if x >= 0 and x < size.x and y >= 0 and y < size.y:
@@ -155,8 +176,14 @@ func _forest(canvas: CanvasItem, view: Rect2, size: Vector2) -> void:
 			if _ashlands and n % 3:
 				continue
 			var frame := ASH_FIRST + 2 + n % 8 if _ashlands else n % 11
+			if coast:
+				var col := clampi(floori(x / float(Data.TILE)), 0, _map.cols - 1)
+				var row := clampi(floori(y / float(Data.TILE)), 0, _map.rows - 1)
+				if _map.tiles[row * _map.cols + col] == "water":
+					continue
+				frame = 61 + n % 3
 			_object(canvas, Vector2(x + n % 13, y + n % 7), frame)
-	canvas.draw_rect(view, Color("0c1116ae"))
+	canvas.draw_rect(view, Color("0c11166e") if coast else Color("0c1116ae"))
 
 
 func _animate(canvas: CanvasItem, view: Rect2, time: float) -> void:
@@ -223,6 +250,27 @@ func node_position(node: Dictionary) -> Vector2:
 	return Vector2(v.x, v.y)
 
 
+func draw_gulls(canvas: CanvasItem, time: float) -> void:
+	for node in nodes:
+		if node.kind != "planks":
+			continue
+		for i in 3:
+			var phase: float = time * (0.96 + 0.1 * i) + node.x + i * 2.1
+			var offset := Vector2(cos(phase) * (37 + i * 9), sin(phase) * 21 - 56 - i * 7)
+			var p := node_position(node) + offset.round()
+			var flap := roundf(3 * sin(phase * 9)) if cos(phase) > 0 else 0.0
+			var facing := 1 if sin(phase) < 0 else -1
+			for side in [-1, 1]:
+				var elbow := p + Vector2(4 * side, -2 + flap)
+				var tip := elbow + Vector2(4 * side, 1 + flap)
+				canvas.draw_line(p, elbow, Color("fff7de"), 2)
+				canvas.draw_line(elbow, tip, Color("b1c8cc"), 2)
+				canvas.draw_rect(Rect2(tip, Vector2(2, 1)), Color("283346"))
+			canvas.draw_rect(Rect2(p + Vector2(-2, 1), Vector2(5, 1)), Color("435162"))
+			canvas.draw_rect(Rect2(p + Vector2(-2, -1), Vector2(5, 2)), Color("fff8e4"))
+			canvas.draw_rect(Rect2(p + Vector2(3 * facing, 0), Vector2(2, 1)), Color("efab4a"))
+
+
 func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: int, age: float) -> void:
 	var v: Vector3i = _variants[node.id]
 	var foot := Vector2(v.x, v.y)
@@ -237,6 +285,8 @@ func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: 
 		var cut := Vector2(0, 5)
 		var pivot := PIVOT - cut
 		var texture := ASHLANDS if _ashlands else SHEET
+		if Data.is_coast(_map):
+			texture = COAST
 		var src := _source_cell(v.z)
 		var tint := Color(Color.WHITE, 1 - smoothstep(0.0, 0.22, landed))
 		var roots := Vector2(CELL.x, CELL.y - pivot.y)
@@ -265,7 +315,7 @@ func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float
 			var y := roundi(v.y - 16 - 21 * t)
 			var tint := Color("fff3ac").lerp(Color("ff89a3"), t)
 			canvas.draw_rect(Rect2(x, y, 1, 1), Color(tint, sin(PI * t)))
-	if node.kind == "relic":
+	if node.kind == "relic" or (node.kind in Data.SALVAGE and node.amount):
 		for i in 3:
 			var t := fmod(time * 9 + i * 7, 21)
 			var x := roundi(v.x + sin(t * 0.3 + i) * 9)

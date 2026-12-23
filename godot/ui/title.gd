@@ -160,11 +160,18 @@ static func select(c: Paint) -> void:
 		if not chosen:
 			c.box(x - 182, y + 5, 364, 444, Color("08070746"))
 		ui.targets.append({"index": i, "rect": Rect2(x - 186, y, 372, 454)})
-	var region := "Ashlands" if ui.ashlands else "Valley"
-	var features := "Magma rifts, ash lizards and cinders" if ui.ashlands else "Green meadows, deer and fishing"
-	var color := Color("ffac72") if ui.ashlands else Paint.MINT
+	var region: String = Data.REGIONS[ui.region]
+	var features := "Green meadows, deer and fishing"
+	var color := Paint.MINT
+	match ui.region:
+		"ashlands":
+			features = "Magma rifts, ash lizards and cinders"
+			color = Color("ffac72")
+		"salt_coast":
+			features = "Fish the inlet or salvage wrecks after a gale"
+			color = Color("8edee1")
 	c.text("%s  %d     ·     %s" % [region, ui.seed, features], 640, 627, 27, color, CENTER)
 	c.hint("back", "Back", 181, 674, true)
 	c.hint("build", "Reroll seed", 364, 674, true)
-	c.hint("map", "Switch to Valley" if ui.ashlands else "Switch to Ashlands", 588, 674, true)
+	c.hint("map", "Switch to " + Data.REGIONS[ui.next_region()], 588, 674, true)
 	c.hint("choose", "Begin journey", 914, 674, true)

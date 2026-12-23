@@ -10,10 +10,16 @@ const ASH_FORECASTS = {
 	"clear": "Smoke clears over the rift", "scattered": "Smoke rises from the fissures",
 	"cloudy": "Ash clouds hide the sun", "cinders": "Cinder blooms open for %ds  ·  Gather in Work" % BLOOM_SECONDS,
 }
+const COAST_FORECASTS = {
+	"clear": "Sunlight on the strand", "scattered": "Sea clouds drift inland",
+	"rain": "Rain quickens the harvest", "gale": "Gale  ·  Salvage planks and gather mussels in Work",
+}
 const STILL = {"x": 0.0, "y": 0.0}
 
 
 static func forecasts(map: Dictionary) -> Dictionary:
+	if is_coast(map):
+		return COAST_FORECASTS
 	return ASH_FORECASTS if is_ashlands(map) else FORECASTS
 
 
@@ -27,6 +33,8 @@ static func _next_weather(s: Dictionary) -> String:
 	# Rebuild the shuffled forecast from the saved front, without consuming gameplay rolls.
 	var order := forecasts(s.map).keys()
 	var first := "cinders" if is_ashlands(s.map) else "rain"
+	if is_coast(s.map):
+		first = "gale"
 	var index: int = s.front % order.size()
 	var batch: int = s.front - index
 	var draw := random_stream(hash([s.seed, batch]))
@@ -45,6 +53,10 @@ static func _next_weather(s: Dictionary) -> String:
 	return order[index]
 
 
+static func gale_soon(s: Dictionary) -> bool:
+	return is_coast(s.map) and s.nextWeather - s.elapsed <= 30.0 and _next_weather(s) == "gale"
+
+
 static func _update_weather(s: Dictionary) -> void:
 	if _event_due(s, s.nextWeather):
 		s.previousWeather = s.weather
@@ -52,6 +64,10 @@ static func _update_weather(s: Dictionary) -> void:
 		s.weather = _next_weather(s)
 		if s.weather == "cinders" or s.previousWeather == "cinders":
 			set_blooms(s, s.weather == "cinders")
+		if s.weather == "gale":
+			for node: Dictionary in s.map.nodes:
+				if node.kind in SALVAGE and not worker(s, node):
+					node.amount = SALVAGE[node.kind]
 		s.front += 1
 		var span := WEATHER_DURATION.y - WEATHER_DURATION.x + 1
 		s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)

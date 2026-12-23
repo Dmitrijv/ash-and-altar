@@ -30,7 +30,7 @@ static func run() -> Array[String]:
 
 
 static func _camp(ashlands := false) -> Dictionary:
-	var s := Rules.create_game(42, "warden", ashlands)
+	var s := Rules.create_game(42, "warden", "ashlands" if ashlands else "valley")
 	Rules.build(s, "fire", s.hero)
 	return s
 

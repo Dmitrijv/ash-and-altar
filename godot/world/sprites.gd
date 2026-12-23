@@ -21,6 +21,7 @@ const ACTOR_STRIPS := {
 	"cantor": CANTOR, "herald": HERALD, "priest": PRIEST, "bard": BARD, "husk": HUSK,
 	"merchant": preload("res://art/merchant.png"),
 	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png"),
+	"seal": preload("res://art/seal.png"),
 	"crab": preload("res://art/magma-crab.png")
 }
 const BUILDING_STRIPS := {
@@ -123,7 +124,7 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 			return 2 + floori(actor.charge.left / 8.0) % 4
 	if actor.has("fleeing") and actor.hp:
 		return 2 + floori(time * 16 + actor.variant) % 4
-	if actor.kind in ["deer", "lizard"]:
+	if actor.kind in ["deer", "seal", "lizard"]:
 		if not actor.hp:
 			if actor.hit > Rules.HIT_FLASH:
 				return 0
@@ -602,7 +603,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		canvas.draw_set_transform(-origin)
 		return
 
-	var r := 14 if kind in ["brute", "lizard", "crab"] else (10 if kind in ["wolf", "deer"] else 7)
+	var r := 14 if kind in ["brute", "lizard", "crab", "seal"] else (10 if kind in ["wolf", "deer"] else 7)
 	if kind == "boar":
 		r = 22
 	const SHADE := Color("100f12a0")

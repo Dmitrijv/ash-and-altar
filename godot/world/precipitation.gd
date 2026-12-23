@@ -24,7 +24,7 @@ func _init(snow := false) -> void:
 
 
 func _falls(kind: String) -> bool:
-	return kind in ["snow", "cinders"] if _snow else kind in ["rain", "storm"]
+	return kind in ["snow", "cinders"] if _snow else kind in ["rain", "storm", "gale"]
 
 
 func update_view(s: Dictionary, view: Rect2, time: float) -> void:
@@ -44,6 +44,7 @@ func update_view(s: Dictionary, view: Rect2, time: float) -> void:
 			multimesh.set_instance_transform_2d(i, Transform2D.IDENTITY)
 		multimesh.custom_aabb = AABB(Vector3.ZERO, Vector3(view.size.x, view.size.y, 1))
 	var storm := lerpf(float(s.previousWeather == "storm"), float(s.weather == "storm"), blend)
+	var gale := lerpf(float(s.previousWeather == "gale"), float(s.weather == "gale"), blend)
 	var breeze := Wind.breeze(s.seed, time)
 	for shader: ShaderMaterial in [material, impacts.material]:
 		shader.set_shader_parameter("cinders", s.weather == "cinders" or s.previousWeather == "cinders")
@@ -52,4 +53,5 @@ func update_view(s: Dictionary, view: Rect2, time: float) -> void:
 		shader.set_shader_parameter("seconds", time)
 		shader.set_shader_parameter("strength", strength)
 		shader.set_shader_parameter("storm", storm)
+		shader.set_shader_parameter("gale", gale)
 		shader.set_shader_parameter("breeze", breeze)

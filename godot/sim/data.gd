@@ -272,6 +272,7 @@ const GATHER_REACH = 32
 const SAPLING_CHANCE = 0.5
 const ROOT_FOOD = 6
 const BLOOM_SECONDS = 90
+const SALVAGE = {"planks": 6, "mussels": 8}
 const PLANTS = {
 	"berries": {"name": "Berry bush", "food": 8, "seconds": 90},
 	"bilberries": {"name": "Bilberry bush", "food": 6, "seconds": 75},
@@ -288,6 +289,8 @@ const RESOURCES = {
 	"hazel": {"name": "Hazelnuts", "verb": "Gather", "load": 4},
 	"ashroot": {"name": "Ashroot", "verb": "Gather", "load": 2},
 	"bloom": {"name": "Cinder blooms", "verb": "Pick", "load": 4},
+	"planks": {"name": "Planks", "verb": "Salvage", "load": 3},
+	"mussels": {"name": "Mussels", "verb": "Gather", "load": 4},
 	"relic": {"name": "Relic", "verb": "Haul", "load": 1},
 	"cart": {"name": "Cart", "verb": "Haul", "load": 1},
 	"food": {"name": "Food"},
@@ -331,22 +334,33 @@ const SETTLER_HEALTH = 55
 const VALLEY_SIZE := Vector2i(120, 80)
 const VALLEY_VERSION = 3
 const START = {"x": 1452, "y": 972}
+const REGIONS = {"valley": "Valley", "ashlands": "Ashlands", "salt_coast": "Salt Coast"}
 
 
 static func is_ashlands(map: Dictionary) -> bool:
 	return map.get("biome") == "ashlands"
 
 
+static func is_coast(map: Dictionary) -> bool:
+	return map.get("biome") == "salt_coast"
+
+
 static func region_name(map: Dictionary) -> String:
-	return "Ashlands" if is_ashlands(map) else "Valley"
+	return REGIONS[map.get("biome", "valley")]
 
 
 static func walkable(tile: String) -> bool:
-	return tile == "grass" or tile == "meadow" or tile == "ash" or tile == "scoria"
+	return tile == "grass" or tile == "meadow" or tile == "ash" or tile == "scoria" or tile == "sand"
 
 
 static func node_present(node: Dictionary) -> bool:
-	return node.amount > 0 or node.has("ripeAt") or node.kind == "bloom"
+	return node.amount > 0 or node.has("ripeAt") or node.kind == "bloom" or node.kind in SALVAGE
+
+
+static func cargo_kind(kind: String) -> String:
+	if kind in PLANTS or kind == "mussels":
+		return "food"
+	return "wood" if kind == "planks" else kind
 
 
 static func bloom_time(s: Dictionary) -> int:

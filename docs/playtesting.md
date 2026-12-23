@@ -12,6 +12,12 @@ Compare `ui/hud-raid-close`, `ui/hud-cooldown` and `ui/hud-raid-wide` for keyboa
 
 In a new campaign check that the Provision Cart appears on Day 2, the Mason’s Cart on Day 4 and the Relic Cart on Day 7. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Check that the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. On northbound trips look for the cart's rear gate. On southbound trips the puller should grip both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
 
+## Salt Coast
+
+Run `& $godot --headless --path godot --script res://tests/journey.gd -- --salt-coast` for the Ember's 15 nights on Wreck Strand. Run `& $godot --headless --path godot --script res://tests/sim/salt_coast.gd -- --survey` to check both clearings, dry routes, starter deliveries, fishing and raid formations on 1,256 seeds.
+
+On seed 471064 press **M** or **RB / R1** twice on hero selection. Light the hearth at spawn. Follow the shore west to the wrecks. In Work, send the woodcutter for planks and the forager for mussels. Try a Forward Campfire on the bend and check that stock rises only on delivery. Watch for gulls and **Gale soon**, open the map, then revisit the empty beds after the gale. Compare the `ui/coast-*` pointer captures and the `salt_coast/` journey captures.
+
 ## Ashlands
 
 Run `& $godot --headless --path godot --script res://tests/journey.gd -- --ashlands` for the Ember's 15 nights in the rift. Run `& $godot --headless --path godot --script res://tests/sim/ashlands.gd -- --survey` to check both clearings, deliveries, heated forge sites and raid formations on 1,256 seeds.
