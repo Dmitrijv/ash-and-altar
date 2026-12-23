@@ -51,14 +51,18 @@ func _hover(pos: Vector2) -> void:
 	_send(motion)
 
 
+func _mouse_button(pos: Vector2, pressed: bool, button: MouseButton = MOUSE_BUTTON_LEFT, shift := false) -> void:
+	var click := InputEventMouseButton.new()
+	click.button_index = button
+	click.shift_pressed = shift
+	click.position = pos
+	click.pressed = pressed
+	_send(click)
+
+
 func _click(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, shift := false) -> void:
 	for pressed in [true, false]:
-		var click := InputEventMouseButton.new()
-		click.button_index = button
-		click.shift_pressed = shift
-		click.position = pos
-		click.pressed = pressed
-		_send(click)
+		_mouse_button(pos, pressed, button, shift)
 
 
 func _research_pos(id: int) -> Vector2:
@@ -1442,13 +1446,46 @@ func _expedition() -> void:
 	await _capture("tower-confidence")
 	ui.options.wide = false
 	await _capture("tower-confidence-close")
+	_key(KEY_D, 16)
+	var pennant := Hud.RALLY_RECT.get_center()
+	_mouse_button(pennant, true)
+	app.frame(0.1)
+	app.frame(0.1)
+	_expect(not s.rallyAll and Rules.boosted_confidence(s, s.people[1]), "keep watch until the hold completes")
+	await _capture("rally-hold")
+	for tick in 2:
+		app.frame(0.1)
+	_mouse_button(Vector2(640, 360), false)
+	for tick in 40:
+		app.frame(0.1)
+	_expect(s.rallyAll and not s.rally and not Rules.boosted_confidence(s, s.people[1]), "release outside Rally keeps the whole army rallied")
+	_expect(Rules.distance(s.hero, s.people[1]) < 38 and Rules.distance(s.hero, s.people[3]) < 38, "both soldiers reach the hero")
+	await _capture("rally-all")
+	_mouse_button(pennant, true)
+	for tick in 4:
+		app.frame(0.1)
+	_mouse_button(pennant, false)
+	_expect(not s.rallyAll and not s.rally, "a second hold restores posts without a tap")
+	_key(KEY_A, 16)
+	for tick in 26:
+		app.frame(0.1)
+	_expect(Rules.boosted_confidence(s, s.people[1]), "both soldiers return to their tower")
 	ui.options.wide = true
+	await _capture("rally-return")
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("tower-recall")
 	_click(Vector2(640, 482))
 	_expect(not ui.panel and not Rules.posted_troop(s, tower, "guard") and s.people[1].kind == "guard", "recall Finn without retraining")
 	_expect(Rules.posted_troop(s, tower, "deck") == s.people[3], "guard recall leaves Bryn on deck")
+	await _capture("rally-mixed")
+	_click(Vector2(490, 631))
+	_expect(s.rally and Rules.manning_deck(s, s.people[3]), "Wide Rally target toggles only the free guard")
+	_key(KEY_R, 5)
+	_expect(s.rallyAll and s.rally, "holding R calls the posted archer after the tap")
+	await _capture("rally-mixed-all")
+	_key(KEY_R, 5)
+	_expect(not s.rallyAll and s.rally, "holding R again keeps only the guard")
 	ui.to_title()
 
 

@@ -10,6 +10,8 @@ The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing o
 
 Compare `ui/hud-raid-close`, `ui/hud-cooldown` and `ui/hud-raid-wide` for keyboard, letter and shape prompts. Check that the health bar stays above four slots, the lookout warning remains legible and Dodge lights up when ready. In `ui/hud-empty` the resource column should disappear and both the food shortage and hearth attack should appear in the feed. Hover over the lower left to reveal mouse shortcuts.
 
+Leave one guard free and post an archer on a tower. Tap **R** or **RT / R2** and walk away with the guard. Hold until the gold bar fills and the two-note horn sounds. Let go and keep walking. Both troops should follow, even after a save and reload. Hold again. The guard should stay with you while the archer returns to the deck. Try again at double speed and with the mouse, releasing outside the pennant. Compare `ui/rally-hold`, `ui/rally-all`, `ui/rally-return`, `ui/rally-mixed` and `ui/rally-mixed-all`.
+
 In a new campaign check that the Provision Cart appears on Day 2, the Mason’s Cart on Day 4 and the Relic Cart on Day 7. At the green cart, choose **Next pair** to put Moss in front and Aster behind. Check that the ropes meet Moss's shoulders and Aster pushes against the rear as the wheel turns. The hearth should gain 11 timber and 4 stone. On northbound trips look for the cart's rear gate. On southbound trips the puller should grip both straps at chest height with the marker clear of the crossbar. Save on a bend and continue. Both settlers and the cart should resume in place.
 
 ## Salt Coast

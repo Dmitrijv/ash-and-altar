@@ -287,6 +287,19 @@ static func _hut_delivery() -> String:
 	if Rules.idle(s).size() != 3 or s.stock.food != food or "Hunter" not in Menus.roster(s)[0].name:
 		return "a settler claimed the hunter's kill or the hunter lost their post"
 
+	var rallied := s.duplicate(true)
+	rallied.rallyAll = true
+	for tick in 30:
+		Rules.step(rallied)
+	var archer: Dictionary = rallied.people[0]
+	if archer.carrying or archer.job or archer.post != hut.id or Rules.distance(archer, hut) >= Rules.distance(hunter, hut):
+		return "a rallied hunter should leave the kill and head for the hero"
+	rallied.rallyAll = false
+	for tick in 45:
+		Rules.step(rallied)
+	if archer.job != deer.id or rallied.stock.food != food:
+		return "the hunter lost the kill after rally"
+
 	var interrupted := Saves.decode_run(Saves.encode_run(s))
 	if not interrupted:
 		return "could not resume the hunter carrying meat"

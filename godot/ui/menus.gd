@@ -494,9 +494,11 @@ static func priest_status(s: Dictionary, p: Dictionary) -> String:
 		if Rules.prayer_slots(s).size() == chapel.level and Rules.distance(p, chapel) <= Rules.PRAYER_WAIT_RADIUS:
 			return "Waiting to pray"
 		return "Returning to Chapel"
+	if Rules.rallied(s, p):
+		return "Rallied"
 	if p.has("post"):
 		return "On watch" if Rules.manning_deck(s, p) else "Going to post"
-	return "Rallied" if s.rally else "Guarding hearth"
+	return "Guarding hearth"
 
 
 static func priest_choices(s: Dictionary, p: Dictionary) -> Array:

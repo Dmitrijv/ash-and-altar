@@ -346,9 +346,9 @@ func _watchtower(tower: Dictionary) -> void:
 		return
 	var center := Vector2(tower.x, tower.y)
 	var crew := Rules.posted_troop(_run, tower, "deck")
-	if Rules.posted_troop(_run, tower, "guard"):
+	if not _run.rallyAll and Rules.posted_troop(_run, tower, "guard"):
 		post_ring(self, center, Rules.POST_RADIUS, Color("ffe6ad"))
-	if crew:
+	if not _run.rallyAll and crew:
 		post_ring(self, center, Rules.post_radius(_run, crew.kind, tower.kind), Color("addec6"))
 	else:
 		post_ring(self, center, Rules.sight_radius(_run, tower), Color("b0c9df"))

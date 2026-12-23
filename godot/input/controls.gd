@@ -35,6 +35,7 @@ static func stick(x: float, y: float) -> Dictionary:
 func clear() -> void:
 	held.clear()
 	axes.clear()
+	ui.clear_rally_press()
 	grab = Vector2.INF
 	device = -1
 	direction = ""
@@ -94,6 +95,8 @@ func activate_pad(id: int) -> void:
 		# Do not leave a previous controller's D-pad latched when changing devices.
 		for key: String in held.keys():
 			if key.begins_with("pad/"):
+				if key == ui.rally_source:
+					ui.clear_rally_press()
 				held.erase(key)
 		device = id
 	ui.pad = true
@@ -107,6 +110,8 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 		key = str(event.physical_keycode)
 	if not event.is_action_pressed(name):
 		held.erase(key)
+		if name == "rally":
+			ui.release_rally(key)
 		movement()
 		return
 	if held.has(key):
@@ -118,7 +123,9 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 		ui.pad = false
 	held[key] = name
 	movement()
-	if name not in DIRECTIONS:
+	if name == "rally":
+		ui.begin_rally(key)
+	elif name not in DIRECTIONS:
 		ui.action(name)
 
 
@@ -143,6 +150,7 @@ func movement() -> void:
 
 
 func poll(dt: float) -> void:
+	ui.advance_rally(dt)
 	if ui.on_research_tab():
 		ui.research_map.advance(dt)
 	pointer_idle += dt
@@ -174,6 +182,9 @@ func pointer(event: InputEventMouse) -> void:
 			Input.set_default_cursor_shape(Input.CURSOR_DRAG)
 		return
 	if event is InputEventMouseButton and not event.pressed:
+		if event.button_index == MOUSE_BUTTON_LEFT and ui.rally_source == "mouse":
+			ui.release_rally("mouse")
+			return
 		if event.button_index != MOUSE_BUTTON_LEFT or grab == Vector2.INF:
 			return
 		grab = Vector2.INF
@@ -212,7 +223,11 @@ func pointer(event: InputEventMouse) -> void:
 		if hit.has("index"):
 			ui.focus(hit.index)
 		if event is InputEventMouseButton:
-			ui.action(hit.get("action", "accept"), event.position)
+			var action: String = hit.get("action", "accept")
+			if action == "rally":
+				ui.begin_rally("mouse")
+			else:
+				ui.action(action, event.position)
 		return
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 	if ui.panel == "place":

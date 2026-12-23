@@ -143,7 +143,7 @@ static func raid_positions(s: Dictionary) -> Array:
 
 
 static func _on_watch(s: Dictionary, p: Dictionary) -> bool:
-	if p.hp <= 0 or not p.has("post"):
+	if p.hp <= 0 or not on_post_duty(s, p):
 		return false
 	if p.kind != "guard":
 		return manning_deck(s, p)
@@ -430,6 +430,20 @@ static func free_troops(s: Dictionary, kind: String) -> Array:
 	return s.people.filter(func(p): return p.kind == kind and p.hp > 0 and not p.has("post"))
 
 
+static func toggle_rally(s: Dictionary) -> String:
+	if s.rallyAll:
+		return "Hold Rally to restore orders"
+	var troops := troop_counts(s)
+	if not troops.total:
+		return "Train or enlist soldiers first"
+	if not troops.free:
+		return "Hold Rally to call posted troops"
+	s.rally = not s.rally
+	var count := "1 soldier" if troops.free == 1 else "%d soldiers" % troops.free
+	announce(s, count + (" rallied to you" if s.rally else " guarding the hearth"))
+	return ""
+
+
 static func post_troop(s: Dictionary, post: Dictionary, troop: Dictionary) -> String:
 	var issue := post_error(s, post)
 	if issue:
@@ -440,8 +454,7 @@ static func post_troop(s: Dictionary, post: Dictionary, troop: Dictionary) -> St
 	if posted_troop(s, post, slots[troop.kind]):
 		return "Recall the current troop first"
 	troop.post = post.id
-	if not mobile_troops(s):
-		s.rally = false
+	update_rally(s)
 	announce(s, troop.name + " posted at the " + BUILDINGS[post.kind].name)
 	return ""
 
@@ -468,7 +481,7 @@ static func post_radius(s: Dictionary, kind: String, tower_kind := "tower") -> i
 
 
 static func boosted_confidence(s: Dictionary, guard: Dictionary) -> bool:
-	if guard.kind != "guard" or not guard.has("post"):
+	if guard.kind != "guard" or not on_post_duty(s, guard):
 		return false
 	var tower := assigned_post(s, guard)
 	if tower.get("kind") not in TOWERS or distance(guard, tower) > POST_RADIUS:
@@ -619,6 +632,10 @@ static func _hunt(s: Dictionary, p: Dictionary, post: Dictionary, dt: float) -> 
 		animal.hut = post.id
 
 
+static func rallied(s: Dictionary, p: Dictionary) -> bool:
+	return (s.rallyAll or (s.rally and not p.has("post"))) and p.kind in TROOPS
+
+
 static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
 	if p.kind == "priest":
 		if p.attack > 0:
@@ -627,7 +644,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 			_pray(s, p, dt)
 			return
 	var stats: Dictionary = UNITS[p.kind]
-	var post := assigned_post(s, p)
+	var post := assigned_post(s, p) if on_post_duty(s, p) else {}
 	var tower: bool = post.get("kind") in TOWERS
 	var stationed: bool = tower or post.get("kind") == "campfire"
 	var on_deck: bool = tower and p.kind != "guard"
@@ -643,8 +660,8 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	if p.carrying:
 		Hunting.drop_kill(s, p)
 
-	var rallied: bool = s.rally and not post
-	var anchor: Dictionary = post if stationed else (s.hero if rallied else s.hearth)
+	var following := rallied(s, p)
+	var anchor: Dictionary = post if stationed else (s.hero if following else s.hearth)
 	var reach: int = post_radius(s, p.kind, post.kind) if on_deck else stats.range
 	if p.kind == "priest":
 		if p.cooldown <= 0 and _cast_healing(s, p, allies, reach):
@@ -654,7 +671,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 		return
 
 	# Measure from the post so a retreating raider cannot draw a defender away.
-	var radius := maxi(POST_RADIUS, reach) if stationed else (105 if rallied else 158)
+	var radius := maxi(POST_RADIUS, reach) if stationed else (105 if following else 158)
 	var target: Variant = nearest(post if stationed else p, s.enemies, radius)
 	# Don't take a long detour around water to intercept a nearby raider.
 	if stationed and not on_deck and target and not _clear(s.map, p, target):
@@ -670,7 +687,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 	power += bonus(s, Tech.STEEL)
 	if tower:
 		power += bonus(s, Tech.SENTINELS)
-	elif rallied:
+	elif following:
 		power += bonus(s, Tech.WAR_HORN)
 	if not _strike(s, p, target, stats, power, "#ffefac"):
 		return

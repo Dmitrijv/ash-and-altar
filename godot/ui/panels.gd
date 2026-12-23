@@ -389,7 +389,7 @@ static func guide(c: Paint) -> void:
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
 			["Campfires and Toolcraft", "Dots mark open sites. Campfires take deliveries up to %d tiles past the mint line. Idle settlers haul timber from huts to the hearth. Mills add timber. Quarries run dry." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
-			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. %s rallies free troops." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE, c.key_name("rally")]],
+			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. Rallying everyone leaves posts unguarded." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE]],
 			["Hold the line", "Kill the Herald to slow wolves. Block the King on Night %d with a guard or hero. Save the hunter by luring the boar into a tree to stun it." % Rules.NIGHTS],
 			[explore, "Approach the Old Altar to mark it on your map. Offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day. If either falls, send a new pair."]
 		],
@@ -397,7 +397,7 @@ static func guide(c: Paint) -> void:
 			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
 			["Settlement", "%s Build. %s Work. %s Map.%s One builder per site. Interact to pause or resume. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
-			["Combat", "Heroes attack automatically. %s dodges. %s casts your power. The Warden heals, the Ember hastens allies and the Cantor stops foes from moving." % [c.key_name("dodge"), c.key_name("power")]],
+			["Combat", "Heroes attack automatically. %s dodges. %s heals (Warden), hastens allies (Ember) or stops foes (Cantor). Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("dodge"), c.key_name("power"), c.key_name("rally")]],
 			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
 		]
 	]

@@ -5,6 +5,7 @@ const Menus = preload("res://ui/menus.gd")
 const ResearchMap = preload("res://ui/research_map.gd")
 const Saves = preload("res://platform/saves.gd")
 const VISIBLE_JOURNEYS := 7
+const RALLY_HOLD := 0.35
 const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
 var platform: Object
@@ -44,6 +45,8 @@ var research_map := ResearchMap.new()
 var context: Dictionary = {}
 var camera := Vector2.ZERO
 var move := {"x": 0.0, "y": 0.0}
+var rally_source := ""
+var rally_time := 0.0
 var pad := false
 var speed := 1
 var error_time := 0.0
@@ -77,6 +80,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 			return
 	else:
 		guests.clear()
+	clear_rally_press()
 	panel = destination
 	targets.clear()
 	context = {}
@@ -458,6 +462,40 @@ func interact() -> void:
 				open("council", target)
 
 
+func begin_rally(source: String) -> void:
+	if panel or rally_source:
+		return
+	if not game.hearth or not Rules.troop_counts(game).total:
+		play("rally")
+		return
+	rally_source = source
+
+
+func advance_rally(dt: float) -> void:
+	if not rally_source:
+		return
+	rally_time += dt
+	if rally_time < RALLY_HOLD:
+		return
+	clear_rally_press()
+	if not Rules.troop_counts(game).total:
+		return
+	game.rallyAll = not game.rallyAll
+	cues.append("rally" if game.rallyAll else "back")
+
+
+func clear_rally_press() -> void:
+	rally_source = ""
+	rally_time = 0.0
+
+
+func release_rally(source: String) -> void:
+	if source != rally_source:
+		return
+	clear_rally_press()
+	play("rally")
+
+
 func play(name: String) -> void:
 	if name == "pause" or (name == "back" and not pad):
 		pause()
@@ -470,14 +508,9 @@ func play(name: String) -> void:
 	elif not game.hearth:
 		error("Light the hearth first")
 	elif name == "rally":
-		var troops := Rules.mobile_troops(game)
-		if not troops:
-			var posted: bool = game.people.any(func(p): return p.has("post"))
-			error("All troops are posted" if posted else "Train or enlist soldiers first")
-			return
-		game.rally = not game.rally
-		var count := "1 soldier" if troops == 1 else "%d soldiers" % troops
-		Rules.announce(game, count + (" rallied to you" if game.rally else " guarding the hearth"))
+		var issue := Rules.toggle_rally(game)
+		if issue:
+			error(issue)
 	elif name == "speed":
 		speed = 2 if speed == 1 else 1
 	elif name in ["build", "council", "visitor"]:

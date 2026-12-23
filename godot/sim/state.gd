@@ -237,7 +237,8 @@ static func create_game(seed: int, hero: String = "warden", region := "valley") 
 		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
 		"hero": actor(hero, start, 150), "hearth": null,
 		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0, "discovered": false},
-		"buildings": [], "sites": {}, "people": [], "enemies": [], "effects": [], "sounds": [], "rally": false,
+		"buildings": [], "sites": {}, "people": [], "enemies": [], "effects": [], "sounds": [],
+		"rally": false, "rallyAll": false,
 		"stock": STARTING_STOCK.duplicate(), "tech": [], "sacrificed": false,
 		"day": 1, "clock": 0.0, "weather": "clear", "front": 0, "nextWeather": float(FIRST_RAIN), "lightning": 0.0,
 		"previousWeather": "clear", "weatherSince": 0.0,
@@ -413,8 +414,13 @@ static func assigned_post(s: Dictionary, p: Dictionary) -> Dictionary:
 	return {}
 
 
+static func on_post_duty(s: Dictionary, p: Dictionary) -> bool:
+	# A full rally suspends duty but keeps the slot reserved for the return trip.
+	return p.has("post") and not s.rallyAll
+
+
 static func manning_deck(s: Dictionary, p: Dictionary) -> bool:
-	if not p.has("post") or p.kind == "guard":
+	if not on_post_duty(s, p) or p.kind == "guard":
 		return false
 	var post := assigned_post(s, p)
 	return post.get("kind") in TOWERS and p.x == post.x and p.y == post.y

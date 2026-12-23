@@ -64,6 +64,7 @@ class Memory:
 static func run() -> Array:
 	var errors := []
 	input_test(errors)
+	rally_input(errors)
 	console_test(errors)
 	motion(errors)
 	cantor(errors)
@@ -246,6 +247,102 @@ static func _tap(input: Controls, code: Key, unicode := 0) -> void:
 	for pressed in [true, false]:
 		key.pressed = pressed
 		input.handle(key)
+
+
+static func rally_input(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	var input := Controls.new(ui)
+	ui.start_fresh("warden", 42)
+	_tap(input, KEY_R)
+	if ui.error_text != "Light the hearth first":
+		errors.append("Rally before settlement")
+	ui.action("accept")
+	_tap(input, KEY_R)
+	if ui.error_text != "Train or enlist soldiers first":
+		errors.append("Rally with no soldiers")
+	var s := ui.game
+	s.stock.stone = 8
+	s.stock.wood = 24
+	Fixtures.build(s, "barracks", Rules.suggested_site(s, "barracks"))
+	Fixtures.build(s, "tower", Rules.suggested_site(s, "tower"))
+	var tower: Dictionary = s.buildings.back()
+	s.hero.x = tower.x
+	s.hero.y = tower.y
+	if Rules.train(s, "guard") or Rules.post_troop(s, tower, s.people[0]) or Rules.train(s, "guard"):
+		errors.append("Rally input setup")
+		return
+
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_R
+	key.pressed = true
+	input.handle(key)
+	input.poll(Controller.RALLY_HOLD - 0.01)
+	if s.rally or s.rallyAll:
+		errors.append("A pending press changed orders")
+	key.pressed = false
+	input.handle(key)
+	if not s.rally or Rules.rallied(s, s.people[0]) or not Rules.rallied(s, s.people[1]):
+		errors.append("Tapping R should rally only free troops")
+
+	ui.speed = 2
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_RIGHT
+	trigger.device = 0
+	trigger.axis_value = 0.8
+	input.handle(trigger)
+	input.poll(0.2)
+	trigger.axis_value = 1.0
+	input.handle(trigger)
+	if s.rallyAll or not s.rally:
+		errors.append("Double speed changed the hold threshold")
+	input.poll(0.16)
+	input.handle(key)
+	if not s.rallyAll or not Rules.rallied(s, s.people[0]):
+		errors.append("Trigger motion or another key release interrupted the hold")
+	input.poll(0.5)
+	trigger.axis_value = 0.0
+	input.handle(trigger)
+	if not s.rallyAll or not s.rally or ui.cues.count("rally") != 1:
+		errors.append("Holding RT should rally everyone once and stay active on release")
+	_tap(input, KEY_R)
+	if not s.rallyAll or not s.rally:
+		errors.append("A tap during a full rally changed the previous orders")
+	ui.persist()
+	ui.load_journey(ui.slot)
+	s = ui.game
+	if not s.rallyAll or not s.rally or s.people[0].post != tower.id:
+		errors.append("Loading lost the full rally or the previous orders")
+
+	key.pressed = true
+	input.handle(key)
+	input.poll(Controller.RALLY_HOLD - 0.01)
+	_tap(input, KEY_M)
+	_tap(input, KEY_M)
+	key.pressed = false
+	input.handle(key)
+	if ui.panel or not s.rallyAll or not s.rally or ui.rally_source:
+		errors.append("A menu should cancel only the pending press")
+	key.pressed = true
+	input.handle(key)
+	input.poll(Controller.RALLY_HOLD)
+	input.poll(0.5)
+	key.pressed = false
+	input.handle(key)
+	if s.rallyAll or not s.rally or Rules.rallied(s, s.people[0]) or not Rules.rallied(s, s.people[1]):
+		errors.append("The second hold should restore posts and keep the earlier tap")
+	key.pressed = true
+	input.handle(key)
+	input.clear()
+	key.pressed = false
+	input.handle(key)
+	if not s.rally or ui.rally_source:
+		errors.append("Losing focus during a tap changed orders")
+	trigger.axis_value = 1.0
+	input.handle(trigger)
+	input.poll(Controller.RALLY_HOLD)
+	input.disconnected(0)
+	if ui.panel != "pause" or not s.rallyAll or not s.rally:
+		errors.append("Disconnect should pause without changing a completed rally")
 
 
 static func console_test(errors: Array) -> void:

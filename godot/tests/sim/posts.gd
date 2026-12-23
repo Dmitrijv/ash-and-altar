@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_placement, _orders, _warning, _migrants, _rally, _perimeter, _shore, _deck, _archer, _priest, _rune_tower, _confidence, _casualties, _volley]:
+	for check in [_placement, _orders, _warning, _migrants, _rally, _rally_all, _perimeter, _shore, _deck, _archer, _priest, _rune_tower, _confidence, _casualties, _volley]:
 		var issue: Variant = check.call()
 		if issue == null:
 			issues.append("Aborted Watchtower check: " + check.get_method())
@@ -227,7 +227,7 @@ static func _rally() -> String:
 	Rules.train(s, "guard")
 	s.rally = true
 	var tower: Dictionary = s.buildings[1]
-	if Rules.post_troop(s, tower, s.people[1]) or not s.rally or Rules.mobile_troops(s) != 1:
+	if Rules.post_troop(s, tower, s.people[1]) or not s.rally or Rules.troop_counts(s).free != 1:
 		return "posting a guard should keep the archer rallied"
 	# West of this camp is the lake.
 	s.hero.y -= 144
@@ -238,6 +238,50 @@ static func _rally() -> String:
 	s.people[0].hp = 0
 	Rules.step(s)
 	return "rally persisted after the last mobile troop fell" if s.rally else ""
+
+
+static func _rally_all() -> String:
+	var s := _camp()
+	var tower: Dictionary = s.buildings[1]
+	var guard: Dictionary = s.people[0]
+	var archer: Dictionary = s.people[1]
+	for kind: String in ["guard", "archer"]:
+		if Rules.train(s, kind) or Rules.post_troop(s, tower, Rules.free_troops(s, kind)[0]):
+			return "could not staff the tower"
+	for tick in 90:
+		Rules.step(s)
+	if not Rules.boosted_confidence(s, guard) or not Rules.manning_deck(s, archer):
+		return "both soldiers must start on watch"
+
+	s.hero.y -= 144
+	s.rallyAll = true
+	if Rules._on_watch(s, guard) or Rules.manning_deck(s, archer) or Rules.boosted_confidence(s, guard):
+		return "rallied troops kept tower benefits"
+	for tick in 120:
+		Rules.step(s)
+	if Rules.distance(guard, s.hero) > 38 or Rules.distance(archer, s.hero) > 38:
+		return "posted troops did not march to the hero"
+	if Rules.troop_counts(s).free or guard.post != tower.id or archer.post != tower.id:
+		return "rally freed an occupied post"
+
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed or not resumed.rallyAll or resumed.rally or not s.rallyAll:
+		return "saving or loading ended the full rally"
+	for run: Dictionary in [s, resumed]:
+		run.rallyAll = false
+		for tick in 120:
+			Rules.step(run)
+		if not Rules.boosted_confidence(run, run.people[0]) or not Rules.manning_deck(run, run.people[1]):
+			return "ending the rally failed to restore the tower crew"
+	s.rallyAll = true
+	Rules.release(s, guard)
+	if not s.rallyAll:
+		return "releasing one soldier ended the whole rally"
+	archer.hp = 0
+	Rules.step(s)
+	if s.rallyAll:
+		return "the full rally persisted after the last soldier fell"
+	return ""
 
 
 static func _perimeter() -> String:
@@ -400,6 +444,10 @@ static func _rune_tower() -> String:
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or not Rules.manning_deck(s, s.people[2]) or Rules.spell_mana(s, s.people[2], Rules.HEAL) != 6:
 		return "lost the priest or the rune bonus on reload"
+	s.rallyAll = true
+	if Rules.spell_mana(s, s.people[2], Rules.HEAL) != 10:
+		return "the rallied priest kept the Rune Tower discount"
+	s.rallyAll = false
 	s.people[2].erase("post")
 	s.people[1].post = tower.id
 	return "loaded an archer on a Rune Tower" if Saves.decode_run(Saves.encode_run(s)) else ""

@@ -193,7 +193,14 @@ static func _troops() -> String:
 	wolf = Rules.actor("wolf", tower, 43)
 	s.enemies = [wolf]
 	Rules.fight(s, Rules.STEP)
-	return "" if wolf.hp == 20 else "posted troops should gain Sentinels instead of War horn"
+	if wolf.hp != 20:
+		return "posted troops should gain Sentinels instead of War horn"
+	s.rallyAll = true
+	guard.cooldown = 0
+	wolf = Rules.actor("wolf", tower, 43)
+	s.enemies = [wolf]
+	Rules.fight(s, Rules.STEP)
+	return "" if wolf.hp == 19 else "calling a posted guard should swap Sentinels for War horn"
 
 
 static func _training_limits() -> String:

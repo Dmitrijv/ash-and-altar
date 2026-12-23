@@ -282,8 +282,7 @@ static func _check_outcome(s: Dictionary) -> void:
 			Cart.disband(s, s.map.carts[p.job])
 		else:
 			return_cargo(s, p)
-		if s.rally and not mobile_troops(s):
-			s.rally = false
+		update_rally(s)
 		s.losses += 1
 		var message: String = p.name + (" died of hunger" if p.hunger >= 2 * MEAL else " fell in battle")
 		if hauling:

@@ -25,7 +25,7 @@ const TAKES = {
 const CUES = [
 	"move", "confirm", "back", "error", "settle", "arrival", "dawn", "power",
 	"altar", "win", "lose", "research", "train", "build", "gather", "chop", "mine", "shoot", "bow", "hit",
-	"hurt", "thunder", "spark", "owl", "toll", "herald", "boar", "crash", "tree-fall"
+	"hurt", "thunder", "spark", "owl", "toll", "herald", "rally", "boar", "crash", "tree-fall"
 ]
 
 var players := {}

@@ -171,14 +171,24 @@ static func _defenders() -> String:
 	var archer := Rules.posted_troop(s, camp, "archer")
 	if not guard or not archer or Rules.distance(guard, camp) > Rules.POST_RADIUS or Rules.distance(archer, camp) > Rules.POST_RADIUS:
 		return "defenders left camp"
-	if Rules.mobile_troops(s) or Rules.boosted_confidence(s, guard) or Rules.deck_height(s, archer) or Rules._on_watch(s, guard):
+	if Rules.troop_counts(s).free or Rules.boosted_confidence(s, guard) or Rules.deck_height(s, archer) or Rules._on_watch(s, guard):
 		return "posted troops joined a rally or gained tower benefits"
+	s.rallyAll = true
+	for tick in 150:
+		Rules.step(s)
+	if Rules.distance(guard, s.hero) > 38 or Rules.distance(archer, s.hero) > 38:
+		return "the campfire crew did not answer the rally"
+	s.rallyAll = false
+	for tick in 150:
+		Rules.step(s)
+	if Rules.distance(guard, camp) > Rules.POST_RADIUS or Rules.distance(archer, camp) > Rules.POST_RADIUS:
+		return "the campfire crew did not return"
 	var wolf := Rules.actor("wolf", guard, 50)
 	s.enemies = [wolf]
 	Rules.fight(s, Rules.STEP)
 	if wolf.hp != 50 - Rules.UNITS.guard.damage - Rules.UNITS.archer.damage:
 		return "both defenders should attack"
 	s.hero.x = camp.x
-	if Rules.recall_troop(s, camp, "archer") or Rules.mobile_troops(s) != 1 or not guard.has("post"):
+	if Rules.recall_troop(s, camp, "archer") or Rules.troop_counts(s).free != 1 or not guard.has("post"):
 		return "recall should free just the archer"
 	return ""

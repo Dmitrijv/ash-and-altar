@@ -39,6 +39,7 @@ const BUTTON_COLORS = {"A": "96e8a4", "B": "ff9382", "X": "98caff", "Y": "ffdc7f
 const SHAPE_COLORS = {"Cross": "96caff", "Circle": "ff897c", "Square": "f992bc", "Triangle": "7cf3d2"}
 const ICONS = {
 	"strike": [".......dc","......ddc",".....ddc.","....ddc..",".b.ddc...","..cbc....","..accb...",".ba..c...","dc......."],
+	"rally": [".d.......",".ccbb....",".cddcbbbc",".cbdcbbca",".cbbbaab.",".caa.bbac",".c.......",".c.......",".b......."],
 	"dodge": [".........",".b...c...",".cb..dc..","..cb..dc.","a..cb..dc","..cb..dc.",".cb..dc..",".b...c...","........."],
 	"warden": ["....c....",".a..bc.a.",".bc.cd.b.",".cdbdbdc.","..bdddba.","bc.bdbc.c","cdb.d.bdb",".bbcdbba.","....b...."],
 	"ember": ["....c....","...cbd...","...bacc..",".b.caacb.","bbbaaaccb","abaacaaba","aabcccbaa",".acdddc..","..bddb..."],
@@ -67,6 +68,7 @@ const ICONS = {
 }
 const PALETTE = {
 	"strike": ["754536","c28b4f","c5d3e2","fff7de"],
+	"rally": ["95372a","e96039","ffc562","fff8c4"],
 	"dodge": ["326781","5094ac","75d6e5","d5fffa"],
 	"warden": ["246452","48a263","94df74","ebffac"],
 	"ember": ["df4224","9b271c","ff9923","fff0a1"],

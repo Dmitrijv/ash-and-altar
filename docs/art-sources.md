@@ -16,6 +16,8 @@ The built-in image generation tool also produced the [Cantor portrait](../godot/
 
 The original [sound cues](audio.md) were synthesized with Web Audio and encoded with FFmpeg and libvorbis. The choral cues use synthesized tones without samples. The Herald's [horn](../godot/audio/tracks/herald.ogg) uses a brass waveform, breath noise and bowed tones. The synthesis and export code remains in Git at `3baab00`.
 
+The [Rally horn](../godot/audio/tracks/rally.ogg) uses two rising notes synthesized in JavaScript with brass harmonics, breath noise and echoes. FFmpeg encoded the result without external samples.
+
 The wind and snow loops use filtered noise with slowly changing resonances. The owl uses a synthesized call with echoes. The cricket loop blends recorded calls with synthesized trills.
 
 The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune synthesized from plucked string harmonics in JavaScript and encoded with FFmpeg and libvorbis.

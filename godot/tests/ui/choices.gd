@@ -529,7 +529,7 @@ static func _hunting_hut() -> String:
 	if ui.panel or Rules.posted_troop(s, hut, "hunter") != s.people[1] or "Hunter" not in Menus.roster(s)[1].name:
 		return "could not choose the second archer on the controller"
 	Test.actions(ui, ["rally", "accept"])
-	if not s.rally or Rules.mobile_troops(s) != 1 or ui.rows[1].name != "Recall Finn":
+	if not s.rally or Rules.troop_counts(s).free != 1 or ui.rows[1].name != "Recall Finn":
 		return "the hunter should stay assigned through a rally"
 	_pad(input, [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
 	return "recall should free the archer" if ui.panel or Rules.free_troops(s, "archer").size() != 2 else ""

@@ -37,7 +37,7 @@ At 1:30, 3:30 and 5:30 each day, a magma crab can emerge in safe daylight. It ne
 
 Open **Build** after lighting the hearth. The mint outline shows the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.
 
-Place a Forward Campfire on one open tile inside the mint outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot and stay there during rallies.
+Place a Forward Campfire on one open tile inside the mint outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot.
 
 Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Woodcutter's Hut or a Lumber Mill. Only deliveries to the mill earn extra timber. Cart crews still return to the hearth.
 
@@ -69,6 +69,14 @@ Walls stop everyone. Gates open for allies and travelers. Raiders break through 
 
 Start a bridge at the bank and extend it one tile at a time. Builders work from land or finished sections. Anyone can cross a finished deck. Wood spans water. Only stone spans magma.
 
+## Rally
+
+Tap **R**, **RT / R2** or the pennant beside the combat bar to call free troops. Tap again to send them home.
+
+Hold for 0.35 seconds at either game speed to call everyone, including tower crews, campfire defenders and hunters. Let go when the horn sounds. Troops keep following you, even after opening a menu or loading a save. Gold rings mark responding troops. Towers lose their lookout and combat bonuses. Priests finish praying before they join you.
+
+Hold again to restore previous orders. Troops return to their posts and hunters retrieve dropped kills in safe daylight. Free troops you rallied with a tap beforehand stay with you.
+
 ## Hunting
 
 Research Sustainable living in the Valley or on the Salt Coast. In the Ashlands, follow it with Hunting. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer.
@@ -77,7 +85,7 @@ By day the hunter searches within 39 tiles of the hut, favoring meadows for deer
 
 Hunters carry each kill back to their hut. Watchtower archers still hunt from the deck without research. Settlers fetch those kills directly from the field.
 
-At night, during raid warnings and in combat, hunters leave their kills in the field and defend the hearth. The archer posted at the hut retrieves any unfinished kill in safe daylight. Recall the hunter at the hut to make the archer available for rallies or another post.
+At night, during raid warnings and in combat, hunters leave their kills in the field and defend the hearth. The archer posted at the hut retrieves any unfinished kill in safe daylight. Recall the hunter at the hut to make the archer available for another post.
 
 ## Hut storage
 

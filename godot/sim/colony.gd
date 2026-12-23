@@ -36,12 +36,26 @@ static func idle_person(s: Dictionary, person_id: int = 0) -> Dictionary:
 	return {}
 
 
-static func mobile_troops(s: Dictionary) -> int:
-	var count := 0
+static func troop_counts(s: Dictionary) -> Dictionary:
+	var total := 0
+	var free := 0
 	for p in s.people:
-		if p.hp > 0 and p.kind != "settler" and not p.has("post"):
-			count += 1
-	return count
+		if p.hp <= 0 or p.kind == "settler":
+			continue
+		total += 1
+		if not p.has("post"):
+			free += 1
+	return {"total": total, "free": free}
+
+
+static func update_rally(s: Dictionary) -> void:
+	if not s.rally and not s.rallyAll:
+		return
+	var troops := troop_counts(s)
+	if not troops.free:
+		s.rally = false
+	if not troops.total:
+		s.rallyAll = false
 
 
 static func missing(s: Dictionary, cost: Dictionary) -> String:
@@ -749,8 +763,7 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		p.erase("veteran")
 		p.hp = ceilf(SETTLER_HEALTH * float(p.hp) / p.maxHp)
 		p.maxHp = SETTLER_HEALTH
-		if not mobile_troops(s):
-			s.rally = false
+		update_rally(s)
 	p.job = null
 	p.work = 0.0
 	announce(s, p.name + " is free")
@@ -1043,7 +1056,7 @@ static func find_work(s: Dictionary, kind: String, origin: Dictionary = {}) -> V
 
 static func fall_back(s: Dictionary, p: Dictionary, dt: float, origin: Dictionary) -> void:
 	var angle: float = p.id * 2.4
-	var patrol: bool = p.has("post") and p.kind == "guard"
+	var patrol: bool = p.kind == "guard" and on_post_duty(s, p)
 	if patrol:
 		angle += floorf(s.elapsed / 3) * PI / 2
 	var pos := {"x": origin.x + 30 * cos(angle), "y": origin.y + 30 * sin(angle)}

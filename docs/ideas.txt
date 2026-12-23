@@ -154,7 +154,5 @@ heavy loads or stashes of resources
 - workers should get lost in the dark
 - workers should panic and run for their lives  if hit
 
-I should be able to hold rally buttom to collect army units from their posts, releasing restores them back
-
 - add seasons to the game, tie weather to them more natually (every 30 game days mb?)
 - water should freeze over in winter

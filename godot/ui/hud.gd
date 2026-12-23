@@ -8,6 +8,7 @@ const WIDE_SCALE := 0.825
 const MID := Vector2(640, 360)
 const STOCK := ["wood", "stone", "food", "relic"]
 const SKILL_Y := 606
+const RALLY_RECT := Rect2(234, 570, 244, 54)
 
 
 static func stock(s: Dictionary) -> Array:
@@ -161,6 +162,42 @@ static func hero(c: Paint, s: Dictionary, ready: Vector2) -> void:
 	_skill(c, 718, h.kind, "power", h.power, Rules.hero_data(s).cooldown, ready.y)
 
 
+static func rally(c: Paint, s: Dictionary, troops: Dictionary) -> Rect2:
+	var total: int = troops.total
+	if not total:
+		return Rect2()
+	var free: int = troops.free
+	var action := "Send %d home" % free if s.rally else "Tap to rally %d" % free
+	var detail := ""
+	if s.rallyAll:
+		action = "%d rallied" % total
+		detail = "Hold to send back"
+		if s.rally:
+			action = "Hold to restore"
+			detail = "1 stays with you" if free == 1 else "%d stay with you" % free
+	elif not free:
+		action = "Hold to rally"
+		detail = "%d posted" % total
+	elif free < total:
+		detail = "Hold for both" if total == 2 else "Hold for all %d" % total
+
+	var x := RALLY_RECT.position.x
+	var y := RALLY_RECT.position.y
+	var w := RALLY_RECT.size.x
+	var active: bool = s.rallyAll or s.rally
+	c.frame(x, y, w, RALLY_RECT.size.y, active)
+	c.icon("rally", x + 23, y + 26)
+	c.hint("rally", "", x + 61 - c.key_width("rally") / 2, y + 26)
+	c.text(action, x + 91, y + (17 if detail else 28), 26, Paint.GOLD if active else Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, w - 102)
+	if detail:
+		c.text(detail, x + 91, y + 37, 22, Paint.MUTED, HORIZONTAL_ALIGNMENT_LEFT, false, w - 102)
+	if c.ui.rally_time:
+		var progress := minf(1, c.ui.rally_time / c.ui.RALLY_HOLD)
+		c.box(x + 7, y + 48, (w - 14) * progress, 3, Paint.GOLD)
+	c.action_target(RALLY_RECT, "rally")
+	return c.layout * RALLY_RECT
+
+
 static func clock(c: Paint, s: Dictionary) -> void:
 	var dark := Rules.night(s)
 	var left := ceili((Rules.CYCLE if dark else Rules.DUSK) - s.clock)
@@ -252,14 +289,14 @@ static func placement(c: Paint, s: Dictionary) -> void:
 		c.hint("back", "Done" if repeat else "Cancel", 806, 667)
 
 
-static func mouse_menu(c: Paint, s: Dictionary) -> void:
+static func mouse_menu(c: Paint, s: Dictionary, troops: Dictionary) -> void:
 	var mouse := c.ui.pointer_pos
 	if not Rect2(0, 616, 490, 104).has_point(mouse):
 		return
 	var actions := {"map": "Map", "pause": "Pause"}
 	if s.hearth:
 		actions = {"build": "Build", "council": "Council", "map": "Map"}
-		if Rules.mobile_troops(s):
+		if troops.free and not s.rallyAll:
 			actions.rally = "Send home" if s.rally else "Rally"
 		actions.pause = "Pause"
 	var x := 36.0
@@ -305,7 +342,8 @@ static func _crown(c: Paint, p: Vector2) -> void:
 	c.diamond(p.x, p.y + 2, 4, Color("9c2c22"))
 
 
-static func indicator(c: Paint, target: Dictionary, color: Color, sides: Array[Rect2], label := "", arrows: Array[Vector2] = []) -> void:
+static func indicator(c: Paint, target: Dictionary, color: Color, sides: Array[Rect2],
+		rally_bounds: Rect2, label: String, arrows: Array[Vector2] = []) -> void:
 	# Keep markers aligned with world positions while reserving space in HUD pixels.
 	var zoom := c.ui.world_scale()
 	var point := (Vector2(target.x, target.y) - c.ui.camera) * zoom
@@ -317,6 +355,8 @@ static func indicator(c: Paint, target: Dictionary, color: Color, sides: Array[R
 	var limit := half - Vector2(70, 230 if screen.y < MID.y else 260)
 	var side := to_hud * sides[0 if screen.x < MID.x else 1]
 	var hidden := absf(screen.x - MID.x) < 160 and screen.y > bounds.end.y - 164
+	if rally_bounds.has_area() and rally_bounds.grow(12).has_point(point):
+		hidden = true
 	if side.has_area():
 		hidden = hidden or side.grow(12).has_point(screen)
 		var delta := screen - MID
@@ -420,16 +460,19 @@ static func draw(c: Paint, enemies: Array, ready: Vector2, feed: Feed) -> void:
 
 	c.scale_around(Vector2(1280, 720), scale_by)
 	var sides: Array[Rect2] = [left, feed.draw(c)]
+	c.scale_around(Vector2(640, 720), scale_by)
+	var troops := Rules.troop_counts(s)
+	var rally_bounds := rally(c, s, troops)
 	c.scale_around(MID, scale_by)
 	if s.hearth:
-		indicator(c, s.hearth, Paint.GOLD, sides, "Hearth")
+		indicator(c, s.hearth, Paint.GOLD, sides, rally_bounds, "Hearth")
 		var arrows: Array[Vector2] = []
 		for enemy: Dictionary in enemies:
 			var label := String(enemy.kind).capitalize() if enemy.kind in ["boar", "crab", "herald"] else ""
-			indicator(c, enemy, Paint.CORAL, sides, label, arrows)
+			indicator(c, enemy, Paint.CORAL, sides, rally_bounds, label, arrows)
 
 	c.scale_around(Vector2.ZERO, 1)
-	mouse_menu(c, s)
+	mouse_menu(c, s, troops)
 	c.scale_around(Vector2(640, 720), scale_by)
 	hero(c, s, ready)
 	if not s.hearth:

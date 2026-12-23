@@ -292,7 +292,7 @@ func _draw_objects() -> void:
 			priority_actors.append(visitor)
 	var visible_through_trees := []
 	for person in _run.people:
-		if person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
+		if Rules.rallied(_run, person) or person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
 				or person.carrying in ["food", "wood"] or person.has("gathering") or _run.sites.has(person.job):
 			priority_actors.append(person)
 		if person.has("chopping"):
@@ -361,6 +361,10 @@ func _draw_objects() -> void:
 		elif object.has("amount"):
 			_terrain.draw_node(_objects, object, _time, opacity)
 		else:
+			if Rules.rallied(_run, object) and not object.has("prayerSlot"):
+				var feet := Sprites.actor_position(_objects, object)
+				Overlay.ellipse(_objects, feet, 10, Color("23140f"), 0.45)
+				Overlay.ellipse(_objects, feet, 9, Color("ffda80"), 0.4)
 			_sprites.draw_actor(_objects, object, view.position, _time, _run)
 			if object.has("spot") and object.work > 0:
 				Fishing.cast(_objects, _run.map, object, _time)
