@@ -6,7 +6,7 @@ OpenAI’s built-in image generation tool produced [title.png](../godot/art/titl
 
 The actors, buildings, terrain and animations are original pixel art drawn in code. AI tools assisted with this artwork, the interface and sound effects during development. The game uses no live generative AI. See [sprites](sprites.md) and [terrain](terrain.md) for PNG replacement. The README image is a screenshot of the Godot game.
 
-The [Salt Coast terrain](../godot/art/salt-coast.png) and [seal animation](../godot/art/seal.png) are original pixel art drawn in JavaScript. Edit the PNGs directly.
+The [Salt Coast wrecks and mussel beds](../godot/art/salt-coast.png) and [seal animation](../godot/art/seal.png) were drawn in JavaScript. OpenAI’s built-in image generation tool produced the coastal pines using the original Salt Coast and Valley terrain sheets as references. The pines were reduced to an 11-color palette and their trunks and roots were redrawn at game scale. Edit the PNGs directly.
 
 The [Ashlands sheet](../godot/art/ashlands.png) was drawn in JavaScript. Two supplied landscapes informed the twisted silhouettes, slate-blue ash and scattered embers. A third reference, `toby-lewin-paint-349-floatingrocks-copy.jpg`, guided the color and glow of the [lava](../godot/world/magma.gdshader). None of the references are bundled with the game.
 

@@ -153,6 +153,16 @@ static func run() -> Array[String]:
 			variants.erase(node.id)
 	if variants:
 		errors.append("Incorrect terrain sprite offsets: " + str(variants))
+
+	var crowns: Array[int] = []
+	for col in 24:
+		var pine := {"kind": "wood", "x": (col + 0.5) * Rules.TILE, "y": 108}
+		var frame := Terrain.variant_for(s.seed, pine, "salt_coast").z
+		if frame < 61 or frame > 63 or (col >= 2 and frame == crowns[-1] and frame == crowns[-2]):
+			errors.append("Coastal pines need varied crowns along a row")
+			break
+		crowns.append(frame)
+
 	var ground := Ground.new()
 	ground.paint(s.map)
 	if ground.image.get_size() != Vector2i(2880, 1920):

@@ -86,16 +86,28 @@ static func _shadow_oval(image: Image, center: Vector2i, rx: int, ry: int, color
 			image.set_pixelv(p, image.get_pixelv(p).blend(color))
 
 
+static func _coastal_pine(seed_value: int, node: Dictionary) -> int:
+	# Shuffle each trio of tiles independently so felling one pine never changes its neighbors.
+	var col := floori(node.x / float(Data.TILE))
+	var row := floori(node.y / float(Data.TILE))
+	var strip := hash(Vector3i(seed_value, floori(col / 3.0), row))
+	var direction := 1 if strip & 1 else -1
+	return 61 + posmod(strip + direction * col, 3)
+
+
 static func variant_for(seed_value: int, node: Dictionary, region := "valley") -> Vector3i:
 	var random := Data.random_stream(seed_value ^ int(node.x * 5413 + node.y * 95713))
 	var frames: Array = FRAMES[node.kind]
 	if region == "ashlands" and node.kind in ASH_FRAMES:
 		frames = ASH_FRAMES[node.kind]
 	elif region == "salt_coast" and node.kind == "wood":
-		frames = [61, 63]
+		var pine := _coastal_pine(seed_value, node)
+		frames = [pine, pine]
+
 	var frame: int = frames[0] + floori(random.call() * (frames[1] - frames[0] + 1))
 	var x := int(node.x) + floori(random.call() * 9) - 4
 	var y := int(node.y) + floori(random.call() * 5) - 2
+
 	# Reserve the log frames for felled trees without reshuffling the rest of the forest.
 	if frame == LOG_FRAME:
 		frame = floori(random.call() * LOG_FRAME)
