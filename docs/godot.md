@@ -13,6 +13,12 @@ To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471
 
 On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands and Salt Coast without changing the seed. Each new journey defaults to the Valley. Retry keeps both the seed and region.
 
+## World zoom
+
+Use the **mouse wheel** or **+ / −** to zoom while scouting, playing or placing a building. On a controller, hold **LT / L2** and tap **LB / L1** to zoom out or **RB / R1** to zoom in. During placement, the wheel keeps the site under the pointer where the map edges allow.
+
+**Settings → World zoom** offers 90%, 100%, 125%, 150% and 200%. The game remembers the selection across journeys. The default is 100%. Existing Wide and Close settings carry over as 100% and 200%. The HUD stays the same size, and night sight stays the same distance.
+
 ## Salt Coast
 
 On Wreck Strand, settle beside the fishing inlet or follow the beach toward the wrecks. A [Forward Campfire](#forward-campfire) at the bend shortens the return trip. A posted archer in a Watchtower can hunt seals along the beach or deer inland. Each yields four food and counts as a separate dish at the Tavern.

@@ -670,7 +670,7 @@ static func menu(ui: RefCounted) -> Array:
 				row("Lightning flashes", "adjust", {"value": "On" if o.flashes else "Off"}),
 				row("Button prompts", "adjust", {"value": "Shapes" if o.shapes else "ABXY"}),
 				row("Full screen", "fullscreen", {"value": "On" if o.fullscreen else "Off"}),
-				row("Game view", "adjust", {"value": "Wide" if o.wide else "Close"}),
+				row("World zoom", "adjust", {"value": "%d%%" % o.zoom}),
 				row("Frame rate", "adjust", {"value": ui.frame_rate_label()}),
 				row("Show FPS", "adjust", {"value": "On" if o.showFps else "Off"}),
 				row("Back", "back")

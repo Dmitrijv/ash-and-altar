@@ -403,6 +403,9 @@ static func guide(c: Paint) -> void:
 		combat_guide(c)
 		return
 	var mouse_build := "" if c.ui.pad else " Hover bottom left for shortcuts. Click to place, right-click to go back."
+	var zoom := "Use the mouse wheel or + and - to zoom."
+	if c.ui.pad:
+		zoom = "Hold %s and tap %s to zoom out or %s to zoom in." % [c.key_name("visitor"), c.key_name("council"), c.key_name("map")]
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var coast: bool = c.ui.game and Rules.is_coast(c.ui.game.map)
 	var explore := "Explore the valley"
@@ -442,7 +445,7 @@ static func guide(c: Paint) -> void:
 			["Settlement", "%s Build. %s Work. %s Map.%s One builder per site. Interact to pause or resume. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
 			["Combat", "Tap %s to attack. Hold and release to charge. %s dodges. Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("attack") if c.ui.pad else "J or left-click", c.key_name("dodge"), c.key_name("rally")]],
-			["Time and view", "%s toggles double speed. %s pauses and saves. Settings lets you cap FPS, show the frame rate or choose Close for a larger hero and HUD." % [c.key_name("speed"), c.key_name("pause")]]
+			["Time and view", "%s %s toggles double speed. %s pauses and saves. Set zoom and frame rate in Settings." % [zoom, c.key_name("speed"), c.key_name("pause")]]
 		]
 	]
 	if c.ui.console_enabled:

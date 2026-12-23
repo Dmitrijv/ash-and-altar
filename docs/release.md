@@ -14,7 +14,7 @@ For the [Steam content survey](https://partner.steamgames.com/doc/gettingstarted
 
 ## Steam Deck
 
-Steam Deck and consoles are [roadmap targets](roadmap.md#5-decide-the-shipping-size-on-hardware). Windows remains the only supported platform. Test the packaged game on a physical Deck against [Valve's compatibility guidance](https://partner.steamgames.com/doc/steamdeck/compat). Check text, prompts, both zoom levels, controller-only play from launch to quit, suspend during autosave and resume into the correct journey.
+Steam Deck and consoles are [roadmap targets](roadmap.md#5-decide-the-shipping-size-on-hardware). Windows remains the only supported platform. Test the packaged game on a physical Deck against [Valve's compatibility guidance](https://partner.steamgames.com/doc/steamdeck/compat). Check text, prompts, all [zoom levels](godot.md#world-zoom), controller-only play from launch to quit, suspend during autosave and resume into the correct journey.
 
 On each device, run the [battle and settlement comparisons](world-benchmarks.md#sprawling-settlement) in both regions at 1× and 2×. Record hardware, build, resolution, power settings, peak memory, median, p95, p99 and worst frame times, frames over 16.67 ms and the slowest rolling 60 frames. Include the first draw, a moving camera, Work, building previews, raid warnings and saves.
 

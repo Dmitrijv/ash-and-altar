@@ -703,6 +703,38 @@ attack={
 )]
 }
 
+zoom_in={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,
+"device": -1,
+"button_index": 4
+), Object(InputEventKey,
+"device": -1,
+"physical_keycode": 61
+), Object(InputEventKey,
+"device": -1,
+"keycode": 43
+), Object(InputEventKey,
+"device": -1,
+"physical_keycode": 4194437
+)]
+}
+zoom_out={
+"deadzone": 0.5,
+"events": [Object(InputEventMouseButton,
+"device": -1,
+"button_index": 5
+), Object(InputEventKey,
+"device": -1,
+"physical_keycode": 45
+), Object(InputEventKey,
+"device": -1,
+"keycode": 45
+), Object(InputEventKey,
+"device": -1,
+"physical_keycode": 4194435
+)]
+}
 dev_console={
 "deadzone": 0.5,
 "events": [Object(InputEventJoypadButton,

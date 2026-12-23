@@ -84,4 +84,6 @@ On valley 121010, send a worker for a relic and check that its site stays reserv
 
 Start with a connected pad at normal couch distance. Try both a light stick tilt and a full diagonal. Release the stick and check for drift. Tap and hold the D-pad in each menu. Back out of placement, change tabs, read the guide and switch prompt styles. Confirm the altar opens with leaving selected.
 
+Hold **LT / L2** and tap the shoulders through all [zoom levels](godot.md#world-zoom) while scouting, placing a building and fighting. Check that the selected site stays visible, the HUD stays fixed and releasing the trigger leaves the traveler menu closed. Check the saved zoom after a restart.
+
 During a raid, rally troops, dodge, cast a power, unplug the pad and reconnect. Verify pause, focus recovery and correct button labels. Check 16:9 full screen at the TV's normal settings, especially the outermost controls, thunder flash option, small type and night contrast. Confirm that mute survives a restart. Record the build, display, pad model, seed, hero and the smallest input sequence for any defect.

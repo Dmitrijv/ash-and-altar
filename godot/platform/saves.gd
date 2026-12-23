@@ -5,9 +5,10 @@ const RUN = "ash-altar.run.v1.json"
 const SETTINGS = "ash-altar.settings.v1.json"
 const AUTO_FPS := -1
 const FRAME_RATES := [AUTO_FPS, 30, 60, 90, 120, 144, 165, 240, 0]
+const ZOOM_LEVELS := [90, 100, 125, 150, 200]
 const DEFAULTS = {
 	"volume": 0, "hints": true, "flashes": false, "shapes": true,
-	"fullscreen": true, "wide": true, "fps": AUTO_FPS, "showFps": false
+	"fullscreen": true, "zoom": 100, "fps": AUTO_FPS, "showFps": false
 }
 const MAX_BYTES = 4 * 1024 * 1024
 
@@ -916,8 +917,12 @@ static func _settings(options: Variant) -> Dictionary:
 	result.volume = options.volume
 	if options.has("fps") and _fields(options, ["fps"]) and options.fps in FRAME_RATES:
 		result.fps = options.fps
-	for key in ["hints", "flashes", "shapes", "fullscreen", "wide", "showFps"]:
-		if key in ["fullscreen", "wide", "showFps"] and not options.has(key):
+	if _fields(options, ["zoom"]) and options.zoom in ZOOM_LEVELS:
+		result.zoom = options.zoom
+	elif not options.has("zoom") and options.get("wide") == false:
+		result.zoom = 200
+	for key in ["hints", "flashes", "shapes", "fullscreen", "showFps"]:
+		if key in ["fullscreen", "showFps"] and not options.has(key):
 			continue
 		if not options.get(key) is bool:
 			return {}

@@ -4,6 +4,7 @@ const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
 const ResearchMap = preload("res://ui/research_map.gd")
 const Saves = preload("res://platform/saves.gd")
+const World = preload("res://world/world.gd")
 const VISIBLE_JOURNEYS := 7
 const RALLY_HOLD := 0.35
 const SKILL_ACTIONS = ["skill_one", "skill_two", "power", "ultimate"]
@@ -81,7 +82,32 @@ func world_state(elapsed: float) -> Dictionary:
 
 
 func world_scale() -> float:
-	return 1.0 if options.wide else 2.0
+	return options.zoom / 100.0
+
+
+func change_zoom(delta: int, pointer := Vector2.INF) -> void:
+	var levels := Saves.ZOOM_LEVELS
+	var next := levels.find(options.zoom) + delta
+	if panel == "settings":
+		next = posmod(next, levels.size())
+	elif next < 0 or next >= levels.size():
+		return
+
+	var old_scale := world_scale()
+	options.zoom = levels[next]
+	if panel == "place":
+		if pointer.is_finite():
+			# Keep the tile under the wheel stationary unless the map edge intervenes.
+			cursor.mouse_camera = camera + pointer * (1.0 / old_scale - 1.0 / world_scale())
+		else:
+			cursor.erase("mouse_camera")
+	if game and panel in ["", "place"]:
+		# An attack release or placement click can arrive before the next draw.
+		var view := {"panel": panel, "cursor": cursor}
+		camera = World.camera(game, view, Vector2(1280, 720) / world_scale(), Vector2.ONE * world_scale())
+		if panel == "place" and pointer.is_finite():
+			point(pointer)
+	settings_changed()
 
 
 func open(destination: String, target: Dictionary = {}) -> void:
@@ -287,7 +313,9 @@ func adjust(delta: int) -> void:
 		1: options.hints = not options.hints
 		2: options.flashes = not options.flashes
 		3: options.shapes = not options.shapes
-		5: options.wide = not options.wide
+		5:
+			change_zoom(delta)
+			return
 		6:
 			var next := Saves.FRAME_RATES.find(options.fps) + delta
 			options.fps = Saves.FRAME_RATES[posmod(next, Saves.FRAME_RATES.size())]
@@ -649,6 +677,10 @@ func console_action(name: String) -> void:
 
 
 func action(name: String, pointer := Vector2.INF) -> void:
+	if name in ["zoom_in", "zoom_out"]:
+		if game and panel in ["", "place"]:
+			change_zoom(1 if name == "zoom_in" else -1, pointer)
+		return
 	if panel == "console":
 		console_action(name)
 		return

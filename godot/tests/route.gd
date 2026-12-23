@@ -216,6 +216,17 @@ func _settle() -> void:
 	await _shot("construction", "build")
 	_pad([A, UP, DOWN])
 	await _shot("site", "place")
+	if ui.options.has("zoom"):
+		var site := Vector2(ui.cursor.x, ui.cursor.y)
+		var elapsed: float = ui.game.elapsed
+		_axis(JOY_AXIS_TRIGGER_LEFT, 1)
+		_pad([LB])
+		_expect(ui.options.zoom == 90, "LT + LB zooms out during placement")
+		await _shot("site-zoom", "place")
+		_pad([RB])
+		_axis(JOY_AXIS_TRIGGER_LEFT, 0)
+		_expect(ui.options.zoom == 100 and ui.panel == "place" and Vector2(ui.cursor.x, ui.cursor.y) == site
+				and ui.game.elapsed == elapsed, "LT + RB restores zoom without moving the site or advancing time")
 	_pad([A])
 	if ui.game.has("sites"):
 		_tick(30)

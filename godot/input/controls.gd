@@ -4,9 +4,10 @@ const Controller = preload("res://ui/controller.gd")
 const ResearchMap = Controller.ResearchMap
 const ACTIONS = [
 	"up", "down", "left", "right", "accept", "back", "dodge", "attack", "build",
-	"council", "map", "pause", "speed", "full", "rally", "visitor", "dev_console"
+	"council", "map", "pause", "speed", "full", "rally", "visitor", "dev_console", "zoom_in", "zoom_out"
 ] + Controller.SKILL_ACTIONS
 const SKILL_CHORDS = {"build": "skill_one", "accept": "skill_two", "power": "ultimate"}
+const ZOOM_CHORDS = {"council": "zoom_out", "map": "zoom_in"}
 const DIRECTIONS = ["up", "down", "left", "right"]
 const CANVAS = Rect2(0, 0, 1280, 720)
 
@@ -159,6 +160,8 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 		var trigger := "pad/%d/visitor" % device
 		if held.has(trigger):
 			held[trigger] = ""
+			if not ui.panel or ui.panel == "place":
+				name = ZOOM_CHORDS.get(name, name)
 			if not ui.panel:
 				name = SKILL_CHORDS.get(name, name)
 	if name == "rally":
@@ -247,12 +250,14 @@ func pointer(event: InputEventMouse) -> void:
 			grab = Vector2.INF
 			ui.action("back")
 			return
-		if ui.rows.size() > 7 and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			var up: bool = event.button_index == MOUSE_BUTTON_WHEEL_UP
-			if over_tree:
+		if event.is_action("zoom_in") or event.is_action("zoom_out"):
+			var up := event.is_action("zoom_in")
+			if not ui.panel or ui.panel == "place":
+				ui.action("zoom_in" if up else "zoom_out", event.position)
+			elif over_tree:
 				var step := Vector2(ResearchMap.PITCH, 0) if event.shift_pressed else Vector2(0, 2 * ResearchMap.ROW)
 				ui.research_map.pan(-step if up else step)
-			else:
+			elif ui.rows.size() > 7:
 				ui.action("up" if up else "down")
 			return
 		if event.button_index != MOUSE_BUTTON_LEFT:

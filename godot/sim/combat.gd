@@ -56,7 +56,7 @@ static func _formation(s: Dictionary, time: float, boss: bool, count: int) -> Ar
 
 
 static func _spawn_view(s: Dictionary) -> Rect2:
-	# Leave room for the widest view, including the camera clamps and tall banners.
+	# Keep approach timing independent of the player's zoom.
 	const VIEW := Vector2(1280, 720)
 	var x := clampf(s.hero.x - VIEW.x / 2, -48, s.map.cols * TILE - VIEW.x + 48)
 	var y := clampf(s.hero.y - VIEW.y / 2 - 10, -135, s.map.rows * TILE - VIEW.y + 100)

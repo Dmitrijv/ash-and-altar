@@ -4,7 +4,7 @@ const Paint = preload("res://ui/paint.gd")
 const Rules = preload("res://sim/rules.gd")
 const Feed = preload("res://ui/feed.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
-const WIDE_SCALE := 0.825
+const SCALE := 0.825
 const MID := Vector2(640, 360)
 const STOCK := ["wood", "stone", "food", "relic"]
 const SKILL_Y := 606
@@ -402,7 +402,6 @@ static func indicator(c: Paint, target: Dictionary, color: Color, sides: Array[R
 
 static func troop_limits(c: Paint, s: Dictionary) -> void:
 	var zoom := c.ui.world_scale()
-	var size := 20 if c.ui.options.wide else 26
 	for kind: String in Rules.TROOPS:
 		var site := Rules.training_site(s, kind)
 		if not site:
@@ -411,7 +410,7 @@ static func troop_limits(c: Paint, s: Dictionary) -> void:
 		var count := Rules.trained_count(s, kind)
 		var limit := Rules.troop_limit(s, kind)
 		var color := Paint.MUTED if count >= limit else Paint.CREAM
-		c.text("%d/%d" % [count, limit], roof.x, roof.y, size, color, CENTER, false, 40 * zoom, 2)
+		c.text("%d/%d" % [count, limit], roof.x, roof.y, 20, color, CENTER, false, 40, 2)
 
 
 static func construction(c: Paint, s: Dictionary) -> void:
@@ -420,9 +419,9 @@ static func construction(c: Paint, s: Dictionary) -> void:
 		var base := Rules.site_rect(site)
 		var center := base.get_center() * zoom
 		var width := base.size.x * zoom
-		var height := 4 if c.ui.options.wide else 6
+		const HEIGHT := 4
 		var top := center.y - (48 if base.size.y > Rules.TILE else 38) * zoom
-		if top - c.ui.camera.y * zoom < (102 if c.ui.options.wide else 164):
+		if top - c.ui.camera.y * zoom < 102:
 			top = center.y + (20 if base.size.y > Rules.TILE else 14) * zoom
 		var left := center.x - width * 0.5
 		var fraction: float = 1.0 - site.remaining / Rules.build_seconds(site.kind)
@@ -436,10 +435,10 @@ static func construction(c: Paint, s: Dictionary) -> void:
 		elif not Rules.worker(s, site):
 			label = "!"
 			color = Paint.CORAL
-		c.box(left, top, width, height, Color("1c1514"))
-		c.box(left + 1, top + 1, roundf((width - 2) * fraction), height - 2, color)
+		c.box(left, top, width, HEIGHT, Color("1c1514"))
+		c.box(left + 1, top + 1, roundf((width - 2) * fraction), HEIGHT - 2, color)
 		if label:
-			c.text(label, center.x, top + height + 7 * zoom, 20 if c.ui.options.wide else 29, color, CENTER, false, width, 2)
+			c.text(label, center.x, top + HEIGHT + 7, 20, color, CENTER, false, width, 2)
 
 
 static func threats(scene: Dictionary) -> Array:
@@ -462,24 +461,23 @@ static func draw(c: Paint, enemies: Array, ready: Vector4, feed: Feed) -> void:
 	construction(c, s)
 	troop_limits(c, s)
 
-	var scale_by := WIDE_SCALE if ui.options.wide else 1.0
-	c.scale_around(Vector2.ZERO, scale_by)
+	c.scale_around(Vector2.ZERO, SCALE)
 	population(c, s)
-	c.scale_around(Vector2(0, 360), scale_by)
+	c.scale_around(Vector2(0, 360), SCALE)
 	var left := resources(c, s)
-	c.scale_around(Vector2(1280, 0), scale_by)
+	c.scale_around(Vector2(1280, 0), SCALE)
 	clock(c, s)
 	if ui.panel == "place":
-		c.scale_around(Vector2(640, 720), scale_by)
+		c.scale_around(Vector2(640, 720), SCALE)
 		placement(c, s)
 		return
 
-	c.scale_around(Vector2(1280, 720), scale_by)
+	c.scale_around(Vector2(1280, 720), SCALE)
 	var sides: Array[Rect2] = [left, feed.draw(c)]
-	c.scale_around(Vector2(640, 720), scale_by)
+	c.scale_around(Vector2(640, 720), SCALE)
 	var troops := Rules.troop_counts(s)
 	var rally_bounds := rally(c, s, troops)
-	c.scale_around(MID, scale_by)
+	c.scale_around(MID, SCALE)
 	if s.hearth:
 		indicator(c, s.hearth, Paint.GOLD, sides, rally_bounds, "Hearth")
 		var arrows: Array[Vector2] = []
@@ -489,7 +487,7 @@ static func draw(c: Paint, enemies: Array, ready: Vector4, feed: Feed) -> void:
 
 	c.scale_around(Vector2.ZERO, 1)
 	mouse_menu(c, s, troops)
-	c.scale_around(Vector2(640, 720), scale_by)
+	c.scale_around(Vector2(640, 720), SCALE)
 	hero(c, s, ready)
 	if not s.hearth:
 		var issue := Rules.site_error(s, {"x": Rules.center(s.hero.x), "y": Rules.center(s.hero.y)})

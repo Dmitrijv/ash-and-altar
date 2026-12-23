@@ -68,20 +68,21 @@ func _init() -> void:
 
 static func camera(run: Dictionary, ui: Dictionary = {}, size := Vector2(640, 360),
 		pixels := Vector2.ONE) -> Vector2:
+	const MINIMUM := Vector2(-48, -135)
+	var limit := Vector2(run.map.cols * Rules.TILE + 48, run.map.rows * Rules.TILE + 100) - size
 	var half := size * 0.5
 	var cx: float = run.hero.x
 	var cy: float = run.hero.y
 	if ui.get("panel") == "place":
 		if ui.cursor.has("mouse_camera"):
-			return ui.cursor.mouse_camera
+			return ui.cursor.mouse_camera.clamp(MINIMUM, limit)
 		var reach := half - Vector2(140, 112)
 		cx = clampf(run.hearth.x, ui.cursor.x - reach.x, ui.cursor.x + reach.x)
 		cy = clampf(run.hearth.y, ui.cursor.y - reach.y, ui.cursor.y + reach.y)
 	# Snap the anchor separately so an odd window size can't move the hero by a pixel.
 	var focus := Sprites.snap_to_pixel(cx, cy, pixels)
 	var anchor := Sprites.snap_to_pixel(half.x, half.y + 10, pixels)
-	var limit := Vector2(run.map.cols * Rules.TILE + 48, run.map.rows * Rules.TILE + 100) - size
-	return (focus - anchor).clamp(Vector2(-48, -135), limit)
+	return (focus - anchor).clamp(MINIMUM, limit)
 
 
 # The world and HUD share the same sightings. Keep every raider in the simulation.

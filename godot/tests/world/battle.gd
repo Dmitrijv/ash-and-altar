@@ -108,7 +108,7 @@ func _battle(s: Dictionary) -> void:
 
 func _run() -> void:
 	print("Battle profile: ", OS.get_processor_name(), " release=", OS.has_feature("release"),
-		" size=", get_tree().root.size, " wide=", app.ui.options.wide, " fps=", Engine.max_fps)
+		" size=", get_tree().root.size, " zoom=", app.ui.options.zoom, "% fps=", Engine.max_fps)
 	await _measure("arrival", 2)
 	await _measure("battle", 1)
 	await _measure("battle", 2)

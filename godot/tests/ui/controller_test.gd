@@ -64,6 +64,7 @@ class Memory:
 static func run() -> Array:
 	var errors := []
 	input_test(errors)
+	zoom_input(errors)
 	attack_input(errors)
 	rally_input(errors)
 	console_test(errors)
@@ -250,6 +251,57 @@ static func _tap(input: Controls, code: Key, unicode := 0) -> void:
 	for pressed in [true, false]:
 		key.pressed = pressed
 		input.handle(key)
+
+
+static func zoom_input(errors: Array) -> void:
+	var memory := Memory.new()
+	var ui := Controller.new(memory)
+	var input := Controls.new(ui)
+	_tap(input, KEY_MINUS)
+	if ui.options.zoom != 100:
+		errors.append("Title keys changed world zoom")
+	ui.start_fresh("warden", 471064)
+	_tap(input, KEY_MINUS)
+	_tap(input, KEY_MINUS)
+	if ui.world_scale() != 0.9 or memory.settings.zoom != 90:
+		errors.append("Zoom out must stop at 90% while scouting")
+	for key in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_KP_ADD, KEY_EQUAL]:
+		_tap(input, key)
+	if ui.options.zoom != 200:
+		errors.append("Zoom in must stop at 200%")
+	_tap(input, KEY_KP_SUBTRACT)
+	if ui.options.zoom != 150 or Controller.new(memory).options.zoom != 150:
+		errors.append("Keyboard zoom did not survive a fresh controller")
+	var minus := InputEventKey.new()
+	minus.keycode = KEY_MINUS
+	minus.physical_keycode = KEY_SLASH
+	for pressed in [true, false]:
+		minus.pressed = pressed
+		input.handle(minus)
+	if ui.options.zoom != 125:
+		errors.append("Zoom out missed the minus key on an alternate layout")
+	_tap(input, KEY_PLUS)
+	ui.action("accept")
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_LEFT
+	var shoulder := InputEventJoypadButton.new()
+	trigger.axis_value = 1.0
+	input.handle(trigger)
+	for button in [JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER]:
+		shoulder.button_index = button
+		for pressed in [true, false]:
+			shoulder.pressed = pressed
+			input.handle(shoulder)
+		if ui.panel or ui.options.zoom != (125 if button == JOY_BUTTON_LEFT_SHOULDER else 150):
+			errors.append("LT + shoulder changed panels or zoomed the wrong way")
+	trigger.axis_value = 0.0
+	input.handle(trigger)
+	if ui.panel or ui.error_time or memory.settings.zoom != 150:
+		errors.append("Releasing a zoom chord must only change the view")
+	ui.action("pause")
+	_tap(input, KEY_MINUS)
+	if ui.panel != "pause" or ui.options.zoom != 150:
+		errors.append("Zoom shortcuts leaked through pause")
 
 
 static func attack_input(errors: Array) -> void:
@@ -784,7 +836,7 @@ static func placement(errors: Array) -> void:
 	input.handle(motion)
 	if ui.cursor.x != 84 or ui.cursor.y != 84 or ui.panel != "place":
 		errors.append("Wide preview must follow mouse movement")
-	ui.options.wide = false
+	ui.options.zoom = 200
 	motion.position = Vector2(72, 72)
 	input.handle(motion)
 	if ui.cursor.x != 60 or ui.cursor.y != 84 or ui.panel != "place":
