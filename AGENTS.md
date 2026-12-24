@@ -38,6 +38,8 @@ Validate commands before charging resources. A job delivers stock only at the he
 
 Route new controls through named actions and keep the field guide and prompts current. Preserve pause on focus loss and disconnect. Check long labels, full beds, empty stock and insufficient workers. Keep player choices visible without a pointer. No world simulation should run behind a menu.
 
+Keep the Research tree free of background grid lines. Group related upgrades closely and preserve the [spacing between branches](docs/godot.md#research) as the tree grows.
+
 Use [sprite](docs/sprites.md) and [terrain](docs/terrain.md) sheets for artist changes. Preserve grid, pivot and row order. Keep source assets, import settings and UID files under version control. Record third-party sources and licenses in [art sources](docs/art-sources.md), including the optional game design and 2D skills under `.agents/skills/`.
 
 ## Verification

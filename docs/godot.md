@@ -276,4 +276,6 @@ Green thumb costs four food and takes 150 seconds after Farming. It guarantees o
 
 Set the column, row, branch and icon in [ui/research_map.gd](../godot/ui/research_map.gd). Place parents to the left of their children. Use a half row in `via` to route a link through a gap. For a root with several children, `aim` sets the preferred row when moving right and framing its branch.
 
+Keep the sky free of grid lines. In each column, use one row between closely related upgrades and at least 1.5 rows between distinct branches. With the current cards, that leaves 18 and 54 pixels of clear space respectively. Expand `EXTENT` as needed to preserve those gaps. Keep all starting projects fully visible when the tree first opens and route links through empty space.
+
 Up and down stay in the column. Left and right favor connected nodes. The view follows the selection. Drag to pan, scroll vertically or hold Shift to scroll horizontally. Check `res://tests/sim/research.gd`, `res://tests/sim/plants.gd`, the full suite and the pointer captures.

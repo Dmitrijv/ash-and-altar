@@ -6,7 +6,8 @@ const SIZE = Vector2(244, 54)
 const PITCH = 320
 const ROW = 72
 const MARGIN = 8
-const EXTENT = Vector2(5 * PITCH, 12 * ROW + 2 * MARGIN)
+const FOCUS_RANGE = floori((VIEW.size.y - SIZE.y) / (2 * ROW))
+const EXTENT = Vector2(5 * PITCH, 17.5 * ROW + 2 * MARGIN)
 const COLORS = {
 	"Harvest": Color("91df93"), "Labor": Color("55d6ca"), "Settlement": Color("f5bd68"),
 	"Watch": Color("75baff"), "Warfare": Color("ff796d"), "Faith": Color("cda0ff"),
@@ -15,52 +16,52 @@ const COLORS = {
 
 # Roots sit together in the opening view. Aim at their children when entering a branch.
 const NODES = {
-	Tech.SUSTAINABLE_LIVING: {"column": 0, "row": 3, "aim": 1, "branch": "Harvest", "icon": 37},
+	Tech.SUSTAINABLE_LIVING: {"column": 0, "row": 6, "aim": 1, "branch": "Harvest", "icon": 37},
 	Tech.FARMING: {"column": 1, "row": 1, "branch": "Harvest", "icon": 30},
 	Tech.GREEN_THUMB: {"column": 2, "row": 0, "branch": "Harvest", "icon": 38},
 	Tech.SOWING: {"column": 2, "row": 1, "branch": "Harvest", "icon": 0},
 	Tech.IRRIGATION: {"column": 3, "row": 0.5, "branch": "Harvest", "icon": 1},
 	Tech.STEW: {"column": 3, "row": 1.5, "branch": "Harvest", "icon": 2},
 	Tech.BOUNTY: {"column": 4, "row": 1, "branch": "Harvest", "icon": 3},
-	Tech.FISHING: {"column": 1, "row": 2, "branch": "Harvest", "icon": 0, "fishing": true},
-	Tech.BOATBUILDING: {"column": 2, "row": 2, "branch": "Harvest", "icon": 1, "fishing": true},
-	Tech.STOREKEEPING: {"column": 1, "row": 3, "branch": "Harvest", "icon": 39},
+	Tech.FISHING: {"column": 1, "row": 2.5, "branch": "Harvest", "icon": 0, "fishing": true},
+	Tech.BOATBUILDING: {"column": 2, "row": 2.5, "branch": "Harvest", "icon": 1, "fishing": true},
+	Tech.STOREKEEPING: {"column": 1, "row": 3.5, "branch": "Harvest", "icon": 39},
 
-	Tech.ORIGIN: {"column": 0, "row": 6},
-	Tech.TALENT: {"column": 1, "row": 5},
-	Tech.OATH: {"column": 1, "row": 6},
-	Tech.LEGACY: {"column": 2, "row": 6},
+	Tech.ORIGIN: {"column": 0, "row": 9},
+	Tech.TALENT: {"column": 1, "row": 8},
+	Tech.OATH: {"column": 1, "row": 9},
+	Tech.LEGACY: {"column": 2, "row": 9},
 
-	Tech.BOOTS: {"column": 1, "row": 4, "branch": "Labor", "icon": 4},
-	Tech.TOOLS: {"column": 2, "row": 4, "branch": "Labor", "icon": 5},
-	Tech.PACKS: {"column": 3, "row": 4, "branch": "Labor", "icon": 6},
+	Tech.BOOTS: {"column": 1, "row": 5, "branch": "Labor", "icon": 4},
+	Tech.TOOLS: {"column": 2, "row": 5, "branch": "Labor", "icon": 5},
+	Tech.PACKS: {"column": 3, "row": 5, "branch": "Labor", "icon": 6},
 
-	Tech.JOINERY: {"column": 2, "row": 5, "via": 4.5, "branch": "Settlement", "icon": 7},
-	Tech.MASONRY: {"column": 3, "row": 5, "branch": "Settlement", "icon": 8},
-	Tech.LANTERNS: {"column": 3, "row": 6, "branch": "Settlement", "icon": 9},
-	Tech.REKINDLE: {"column": 4, "row": 5.5, "branch": "Settlement", "icon": 10},
+	Tech.JOINERY: {"column": 2, "row": 7, "branch": "Settlement", "icon": 7},
+	Tech.MASONRY: {"column": 3, "row": 7, "branch": "Settlement", "icon": 8},
+	Tech.LANTERNS: {"column": 3, "row": 8, "branch": "Settlement", "icon": 9},
+	Tech.REKINDLE: {"column": 4, "row": 7.5, "branch": "Settlement", "icon": 10},
 
-	Tech.STRIDE: {"column": 1, "row": 7, "branch": "Survival", "icon": 22},
-	Tech.REST: {"column": 1, "row": 8, "branch": "Survival", "icon": 23},
-	Tech.FEATHER: {"column": 2, "row": 7, "branch": "Survival", "icon": 24},
+	Tech.STRIDE: {"column": 1, "row": 10.5, "branch": "Survival", "icon": 22},
+	Tech.REST: {"column": 1, "row": 11.5, "branch": "Survival", "icon": 23},
+	Tech.FEATHER: {"column": 2, "row": 10.5, "branch": "Survival", "icon": 24},
 
-	Tech.BEACONS: {"column": 2, "row": 8, "via": 8.5, "branch": "Watch", "icon": 11},
-	Tech.HIGH_GROUND: {"column": 3, "row": 7, "branch": "Watch", "icon": 12},
-	Tech.SHIELDS: {"column": 3, "row": 8, "branch": "Watch", "icon": 13},
-	Tech.SENTINELS: {"column": 4, "row": 7.5, "branch": "Watch", "icon": 14},
+	Tech.BEACONS: {"column": 2, "row": 12, "via": 12.5, "branch": "Watch", "icon": 11},
+	Tech.HIGH_GROUND: {"column": 3, "row": 11, "branch": "Watch", "icon": 12},
+	Tech.SHIELDS: {"column": 3, "row": 12, "branch": "Watch", "icon": 13},
+	Tech.SENTINELS: {"column": 4, "row": 11.5, "branch": "Watch", "icon": 14},
 
-	Tech.DRILL: {"column": 1, "row": 9, "branch": "Warfare", "icon": 15},
-	Tech.STEEL: {"column": 2, "row": 9, "branch": "Warfare", "icon": 16},
-	Tech.WAR_HORN: {"column": 3, "row": 9, "branch": "Warfare", "icon": 17},
+	Tech.DRILL: {"column": 1, "row": 13.5, "branch": "Warfare", "icon": 15},
+	Tech.STEEL: {"column": 2, "row": 13.5, "branch": "Warfare", "icon": 16},
+	Tech.WAR_HORN: {"column": 3, "row": 13.5, "branch": "Warfare", "icon": 17},
 
-	Tech.DEVOTION: {"column": 2, "row": 10.5, "via": 9.5, "branch": "Faith", "icon": 18},
-	Tech.KINDNESS: {"column": 3, "row": 10, "branch": "Faith", "icon": 19},
-	Tech.OFFERINGS: {"column": 3, "row": 11, "branch": "Faith", "icon": 20},
-	Tech.VESPERS: {"column": 4, "row": 10.5, "branch": "Faith", "icon": 21},
+	Tech.DEVOTION: {"column": 2, "row": 15.5, "via": 14.5, "branch": "Faith", "icon": 18},
+	Tech.KINDNESS: {"column": 3, "row": 15, "branch": "Faith", "icon": 19},
+	Tech.OFFERINGS: {"column": 3, "row": 16, "branch": "Faith", "icon": 20},
+	Tech.VESPERS: {"column": 4, "row": 15.5, "branch": "Faith", "icon": 21},
 
-	Tech.TOOLCRAFT: {"column": 0, "row": 9, "aim": 10, "branch": "Industry", "icon": 0, "industry": true},
-	Tech.MILLING: {"column": 1, "row": 10, "branch": "Industry", "icon": 1, "industry": true},
-	Tech.QUARRYING: {"column": 1, "row": 11, "branch": "Industry", "icon": 2, "industry": true},
+	Tech.TOOLCRAFT: {"column": 0, "row": 12, "aim": 15.5, "branch": "Industry", "icon": 0, "industry": true},
+	Tech.MILLING: {"column": 1, "row": 15.5, "branch": "Industry", "icon": 1, "industry": true},
+	Tech.QUARRYING: {"column": 1, "row": 16.5, "branch": "Industry", "icon": 2, "industry": true},
 }
 
 # The painted sheet has uneven cells. Inset each crop to prevent bleeding.
@@ -106,7 +107,8 @@ func follow(id: int, immediate := false) -> void:
 	var left: float = (node.column - 1) * PITCH
 	var right: float = (node.column + 2) * PITCH
 	var x := clampf(0 if immediate else target.x, right - VIEW.size.x, left)
-	var y := row_y(node.get("aim", node.row)) - VIEW.size.y / 2
+	var center := clampf(node.get("aim", node.row), node.row - FOCUS_RANGE, node.row + FOCUS_RANGE)
+	var y := row_y(center) - VIEW.size.y / 2
 	_move_to(Vector2(x, y), immediate)
 
 

@@ -41,7 +41,8 @@ static func draw(c: Paint) -> void:
 	var project: Dictionary = s.hearth.get("research", {})
 	var route := {}
 	_trace(selected.tech, route)
-	_background(c, ui.research_map.offset.round())
+	c.draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
+	c.gradient(Map.VIEW, Color("0d263ec9"), Color("081b30bc"), true)
 
 	# Draw the selected path last where branches share a stretch of wire.
 	for row: Dictionary in ui.rows:
@@ -59,17 +60,6 @@ static func draw(c: Paint) -> void:
 	_edges(c, ui.research_map.offset)
 	_header(c, s)
 	_details(c, selected, project)
-
-
-static func _background(c: Paint, offset: Vector2) -> void:
-	c.draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
-	c.gradient(Map.VIEW, Color("0d263ec9"), Color("081b30bc"), true)
-	for x in range(-int(offset.x) % 32, 1280, 32):
-		var major := (x + int(offset.x)) % 128 == 0
-		c.box(x, 60, 1, 520, Color("8dcbef21") if major else Color("8dcbef0e"))
-	for y in range(-int(offset.y) % 32, 520, 32):
-		var major := (y + int(offset.y)) % 128 == 0
-		c.box(0, y + 60, 1280, 1, Color("8dcbef21") if major else Color("8dcbef0e"))
 
 
 static func _edges(c: Paint, offset: Vector2) -> void:
@@ -109,9 +99,8 @@ static func _link(c: Paint, parent: int, id: int, color: Color) -> void:
 	if parent == Tech.ORIGIN:
 		# Peel the longest routes off the trunk first.
 		var span := absf(node.get("via", node.row) - Map.NODES[parent].row)
-		turn += 24 - span * 9
-	elif parent == Tech.TOOLCRAFT:
-		start.y += 14
+		turn += 24 - span * 6
+	elif parent == Tech.TOOLCRAFT or parent == Tech.SUSTAINABLE_LIVING:
 		turn = start.x + 14
 	if node.has("via"):
 		var gap := Vector2((start.x + end.x) / 2, end.y + (node.via - node.row) * Map.ROW)
