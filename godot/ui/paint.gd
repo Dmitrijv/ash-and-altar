@@ -11,13 +11,23 @@ const Sprites = preload("res://world/sprites.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Carts = preload("res://world/carts.gd")
 
-const INK = Color("141415")
-const CREAM = Color("eee5d3")
-const GOLD = Color("edbe80")
-const MINT = Color("a6cfad")
-const MUTED = Color("c1bab0")
+const INK = Color("111518")
+const SURFACE = Color("1c2226")
+const LINE = Color("394146")
+const FOCUS = Color("382e20")
+const CREAM = Color("f1eee6")
+const GOLD = Color("ffc16c")
+const MINT = Color("9cd8ae")
+const MUTED = Color("b0b9ba")
 const CORAL = Color("ff947b")
 
+const KEYCAP := 20
+const SMALL := 22
+const BODY := 24
+const LABEL := 28
+const HEADING := 32
+
+const HUD_BOTTOM := 714
 const HUD_EDGE_PADDING := 14
 const HUD_GAP := 9
 const HUD_ICON_SIZE := 9 * 3
@@ -46,8 +56,6 @@ const SKILL_ICONS = {
 }
 const ICONS = {
 	"strike": [".......dc","......ddc",".....ddc.","....ddc..",".b.ddc...","..cbc....","..accb...",".ba..c...","dc......."],
-	"rally": [".d.......",".ccbb....",".cddcbbbc",".cbdcbbca",".cbbbaab.",".caa.bbac",".c.......",".c.......",".b......."],
-	"dodge": [".........",".b...c...",".cb..dc..","..cb..dc.","a..cb..dc","..cb..dc.",".cb..dc..",".b...c...","........."],
 	"warden": ["....c....",".a..bc.a.",".bc.cd.b.",".cdbdbdc.","..bdddba.","bc.bdbc.c","cdb.d.bdb",".bbcdbba.","....b...."],
 	"ember": ["....c....","...cbd...","...bacc..",".b.caacb.","bbbaaaccb","abaacaaba","aabcccbaa",".acdddc..","..bddb..."],
 	"cantor": ["....d....","...cdb...","..bcdcb..","..dcbaa..","..dcbaa..",".cddcbba.","bcccccccb","..ba.a...","...cdc..."],
@@ -84,8 +92,6 @@ const ICONS = {
 }
 const PALETTE = {
 	"strike": ["754536","c28b4f","c5d3e2","fff7de"],
-	"rally": ["95372a","e96039","ffc562","fff8c4"],
-	"dodge": ["326781","5094ac","75d6e5","d5fffa"],
 	"warden": ["246452","48a263","94df74","ebffac"],
 	"ember": ["df4224","9b271c","ff9923","fff0a1"],
 	"cantor": ["364693","4976c6","83c4f6","ecfaff"],
@@ -123,7 +129,7 @@ const PALETTE = {
 
 var ui: Controller
 var time := 0.0
-var serif := FontVariation.new()
+var pixel_font: FontFile = JERSEY.duplicate()
 var icons: Dictionary = {}
 var grain: ImageTexture
 var layout := Transform2D.IDENTITY
@@ -132,8 +138,7 @@ var layout := Transform2D.IDENTITY
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	serif.base_font = CINZEL
-	serif.variation_opentype = {"weight": 700}
+	pixel_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
 	for kind: String in ICONS:
 		var image := Image.create_empty(9, 9, false, Image.FORMAT_RGBA8)
 		for y in 9:
@@ -173,25 +178,24 @@ func gradient(area: Rect2, a: Color, b: Color, horizontal := false) -> void:
 
 
 func text(value: String, x: float, y: float, px: int, color := CREAM,
-		align := HORIZONTAL_ALIGNMENT_LEFT, roman := false, limit := 0.0, outline := 0) -> void:
-	var face: Font = serif if roman else JERSEY
-	var w := face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		align := HORIZONTAL_ALIGNMENT_LEFT, limit := 0.0, outline := 0, face: Font = JERSEY) -> void:
+	var w := width(value, px, face)
 	if limit and w > limit:
 		px = floori(px * limit / w)
-		w = face.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+		w = width(value, px, face)
 	if align == HORIZONTAL_ALIGNMENT_CENTER:
 		x -= w * 0.5
 	elif align == HORIZONTAL_ALIGNMENT_RIGHT:
 		x -= w
-	var baseline := y + (face.get_ascent(px) - face.get_descent(px)) * 0.5 - (2 if roman else 0)
+	var baseline := y + (face.get_ascent(px) - face.get_descent(px)) * 0.5
 	var pos := Vector2(roundf(x), roundf(baseline))
 	if outline:
 		draw_string_outline(face, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, outline, Color(Color("060b13"), color.a))
 	draw_string(face, pos, value, HORIZONTAL_ALIGNMENT_LEFT, -1, px, color)
 
 
-func width(label: String, px: int) -> float:
-	return JERSEY.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+func width(label: String, px: int, face: Font = JERSEY) -> float:
+	return face.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 
 
 func paragraph(value: String, x: float, y: float, w: float, px: int, center := false) -> void:
@@ -215,45 +219,12 @@ func diamond(x: float, y: float, radius: float, color: Color) -> void:
 
 
 func rule(x: float, y: float, w: float) -> void:
-	var color := Color("a78155")
-	box(x, y, w, 1, color)
-	diamond(x, y + 1, 4, color)
-	diamond(x + w, y + 1, 4, color)
-	diamond(x + w / 2, y + 1, 9, INK)
-	diamond(x + w / 2, y + 1, 6, color)
-
-
-func cut(x: float, y: float, w: float, h: float, color: Color, radius: int) -> void:
-	box(x + radius, y, w - radius * 2, h, color)
-	box(x, y + radius, radius, h - 2 * radius, color)
-	box(x + w - radius, y + radius, radius, h - 2 * radius, color)
-	if radius > 3:
-		for i: float in [x + 3, x + w - radius]:
-			for j: float in [y + 3, y + h - radius]:
-				box(i, j, radius - 3, radius - 3, color)
+	box(x, y, w, 1, LINE)
 
 
 func frame(x: float, y: float, w: float, h: float, active := false, color := INK) -> void:
-	var metal := Color("cd9857") if active else Color("75634d")
-	cut(x - 2, y - 2, w + 4, h + 7, Color("060505db"), 8)
-	cut(x, y, w, h, metal, 7)
-	cut(x + 2, y + 2, w - 4, h - 4, Color("080808"), 6)
-	cut(x + 4, y + 4, w - 8, h - 8, color, 5)
-	var middle := roundf((h - 10) * 0.45)
-	gradient(Rect2(x + 5, y + 5, w - 10, middle), Color("bea38124"), Color("bea38100"))
-	gradient(Rect2(x + 5, y + 5 + middle, w - 10, h - 10 - middle), Color("00000000"), Color("00000053"))
-	draw_texture_rect(grain, Rect2(x + 5, y + 5, w - 10, h - 10), true, Color(1, 1, 1, 0.07))
-	box(x + 9, y + 4, w - 18, 1, Color("ffdc9d45"))
-	if w >= 200 and h >= 80:
-		for dx: int in [-1, 1]:
-			for dy: int in [-1, 1]:
-				var i := x + 5 if dx > 0 else x + w - 5
-				var j := y + 5 if dy > 0 else y + h - 5
-				box(i, j, dx * 22, dy, metal)
-				box(i, j, dx, dy * 18, metal)
-				diamond(i, j, 5, metal)
-				diamond(i, j, 3, Color("382c24"))
-				diamond(i, j - 1, 2, GOLD)
+	box(x, y, w, h, GOLD if active else LINE)
+	box(x + 1, y + 1, w - 2, h - 2, color)
 
 
 func portrait(kind: String, destination: Rect2, cropped := false) -> void:
@@ -273,7 +244,7 @@ func icon(kind: String, x: float, y: float, scale_by := 3, tint := Color.WHITE) 
 
 func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:
 	if kind in Rules.SALVAGE:
-		var stocked: bool = ui.rows[ui.index].target != null
+		var stocked: bool = ui.resource.amount > 0 if ui.panel == "resource" else ui.rows[ui.index].target != null
 		var offset := 42 if kind == "planks" else 24
 		Terrain.preview_resource(self, kind, Vector2(x, y + offset), stocked, 2 if kind == "planks" else 4)
 		return
@@ -386,7 +357,7 @@ func key_name(action: String) -> String:
 
 func button_shape(key: String, p: Vector2) -> void:
 	var color := Color(SHAPE_COLORS[key])
-	draw_circle(p, 16, INK)
+	draw_circle(p, 13, INK)
 	match key:
 		"Circle":
 			draw_circle(p, 9, color, false, 3, true)
@@ -403,32 +374,36 @@ func button_shape(key: String, p: Vector2) -> void:
 
 func key_width(action: String) -> float:
 	var key := key_name(action)
-	return 30 if key in SHAPE_COLORS else maxf(30, ceilf(width(key, 23) + 16))
+	return 26 if key in SHAPE_COLORS else maxf(26, ceilf(width(key, KEYCAP) + 12))
 
 
 func skill_hint(action: String, x: float, y: float) -> void:
 	var face: Variant = Controls.SKILL_CHORDS.find_key(action) if ui.pad else null
 	if face:
-		text(key_name("visitor") + "+", x - 16, y + 1, 23, CREAM, HORIZONTAL_ALIGNMENT_CENTER, false, 0, 3)
+		text(key_name("visitor") + "+", x - 16, y + 1, KEYCAP, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 0, 3)
 		hint(face, "", x + 2, y)
 	else:
 		hint(action, "", x - key_width(action) / 2, y)
+
+
+func hint_width(action: String, label: String) -> float:
+	return key_width(action) + (8 if label else 0) + width(label, BODY)
 
 
 func hint(action: String, label: String, x: float, y: float, click := false) -> float:
 	var key := key_name(action)
 	var w := key_width(action)
 	if key in SHAPE_COLORS:
-		button_shape(key, Vector2(x + 15, y))
+		button_shape(key, Vector2(x + 13, y))
 	elif ui.pad and key in BUTTON_COLORS:
-		draw_circle(Vector2(x + 15, y), 15, Color(BUTTON_COLORS[key]))
-		text(key, x + 15, y + 1, 26, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		draw_circle(Vector2(x + 13, y), 13, Color(BUTTON_COLORS[key]))
+		text(key, x + 13, y, BODY, INK, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		cut(x, y - 14, w, 30, CREAM, 3)
-		cut(x + 2, y - 12, w - 4, 25, Color("252321"), 2)
-		text(key, x + w / 2, y + 1, 23, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-	text(label, x + w + 9, y + 2, 26)
-	var end := roundf(x + w + 9 + width(label, 26))
+		box(x, y - 13, w, 26, Color("71797c"))
+		box(x + 1, y - 12, w - 2, 24, SURFACE)
+		text(key, x + w / 2, y, KEYCAP, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+	text(label, x + w + 8, y, BODY)
+	var end := roundf(x + hint_width(action, label))
 	if click:
 		action_target(Rect2(x - 4, y - 19, end - x + 8, 38), "accept" if action == "choose" else action)
 	return end
@@ -436,8 +411,7 @@ func hint(action: String, label: String, x: float, y: float, click := false) -> 
 
 func spell_icon(row: Dictionary, x: int, y: int) -> void:
 	var center := Vector2(x, y)
-	cut(x - 21, y - 21, 42, 42, GOLD if row.enabled else Color("695e55"), 4)
-	cut(x - 19, y - 19, 38, 38, INK, 3)
+	frame(x - 20, y - 20, 40, 40, row.enabled)
 	icon(row.spell, x, y)
 	if row.issue:
 		box(x - 18, y - 18, 36, 36, Color("13131ab0"))
@@ -455,33 +429,31 @@ func spell_icon(row: Dictionary, x: int, y: int) -> void:
 			diamond(p.x, p.y, 2 + strength * 2, Color("fff7b2", strength))
 
 
-func ribbon(i: int, x: int, y: int, w: int, h: int, px := 32) -> void:
+func ribbon(i: int, x: int, y: int, w: int, h: int, px := LABEL) -> void:
 	var row: Dictionary = ui.rows[i]
 	var active: bool = ui.index == i
-	var color := GOLD if active else (Color("97a5a6") if row.issue else CREAM)
+	var color := GOLD if active else (MUTED if row.issue else CREAM)
+	box(x, y, w, h, FOCUS if active else SURFACE)
 	if active:
-		frame(x, y, w, h, true, Color("532820"))
-		diamond(x + 20, y + h * 0.5, 7, GOLD)
-	else:
-		box(x + 6, y + 2, w - 12, h - 3, Color("292727"))
-	var middle := y + h * 0.5 + 2
-	var available := w - 65
-	var left := x + 39
+		box(x, y, 4, h, GOLD)
+	var middle := y + h * 0.5
+	var available := w - 40
+	var left := x + 20
 	if row.has("spell"):
-		spell_icon(row, x + 60, roundi(middle) - 2)
+		spell_icon(row, x + 40, roundi(middle))
 		left += 56
 		available -= 56
 	if row.has("value"):
 		var tint := GOLD if active else MINT
 		if row.has("spell") and not row.enabled:
 			tint = MUTED
-		text(row.value, x + w - 28, middle, px, tint, HORIZONTAL_ALIGNMENT_RIGHT)
+		text(row.value, x + w - 20, middle, px, tint, HORIZONTAL_ALIGNMENT_RIGHT)
 		available -= ceili(width(row.value, px)) + 24
-	text(row.name, left, middle, px, color, HORIZONTAL_ALIGNMENT_LEFT, false, available)
+	text(row.name, left, middle, px, color, HORIZONTAL_ALIGNMENT_LEFT, available)
 	ui.targets.append({"index": i, "rect": Rect2(x, y, w, h)})
 
 
 func notice(value: String, y: float, color: Color) -> void:
-	var w := minf(1180, ceilf(width(value, 27) + 56))
-	frame(640 - w / 2, y - 21, w, 44)
-	text(value, 640, y + 3, 27, color, HORIZONTAL_ALIGNMENT_CENTER, false, w - 50)
+	var w := minf(1180, ceilf(width(value, BODY) + 32))
+	frame(640 - w / 2, y - 20, w, 40)
+	text(value, 640, y, BODY, color, HORIZONTAL_ALIGNMENT_CENTER, w - 32)

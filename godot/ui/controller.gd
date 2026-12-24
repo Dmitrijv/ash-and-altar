@@ -7,6 +7,7 @@ const Saves = preload("res://platform/saves.gd")
 const World = preload("res://world/world.gd")
 const VISIBLE_JOURNEYS := 7
 const RALLY_HOLD := 0.35
+const GATHER_HOLD := 0.35
 const SKILL_ACTIONS = ["skill_one", "skill_two", "power", "ultimate"]
 const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
@@ -39,6 +40,7 @@ var farm: Dictionary = {}
 var quarry: Dictionary = {}
 var cart: Dictionary = {}
 var plant: Dictionary = {}
+var resource: Dictionary = {}
 var priest: Dictionary = {}
 var priest_origin: Dictionary = {}
 var guests: Array = []
@@ -54,11 +56,15 @@ var attack_source := ""
 var released_aim := Vector2.INF
 var rally_source := ""
 var rally_time := 0.0
+var gather_source := ""
+var gather_time := 0.0
+var gather_target: Dictionary = {}
 var pad := false
 var speed := 1
 var error_time := 0.0
 var error_text := ""
 var cues: Array[String] = []
+var journey_loader: Callable = enter_journey
 
 
 func _init(storage: Object, fixed_seed: Variant = null) -> void:
@@ -120,6 +126,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 		guests.clear()
 	clear_attack()
 	clear_rally_press()
+	clear_gather_press()
 	panel = destination
 	if panel not in ["build", "place"]:
 		free_build = false
@@ -141,8 +148,8 @@ func open(destination: String, target: Dictionary = {}) -> void:
 		quarry = {}
 	if panel != "cart":
 		cart = {}
-	if panel != "plant":
-		plant = {}
+	plant = target if panel == "plant" else {}
+	resource = target if panel == "resource" else {}
 	if panel != "priest":
 		priest = {}
 	error_time = 0
@@ -413,8 +420,7 @@ func return_to_build() -> void:
 	if build_tab == 1:
 		tab = build_tab
 		rows = Menus.menu(self)
-	if build_tab == 1 or free_build:
-		index = rows.find_custom(func(row): return row.kind == cursor.kind)
+	index = maxi(0, rows.find_custom(func(row): return row.kind == cursor.kind))
 
 
 func back() -> void:
@@ -446,7 +452,9 @@ func open_training(building: String) -> void:
 	index = Rules.TROOPS.find_custom(func(kind): return Rules.UNITS[kind].building == building)
 
 
-func interact() -> void:
+func interact(source := "") -> void:
+	if gather_source:
+		return
 	var nearby := Menus.nearby(game)
 	if not nearby:
 		open("council")
@@ -466,6 +474,13 @@ func interact() -> void:
 		game.hero.dash = 0
 		return
 	var target: Dictionary = nearby.target
+	if nearby.get("gather", false):
+		if source:
+			gather_source = source
+			gather_target = target
+		else:
+			_toggle_gather(target)
+		return
 	if target.has("remaining"):
 		if target.has("paused"):
 			resolve(Rules.resume_site(game, target))
@@ -481,10 +496,6 @@ func interact() -> void:
 		return
 	if target.kind in Rules.TOWERS:
 		open("tower", target)
-		return
-	if target.kind in Rules.PLANTS:
-		plant = target
-		open("plant")
 		return
 	match target.kind:
 		"visitor": open("visitor", target)
@@ -518,12 +529,39 @@ func interact() -> void:
 			index = rows.find_custom(func(row): return row.kind == "wood")
 			rows[index].target = Rules.find_work(game, "wood", target)
 		"barracks", "archery", "chapel": open_training(target.kind)
-		_:
-			if target.has("amount"):
-				var person: Variant = Rules.worker(game, target)
-				resolve(Rules.release(game, person) if person else Rules.assign(game, target))
-			else:
-				open("council", target)
+		_: open("council", target)
+
+
+func _toggle_gather(target: Dictionary) -> void:
+	var person: Variant = Rules.worker(game, target)
+	resolve(Rules.release(game, person) if person else Rules.assign(game, target))
+
+
+func clear_gather_press() -> void:
+	gather_source = ""
+	gather_time = 0.0
+	gather_target = {}
+
+
+func advance_gather(dt: float) -> void:
+	if not gather_source:
+		return
+	gather_time += dt
+	if gather_time >= GATHER_HOLD:
+		finish_gather(gather_source, true)
+
+
+func finish_gather(source: String, menu := false) -> void:
+	if source != gather_source:
+		return
+	var target := gather_target
+	clear_gather_press()
+	if not is_same(target, Menus.nearby(game).get("target")):
+		return
+	if menu:
+		open("plant" if target.kind in Rules.PLANTS else "resource", target)
+	else:
+		_toggle_gather(target)
 
 
 func begin_rally(source: String) -> void:
@@ -756,6 +794,8 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	elif on_research_tab() and direction:
 		focus(ResearchMap.neighbor(rows, index, direction))
 		research_map.follow(rows[index].tech)
+	elif panel == "build" and direction:
+		focus(Menus.build_neighbor(rows, index, direction))
 	elif panel in ["council", "guide", "build"] and (direction.x or name in ["council", "map"]):
 		if not delta:
 			delta = 1 if name == "map" else -1
@@ -768,19 +808,26 @@ func action(name: String, pointer := Vector2.INF) -> void:
 		choose(rows[index], pointer)
 
 
+func enter_journey(row: Dictionary) -> void:
+	match row.action:
+		"load": load_journey(row.slot)
+		"begin": start_fresh(row.kind, seed, region, map_size)
+		"retry": start(Rules.retry(game))
+		"depart": travel()
+
+
 func choose(row: Dictionary, pointer: Vector2) -> void:
 	if row.issue:
 		error(row.issue)
+		return
+	if row.action in ["load", "begin", "retry", "depart"]:
+		journey_loader.call(row)
 		return
 
 	var ui_count := cues.size()
 	var game_count: int = game.sounds.size() if game else 0
 	match row.action:
-		"load": load_journey(row.slot)
 		"delete": delete_journey()
-		"begin": start_fresh(row.kind, seed, region, map_size)
-		"retry": start(Rules.retry(game))
-		"depart": travel()
 		"endless":
 			game.endless = true
 			game.status = "playing"

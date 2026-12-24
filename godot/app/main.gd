@@ -1,5 +1,8 @@
 extends Node
 
+signal journey_ready
+
+const MIN_LOADING_MS := 400
 const Desktop = preload("res://platform/desktop.gd")
 const Clock = preload("res://app/clock.gd")
 const Controls = preload("res://input/controls.gd")
@@ -19,6 +22,7 @@ var elapsed := 0.0
 var manual_clock := false
 var initial_seed: Variant
 var suspended := false
+var pause_on_arrival := false
 var closing := false
 
 
@@ -26,6 +30,8 @@ func _ready() -> void:
 	get_tree().auto_accept_quit = false
 	platform.exit_requested.connect(_shutdown)
 	ui = Controller.new(platform, initial_seed if initial_seed != null else platform.valley_seed())
+	if DisplayServer.get_name() != "headless":
+		ui.journey_loader = _load_journey
 	controls = Controls.new(ui)
 	Input.joy_connection_changed.connect(controller_changed)
 	add_child(world)
@@ -63,6 +69,8 @@ func _notification(what: int) -> void:
 
 func suspend() -> void:
 	suspended = true
+	if overlay.loading:
+		pause_on_arrival = true
 	controls.clear()
 	clock.reset()
 	ui.pause()
@@ -70,13 +78,15 @@ func suspend() -> void:
 
 func controller_changed(device: int, connected: bool) -> void:
 	if not connected:
+		if overlay.loading and controls.device == device:
+			pause_on_arrival = true
 		controls.disconnected(device)
 		if ui.panel:
 			clock.reset()
 
 
 func _input(event: InputEvent) -> void:
-	if suspended:
+	if suspended or overlay.loading:
 		return
 	controls.handle(event)
 	if ui.panel:
@@ -87,11 +97,37 @@ func _process(delta: float) -> void:
 	frame(delta)
 
 
+func _load_journey(row: Dictionary) -> void:
+	controls.clear(true)
+	clock.reset()
+	pause_on_arrival = false
+	overlay.show_loading(row)
+	world.visible = false
+	# Present the destination before synchronous map generation or disk access.
+	await RenderingServer.frame_post_draw
+	if closing:
+		return
+	var started := Time.get_ticks_msec()
+	ui.enter_journey(row)
+	var remaining := MIN_LOADING_MS - (Time.get_ticks_msec() - started)
+	if remaining > 0:
+		await get_tree().create_timer(remaining / 1000.0).timeout
+	overlay.loading = ""
+	if pause_on_arrival:
+		ui.pause()
+	frame(0)
+	journey_ready.emit()
+
+
 func frame(delta: float) -> void:
 	if closing:
 		return
 	var dt := minf(0.1, delta)
 	elapsed += dt
+	if overlay.loading:
+		overlay.time = elapsed
+		overlay.queue_redraw()
+		return
 	ui.error_time = maxf(0.0, ui.error_time - dt)
 	if not suspended:
 		controls.poll(dt)

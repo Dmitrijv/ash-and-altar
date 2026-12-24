@@ -66,6 +66,33 @@ func _click(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, shift := fals
 		_mouse_button(pos, pressed, button, shift)
 
 
+func _target(field: String, value: Variant) -> Vector2:
+	var ratio := root.size.x / 1280.0
+	for hit: Dictionary in app.ui.targets:
+		if hit.get(field) == value:
+			var center: Vector2 = hit.rect.get_center()
+			_expect(Rect2(0, 0, 1280, 720).encloses(hit.rect), "target inside interface")
+			return center * ratio + Vector2(0, (root.size.y - 720 * ratio) * 0.5)
+	_expect(false, "missing %s target %s in %s" % [field, value, app.ui.panel])
+	return Vector2.ZERO
+
+
+func _building_pos(kind: String) -> Vector2:
+	var index: int = app.ui.rows.find_custom(func(row): return row.kind == kind)
+	return _target("index", index)
+
+
+func _wait_for_journey(capture := "") -> void:
+	_expect(not app.overlay.loading.is_empty() and not app.ui.targets, "loading blocks input")
+	if not app.overlay.loading:
+		return
+	if capture:
+		_key(KEY_ESCAPE)
+		await _capture(capture)
+	if app.overlay.loading:
+		await app.journey_ready
+
+
 func _research_pos(id: int) -> Vector2:
 	var ratio := root.size.x / 1280.0
 	var center: Vector2 = app.ui.research_map.screen_rect(id).get_center()
@@ -126,10 +153,11 @@ func _route() -> void:
 	_click(Vector2(248, 361) * ratio + offset)
 	_expect(ui.panel == "select", "click opens hero selection once")
 	await _capture("hero")
-	_click(Vector2(510, 674) * ratio + offset)
+	_click(Vector2(800, 544) * ratio + offset)
 	_expect(ui.map_size == Rules.SMALL_MAP and ui.seed == 471064, "click to change map size without rerolling")
 	await _capture("hero-small")
 	_click(Vector2(640, 200) * ratio + offset)
+	await _wait_for_journey("loading-new")
 	_expect(ui.game and ui.game.hero.kind == "ember" and Rules.map_size(ui.game.map) == Rules.SMALL_MAP, "choose Ember on a small map")
 	_click(Vector2(640, 360) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	_expect(ui.panel.is_empty(), "right-click during play must not open a menu")
@@ -148,7 +176,7 @@ func _route() -> void:
 	_click(center, MOUSE_BUTTON_WHEEL_UP)
 	app.frame(0)
 	_expect(ui.options.zoom == 100, "one wheel step returns to Wide")
-	_click(Vector2(640, 566) * ratio + offset)
+	_click(_target("action", "accept"))
 	_expect(ui.game.hearth != null, "wide interaction lights the hearth")
 	_key(KEY_E)
 	_expect(ui.on_research_tab(), "E at the hearth opens Research")
@@ -163,16 +191,16 @@ func _route() -> void:
 	_click(Vector2(1190, 45) * ratio + offset)
 	_expect(ui.speed == 2, "wide clock toggles speed")
 	_click(Vector2(1190, 45) * ratio + offset)
-	_hover(Vector2(72, 670) * ratio + offset)
+	_hover(Vector2(72, 694) * ratio + offset)
 	await _capture("mouse-shortcuts")
-	_click(Vector2(72, 670) * ratio + offset)
+	_click(_target("action", "build"))
 	_expect(ui.panel == "build", "wide construction shortcut")
 	await _capture("construction")
 	var camera: Vector2 = ui.camera
-	_click(Vector2(327, 235) * ratio + offset)
+	_click(Vector2(327, 269) * ratio + offset)
 	await _capture("placement")
 	_expect(ui.panel == "place" and ui.camera == camera, "selecting a building keeps the wide view still")
-	_expect(ui.cursor.x == ui.game.hearth.x - 336 and ui.cursor.y == ui.game.hearth.y - 120, "preview starts under the click even beyond build range")
+	_expect(ui.cursor.x == ui.game.hearth.x - 336 and ui.cursor.y == ui.game.hearth.y - 96, "preview starts under the click even beyond build range")
 	if failed:
 		return
 	var stock: Dictionary = ui.game.stock.duplicate()
@@ -208,7 +236,7 @@ func _route() -> void:
 	_expect(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "uncapped disables VSync")
 	_key(KEY_LEFT)
 	_expect(Engine.max_fps == 240 and app.platform.load_settings().fps == 240, "apply and save 240 FPS")
-	_click(Vector2(640, 543) * ratio + offset)
+	_click(_target("index", 7))
 	_expect(ui.options.showFps and app.platform.load_settings().showFps, "click Show FPS")
 	for action in ["up", "right", "right", "up", "accept", "right", "right"]:
 		ui.action(action)
@@ -234,7 +262,7 @@ func _route() -> void:
 	_expect(ui.camera.is_equal_approx(camera + Vector2.ONE * pixel), "Close camera follows one display pixel on both axes")
 	camera = ui.camera
 	stock = ui.game.stock.duplicate()
-	_click(Vector2(740, 668) * ratio + offset)
+	_click(_target("action", "accept"))
 	_hover(Vector2(814, 529) * ratio + offset)
 	await _capture("placement-close")
 	_expect(ui.camera == camera and ui.cursor.x == ui.game.hearth.x + 72 and ui.cursor.y == ui.game.hearth.y + 96, "Choose site follows the mouse without panning in Close")
@@ -255,13 +283,13 @@ func _route() -> void:
 		app.frame(0.1)
 	await _capture("arrival-close")
 	_expect(not ui.panel and ui.game.elapsed > Rules.FIRST_VISITOR, "arrival does not stop the clock")
-	_click(Vector2(1256, 666) * ratio + offset)
+	_click(_target("action", "visitor"))
 	_expect(ui.panel == "visitor", "click Close traveler in the feed")
 	for action in ["back", "pause", "down", "down", "accept", "up", "up", "accept", "up", "up", "left", "left", "left", "back", "back"]:
 		ui.action(action)
 	_expect(ui.options.zoom == 100, "return to Wide with left")
 	await _capture("arrival-wide")
-	_click(Vector2(1256, 666) * ratio + offset)
+	_click(_target("action", "visitor"))
 	_expect(ui.panel == "visitor", "click Wide notice after deferring")
 	_click(Vector2(640, 360) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	ui.action("council")
@@ -324,8 +352,10 @@ func _route() -> void:
 	await _capture("research-active")
 	_click(Vector2(282, 32) * ratio + offset)
 	_expect(ui.panel == "council" and ui.tab == Menus.Tab.WORK, "click Work from Research")
-	for action in ["back", "pause", "down", "accept", "right"]:
+	for action in ["back", "pause", "down", "accept"]:
 		ui.action(action)
+	await _capture("foraging-guide")
+	ui.action("right")
 	await _capture("survival")
 	ui.action("right")
 	await _capture("controls")
@@ -335,6 +365,7 @@ func _route() -> void:
 	_click(Vector2(248, 473) * ratio + offset)
 	await _capture("journeys")
 	_click(Vector2(430, 365) * ratio + offset)
+	await _wait_for_journey("loading-save")
 	_expect(ui.game and ui.game.hero.kind == "ember" and ui.game.hearth, "click to load the settlement")
 	if failed:
 		return
@@ -347,6 +378,7 @@ func _route() -> void:
 	_expect(h.has("bolt") and Vector2(h.bolt.dx, h.bolt.dy).distance_to(Vector2(-2, -1).normalized()) < 0.02,
 			"world click aims immediately after zoom through the window stretch")
 	_click(center, MOUSE_BUTTON_WHEEL_DOWN)
+	await _gather()
 	ui.to_title()
 	await _capture("reloaded")
 	_click(Vector2(248, 473) * ratio + offset)
@@ -354,10 +386,10 @@ func _route() -> void:
 	_click(Vector2(985, 365) * ratio + offset)
 	_expect(ui.panel == "delete" and ui.index == 0, "click Delete opens confirmation")
 	await _capture("delete")
-	_click(Vector2(640, 474) * ratio + offset)
+	_click(_target("index", 1))
 	_expect(ui.panel == "journeys" and not ui.rows, "confirm deletion of the last journey")
 	await _capture("journeys-empty")
-	_click(Vector2(270, 443) * ratio + offset)
+	_click(_target("action", "back"))
 	_expect(ui.panel == "title" and ui.rows[0].name == "New Journey", "back to a title without Continue")
 	if root.size == Vector2i(1280, 720):
 		await _hud()
@@ -460,16 +492,21 @@ func _hud() -> void:
 	guard.x = s.hero.x
 	guard.y = s.hero.y
 	Rules.trigger_raid(s)
+	s.hero.charge = Rules.ULTIMATE_KILLS - 1
 	for tick in 9:
 		app.frame(0.1)
 	_expect(not Rules.lookout_report(s).is_empty(), "staffed tower reports the approaching raid")
-	s.hero.charge = Rules.ULTIMATE_KILLS - 1
 	await _capture("hud-raid-close")
+	_expect(not ui.targets.any(func(hit): return hit.get("action") in ["rally", "dodge"]), "hidden shortcuts must leave the world clickable")
 	s.enemies.append(Rules.actor("husk", {"x": s.hero.x + 60, "y": s.hero.y}, 180))
-	_click(Vector2(762, 651))
+	_click(_target("action", "ultimate"))
 	_expect(s.hero.charge == Rules.ULTIMATE_KILLS - 1 and not s.hero.has("ultimate"), "partial charge stays banked")
-	for x in [699, 640, 581, 518]:
-		_click(Vector2(x, 651))
+	for action: String in ["power", "skill_two", "skill_one"]:
+		_click(_target("action", action))
+	_hover(Vector2(72, 694))
+	await _capture("hud-shortcuts")
+	_click(_target("action", "dodge"))
+	_hover(Vector2(640, 360))
 	for tick in 8:
 		app.frame(0.1)
 	_expect(s.hero.power > 20 and s.hero.dodge > 0 and s.hero.skillOne > 0 and s.hero.skillTwo > 0,
@@ -481,6 +518,8 @@ func _hud() -> void:
 	await _capture("hud-cooldown")
 	ui.options.shapes = true
 	s.hero.charge = Rules.ULTIMATE_KILLS
+	for tick in 4:
+		app.frame(0.1)
 	await _capture("hud-raid-200")
 	var targets: Array = ui.targets.duplicate(true)
 	for zoom: int in [150, 125, 90, 100]:
@@ -488,7 +527,7 @@ func _hud() -> void:
 		await _capture("hud-raid-%d" % zoom)
 		_expect(ui.targets == targets, "zoom %d moved HUD targets" % zoom)
 	await _capture("hud-raid-wide")
-	_click(Vector2(762, 651))
+	_click(_target("action", "ultimate"))
 	_expect(s.hero.has("ultimate") and not s.hero.charge, "Wide click spends Requiem")
 	for kind: String in s.stock:
 		s.stock[kind] = 0
@@ -498,12 +537,34 @@ func _hud() -> void:
 	await _capture("hud-empty")
 	ui.open("guide")
 	await _capture("hud-guide")
-	_click(Vector2(910, 151))
+	_click(Vector2(910, 76))
 	_expect(ui.tab == 3, "click directly from Settling to Combat")
 	ui.pad = true
 	await _capture("combat-guide")
 	ui.options.shapes = shapes
 	ui.pad = false
+	s.tech = range(Rules.Tech.NODES.size())
+	for crop: String in Rules.PLANTS:
+		s.hearth.get_or_add("saplings", {})[crop] = 2
+	ui.open("build")
+	await _capture("construction-full")
+	for i in ui.rows.size():
+		_hover(_target("index", i))
+		_expect(ui.index == i, "each unlocked building and sapling has a distinct hover target")
+	_key(KEY_RIGHT)
+	_expect(ui.rows[ui.index].kind == "berries", "wrap within saplings")
+	_key(KEY_DOWN)
+	_expect(ui.rows[ui.index].kind == "farm", "wrap to food")
+
+	s.hero.hp = 0
+	s.status = "lost"
+	ui.open("lost")
+	await _capture("defeat")
+	_click(_target("index", 0))
+	app.suspend()
+	app.notification(NOTIFICATION_APPLICATION_FOCUS_IN)
+	await _wait_for_journey("loading-retry")
+	_expect(ui.panel == "pause" and ui.game.seed == 42 and not ui.game.elapsed, "retry pauses after focus loss while loading")
 	ui.to_title()
 
 
@@ -511,11 +572,12 @@ func _ashlands() -> void:
 	var ui: RefCounted = app.ui
 	ui.open("select")
 	await _capture("ashlands-select")
-	_click(Vector2(678, 674))
+	_click(Vector2(320, 544))
 	_expect(ui.region == "ashlands" and ui.seed == 471064, "click to switch region without rerolling")
 	_key(KEY_C)
 	await _capture("ashlands-heroes")
 	_click(Vector2(640, 200))
+	await _wait_for_journey()
 	var s: Dictionary = ui.game
 	_expect(Rules.is_ashlands(s.map) and s.hero.kind == "ember", "start in the rift")
 	if failed:
@@ -540,10 +602,8 @@ func _ashlands() -> void:
 	_key(KEY_M)
 	s.stock.wood = 24
 	_key(KEY_B)
-	for i in 4:
-		_key(KEY_DOWN)
 	await _capture("ashlands-hut-build")
-	_click(Vector2(327, 380))
+	_click(_building_pos("hunting_hut"))
 	var site := Rules.suggested_site(s, "hunting_hut")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
 	_hover(point)
@@ -567,7 +627,7 @@ func _ashlands() -> void:
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("ashlands-hut-post")
-	_click(Vector2(640, 510))
+	_click(_target("index", 1))
 	_expect(not ui.panel and Rules.posted_troop(s, hut, "hunter") == s.people[0], "post the archer at the hut")
 	if failed:
 		return
@@ -651,7 +711,7 @@ func _ash_food() -> void:
 	var plant: Dictionary = Rules.find_work(s, "ashroot")
 	s.hero.x = plant.x
 	s.hero.y = plant.y
-	_key(KEY_E)
+	_key(KEY_E, 4)
 	await _capture("ashlands-shoots")
 	_key(KEY_DOWN)
 	_key(KEY_B)
@@ -706,7 +766,7 @@ func _ash_food() -> void:
 		_key(KEY_DOWN)
 	await _capture("ashlands-bloom-work")
 	_expect(ui.rows[ui.index].kind == "bloom", "nearby blooms take priority in Work")
-	_click(Vector2(343, 380))
+	_click(_target("index", ui.index))
 	_expect(s.people[0].job and Rules.employed_at(s, s.people[0]).kind == "bloom", "click to gather blooms")
 	ui.options.zoom = 100
 	ui.to_title()
@@ -717,9 +777,10 @@ func _salt_coast() -> void:
 	ui.open("select")
 	_key(KEY_M)
 	await _capture("coast-switch")
-	_click(Vector2(678, 674))
+	_click(Vector2(320, 544))
 	await _capture("coast-heroes")
 	_click(Vector2(640, 200))
+	await _wait_for_journey()
 	var s: Dictionary = ui.game
 	_expect(Rules.is_coast(s.map) and s.seed == 471064, "click to choose the Salt Coast")
 	if failed:
@@ -759,7 +820,7 @@ func _salt_coast() -> void:
 	await _capture("coast-planks")
 	_key(KEY_DOWN)
 	await _capture("coast-mussels")
-	_click(Vector2(320, 455))
+	_click(_target("index", ui.index))
 	_expect(s.people[0].job and Rules.employed_at(s, s.people[0]).kind == "mussels", "click to gather mussels")
 	ui.open("guide")
 	ui.action("right")
@@ -782,9 +843,10 @@ func _riverlands() -> void:
 	for i in 3:
 		_key(KEY_M)
 	await _capture("river-switch")
-	_click(Vector2(678, 674))
+	_click(Vector2(320, 544))
 	await _capture("river-heroes")
 	_click(Vector2(640, 200))
+	await _wait_for_journey()
 	var s: Dictionary = ui.game
 	_expect(Rules.is_riverlands(s.map) and s.seed == 471064, "click to choose Riverlands")
 	if failed:
@@ -844,19 +906,47 @@ func _clearings() -> void:
 	ui.to_title()
 
 
+func _gather() -> void:
+	var ui: RefCounted = app.ui
+	var s: Dictionary = ui.game
+	var tree: Dictionary = Rules.find_work(s, "wood")
+	s.hero.x = tree.x
+	s.hero.y = tree.y
+	app.frame(0.1)
+	await _capture("gather-wide")
+	_click(_target("action", "accept"))
+	_expect(not ui.panel and Rules.worker(s, tree) != null, "click to dispatch a woodcutter")
+	await _capture("gather-recall")
+	_key(KEY_E)
+	_expect(not Rules.worker(s, tree), "tap E to recall the woodcutter")
+	ui.options.zoom = 200
+	await _capture("gather-close")
+	var prompt := _target("action", "accept")
+	_mouse_button(prompt, true)
+	for tick in 2:
+		app.frame(0.1)
+	await _capture("gather-hold")
+	for tick in 2:
+		app.frame(0.1)
+	_mouse_button(prompt, false)
+	await _capture("gather-menu")
+	_expect(ui.panel == "resource" and not Rules.worker(s, tree), "hold the prompt without assigning")
+	_click(_target("index", 0))
+	_expect(not ui.panel and Rules.worker(s, tree) != null, "confirm the selected worker")
+	ui.options.zoom = 100
+
+
 func _plants() -> void:
 	var ui: RefCounted = app.ui
-	ui.open("guide")
-	await _capture("foraging-guide")
 	ui.start_fresh("warden", 42)
 	var s: Dictionary = ui.game
 	_key(KEY_E)
 	var bush: Dictionary = Rules.find_work(s, "berries")
 	s.hero.x = bush.x
 	s.hero.y = bush.y
-	_key(KEY_E)
+	_key(KEY_E, 4)
 	await _capture("berry-bush")
-	_click(Vector2(640, 550))
+	_click(_target("index", 2))
 	_expect(ui.panel == "plant" and ui.error_text == "Research Farming" and bush.amount > 0, "locked uproot")
 	_key(KEY_ESCAPE)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
@@ -869,11 +959,11 @@ func _plants() -> void:
 	_expect(s.hearth.get("research", {}).get("id") == Rules.Tech.GREEN_THUMB, "start Green thumb")
 	for tick in Rules.Tech.NODES[Rules.Tech.GREEN_THUMB].seconds * 30:
 		Rules.advance_research(s)
-	_key(KEY_E)
+	_key(KEY_E, 4)
 	_key(KEY_UP)
 	await _capture("uproot")
 	_expect(ui.rows[ui.index].value == "Guaranteed sapling", "show Green thumb on Uproot")
-	_click(Vector2(640, 550))
+	_click(_target("index", 2))
 	_expect(not ui.panel and s.hearth.get("saplings", {}).get("berries") == 1, "recover a berry sapling")
 	if failed:
 		return
@@ -887,9 +977,9 @@ func _plants() -> void:
 		return row.accent == "+1" and row.title == "Berry bush" and not row.detail and row.icon == "berries"
 	), "show the uprooted plant on one line")
 	_key(KEY_B)
-	_key(KEY_DOWN)
+	_key(KEY_UP)
 	await _capture("sapling")
-	_click(Vector2(320, 247))
+	_click(_building_pos("berries"))
 	var site := Rules.suggested_site(s, "berries")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
 	_hover(point)
@@ -901,7 +991,7 @@ func _plants() -> void:
 	await _capture("planted")
 	s.hero.x = site.x
 	s.hero.y = site.y
-	_key(KEY_E)
+	_key(KEY_E, 4)
 	await _capture("growing")
 	_expect(ui.panel == "plant" and not ui.rows[0].action, "bare plant defaults to leave")
 	_key(KEY_ENTER)
@@ -920,6 +1010,9 @@ func _plants() -> void:
 			event.button_index = button
 			event.pressed = pressed
 			_send(event)
+			if pressed and ui.gather_source:
+				for tick in 4:
+					app.frame(0.1)
 	_expect(s.people[1].job == s.map.nodes.back().id, "pick the regrown berries with a gamepad")
 	ui.to_title()
 
@@ -943,7 +1036,7 @@ func _fishing() -> void:
 		return
 	_key(KEY_B)
 	await _capture("fishing-build")
-	_click(Vector2(327, 362))
+	_click(_building_pos("fishery"))
 	var site := Rules.suggested_site(s, "fishery")
 	_click((Vector2(site.x, site.y) - ui.camera) * ui.world_scale())
 	_visit_finished()
@@ -952,8 +1045,8 @@ func _fishing() -> void:
 		return
 	var hut: Dictionary = ui.hut
 	await _capture("fishing-hut")
-	_click(Vector2(610, 658))
-	_click(Vector2(640, 420))
+	_click(_target("action", "build"))
+	_click(_target("index", 0))
 	_expect(s.people[1].job == hut.id, "cycle and assign a fisherman")
 	_key(KEY_C)
 	_key(KEY_A)
@@ -975,10 +1068,10 @@ func _fishing() -> void:
 	s.hero.y = hut.y
 	_key(KEY_E)
 	await _capture("fishing-upgrade")
-	_click(Vector2(640, 482))
+	_click(_target("index", 1))
 	_expect(hut.level == 2 and not hut.has("boat"), "upgrade the hut without a boat")
 	await _capture("fishing-boat")
-	_click(Vector2(640, 482))
+	_click(_target("index", 1))
 	_expect(hut.get("boat", false) and not ui.panel, "buy a boat")
 	for tick in 140:
 		app.frame(0.1)
@@ -1016,10 +1109,10 @@ func _hunting() -> void:
 	if failed:
 		return
 	_key(KEY_B)
-	_key(KEY_DOWN)
-	_key(KEY_DOWN)
+	_key(KEY_RIGHT)
+	_key(KEY_RIGHT)
 	await _capture("archery-range")
-	_click(Vector2(327, 314))
+	_click(_building_pos("archery"))
 	var range_site := Rules.suggested_site(s, "archery")
 	_click((Vector2(range_site.x, range_site.y) - ui.camera) * ui.world_scale())
 	Fixtures.finish(s)
@@ -1031,7 +1124,7 @@ func _hunting() -> void:
 	_key(KEY_E)
 	_expect(ui.panel == "train" and ui.rows[ui.index].kind == "archer", "open archer training at the range")
 	await _capture("archer-training")
-	_click(Vector2(340, 300))
+	_click(_target("index", 1))
 	_expect(not ui.panel and s.people[0].kind == "archer", "train an archer without a Barracks")
 	if failed:
 		return
@@ -1081,10 +1174,11 @@ func _industry() -> void:
 	if failed:
 		return
 	_key(KEY_B)
-	for row in 4:
-		_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_RIGHT)
 	await _capture("mill")
-	_click(Vector2(327, 362))
+	_click(_building_pos("mill"))
 	var tree: Dictionary = Rules.find_work(s, "wood")
 	var site := Rules.suggested_site(s, "mill")
 	var point: Vector2 = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
@@ -1100,10 +1194,11 @@ func _industry() -> void:
 	await _capture("mill-work")
 	_key(KEY_ENTER)
 	_key(KEY_B)
-	for row in 5:
-		_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_LEFT)
 	await _capture("quarry")
-	_click(Vector2(327, 396))
+	_click(_building_pos("quarry"))
 	await _capture("quarry-preview")
 	_click((Vector2(ui.cursor.x, ui.cursor.y) - ui.camera) * ui.world_scale())
 	_visit_finished()
@@ -1114,7 +1209,7 @@ func _industry() -> void:
 	quarry.amount = 2
 	_key(KEY_B)
 	await _capture("quarry-assign")
-	_click(Vector2(640, 450))
+	_click(_target("index", 0))
 	_expect(s.people[2].job == quarry.id and s.people[0].job == tree.id, "assign a miner and a woodcutter")
 	ui.options.zoom = 200
 	for tick in 50:
@@ -1131,10 +1226,10 @@ func _industry() -> void:
 	s.hero.y = s.hearth.y
 	app.frame(0)
 	_key(KEY_B)
-	for row in 6:
-		_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
 	await _capture("woodcutter-hut")
-	_click(Vector2(327, 419))
+	_click(_building_pos("woodcutter_hut"))
 	site = Rules.suggested_site(s, "woodcutter_hut")
 	point = (Vector2(site.x, site.y) - ui.camera) * ui.world_scale()
 	_hover(point)
@@ -1146,11 +1241,6 @@ func _industry() -> void:
 	ui.to_title()
 
 
-func _fortification_pos(kind: String) -> Vector2:
-	var spacing := floori(384.0 / Menus.DEFENSES.size())
-	return Vector2(325, 211 + (Menus.DEFENSES.find(kind) + 0.5) * spacing)
-
-
 func _fortifications() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("warden", 471064, "ashlands")
@@ -1159,7 +1249,7 @@ func _fortifications() -> void:
 	_key(KEY_E)
 	_key(KEY_B)
 	await _capture("fortifications-tabs")
-	_click(Vector2(806, 150))
+	_click(_target("tab", 1))
 	await _capture("fortifications-build")
 	_expect(ui.tab == 1 and ui.rows[0].kind == "wood_wall", "open Fortifications")
 	if failed:
@@ -1173,7 +1263,7 @@ func _fortifications() -> void:
 		"stone_bridge": [Vector2(3, -2), Vector2(4, -2), Vector2(5, -2), Vector2(6, -2)]
 	}
 	for kind: String in line:
-		_click(_fortification_pos(kind))
+		_click(_building_pos(kind))
 		_expect(ui.panel == "place" and ui.cursor.kind == kind, "select " + kind)
 		for tile: Vector2 in line[kind]:
 			var screen: Vector2 = camp + tile * Rules.TILE - ui.camera
@@ -1186,7 +1276,7 @@ func _fortifications() -> void:
 		await _capture("fortifications-" + kind)
 		if failed:
 			return
-	_click(_fortification_pos("stone_tower"))
+	_click(_building_pos("stone_tower"))
 	var tower_site: Vector2 = camp + Vector2(-2, -3) * Rules.TILE - ui.camera
 	_hover(tower_site)
 	await _capture("fortifications-tower")
@@ -1221,10 +1311,10 @@ func _campfire() -> void:
 	s.stock.stone = 10
 	_key(KEY_E)
 	_key(KEY_B)
-	for row in 4:
-		_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_RIGHT)
 	await _capture("campfire-build")
-	_click(Vector2(327, 398))
+	_click(_building_pos("campfire"))
 	var site := Vector2(s.hearth.x + 14 * Rules.TILE, s.hearth.y)
 	_hover(site - ui.camera)
 	await _capture("campfire-preview")
@@ -1240,7 +1330,7 @@ func _campfire() -> void:
 	s.hero.y = camp.y + 12
 	_key(KEY_E)
 	await _capture("campfire-post")
-	_click(Vector2(640, 480))
+	_click(_target("index", 1))
 	_expect(not ui.panel and Rules.posted_troop(s, camp, "guard") == s.people[0], "post a guard at the campfire")
 	if failed:
 		return
@@ -1248,7 +1338,7 @@ func _campfire() -> void:
 		app.frame(0.1)
 	_key(KEY_B)
 	await _capture("campfire-list")
-	_click(Vector2(327, 231))
+	_click(_building_pos("tower"))
 	var forward: Vector2 = site + Vector2(4, 1) * Rules.TILE - ui.camera
 	_hover(forward)
 	await _capture("campfire-range")
@@ -1272,7 +1362,7 @@ func _chapel() -> void:
 	ui.game.stock.wood = 24
 	ui.game.stock.stone = 7
 	var s: Dictionary = ui.game
-	for key in [KEY_E, KEY_B, KEY_UP, KEY_UP, KEY_UP, KEY_ENTER, KEY_ENTER]:
+	for key in [KEY_E, KEY_B, KEY_LEFT, KEY_ENTER, KEY_ENTER]:
 		_key(key)
 	Fixtures.finish(s)
 	var chapel := Rules.chapel(s)
@@ -1286,16 +1376,16 @@ func _chapel() -> void:
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("chapel-upgrade")
-	_click(Vector2(345, 422))
+	_click(_target("index", 3))
 	_expect(chapel.level == 2 and not ui.panel, "click to upgrade the Chapel")
 	if failed:
 		return
 	_key(KEY_C)
 	_key(KEY_RIGHT)
 	await _capture("priest-roster")
-	_click(Vector2(345, 235))
+	_click(_target("index", 0))
 	await _capture("priest-spells")
-	_click(Vector2(247, 301))
+	_click(Vector2(200, 258))
 	var p: Dictionary = s.people[0]
 	_expect(ui.panel == "priest" and p.autocast.heal and not p.autocast.hymn, "toggle only Hymn by its icon")
 	if failed:
@@ -1320,9 +1410,9 @@ func _chapel() -> void:
 	s.stock.stone = 4
 	s.stock.relic = 1
 	_key(KEY_B)
-	_key(KEY_RIGHT)
+	_key(KEY_M)
 	await _capture("rune-tower-tab")
-	var row := _fortification_pos("rune_tower")
+	var row := _building_pos("rune_tower")
 	_hover(row)
 	await _capture("rune-tower-build")
 	_click(row)
@@ -1337,7 +1427,7 @@ func _chapel() -> void:
 	_visit_finished()
 	_key(KEY_DOWN)
 	await _capture("rune-tower-post")
-	_click(Vector2(640, 512))
+	_click(_target("index", 1))
 	var tower: Dictionary = s.buildings.back()
 	_expect(not ui.panel and tower.kind == "rune_tower" and p.get("post") == tower.id, "post the priest by click")
 	s.hero.x -= 29
@@ -1359,7 +1449,7 @@ func _chapel() -> void:
 	_key(KEY_C)
 	_key(KEY_RIGHT)
 	await _capture("rune-tower-roster")
-	_click(Vector2(345, 235))
+	_click(_target("index", 0))
 	_expect(ui.panel == "priest" and ui.rows[0].mana == 6 and ui.rows[1].mana == 12, "show Rune Tower mana costs")
 	await _capture("rune-tower-spells")
 	ui.options.zoom = 100
@@ -1376,20 +1466,20 @@ func _travelers() -> void:
 		if tick == 40:
 			await _capture("travelers-approach")
 	await _capture("travelers")
-	_click(Vector2(1200, 664))
+	_click(_target("action", "visitor"))
 	_expect(ui.panel == "visitor" and ui.rows.back().action == "enlist", "notice highlights the veteran")
 	await _capture("guard")
-	_click(Vector2(770, 211))
+	_click(_target("action", "build"))
 	_expect(ui.rows.back().action == "toggle_welcome" and ui.tab == 1, "cycle to the worker")
 	await _capture("companion")
-	_click(Vector2(770, 211))
+	_click(_target("action", "build"))
 	await _capture("enlist")
-	_click(Vector2(640, 575))
+	_click(_target("index", 3))
 	_expect(not ui.panel and ui.game.people.back().kind == "guard" and ui.game.visitors.size() == 1, "enlist only the guard")
 	await _capture("enlisted")
 	_key(KEY_V)
 	await _capture("worker")
-	_click(Vector2(640, 575))
+	_click(_target("index", 3))
 	_expect(ui.game.autoWelcome and ui.game.visitors.size() == 1, "toggle worker auto-accept while paused")
 	_key(KEY_ESCAPE)
 	app.frame(0.1)
@@ -1397,7 +1487,7 @@ func _travelers() -> void:
 	_key(KEY_C)
 	_key(KEY_UP)
 	await _capture("auto-accept")
-	_click(Vector2(390, 568))
+	_click(_target("index", ui.index))
 	_expect(not ui.game.autoWelcome, "disable auto-accept from Work")
 	ui.to_title()
 
@@ -1420,8 +1510,9 @@ func _tavern() -> void:
 	_key(KEY_ENTER)
 	var farmer: Variant = Rules.worker(s, plot)
 	_key(KEY_B)
-	for i in 5:
-		_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	_key(KEY_LEFT)
 	await _capture("tavern-build")
 	_key(KEY_ENTER)
 	await _capture("tavern-placement")
@@ -1439,7 +1530,7 @@ func _tavern() -> void:
 	_key(KEY_DOWN)
 	_key(KEY_DOWN)
 	await _capture("plantation-rye")
-	_click(Vector2(640, 482))
+	_click(_target("index", 2))
 	_expect(not ui.panel and plot.crop == "rye" and farmer and Rules.worker(s, plot) == farmer, "change the crop on a staffed plot")
 	if failed:
 		return
@@ -1470,7 +1561,7 @@ func _tavern() -> void:
 	var food: float = s.stock.food
 	var deadline: float = s.visitorsLeaveAt
 	app.frame(0.1)
-	_click(Vector2(640, 516))
+	_click(_target("index", 1))
 	_expect(not ui.panel and inn.has("song") and s.stock.food == food - 3, "pay for the song")
 	_expect(s.visitorsLeaveAt == deadline + Rules.Tavern.EXTRA_STAY, "keep other visitors longer")
 	for tick in 14:
@@ -1496,7 +1587,7 @@ func _expedition() -> void:
 	_key(KEY_DOWN)
 	_key(KEY_DOWN)
 	await _capture("choose-worker")
-	_click(Vector2(580, 668))
+	_click(Vector2(640, 652))
 	_key(KEY_B)
 	_expect(ui.candidate() == s.people[2], "click and keyboard cycle to Aster")
 	await _capture("miner")
@@ -1511,7 +1602,7 @@ func _expedition() -> void:
 	s.hero.x = origin.x
 	s.hero.y = origin.y
 	await _capture("choose-farmer")
-	for action in ["accept", "build", "down", "down", "accept", "accept"]:
+	for action in ["accept", "build", "down", "right", "accept", "accept"]:
 		ui.action(action)
 	Fixtures.finish(s)
 	for i in 350:
@@ -1531,7 +1622,7 @@ func _expedition() -> void:
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("tower-post")
-	_click(Vector2(640, 451))
+	_click(_target("index", 1))
 	_expect(not ui.panel and Rules.posted_troop(s, tower, "guard") == s.people[1], "post Finn by clicking")
 	if failed:
 		return
@@ -1558,9 +1649,9 @@ func _expedition() -> void:
 	_expect(ui.panel == "cart" and ui.rows[ui.index].name == "Send Aster & Moss", "walk to cart")
 	if failed:
 		return
-	_click(Vector2(600, 625))
+	_click(_target("action", "build"))
 	_expect(ui.rows[ui.index].name == "Send Moss & Aster", "swap roles by pointer")
-	_click(Vector2(640, 514))
+	_click(_target("index", ui.index))
 	for tick in 155:
 		app.frame(0.1)
 		if s.people[4].carrying:
@@ -1594,7 +1685,7 @@ func _expedition() -> void:
 	_key(KEY_DOWN)
 	_key(KEY_DOWN)
 	await _capture("tower-archer")
-	_click(Vector2(640, 514))
+	_click(_target("index", ui.index))
 	_expect(not ui.panel and Rules.posted_troop(s, tower, "deck") == s.people[3], "post Bryn on the upgraded tower")
 	for tick in 25:
 		app.frame(0.1)
@@ -1606,8 +1697,9 @@ func _expedition() -> void:
 	ui.options.zoom = 200
 	await _capture("tower-confidence-close")
 	_key(KEY_D, 16)
-	var pennant := Vector2(640, 720).lerp(Hud.RALLY_RECT.get_center(), Hud.SCALE)
-	_mouse_button(pennant, true)
+	_hover(Vector2(72, 694))
+	await _capture("rally-shortcuts")
+	_mouse_button(_target("action", "rally"), true)
 	app.frame(0.1)
 	app.frame(0.1)
 	_expect(not s.rallyAll and Rules.boosted_confidence(s, s.people[1]), "keep watch until the hold completes")
@@ -1619,11 +1711,13 @@ func _expedition() -> void:
 		app.frame(0.1)
 	_expect(s.rallyAll and not s.rally and not Rules.boosted_confidence(s, s.people[1]), "release outside Rally keeps the whole army rallied")
 	_expect(Rules.distance(s.hero, s.people[1]) < 38 and Rules.distance(s.hero, s.people[3]) < 38, "both soldiers reach the hero")
+	_hover(Vector2(72, 694))
 	await _capture("rally-all")
-	_mouse_button(pennant, true)
+	var restore := _target("action", "rally")
+	_mouse_button(restore, true)
 	for tick in 4:
 		app.frame(0.1)
-	_mouse_button(pennant, false)
+	_mouse_button(restore, false)
 	_expect(not s.rallyAll and not s.rally, "a second hold restores posts without a tap")
 	_key(KEY_A, 16)
 	for tick in 26:
@@ -1634,12 +1728,12 @@ func _expedition() -> void:
 	_key(KEY_E)
 	_key(KEY_DOWN)
 	await _capture("tower-recall")
-	_click(Vector2(640, 482))
+	_click(_target("index", 1))
 	_expect(not ui.panel and not Rules.posted_troop(s, tower, "guard") and s.people[1].kind == "guard", "recall Finn without retraining")
 	_expect(Rules.posted_troop(s, tower, "deck") == s.people[3], "guard recall leaves Bryn on deck")
+	_hover(Vector2(72, 694))
 	await _capture("rally-mixed")
-	# Hit the lower right of the scaled pennant.
-	_click(Vector2(640, 720).lerp(Hud.RALLY_RECT.end - Vector2(10, 10), Hud.SCALE))
+	_click(_target("action", "rally"))
 	_expect(s.rally and Rules.manning_deck(s, s.people[3]), "Wide Rally target toggles only the free guard")
 	_key(KEY_R, 5)
 	_expect(s.rallyAll and s.rally, "holding R calls the posted archer after the tap")
@@ -1662,7 +1756,7 @@ func _altars() -> void:
 			_key(KEY_B)
 			await _capture("mercy-built")
 		var kind: String = Rules.COMMON_ALTARS[i]
-		var point := Vector2(327, 532 + i * 42)
+		var point := _building_pos(kind)
 		_hover(point)
 		_expect(ui.rows[ui.index].kind == kind, "hover " + kind)
 		_click(point)
@@ -1691,6 +1785,7 @@ func _cantor() -> void:
 	_expect(ui.rows[ui.index].kind == "cantor", "hover Cantor")
 	await _capture("cantor")
 	_click(Vector2(1036, 200))
+	await _wait_for_journey()
 	_expect(ui.game and ui.game.hero.kind == "cantor", "choose Cantor")
 	if failed:
 		return
@@ -1700,7 +1795,7 @@ func _cantor() -> void:
 		ui.action(action)
 	for tick in Rules.Tech.NODES[0].seconds * 10:
 		app.frame(0.1)
-	for action in ["build", "up", "up", "up"]:
+	for action in ["build", "up", "right"]:
 		ui.action(action)
 	await _capture("bell-altar")
 	for action in ["accept", "accept", "council", "down", "down", "down", "down", "accept"]:
@@ -1716,7 +1811,7 @@ func _cantor() -> void:
 		return
 	ui.action("map")
 	await _capture("rain-map")
-	_click(Vector2(496, 675))
+	_click(Vector2(1072, 664))
 	_expect(ui.panel == "world" and not ui.rows, "preview the world without a travel action")
 	await _capture("world-preview")
 	_click(Vector2(112, 678))
@@ -1753,7 +1848,7 @@ func _cantor() -> void:
 	_key(KEY_S, 20)
 	_key(KEY_E)
 	await _capture("altar-return")
-	_click(Vector2(620, 480))
+	_click(_target("index", 1))
 	_expect(ui.panel == "travel" and ui.index == 0, "travel defaults to staying")
 	if failed:
 		return
@@ -1761,7 +1856,7 @@ func _cantor() -> void:
 	_click(Vector2(467, 678))
 	_expect(ui.panel == "altar" and ui.index == 0 and is_same(s, ui.game), "stay at the altar")
 	await _capture("altar-stay")
-	_click(Vector2(620, 480))
+	_click(_target("index", 1))
 	ui.pad = true
 	var shapes: bool = ui.options.shapes
 	ui.options.shapes = false
@@ -1773,6 +1868,7 @@ func _cantor() -> void:
 	_expect(ui.index == 1, "hover focuses travel to Frostmere")
 	await _capture("world-depart")
 	_click(Vector2(755, 678))
+	await _wait_for_journey("loading-travel")
 	_expect(not ui.panel and Rules.is_frostmere(ui.game.map) and ui.game.tech == s.tech, "travel to Frostmere with research")
 	if failed:
 		return

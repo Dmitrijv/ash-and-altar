@@ -780,10 +780,7 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 	p.work = 0.0
 	if dig:
 		p.dig = true
-		announce(s, p.name + " will dig up the Ashroot")
-		return ""
-	var label: String = BUILDINGS[target.kind].name if target.kind in BUILDINGS else RESOURCES[target.kind].name
-	announce(s, p.name + " assigned  ·  " + label)
+	s.sounds.append("confirm")
 	return ""
 
 

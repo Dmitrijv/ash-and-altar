@@ -19,9 +19,10 @@ static func draw(c: Paint) -> void:
 	if c.ui.panel == "console":
 		console(c)
 		return
-	c.box(0, 0, 1280, 720, Color("090707ae"))
+	c.box(0, 0, 1280, 720, Color("060a0d99"))
 	match c.ui.panel:
-		"build", "train", "council", "priest": detail(c)
+		"build": construction(c)
+		"train", "council", "priest": detail(c)
 		"guide": guide(c)
 		"map": valley(c)
 		"world", "travel": WorldMap.draw(c)
@@ -30,22 +31,22 @@ static func draw(c: Paint) -> void:
 
 static func console(c: Paint) -> void:
 	c.frame(236, 408, 808, 246)
-	c.text("Developer console", 264, 440, 27, Paint.GOLD)
-	c.text("Paused", 1016, 440, 24, Paint.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	c.text("Developer console", 264, 440, Paint.LABEL, Paint.GOLD)
+	c.text("Paused", 1016, 440, Paint.BODY, Paint.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	var commands := Menus.CONSOLE_COMMANDS.keys()
 	var selected := c.ui.console_name()
 	for i in commands.size():
 		var key: String = commands[i]
 		var x := 264 + i % 2 * 410
 		var y := 476 + floori(i / 2.0) * 30
-		c.text(key, x, y, 25, Paint.MINT if key == selected else Paint.CREAM)
-		c.text(Menus.CONSOLE_COMMANDS[key], x + 104, y, 24, Paint.MUTED)
+		c.text(key, x, y, Paint.BODY, Paint.MINT if key == selected else Paint.CREAM)
+		c.text(Menus.CONSOLE_COMMANDS[key], x + 104, y, Paint.BODY, Paint.MUTED)
 	c.box(260, 561, 760, 40, Color("0d0c0b"))
-	c.text(">", 274, 582, 28, Paint.GOLD)
+	c.text(">", 274, 582, Paint.LABEL, Paint.GOLD)
 	var line := c.ui.command
-	c.text(line, 298, 582, 28)
+	c.text(line, 298, 582, Paint.LABEL)
 	if not c.ui.pad and fmod(c.time, 1.0) < 0.6:
-		c.box(300 + c.width(line, 28), 570, 2, 22, Paint.CREAM)
+		c.box(300 + c.width(line, Paint.LABEL), 570, 2, 22, Paint.CREAM)
 	if c.ui.pad:
 		c.hint("build", "Next command", 264, 626, true)
 		if selected == "migrants":
@@ -56,12 +57,12 @@ static func console(c: Paint) -> void:
 			var count: int = Rules.CONSOLE_RAIDS.get(size, 0)
 			c.hint("map", "Size  ·  %s (%d)" % [size, count] if count else "Size", 480, 626, true)
 	elif selected == "migrants":
-		c.text("Optional size    1 or 2", 264, 628, 24, Paint.MUTED)
+		c.text("Optional size    1 or 2", 264, 628, Paint.BODY, Paint.MUTED)
 	else:
 		var sizes: Array[String] = []
 		for size: String in Rules.CONSOLE_RAIDS:
 			sizes.append("%s %d" % [size, Rules.CONSOLE_RAIDS[size]])
-		c.text("Raid sizes    " + "   ·   ".join(sizes), 264, 628, 24, Paint.MUTED)
+		c.text("Raid sizes    " + "   ·   ".join(sizes), 264, 628, Paint.BODY, Paint.MUTED)
 	c.hint("choose", "Run", 744, 626, true)
 	c.hint("back", "Close", 888, 626, true)
 
@@ -76,7 +77,7 @@ static func _tavern(c: Paint, y: int) -> void:
 		c.diamond(x, y + 230, 6, Paint.MINT if served else Color("695b4a"))
 		if not served:
 			c.diamond(x, y + 230, 4, Paint.INK)
-		c.text(Rules.Tavern.DISHES[dish], x + 12, y + 230, 24, Paint.MINT if served else Paint.MUTED)
+		c.text(Rules.Tavern.DISHES[dish], x + 12, y + 230, Paint.BODY, Paint.MINT if served else Paint.MUTED)
 		x += 97
 	var chance := appeal * Rules.Tavern.CHANCE
 	var pair := roundi(100 * (Rules.PAIR_CHANCE + chance))
@@ -84,14 +85,14 @@ static func _tavern(c: Paint, y: int) -> void:
 	var odds := "%d%% chance of a pair   ·   %.1f%% veteran" % [pair, veteran]
 	var group := "Next group" if s.visitorsResolved else "After the first worker"
 	var earlier := appeal * Rules.Tavern.EARLIER
-	c.text("%s   ·   Up to %d:%02d sooner" % [group, floori(earlier / 60.0), earlier % 60], 640, y + 268, 27, Paint.GOLD, CENTER)
-	c.text(odds, 640, y + 301, 26, Paint.MUTED, CENTER)
+	c.text("%s   ·   Up to %d:%02d sooner" % [group, floori(earlier / 60.0), earlier % 60], 640, y + 268, Paint.LABEL, Paint.GOLD, CENTER)
+	c.text(odds, 640, y + 301, Paint.BODY, Paint.MUTED, CENTER)
 	var detail := "Grow rye on a Plantation. One harvest fills a keg and draws a bard."
 	if inn.brew == "rye":
 		detail = "The next harvest will fill the keg."
 	elif inn.brew == "beer":
 		detail = "Rye beer ready. A bard will come with the next group."
-	c.paragraph(detail, 640, y + 343, 500, 26, true)
+	c.paragraph(detail, 640, y + 340, 512, Paint.BODY, true)
 
 
 static func _storage(s: Dictionary, hut: Dictionary) -> String:
@@ -116,6 +117,17 @@ static func modal(c: Paint) -> void:
 			title = Rules.BUILDINGS[kind].name
 			body = "%d / %d health" % [ui.barrier.hp, Rules.BUILDINGS[kind].health]
 			totals = "Dismantling returns no materials."
+		"resource":
+			kind = ui.resource.kind
+			title = Rules.RESOURCES[kind].name
+			var cargo: String = Rules.RESOURCES[Rules.cargo_kind(kind)].name.to_lower()
+			var left: int = ui.resource.amount
+			body = "%d %s left" % [left, cargo] if left else "Wait for the next gale"
+			var person := ui.candidate()
+			if person:
+				totals = "%s carries %d %s per trip" % [person.name, mini(left, Rules.load_limit(person, kind)), cargo]
+				if kind == "relic" and Rules.matches_trade(person, kind):
+					totals = person.name + " returns faster with relics"
 		"plant":
 			kind = ui.plant.kind
 			var plant: Dictionary = Rules.PLANTS[kind]
@@ -318,103 +330,192 @@ static func modal(c: Paint) -> void:
 			var killed := "foe" if s.kills == 1 else "foes"
 			var lost := "settler" if s.losses == 1 else "settlers"
 			totals = "Day %d   /   %d %s defeated   /   %d %s lost" % [s.day, s.kills, killed, s.losses, lost]
-	var spacing := 50 if ui.panel == "settings" else 62
-	if ui.panel in ["tower", "farm"] and ui.rows.size() == 5:
-		spacing = 54
-	var h: int = 162 + ui.rows.size() * spacing + (102 if body else 0) + (76 if kind else 0)
-	if kind == "tavern":
-		h += 198
-	elif kind == "bard":
-		h += 62
-	var y := 350 - roundi(h * 0.5)
-	var group := ui.panel == "visitor" and ui.guests.size() > 1
-	c.frame(342, y, 596, h, true)
-	c.text(title, 640, y + 57, 35, Paint.CREAM, CENTER, true)
-	c.rule(403, y + (90 if kind in Rules.TOWERS or kind in ["campfire", "hunting_hut", "fishery", "bard", "tavern"] else 98), 474)
+	var spacing := 48 if ui.panel == "settings" else 52
+	var header := 80
 	if kind:
-		c.preview(kind, 640, y + 155, crew, show_guard)
+		header += 144
+	if kind == "tavern":
+		header += 192
+	elif kind == "bard":
+		header += 112
+	elif body:
+		header += 80
+	if ui.panel == "pause":
+		header += 40
+	var h := header + ui.rows.size() * spacing + 56
+	var y := 360 - h / 2
+	c.frame(352, y, 576, h)
+	c.text(title, 640, y + 32, Paint.HEADING, Paint.CREAM, CENTER)
+	c.rule(376, y + 64, 528)
+	if kind:
+		c.preview(kind, 640, y + (156 if kind in Rules.TROOPS else 136), crew, show_guard)
 	if kind == "tavern":
 		_tavern(c, y)
 	elif kind == "bard":
-		c.paragraph(body, 640, y + 231, 498, 27, true)
-		c.text(totals, 640, y + 326, 26, Paint.MUTED, CENTER)
+		c.paragraph(body, 640, y + 232, 512, Paint.BODY, true)
+		c.text(totals, 640, y + 300, Paint.BODY, Paint.MUTED, CENTER)
 	elif totals:
-		c.text(body, 640, y + 238, 29, Paint.CREAM, CENTER)
-		c.text(totals, 640, y + 271, 26, Paint.MUTED, CENTER)
+		c.text(body, 640, y + 236, Paint.BODY, Paint.CREAM, CENTER, 528)
+		c.text(totals, 640, y + 268, Paint.BODY, Paint.MUTED, CENTER, 528)
 	elif body:
-		var offset := 238 if ui.panel == "tower" else (232 if kind else 145)
-		c.paragraph(body, 640, y + offset, 490, 28, true)
-	var top: int = y + h - ui.rows.size() * spacing - 34
+		c.paragraph(body, 640, y + header - 64, 512, Paint.BODY, true)
+	elif ui.panel == "pause":
+		var details := "%s  %d    ·    %d × %d    ·    Day %d" % [Rules.region_name(s.map), s.seed, s.map.cols, s.map.rows, s.day]
+		c.text(details, 640, y + 92, Paint.BODY, Paint.MUTED, CENTER)
+
 	for i in ui.rows.size():
-		var row_y := top + i * spacing
+		var row_y := y + header + i * spacing
 		var cycle: bool = i == ui.index and ui.rows[i].get("troops", []).size() > 1
-		c.ribbon(i, 388, row_y, 392 if cycle else 504, spacing - 8)
+		c.ribbon(i, 376, row_y, 424 if cycle else 528, spacing - 4)
 		if cycle:
-			c.hint("build", "Next", 793, row_y + (spacing - 8) * 0.5, true)
+			c.hint("build", "Next", 816, row_y + (spacing - 4) * 0.5, true)
+	if ui.panel == "visitor" and ui.guests.size() > 1:
+		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 744, y + 136, true)
+
+	var foot := y + h - 28
 	var issue: String = ui.rows[ui.index].issue
+	var change := ""
+	if ui.panel == "cart" and ui.rows[ui.index].action == "dispatch":
+		change = "Next pair"
+	elif ui.panel in ["farm", "fishery", "quarry", "plant", "resource"] and ui.candidate() and Rules.idle(s).size() > 1:
+		change = "Next settler"
+	if ui.panel not in ["lost", "won"]:
+		c.hint("back", "Back", 376, foot, true)
 	if issue:
-		c.text(issue, 640, y + h + 30, 26, Paint.CORAL, CENTER)
-	if ui.panel == "settings":
-		c.hint("move" if ui.pad else "A/D", "Adjust", 582, y + h + 32)
-	if ui.panel == "cart" and ui.rows[ui.index].action == "dispatch" and not issue:
-		c.hint("build", "Next pair", 568, y + h + 43, true)
-	if ui.panel in ["farm", "fishery", "quarry", "plant"] and not issue and ui.candidate() and Rules.idle(s).size() > 1:
-		c.hint("build", "Next settler", 553, y + h + 43, true)
-	if group:
-		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
-	if ui.panel == "pause":
-		var details := "%s  %d    /    %d × %d    /    Day %d" % [Rules.region_name(s.map), s.seed, s.map.cols, s.map.rows, s.day]
-		c.text(details, 640, y + h + 40, 27, Paint.CREAM, CENTER)
+		c.text(issue, 664, foot, Paint.BODY, Paint.CORAL, CENTER, 392)
+	else:
+		if ui.panel == "settings":
+			var action := "move" if ui.pad else "A/D"
+			c.hint(action, "Adjust", 640 - c.hint_width(action, "Adjust") / 2, foot)
+		elif change:
+			c.hint("build", change, 640 - c.hint_width("build", change) / 2, foot, true)
+		c.hint("choose", "Select", 904 - c.hint_width("choose", "Select"), foot, true)
 
 
-static func tabs(c: Paint) -> void:
+static func tabs(c: Paint, top: int) -> void:
 	var ui := c.ui
 	var labels := Menus.tabs(ui.panel)
+	c.rule(160, top + 56, 960)
 	for i in 2:
 		var action := "map" if i else "council"
-		var key := c.key_name(action) if ui.pad else ("D" if i else "A")
-		var x := 1017 if i else 263
-		c.frame(x - 24, 132, 48, 36)
-		c.text(key, x, 152, 24, Paint.CREAM, CENTER)
-		ui.targets.append({"rect": Rect2(x - 30, 120, 60, 60), "action": action})
+		var key := action if ui.pad or ui.panel == "build" else ("D" if i else "A")
+		var x := 1120 - c.key_width(key) if i else 160.0
+		c.hint(key, "", x, top + 28)
+		c.action_target(Rect2(x - 8, top + 8, c.key_width(key) + 16, 40), action)
 	var spacing: int = {2: 332, 3: 244, 4: 180}[labels.size()]
 	for i in labels.size():
 		var x := 640 + (i - (labels.size() - 1) * 0.5) * spacing
 		var active: bool = ui.tab == i
-		c.text(labels[i], x, 151, 28, Paint.GOLD if active else Paint.MUTED, CENTER, true)
+		c.text(labels[i], x, top + 28, Paint.LABEL, Paint.GOLD if active else Paint.MUTED, CENTER)
 		if active:
-			c.rule(x - 78, 182, 156)
+			c.box(x - 76, top + 54, 152, 3, Paint.GOLD)
 		else:
-			var half := minf(132, spacing * 0.45)
-			ui.targets.append({"rect": Rect2(x - half, 119, half * 2, 60), "tab": i})
+			ui.targets.append({"rect": Rect2(x - spacing / 2, top, spacing, 56), "tab": i})
+
+
+static func construction(c: Paint) -> void:
+	var ui := c.ui
+	var s := ui.game
+	var selected: Dictionary = ui.rows[ui.index]
+	var groups := Menus.build_sections(ui.rows)
+	var height := maxi(488, 136 + groups.size() * 76)
+	var top := 392 - height / 2
+	var mid := top + height / 2
+	Hud.inventory(c, s, top - 64)
+	c.frame(136, top, 1008, height)
+	tabs(c, top)
+	var y := mid - (groups.size() - 1) * 38
+	for section: String in groups:
+		var active: bool = selected.section == section
+		c.text(section, 160, y, Paint.BODY, Paint.GOLD if active else Paint.MUTED)
+		var x := 320
+		for i: int in groups[section]:
+			var row: Dictionary = ui.rows[i]
+			var focused := i == ui.index
+			c.frame(x - 34, y - 34, 68, 68, focused, Paint.FOCUS if focused else Paint.SURFACE)
+			c.scale_around(Vector2(x, y), 0.42)
+			c.preview(row.kind, x, y + (8 if row.kind == "barracks" else 0))
+			c.scale_around(Vector2.ZERO, 1)
+			if row.issue:
+				c.box(x - 33, y - 33, 66, 66, Color(Paint.INK, 0.52))
+				c.text("!", x + 24, y + 22, Paint.BODY, Paint.CORAL, CENTER, 0, 3)
+			elif row.has("value"):
+				c.text(row.value, x + 28, y + 22, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 0, 3)
+			if focused:
+				c.box(x - 34, y + 31, 68, 3, Paint.GOLD)
+			ui.targets.append({"index": i, "rect": Rect2(x - 34, y - 34, 68, 68)})
+			x += 76
+		y += 76
+
+	c.box(688, top + 80, 1, height - 160, Paint.LINE)
+	c.scale_around(Vector2(916, mid - 108), 0.8)
+	c.preview(selected.kind, 916, mid - 108)
+	c.scale_around(Vector2.ZERO, 1)
+	c.text(selected.name, 916, mid - 36, Paint.HEADING, Paint.GOLD, CENTER, 408)
+	var summary := "Free build   ·   Instant"
+	if not ui.free_build:
+		if selected.kind in Rules.PLANTS:
+			summary = "Saplings in store   ·   %d" % s.hearth.saplings[selected.kind]
+		else:
+			var labor := "1 idle settler" if Rules.idle_person(s) else "Waits for a settler"
+			summary = "%s   ·   %ds" % [labor, Rules.build_seconds(selected.kind)]
+			if selected.kind in Rules.ALTARS:
+				summary += "   ·   One per settlement"
+	c.text(summary, 916, mid - 4, Paint.BODY, Paint.MUTED, CENTER)
+	c.paragraph(selected.detail, 916, mid + 32, 408, Paint.BODY, true)
+	costs(c, selected, 916, mid + 112)
+	if selected.issue:
+		c.text(selected.issue, 916, mid + 144, Paint.BODY, Paint.CORAL, CENTER, 408)
+
+	var foot := top + height - 28
+	c.rule(160, foot - 28, 960)
+	c.hint("back", "Exit free build" if ui.free_build else "Back", 160, foot, true)
+	c.hint("move", "Navigate", 640 - c.hint_width("move", "Navigate") / 2, foot)
+	c.hint("choose", "Choose site", 1120 - c.hint_width("choose", "Choose site"), foot, true)
+
+
+static func costs(c: Paint, selected: Dictionary, center: int, y: int) -> void:
+	var width := 0.0
+	for kind: String in selected.cost:
+		var label := "%d %s" % [selected.cost[kind], Rules.RESOURCES[kind].name]
+		width += 36 + c.width(label, Paint.BODY) + 24
+	var x := center - (width - 24) / 2
+	for kind: String in selected.cost:
+		var amount: int = selected.cost[kind]
+		var label := "%d %s" % [amount, Rules.RESOURCES[kind].name]
+		var color := Paint.MINT if c.ui.game.stock[kind] >= amount else Paint.CORAL
+		c.icon(kind, x + 14, y)
+		c.text(label, x + 36, y, Paint.BODY, color)
+		x += 36 + c.width(label, Paint.BODY) + 24
 
 
 static func combat_guide(c: Paint) -> void:
 	var s := c.ui.game
 	var hero := Rules.hero_data(s)
 	var aim := "Aim with the right stick. Tap %s or hold and release." % c.key_name("attack") if c.ui.pad else "Aim and left-click, or press J. Hold and release to charge."
-	c.text(aim, 640, 205, 27, Paint.GOLD, CENTER)
-	c.text(hero.primary, 640, 232, 24, Paint.CREAM, CENTER)
+	c.text(aim, 640, 136, Paint.LABEL, Paint.GOLD, CENTER)
+	c.text(hero.primary, 640, 168, Paint.BODY, Paint.CREAM, CENTER)
 	for slot: int in hero.skills.size():
 		var skill: Dictionary = hero.skills[slot]
-		var y := 268 + slot * 82
+		var y := 216 + slot * 88
 		var cost := "%ss" % skill.cooldown if slot < 3 else "Ultimate  ·  %d kills" % Rules.ULTIMATE_KILLS
 		if slot == 2 and not c.ui.pad:
 			cost += "  ·  Also bound to Q"
 		c.icon(Paint.SKILL_ICONS[s.hero.kind][slot], 208, y + 13, 5)
 		c.skill_hint(c.ui.SKILL_ACTIONS[slot], 286, y + 13)
-		c.text(skill.name, 346, y, 29, Paint.GOLD)
-		c.text(cost, 366 + c.width(skill.name, 29), y, 25, Paint.MUTED)
-		c.paragraph(skill.text, 346, y + 28, 748, 24)
+		c.text(skill.name, 346, y, Paint.LABEL, Paint.GOLD)
+		c.text(cost, 366 + c.width(skill.name, Paint.LABEL), y, Paint.BODY, Paint.MUTED)
+		c.paragraph(skill.text, 346, y + 28, 748, Paint.BODY)
 	c.text("Move to aim %s. Stand still without aiming to target the nearest foe." % hero.skills[0].name,
-			640, 590, 23, Paint.CREAM, CENTER)
-	c.text("Light the hearth to unlock attacks. Kills by troops and defenses count too.", 640, 617, 23, Paint.MINT, CENTER)
+			640, 560, Paint.BODY, Paint.CREAM, CENTER)
+	c.text("Light the hearth to unlock attacks. Kills by troops and defenses count too.", 640, 588, Paint.BODY, Paint.MINT, CENTER)
 
 
 static func guide(c: Paint) -> void:
-	c.frame(136, 92, 1008, 552, true)
-	tabs(c)
-	c.hint("back", "Back", 573, 677, true)
+	c.frame(136, 48, 1008, 624)
+	tabs(c, 48)
+	c.rule(160, 616, 960)
+	c.hint("back", "Back", 160, 644, true)
 	if Menus.GUIDE_TABS[c.ui.tab] == "Combat":
 		combat_guide(c)
 		return
@@ -426,7 +527,7 @@ static func guide(c: Paint) -> void:
 	var coast: bool = c.ui.game and Rules.is_coast(c.ui.game.map)
 	var explore := "Explore the valley"
 	var food := "Research Farming or Fishing. Idle settlers fetch fish from huts."
-	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, %s uproots them. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
+	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, hold %s at a bush to choose Uproot. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles fish and meat storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		explore = "Explore the rift"
@@ -448,10 +549,10 @@ static func guide(c: Paint) -> void:
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [
 		[
-			["Found a settlement", "Move with %s. Press %s to light the hearth. Interact with it to open Research. Time stops in menus. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.NIGHTS]],
+			["Found a settlement", "Move with %s. Press %s to light the hearth and again for Research. Menus pause time. Survive %d nights." % [c.key_name("move"), c.key_name("accept"), Rules.NIGHTS]],
 			["Feed the camp", food],
 			hunt,
-			["Assign work", "Open Council with %s. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs. Recall workers in People." % [c.key_name("council"), c.key_name("build")]],
+			["Assign work", "Tap %s at a resource to send or recall a worker. Hold for options. %s opens Council. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs." % [c.key_name("accept"), c.key_name("council"), c.key_name("build")]],
 			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans need 3 food, a bed and no training slot. Tavern merchants trade once." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Your third ability triggers Mercy and Wrath. Your hero's first upgrade unlocks an altar that echoes that ability. Overlapping echoes never stack."]
 		],
@@ -464,7 +565,7 @@ static func guide(c: Paint) -> void:
 			[explore, "Find the Old Altar to mark it. Open its world map to travel or offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day."]
 		],
 		[
-			["Move and interact", "%s moves your hero, site or research focus. %s confirms. %s closes menus. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
+			["Move and interact", "%s moves your hero, build selection, site or research focus. %s confirms. %s goes back. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
 			["Settlement", "%s Build. %s Work. %s Map.%s One builder per site. Interact to pause or resume. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
 			["Combat", "Tap %s to attack. Hold and release to charge. %s dodges. Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("attack") if c.ui.pad else "J or left-click", c.key_name("dodge"), c.key_name("rally")]],
@@ -478,87 +579,68 @@ static func guide(c: Paint) -> void:
 	var compact := page.size() == 6
 	for i in page.size():
 		var item: Array = page[i]
-		var y := 209 + i * 72 if compact else 216 + i * 84
-		c.diamond(192, y, 6, Paint.GOLD)
-		c.text(item[0], 214, y, 26 if compact else 29, Paint.GOLD)
-		c.paragraph(item[1], 214, y + (23 if compact else 28), 864, 22 if compact else 24)
+		var y := 136 + i * (80 if compact else 96)
+		c.text(item[0], 160, y, Paint.LABEL, Paint.GOLD)
+		c.paragraph(item[1], 160, y + 28, 960, Paint.BODY)
 
 
 static func detail(c: Paint) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
 	var selected: Dictionary = ui.rows[ui.index]
-	Hud.inventory(c, s, 25)
-	c.frame(147, 106, 986, 516, true)
-	if ui.panel in ["council", "build"]:
-		tabs(c)
+	Hud.inventory(c, s, 32)
+	c.frame(136, 96, 1008, 584)
+	if ui.panel == "council":
+		tabs(c, 96)
 	else:
 		var title := "Train troops"
 		if ui.panel == "priest":
 			title = ui.priest.name + "  ·  Autocast"
-		c.text(title, 640, 154, 36, Paint.GOLD, CENTER, true, 760)
-		c.rule(259, 185, 762)
-	var fit := ui.panel == "build" or (ui.panel == "council" and ui.tab == Menus.Tab.WORK)
-	var visible_rows := ui.rows.size() if fit else 7
+		c.text(title, 640, 124, Paint.HEADING, Paint.CREAM, CENTER, 760)
+		c.rule(160, 152, 960)
+	var visible_rows := 10 if ui.panel == "council" and ui.tab == Menus.Tab.WORK else 7
 	var first := maxi(0, ui.index - visible_rows + 1)
-	var spacing := 54 if ui.rows.size() > 6 else 62
-	if fit:
-		spacing = floori(384.0 / visible_rows)
+	var spacing := mini(56, floori(428.0 / mini(visible_rows, ui.rows.size())))
 	for i in range(first, mini(first + visible_rows, ui.rows.size())):
-		var y := 211 + (i - first) * spacing
-		if ui.panel == "build" and ui.rows[i].kind in Rules.ALTARS:
-			if i == first or ui.rows[i - 1].kind not in Rules.ALTARS:
-				c.box(193, y + 1, 405, 1, Color("95744e"))
-			y += 8
-		c.ribbon(i, 187, y, 417, spacing - (4 if ui.panel == "build" else 6), mini(30, spacing - 1))
+		c.ribbon(i, 160, 176 + (i - first) * spacing, 456, spacing - 4, Paint.BODY)
 	if ui.rows.size() > visible_rows:
-		c.box(614, 211, 4, 372, Color("504641"))
-		c.box(614, 211 + 342.0 * ui.index / (ui.rows.size() - 1), 4, 30, Paint.GOLD)
-	c.box(638, 216, 2, 353, Color("554a3a"))
+		c.box(624, 176, 4, 420, Paint.LINE)
+		c.box(624, 176 + 388.0 * ui.index / (ui.rows.size() - 1), 4, 32, Paint.GOLD)
+	c.box(640, 176, 1, 424, Paint.LINE)
 	var summary := "%d idle   /   %d settlers" % [Rules.idle(s).size(), s.people.size()]
-	if ui.panel == "build":
-		if ui.free_build:
-			summary = "Free build   ·   Instant"
-		elif selected.kind in Rules.PLANTS:
-			summary = "Saplings in store   ·   %d" % s.hearth.saplings[selected.kind]
-		else:
-			var labor := "1 idle settler" if Rules.idle_person(s) else "Waits for a settler"
-			summary = "%s   ·   %ds" % [labor, Rules.build_seconds(selected.kind)]
-			if selected.kind in Rules.ALTARS:
-				summary += "   ·   One per settlement"
-	elif ui.panel == "priest":
+	if ui.panel == "priest":
 		var p := ui.priest
 		summary = Menus.priest_status(s, p)
-		c.text("%d / %d mana" % [floori(p.mana), Rules.UNITS.priest.mana], 396, 501, 30, Color("a6dbff"), CENTER)
-		c.box(238, 524, 316, 12, Color("090606"))
-		c.box(240, 526, 312.0 * p.mana / Rules.UNITS.priest.mana, 8, Color("549be2"))
+		c.text("%d / %d mana" % [floori(p.mana), Rules.UNITS.priest.mana], 388, 501, Paint.LABEL, Color("a6dbff"), CENTER)
+		c.box(230, 524, 316, 12, Color("090606"))
+		c.box(232, 526, 312.0 * p.mana / Rules.UNITS.priest.mana, 8, Color("549be2"))
 		var priority := []
 		for row in ui.rows:
 			if row.get("enabled", false):
 				priority.push_front(row.name)
 		var order := ", then ".join(priority) if priority else "Autocast off"
-		c.text(order, 396, 567, 26, Paint.MUTED, CENTER)
+		c.text(order, 388, 567, Paint.BODY, Paint.MUTED, CENTER)
 	elif ui.panel == "train" and selected.kind in ["priest", "chapel"]:
 		var chapel := Rules.chapel(s)
 		if chapel:
 			summary = "Chapel %d   ·   Prayer   %d / %d" % [chapel.level, Rules.prayer_slots(s).size(), chapel.level]
-	c.text(summary, 865, 226, 27, Paint.MUTED, CENTER, false, 408)
-	c.preview(selected.kind, 865, 304)
+	c.text(summary, 880, 200, Paint.BODY, Paint.MUTED, CENTER, 408)
+	c.preview(selected.kind, 880, 304)
 	var person := ui.candidate()
 	var heading: String = selected.name
 	if person:
 		heading = "%s  ·  %s" % [person.name, Rules.trade_name(person)]
-	c.text(heading, 865, 383, 35, Paint.GOLD, CENTER, false, 408)
+	c.text(heading, 880, 383, Paint.HEADING, Paint.GOLD, CENTER, 408)
 	var detail: String = selected.detail
 	if selected.kind == "wood" and selected.target and Rules.woodcutter_bonus(s, selected.target):
 		detail = "Chop %d%% faster at this tree. Take timber to the nearest drop-off." % Rules.WOODCUTTER_BONUS
-	c.paragraph(detail, 865, 424, 388, 27, true)
+	c.paragraph(detail, 880, 424, 424, Paint.BODY, true)
 	if selected.action == "toggle_spell":
-		c.text("%d mana   ·   %ds base cooldown" % [selected.mana, Rules.UNITS.priest.delay], 865, 521, 27, Color("a6dbff"), CENTER)
+		c.text("%d mana   ·   %ds base cooldown" % [selected.mana, Rules.UNITS.priest.delay], 880, 521, Paint.BODY, Color("a6dbff"), CENTER)
 	elif selected.action == "spells":
 		var p: Dictionary = selected.target
 		var status := "%d / %d mana   ·   %s" % [floori(p.mana), Rules.UNITS.priest.mana, Menus.priest_status(s, p)]
-		c.text(status, 865, 541, 27, Color("a6dbff"), CENTER, false, 402)
+		c.text(status, 880, 541, Paint.BODY, Color("a6dbff"), CENTER, 402)
 	if person and selected.action == "assign" and selected.target and selected.target.has("amount"):
 		var resource: String = "stone" if selected.kind == "quarry" else selected.kind
 		var capacity := Rules.load_limit(person, resource)
@@ -570,31 +652,22 @@ static func detail(c: Paint) -> void:
 			benefit = "%d left  ·  One trip" % selected.target.amount
 		elif match_trade:
 			benefit += "  ·  Double load"
-		c.text(benefit, 865, 525, 28, Paint.MINT if match_trade else Paint.MUTED, CENTER)
-	var costs: Array = selected.cost.keys()
-	for i in costs.size():
-		var kind: String = costs[i]
-		var amount: int = selected.cost[kind]
-		var x := 797 + (i - (costs.size() - 1) * 0.5) * 157
-		c.icon(kind, x, 519)
-		var color := Paint.MINT if s.stock[kind] >= amount else Paint.CORAL
-		c.text("%d %s" % [amount, Rules.RESOURCES[kind].name], x + 23, 521, 26, color)
+		c.text(benefit, 880, 525, Paint.BODY, Paint.MINT if match_trade else Paint.MUTED, CENTER)
+	costs(c, selected, 880, 524)
 	if selected.issue:
-		c.text(selected.issue, 865, 570, 26, Paint.CORAL, CENTER, false, 405)
+		c.text(selected.issue, 880, 570, Paint.BODY, Paint.CORAL, CENTER, 405)
+	c.rule(160, 624, 960)
+	c.hint("back", "Back", 160, 652, true)
 	if person and Rules.idle(s).size() > 1:
-		c.hint("back", "Back", 326, 668, true)
-		c.hint("build", "Next settler", 543, 668, true)
-		c.hint("choose", "Select", 818, 668, true)
-	else:
-		c.hint("back", "Exit free build" if ui.free_build else "Back", 437, 668, true)
-		var action := "Choose site" if ui.panel == "build" else "Select"
-		if selected.action == "toggle_spell" and not selected.issue:
-			action = "Toggle autocast"
-		elif selected.action == "toggle_welcome":
-			action = "Toggle"
-		elif selected.action == "spells":
-			action = "Manage spells"
-		c.hint("choose", action, 684, 668, true)
+		c.hint("build", "Next settler", 640 - c.hint_width("build", "Next settler") / 2, 652, true)
+	var action := "Select"
+	if selected.action == "toggle_spell" and not selected.issue:
+		action = "Toggle autocast"
+	elif selected.action == "toggle_welcome":
+		action = "Toggle"
+	elif selected.action == "spells":
+		action = "Manage spells"
+	c.hint("choose", action, 1120 - c.hint_width("choose", action), 652, true)
 
 
 static func marker(c: Paint, actor: Dictionary, radius: int, color: Color) -> void:
@@ -642,9 +715,9 @@ static func valley(c: Paint) -> void:
 		ground = Color("4a644a")
 		terrain.water = Color("136373")
 		terrain.meadow = Color("8ba864")
-	c.frame(91, 57, 1098, 583, true)
+	c.frame(104, 72, 1072, 552)
 	c.draw_set_transform(Vector2(138, 107))
-	c.box(-3, -3, width + 6, 486, Color("a58051"))
+	c.box(-1, -1, width + 2, 482, Paint.LINE)
 	c.box(0, 0, width, 480, ground)
 	for i in map.tiles.size():
 		var tile: String = map.tiles[i]
@@ -707,8 +780,8 @@ static func valley(c: Paint) -> void:
 	marker(c, s.hero, 6, Paint.CREAM)
 	c.draw_set_transform(Vector2.ZERO)
 	var legend := 640 + (width >> 1)
-	c.text(map.get("layout", Rules.region_name(map)), legend, 120, 30, Paint.GOLD, CENTER, true, 238)
-	c.text("Gale approaching" if gulls else "Seed   %d" % s.seed, legend, 160, 26, Paint.MUTED, CENTER)
+	c.text(map.get("layout", Rules.region_name(map)), legend, 120, Paint.LABEL, Paint.GOLD, CENTER, 238)
+	c.text("Gale approaching" if gulls else "Seed   %d" % s.seed, legend, 156, Paint.BODY, Paint.MUTED, CENTER)
 	c.rule(legend - 104, 187, 208)
 	var labels := [
 		["Hero", Paint.CREAM], ["Relic", Paint.GOLD], ["Stone", colors.stone],
@@ -747,6 +820,6 @@ static func valley(c: Paint) -> void:
 			c.diamond(legend - 86, y, 8, labels[i][1])
 		else:
 			c.box(legend - 94, y - 8, 16, 16, labels[i][1])
-		c.text(labels[i][0], legend - 57, y + 2, 29, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, false, 214)
-	c.hint("build", "World map", 435, 675, true)
-	c.hint("back", "Close map", 685, 675, true)
+		c.text(labels[i][0], legend - 60, y, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 214)
+	c.hint("back", "Close map", 136, 664, true)
+	c.hint("build", "World map", 1144 - c.hint_width("build", "World map"), 664, true)

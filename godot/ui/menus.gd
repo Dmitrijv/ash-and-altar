@@ -5,7 +5,9 @@ enum Tab { RESEARCH, WORK, PEOPLE }
 const TABS = ["Research", "Work", "People"]
 const BUILD_TABS = ["Buildings", "Fortifications"]
 const GUIDE_TABS = ["Settling", "Survival", "Controls", "Combat"]
-const DEFENSES = Rules.WALLS + Rules.GATES + Rules.TOWERS + Rules.BRIDGES
+const DEFENSES = {
+	"Walls": Rules.WALLS, "Gates": Rules.GATES, "Towers": Rules.TOWERS, "Bridges": Rules.BRIDGES
+}
 const CONSOLE_COMMANDS = {
 	"raid": "Send raiders in %ds" % Rules.RAID_WARNING, "hunter": "Great Boar",
 	"build": "Free, instant construction", "wave": "Send raiders now",
@@ -92,16 +94,6 @@ static func nearby(s: Dictionary) -> Dictionary:
 			label = "Windmill  ·  %d wheat plots  ·  +%d%% growth" % [pairs.size(), Rules.windmill_bonus(pairs)]
 	elif target.kind == "quarry":
 		label = "Quarry  ·  %d stone left" % target.amount if target.amount else "Quarry exhausted"
-	elif target.kind in Rules.PLANTS:
-		label = Rules.PLANTS[target.kind].name
-		if target.kind == "bloom":
-			label += "  ·  " + bloom_label(s, target)
-		elif target.has("ripeAt"):
-			label += "  ·  " + growth_label(s, target)
-		elif target.kind == "ashroot":
-			label += "  ·  Pick shoots or dig up the root"
-		else:
-			label += "  ·  %d food" % target.amount
 	elif target.kind == "farm":
 		label = "Plantation  ·  " + target.crop.capitalize()
 		if target.crop == "wheat":
@@ -109,18 +101,27 @@ static func nearby(s: Dictionary) -> Dictionary:
 			if bonus:
 				label += "  ·  Windmill +%d%%" % bonus
 	elif target.has("amount"):
-		var person: Variant = Rules.worker(s, target)
-		if person:
-			label = "Recall " + person.name
-		elif target.kind in Rules.SALVAGE and not target.amount:
-			label = Rules.RESOURCES[target.kind].name + "  ·  Wait for the next gale"
-		else:
-			label = resource_action(target.kind)
-			if target.kind in Rules.SALVAGE:
-				label += "  ·  %d %s" % [target.amount, Rules.RESOURCES[Rules.cargo_kind(target.kind)].name.to_lower()]
+		return {"target": target, "label": _gather_label(s, target) + "  ·  Hold for menu", "gather": true}
 	else:
 		label = Rules.BUILDINGS[target.kind].name
 	return {"target": target, "label": label}
+
+
+static func _gather_label(s: Dictionary, node: Dictionary) -> String:
+	var person: Variant = Rules.worker(s, node)
+	if person:
+		return "Recall " + person.name
+	if node.has("ripeAt"):
+		return Rules.PLANTS[node.kind].name + "  ·  " + growth_label(s, node)
+	if node.kind == "bloom":
+		var title := resource_action(node.kind) if node.amount else "Cinder bloom"
+		return title + "  ·  " + bloom_label(s, node)
+	if node.kind in Rules.SALVAGE and not node.amount:
+		return Rules.RESOURCES[node.kind].name + "  ·  Wait for the next gale"
+	var label := resource_action(node.kind)
+	if node.kind in Rules.PLANTS or node.kind in Rules.SALVAGE:
+		label += "  ·  %d %s" % [node.amount, Rules.RESOURCES[Rules.cargo_kind(node.kind)].name.to_lower()]
+	return label
 
 
 static func growth_label(s: Dictionary, plant: Dictionary) -> String:
@@ -134,6 +135,8 @@ static func bloom_label(s: Dictionary, plant: Dictionary) -> String:
 
 
 static func resource_action(kind: String) -> String:
+	if kind == "ashroot":
+		return "Pick Ashroot shoots"
 	var resource: Dictionary = Rules.RESOURCES[kind]
 	return resource.verb + " " + resource.name.to_lower()
 
@@ -229,64 +232,92 @@ static func construction(s: Dictionary, defenses := false, free_build := false) 
 	var result := []
 	var hero := Rules.hero_data(s)
 	var prey := prey_name(s.map)
-	var kinds := DEFENSES
-	if not defenses:
-		kinds = ["farm", "tower", "barracks", "archery", "house", "fishery"]
-		if hero.has("building"):
-			kinds.append(hero.building)
-		kinds.append_array(["tavern", "windmill", "hunting_hut", "mill", "quarry", "woodcutter_hut", "campfire", "shrine", "chapel", hero.altar])
-		kinds.append_array(Rules.COMMON_ALTARS)
-	for kind: String in kinds:
-		if Rules.research_lock(s, kind):
-			continue
+	var sections := DEFENSES if defenses else {
+		"Food": ["farm", "windmill", "fishery", "hunting_hut"],
+		"Military": ["tower", "barracks", "archery", "chapel"],
+		"Settlement": ["house", "campfire", "tavern"],
+		"Industry": ["woodcutter_hut", "mill", "quarry"] + ([hero.building] if hero.has("building") else []),
+		"Faith": ["shrine", hero.altar] + Rules.COMMON_ALTARS,
+	}
+	for section: String in sections:
+		for kind: String in sections[section]:
+			if Rules.research_lock(s, kind):
+				continue
+			result.append(_building(s, kind, section, prey, free_build))
 
-		var definition: Dictionary = Rules.BUILDINGS[kind]
-		var cost := Rules.build_cost(kind, free_build)
-		var issue := Rules.locked(s, kind)
-		if issue.is_empty():
-			issue = Rules.missing(s, cost)
-		var detail: String = definition.text
-		if definition.has("health"):
-			detail = "%d health. " % definition.health + detail
-		match kind:
-			"barracks": detail = detail % Rules.troop_limit(s, "guard")
-			"archery": detail = detail % Rules.troop_limit(s, "archer")
-			"tower", "stone_tower": detail = detail % prey
-			"rune_tower": detail = detail % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]
-			"hunting_hut": detail = detail % ("lizards and fallen crabs" if Rules.is_ashlands(s.map) else prey)
-			"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
-			"forge":
-				if Rules.is_ashlands(s.map):
-					detail += " Build beside magma to fire %d%% faster." % Rules.MAGMA_HASTE
-			"chapel": detail = detail % Rules.troop_limit(s, "priest")
-			"house": detail = detail % Rules.cottage_beds(s)
-			"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
-			"woodcutter_hut": detail = detail % [Rules.WOODCUTTER_BONUS, Rules.WOODCUTTER_RADIUS / Rules.TILE]
-			"windmill": detail = detail % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS]
-			"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
-			"mercy_altar", "wrath_altar": detail = detail % Rules.altar_strength(s, kind)
-			"farm":
-				var seconds := roundi(Rules.HARVEST_TIME / Rules.multiplier(s, Rules.Tech.IRRIGATION))
-				detail = detail % [String.num(Rules.harvest(s)).trim_suffix(".0"), seconds]
-		result.append(row(definition.name, "place", {
-			"kind": kind, "detail": detail, "cost": cost, "issue": issue
-		}))
-		if kind == "farm":
-			for crop: String in Rules.PLANTS:
-				var count: int = s.hearth.get("saplings", {}).get(crop, 0)
-				if not count:
-					continue
-				var plant: Dictionary = Rules.PLANTS[crop]
-				var description := "Opens for %ds at the next fall of cinders." % Rules.BLOOM_SECONDS
-				if crop != "bloom":
-					description = "Pick %d food after %ds." % [plant.food, plant.seconds]
-				if crop == "ashroot":
-					description += " Plant near magma to lure crabs."
-				result.append(row("Plant " + Rules.RESOURCES[crop].name.to_lower(), "place", {
-					"kind": crop, "value": "× %d" % count,
-					"detail": ("Plant on open ground. " if free_build else "Use one sapling on open ground. ") + description
-				}))
+	if not defenses and not Rules.research_lock(s, "farm"):
+		_saplings(s, result, free_build)
 	return result
+
+
+static func _building(s: Dictionary, kind: String, section: String, prey: String, free_build: bool) -> Dictionary:
+	var definition: Dictionary = Rules.BUILDINGS[kind]
+	var cost := Rules.build_cost(kind, free_build)
+	var issue := Rules.locked(s, kind)
+	if issue.is_empty():
+		issue = Rules.missing(s, cost)
+	var detail: String = definition.text
+	if definition.has("health"):
+		detail = "%d health. " % definition.health + detail
+	match kind:
+		"barracks": detail = detail % Rules.troop_limit(s, "guard")
+		"archery": detail = detail % Rules.troop_limit(s, "archer")
+		"tower", "stone_tower": detail = detail % prey
+		"rune_tower": detail = detail % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]
+		"hunting_hut": detail = detail % ("lizards and fallen crabs" if Rules.is_ashlands(s.map) else prey)
+		"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
+		"forge":
+			if Rules.is_ashlands(s.map):
+				detail += " Build beside magma to fire %d%% faster." % Rules.MAGMA_HASTE
+		"chapel": detail = detail % Rules.troop_limit(s, "priest")
+		"house": detail = detail % Rules.cottage_beds(s)
+		"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
+		"woodcutter_hut": detail = detail % [Rules.WOODCUTTER_BONUS, Rules.WOODCUTTER_RADIUS / Rules.TILE]
+		"windmill": detail = detail % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS]
+		"quarry": detail = detail % Rules.Tech.NODES[Rules.Tech.QUARRYING].bonus
+		"mercy_altar", "wrath_altar": detail = detail % Rules.altar_strength(s, kind)
+		"farm":
+			var seconds := roundi(Rules.HARVEST_TIME / Rules.multiplier(s, Rules.Tech.IRRIGATION))
+			detail = detail % [String.num(Rules.harvest(s)).trim_suffix(".0"), seconds]
+	return row(definition.name, "place", {
+		"section": section, "kind": kind, "detail": detail, "cost": cost, "issue": issue
+	})
+
+
+static func _saplings(s: Dictionary, result: Array, free_build: bool) -> void:
+	for crop: String in Rules.PLANTS:
+		var count: int = s.hearth.get("saplings", {}).get(crop, 0)
+		if not count:
+			continue
+		var plant: Dictionary = Rules.PLANTS[crop]
+		var description := "Opens for %ds at the next fall of cinders." % Rules.BLOOM_SECONDS
+		if crop != "bloom":
+			description = "Pick %d food after %ds." % [plant.food, plant.seconds]
+		if crop == "ashroot":
+			description += " Plant near magma to lure crabs."
+		result.append(row("Plant " + Rules.RESOURCES[crop].name.to_lower(), "place", {
+			"section": "Saplings", "kind": crop, "value": "× %d" % count,
+			"detail": ("Plant on open ground. " if free_build else "Use one sapling on open ground. ") + description
+		}))
+
+
+static func build_sections(rows: Array) -> Dictionary:
+	var groups := {}
+	for i in rows.size():
+		groups.get_or_add(rows[i].section, []).append(i)
+	return groups
+
+
+static func build_neighbor(rows: Array, index: int, direction: Vector2i) -> int:
+	var groups := build_sections(rows)
+	var section: String = rows[index].section
+	var current: Array = groups[section]
+	var column := current.find(index)
+	if direction.x:
+		return current[posmod(column + direction.x, current.size())]
+	var next := posmod(groups.keys().find(section) + direction.y, groups.size())
+	var choices: Array = groups.values()[next]
+	return choices[mini(column, choices.size() - 1)]
 
 
 static func departure(s: Dictionary) -> String:
@@ -584,6 +615,9 @@ static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 	if node.kind == "quarry":
 		choices.append(row("Leave the quarry", ""))
 		return choices
+	if node.kind not in Rules.PLANTS:
+		choices.append(row("Leave", ""))
+		return choices
 	choices.append(row("Leave it growing", ""))
 	var chance := "%d%% sapling chance" % (Rules.SAPLING_CHANCE * 100)
 	choices.append(row("Transplant" if node.kind in ["ashroot", "bloom"] else "Uproot", "uproot", {
@@ -699,6 +733,7 @@ static func menu(ui: RefCounted) -> Array:
 			choices.append(row("Leave the Tavern", ""))
 			return choices
 		"plant": return gather_choices(s, ui.plant)
+		"resource": return gather_choices(s, ui.resource)
 		"quarry": return gather_choices(s, ui.quarry)
 		"farm": return farm_choices(s, ui.farm)
 		"visitor":

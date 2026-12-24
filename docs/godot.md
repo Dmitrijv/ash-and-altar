@@ -33,6 +33,12 @@ Use the **mouse wheel** or **+ / −** to zoom while scouting, playing or placin
 
 **Settings → World zoom** offers 90%, 100%, 125%, 150% and 200%. The game remembers the selection across journeys. The default is 100%. Existing Wide and Close settings carry over as 100% and 200%. The HUD stays the same size, and night sight stays the same distance.
 
+## Gathering
+
+Stand by a tree, stone, relic, plant or salvage site and tap **E / A / Cross** to send the first idle settler. Tap again to recall them before pickup. Hold for 0.35 seconds at either game speed to choose a settler or see other options. Clicking and holding the on-screen prompt works the same way.
+
+At Ashroot, a tap picks the shoots and leaves the root to regrow. Hold to choose **Dig up root** instead.
+
 ## Frostmere
 
 Three narrow land bridges connect the island to the outer forest. Build a Fisherman's Hut on a spring bank. The first weather change brings snow. During snowfall, casts progress twice as fast from shore and by boat. Leave a settler free to collect the extra fish.
@@ -65,7 +71,9 @@ At 1:30, 3:30 and 5:30 each day, a magma crab can emerge in safe daylight. It ne
 
 ## Forward Campfire
 
-Open **Build** after lighting the hearth. The mint outline shows the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.
+Open **Build** after lighting the hearth. Move up or down between sections and left or right between icons. Use **C / M**, the shoulder buttons or the tab names to switch between Buildings and Fortifications. An exclamation mark means the building is unavailable. Focus it to see why.
+
+Choose a site to see the mint outline of the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.
 
 Place a Forward Campfire on one open tile inside the mint outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot.
 
@@ -89,7 +97,7 @@ Switching a crop preserves progress. Changing away from wheat or recalling a far
 
 ## Fortifications
 
-In **Build**, select **Fortifications** with **D** or **RB / R1**. Confirm each wall, gate or bridge tile, then go back to choose another piece. Close Build to let settlers start work. A wall or bridge section costs one timber or one stone. A gate costs two.
+In **Build**, select **Fortifications** with **M** or **RB / R1**. Confirm each wall, gate or bridge tile, then go back to choose another piece. Close Build to let settlers start work. A wall or bridge section costs one timber or one stone. A gate costs two.
 
 A Watchtower costs four timber and a Stone Tower costs four stone. The Watchtower is also available under **Buildings**. All towers occupy one tile, join walls and gates of either material, allow passage and give the same lookout range.
 
@@ -111,13 +119,13 @@ Open **Pause → Field Guide → Combat** for the selected hero's four abilities
 
 The Warden can Snare a pack, then close in for extra damage with Briar Cut. The Ember's Sear pierces a line and hits harder inside Firebreak. The Cantor can draw enemies together with Vortex, stop them with Toll and chain Fork through four targets.
 
-Every six enemy kills fill the golden meter, including kills by troops and defenses. Trigger the ultimate with **4 / LT + Y / L2 + Triangle**. Stampede follows the Warden, Starfall tracks the Ember's nearest visible foes between impacts, and Requiem heals allies while striking enemies around the Cantor. Kills during an ultimate count toward the next one. Charge carries over between waves. A cast with no valid target keeps its charge or cooldown.
+The ultimate icon brightens with each enemy kill, including kills by troops and defenses. After six kills the icon is fully visible. Two gold highlights circle its border when the ultimate is ready. Trigger the ultimate with **4 / LT + Y / L2 + Triangle**. Stampede follows the Warden, Starfall tracks the Ember's nearest visible foes between impacts, and Requiem heals allies while striking enemies around the Cantor. Kills during an ultimate count toward the next one. Charge carries over between waves. A cast with no valid target keeps its charge or cooldown.
 
-Step out of the red circles or dodge with **Shift / B / Circle** as the inner ring reaches the edge. Snare and Vortex interrupt a windup. Expect a flanking pack twelve seconds after the second wave on nights 5, 10 and 14. The Hollow King's slam gets faster and wider at half health.
+Step out of the red circles or dodge with **Shift / B / Circle** as the inner ring reaches the edge. With a mouse, move to the bottom left and click **Dodge**. Snare and Vortex interrupt a windup. Expect a flanking pack twelve seconds after the second wave on nights 5, 10 and 14. The Hollow King's slam gets faster and wider at half health.
 
 ## Rally
 
-Tap **R**, click the left stick (**L3**) or tap the pennant beside the combat bar to call free troops. Tap again to send them home.
+Tap **R** or click the left stick (**L3**) to call free troops. With a mouse, move to the bottom left and click **Rally**. Tap again to send them home.
 
 Hold for 0.35 seconds at either game speed to call everyone, including tower crews, campfire defenders and hunters. Let go when the horn sounds. Troops keep following you, even after opening a menu or loading a save. Gold rings mark responding troops. Towers lose their lookout and combat bonuses. Priests finish praying before they join you.
 

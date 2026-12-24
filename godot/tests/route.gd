@@ -119,6 +119,11 @@ func _keys(keys: Array) -> void:
 			_tick(1, 0.04)
 
 
+func _wait_for_journey() -> void:
+	if app.overlay.loading:
+		await app.journey_ready
+
+
 func _shot(label: String, panel: String = "") -> void:
 	_tick(1, 0.04)
 	_expect(ui.panel == panel, label)
@@ -197,6 +202,7 @@ func _settle() -> void:
 		_pad([RB, RB, RB, RB])
 	await _shot("heroes", "select")
 	_pad([A])
+	await _wait_for_journey()
 	_expect(ui.game.get("seed") == 471064 and ui.game.hero.kind == "ember", "Ember 471064")
 	_expect(ui.game.map.get("biome", "valley") == region, "selected region")
 	_expect(Rules.map_size(ui.game.map) == Rules.LARGE_MAP, "default to Large")
@@ -271,6 +277,7 @@ func _survive() -> void:
 	await _shot("continue", "title")
 	_expect(ui.rows[0].name == "Continue", "Continue available after relaunch")
 	_pad([A])
+	await _wait_for_journey()
 	await _shot("resumed")
 	_expect(ui.game.map.get("biome", "valley") == region, "resume in the selected region")
 	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
@@ -298,7 +305,7 @@ func _campaign() -> void:
 	_expect(s.people.size() == 5 and s.weather == first, "first weather and welcome")
 	await _shot(first)
 	_pad([LB, UP, A, B])
-	_pad([X, DOWN, DOWN, DOWN, A, A])
+	_pad([X, DOWN, RIGHT, RIGHT, A, A])
 	_wait_for_building("archery")
 	_pad([LB, DOWN, DOWN, DOWN, DOWN, DOWN])
 	if region == "salt_coast":
@@ -340,7 +347,7 @@ func _campaign() -> void:
 			if region == "salt_coast" and not Rules.worker(s, s.buildings[1]) and Rules.idle_person(s):
 				_pad([LB, A])
 			if dawn in [2, 3, 5]:
-				_pad([X, DOWN, DOWN, DOWN, DOWN, DOWN, A, A])
+				_pad([X, UP, UP, A, A])
 				_wait_for_building("forge")
 				if dawn == 2:
 					await _shot("forge")
@@ -399,13 +406,22 @@ func _finish() -> void:
 	_expect(ui.rows[0].name == "Continue", "title after victory")
 
 	if phase == "all":
-		_pad([DOWN, A, LB, A, MENU, UP, UP, A])
+		_pad([DOWN, A, LB, A])
+		if rendered:
+			app.controller_changed(0, false)
+		await _wait_for_journey()
+		if rendered:
+			_expect(ui.panel == "pause", "disconnect during loading pauses the new journey")
+		else:
+			_pad([MENU])
+		_pad([UP, UP, A])
 		_expect(ui.panel == "title" and ui.journeys.size() == 2, "new journey keeps the first settlement")
 		_expect(ui.journeys[0].map_size == Rules.SMALL_MAP and ui.journeys[1].map_size == Rules.LARGE_MAP,
 				"journeys retain independent map sizes")
 		_pad([DOWN, DOWN, A, DOWN])
 		await _shot("journeys", "journeys")
 		_pad([A])
+		await _wait_for_journey()
 		_expect(ui.game.get("endless", false) and ui.game.hero.kind == "ember", "load the older journey")
 		_expect(ui.game.map.get("biome", "valley") == region, "load the older region")
 		_expect(Rules.map_size(ui.game.map) == Rules.LARGE_MAP, "load the older map size")

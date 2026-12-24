@@ -76,6 +76,7 @@ static func run() -> Array:
 	journeys(errors)
 	placement(errors)
 	resource_targets(errors)
+	gather_input(errors)
 	menu_sounds(errors)
 	choices(errors)
 	hud(errors)
@@ -795,7 +796,7 @@ static func cantor(errors: Array) -> void:
 			errors.append("Select the Cantor with keyboard or gamepad")
 			return
 		actions(ui, ["accept", "council", "left", "accept", "build"])
-		var initial := ["tower", "barracks", "archery", "house", "campfire", "shrine", "chapel"] + Rules.COMMON_ALTARS
+		var initial := ["tower", "barracks", "archery", "chapel", "house", "campfire", "shrine"] + Rules.COMMON_ALTARS
 		if ui.panel != "build" or ui.rows.map(func(row): return row.kind) != initial:
 			errors.append("Only starter buildings should appear while Call to arms is in progress")
 			return
@@ -803,7 +804,7 @@ static func cantor(errors: Array) -> void:
 		ui.game.stock.stone = 4
 		for tick in Rules.Tech.NODES[0].seconds * 30:
 			Rules.step(ui.game)
-		actions(ui, ["build", "up", "up", "up", "accept", "accept"])
+		actions(ui, ["build", "up", "right", "accept", "accept"])
 		if ui.panel or Rules.hero_altar(ui.game) or not ui.game.sites:
 			errors.append("Bell Altar should start as a construction site")
 			return
@@ -955,6 +956,77 @@ static func resource_targets(errors: Array) -> void:
 		errors.append("Replanting shifted a worker to the wrong bush")
 
 
+static func gather_input(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	var input := Controls.new(ui)
+	ui.start_fresh("warden", 42)
+	_tap(input, KEY_E)
+	ui.speed = 2
+	var s := ui.game
+	var bush: Dictionary = Rules.find_work(s, "berries")
+	var tree: Dictionary = Rules.find_work(s, "wood")
+	s.hero.x = bush.x
+	s.hero.y = bush.y
+	s.news.clear()
+	s.sounds.clear()
+	var message: String = s.message
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_E
+	key.pressed = true
+	input.handle(key)
+	input.poll(Controller.GATHER_HOLD - 0.01)
+	if ui.panel or Rules.worker(s, bush):
+		errors.append("A pending E press should not assign or open the menu at double speed")
+	key.pressed = false
+	input.handle(key)
+	if ui.panel or s.people[0].job != bush.id or s.news or s.message != message or s.sounds != ["confirm"]:
+		errors.append("Tapping E should send one settler with just a confirmation sound")
+	_tap(input, KEY_E)
+	if Rules.worker(s, bush):
+		errors.append("A second tap should recall the gatherer")
+
+	key.pressed = true
+	input.handle(key)
+	s.hero.x = tree.x
+	s.hero.y = tree.y
+	key.pressed = false
+	input.handle(key)
+	if ui.panel or Rules.worker(s, tree) or Rules.worker(s, bush):
+		errors.append("Moving to a different resource should cancel a pending tap")
+
+	var button := InputEventJoypadButton.new()
+	button.button_index = JOY_BUTTON_A
+	button.pressed = true
+	input.handle(button)
+	input.poll(Controller.GATHER_HOLD)
+	button.pressed = false
+	input.handle(button)
+	if ui.panel != "resource" or Rules.worker(s, tree) or ui.rows.size() != 2 or not is_same(ui.rows[0].target, tree):
+		errors.append("Holding A should open the exact tree's menu without assigning on release")
+		return
+	s.news.clear()
+	actions(ui, ["build", "accept"])
+	if ui.panel or s.people[1].job != tree.id or s.news:
+		errors.append("Choose a different worker for the tree without an assignment notice")
+
+	s.hero.x = bush.x
+	s.hero.y = bush.y
+	button.pressed = true
+	input.handle(button)
+	input.disconnected(button.device)
+	button.pressed = false
+	input.handle(button)
+	input.poll(Controller.GATHER_HOLD)
+	if ui.panel != "pause" or Rules.worker(s, bush):
+		errors.append("Disconnecting should cancel a pending resource interaction")
+	ui.back()
+	for person in Rules.idle(s):
+		Rules.assign(s, Rules.find_work(s, "wood"), person.id)
+	_tap(input, KEY_E)
+	if ui.panel or ui.error_text != "No idle settlers" or Rules.worker(s, bush):
+		errors.append("Tapping with no idle workers should explain why gathering failed")
+
+
 static func menu_sounds(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
 	actions(ui, ["down", "down", "accept", "accept", "up", "accept"])
@@ -984,7 +1056,7 @@ static func choices(errors: Array) -> void:
 		errors.append("An offering should play the altar sound without a menu confirmation")
 	ui.action("back")
 	s.stock.wood = 0
-	actions(ui, ["build", "down", "accept"])
+	actions(ui, ["build", "right", "accept"])
 	if ui.panel != "build" or ui.index != 1 or not ui.error_time or s.buildings.size() != 1:
 		errors.append("Blocked construction must remain focusable")
 	for p: Dictionary in s.people:

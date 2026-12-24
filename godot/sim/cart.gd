@@ -80,7 +80,7 @@ static func dispatch(s: Dictionary, cart: Dictionary, pull_id := 0, push_id := 0
 	for person in [puller, helper]:
 		person.job = cart.id
 		person.work = 0.0
-	announce(s, "%s and %s  ·  %s" % [puller.name, helper.name, LOADS[cart.id].name])
+	s.sounds.append("confirm")
 	return ""
 
 

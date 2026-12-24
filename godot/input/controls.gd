@@ -35,15 +35,17 @@ static func stick(x: float, y: float) -> Dictionary:
 	return {"x": x * strength / magnitude, "y": y * strength / magnitude}
 
 
-func clear() -> void:
+func clear(keep_device := false) -> void:
 	held.clear()
 	axes.clear()
 	aim_axes.clear()
 	ui.aim_stick = Vector2.ZERO
 	ui.clear_attack()
 	ui.clear_rally_press()
+	ui.clear_gather_press()
 	grab = Vector2.INF
-	device = -1
+	if not keep_device:
+		device = -1
 	direction = ""
 	ui.move = stick(0, 0)
 
@@ -114,6 +116,8 @@ func activate_pad(id: int) -> void:
 			if key.begins_with("pad/"):
 				if key == ui.rally_source:
 					ui.clear_rally_press()
+				if key == ui.gather_source:
+					ui.clear_gather_press()
 				if key == ui.attack_source:
 					ui.clear_attack()
 				held.erase(key)
@@ -133,6 +137,8 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 		held.erase(key)
 		if name == "rally":
 			ui.release_rally(key)
+		elif name == "accept":
+			ui.finish_gather(key)
 		elif name == "attack":
 			ui.release_attack(key)
 		elif visit:
@@ -164,12 +170,18 @@ func button(name: String, event: InputEvent, pad: bool) -> void:
 				name = ZOOM_CHORDS.get(name, name)
 			if not ui.panel:
 				name = SKILL_CHORDS.get(name, name)
+	_press(name, key)
+
+
+func _press(name: String, key: String, pos := Vector2.INF) -> void:
 	if name == "rally":
 		ui.begin_rally(key)
 	elif name == "attack":
 		ui.begin_attack(key)
+	elif name == "accept" and not ui.panel:
+		ui.interact(key)
 	else:
-		ui.action(name)
+		ui.action(name, pos)
 
 
 func movement() -> void:
@@ -194,6 +206,7 @@ func movement() -> void:
 
 func poll(dt: float) -> void:
 	ui.advance_rally(dt)
+	ui.advance_gather(dt)
 	if ui.on_research_tab():
 		ui.research_map.advance(dt)
 	pointer_idle += dt
@@ -233,6 +246,12 @@ func pointer(event: InputEventMouse) -> void:
 			return
 		if event.button_index == MOUSE_BUTTON_LEFT and ui.rally_source == "mouse":
 			ui.release_rally("mouse")
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT and ui.gather_source == "mouse":
+			if CANVAS.has_point(event.position):
+				ui.finish_gather("mouse")
+			else:
+				ui.clear_gather_press()
 			return
 		if event.button_index != MOUSE_BUTTON_LEFT or grab == Vector2.INF:
 			return
@@ -278,11 +297,7 @@ func pointer(event: InputEventMouse) -> void:
 		if hit.has("index"):
 			ui.focus(hit.index)
 		if event is InputEventMouseButton:
-			var action: String = hit.get("action", "accept")
-			if action == "rally":
-				ui.begin_rally("mouse")
-			else:
-				ui.action(action, event.position)
+			_press(hit.get("action", "accept"), "mouse", event.position)
 		return
 	var can_attack: bool = not ui.panel and ui.game and ui.game.hearth
 	Input.set_default_cursor_shape(Input.CURSOR_CROSS if can_attack else Input.CURSOR_ARROW)

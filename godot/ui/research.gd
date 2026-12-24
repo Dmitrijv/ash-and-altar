@@ -2,6 +2,7 @@ extends RefCounted
 
 const Paint = preload("res://ui/paint.gd")
 const Rules = preload("res://sim/rules.gd")
+const Menus = preload("res://ui/menus.gd")
 const Tech = Rules.Tech
 const Map = preload("res://ui/research_map.gd")
 const SKY = preload("res://art/research-sky.png")
@@ -10,28 +11,8 @@ const FISHING_ICONS = preload("res://art/fishing-icons.svg")
 const ASHLANDS_ICONS = preload("res://art/ashlands-icons.svg")
 const INDUSTRY_ICONS = preload("res://art/industry-icons.svg")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
-const GOLD = Color("ffda91")
-const PEARL = Color("e6eaf0")
 const LEARNED = Color("7fe3ab")
-const LOCKED = Color("a6b5c5")
-const INK = Color("081422")
-const DIVIDER = Color("36516a")
 const BLUE = Color("82d5ff")
-static var _face := _frame(Color("0b1a2b"), DIVIDER)
-static var _focus := _frame(Color("342a1d"), GOLD, 2, 10)
-static var _learned := _frame(Color("113c35"), Color("51bc89"))
-static var _active := _frame(Color("123855"), BLUE, 2, 6)
-
-
-static func _frame(fill: Color, rim: Color, width := 1, glow := 0) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = fill
-	style.border_color = rim
-	style.set_border_width_all(width)
-	style.set_corner_radius_all(5)
-	style.shadow_size = glow
-	style.shadow_color = Color(rim, 0.24)
-	return style
 
 
 static func draw(c: Paint) -> void:
@@ -42,7 +23,7 @@ static func draw(c: Paint) -> void:
 	var route := {}
 	_trace(selected.tech, route)
 	c.draw_texture_rect(SKY, Rect2(0, 0, 1280, 720), false)
-	c.gradient(Map.VIEW, Color("0d263ec9"), Color("081b30bc"), true)
+	c.draw_rect(Map.VIEW, Color(Paint.INK, 0.7))
 
 	# Draw the selected path last where branches share a stretch of wire.
 	for row: Dictionary in ui.rows:
@@ -50,11 +31,11 @@ static func draw(c: Paint) -> void:
 			continue
 		var tint := _tint(s, row.tech)
 		for parent: int in Tech.NODES[row.tech].needs:
-			var color := tint if parent in s.tech else tint.lerp(DIVIDER, 0.68)
+			var color := tint if parent in s.tech else tint.lerp(Paint.LINE, 0.68)
 			_link(c, parent, row.tech, color)
 	for id: int in route:
 		for parent: int in Tech.NODES[id].needs:
-			_link(c, parent, id, GOLD)
+			_link(c, parent, id, Paint.GOLD)
 	for i in ui.rows.size():
 		_node(c, i, project)
 	_edges(c, ui.research_map.offset)
@@ -63,7 +44,7 @@ static func draw(c: Paint) -> void:
 
 
 static func _edges(c: Paint, offset: Vector2) -> void:
-	var fade := Color("061221bc")
+	var fade := Color(Paint.INK, 0.75)
 	var clear := Color(fade, 0)
 	c.gradient(Rect2(0, 60, 1280, 24), fade, clear)
 	c.gradient(Rect2(0, 556, 1280, 24), clear, fade)
@@ -123,9 +104,7 @@ static func _wire(c: Paint, a: Vector2, b: Vector2, turn: float, color: Color) -
 		for i in 9:
 			points.append((bottom - dy).bezier_interpolate(bottom - dy * 0.4, bottom + dx * 0.4, bottom + dx, i / 8.0))
 	points.append(b)
-	if color == GOLD:
-		c.draw_polyline(points, Color(GOLD, 0.16), 7, true)
-	c.draw_polyline(points, color, 2.5 if color == GOLD else 1.5, true)
+	c.draw_polyline(points, color, 3 if color == Paint.GOLD else 1.5, true)
 
 
 static func _node(c: Paint, index: int, project: Dictionary) -> void:
@@ -144,31 +123,35 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 	var learned: bool = id in ui.game.tech
 	var active: bool = project.get("id") == id
 	var tint := _tint(ui.game, id)
-	var frame := _face
-	var label := PEARL
+	var fill := Paint.SURFACE
+	var border := tint
+	var label := Paint.CREAM
 	if focused:
-		frame = _focus
-		label = GOLD
+		fill = Paint.FOCUS
+		border = Paint.GOLD
+		label = Paint.GOLD
 	elif learned:
-		frame = _learned
+		fill = Color("16332b")
+		border = LEARNED
 		label = LEARNED
 	elif active:
-		frame = _active
+		fill = Color("152f3d")
+		border = BLUE
 		label = BLUE
-	else:
-		frame.border_color = tint.lerp(INK, 0.48) if row.locked else tint
-		frame.bg_color = INK if row.locked else INK.lerp(tint, 0.11)
-		if row.locked:
-			label = LOCKED
+	elif row.locked:
+		fill = Paint.INK
+		border = Paint.LINE
+		label = Paint.MUTED
 
-	c.draw_style_box(frame, rect)
-	c.gradient(rect.grow(-3), Color(frame.border_color, 0.14), Color(frame.border_color, 0), true)
-	var picture := Rect2(x + 6, y + 6, h - 12, h - 12)
+	c.draw_rect(rect, border)
+	c.draw_rect(rect.grow(-1), fill)
+	if focused:
+		c.box(x, y, 4, h, Paint.GOLD)
+	var picture := Rect2(x + 8, y + 7, 40, 40)
 	var modulate := Color("aab6c6") if row.locked and not focused else Color.WHITE
 	c.draw_texture_rect_region(_icons(ui.game, id), picture, Map.icon(ui.game.hero.kind, id), modulate)
-	c.draw_rect(picture, Color(frame.border_color, 0.65), false)
-	c.text(row.name, x + 61, mid, 29, label, HORIZONTAL_ALIGNMENT_LEFT, false, w - 99)
-	var p := Vector2(rect.end.x - 22, mid)
+	c.text(row.name, x + 56, mid, Paint.BODY, label, HORIZONTAL_ALIGNMENT_LEFT, w - 88)
+	var p := Vector2(rect.end.x - 16, mid)
 	if learned:
 		var tick := PackedVector2Array([p + Vector2(-7, 0), p + Vector2(-2, 5), p + Vector2(7, -6)])
 		c.draw_polyline(tick, LEARNED, 3, true)
@@ -177,16 +160,13 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 		var fraction: float = 1.0 - project.remaining / Tech.NODES[id].seconds
 		c.box(x + 4, rect.end.y - 5, (w - 8) * fraction, 3, BLUE)
 	elif row.locked:
-		var metal := GOLD if focused else tint.lerp(LOCKED, 0.5)
+		var metal := Paint.GOLD if focused else tint.lerp(Paint.MUTED, 0.5)
 		c.draw_arc(p + Vector2.UP, 4, PI, TAU, 12, metal, 2, true)
 		c.box(p.x - 6, p.y - 1, 12, 9, metal)
-		c.box(p.x - 1, p.y + 1, 2, 4, frame.bg_color)
+		c.box(p.x - 1, p.y + 1, 2, 4, fill)
 	else:
-		c.diamond(p.x, p.y, 7, GOLD if focused else tint)
-		c.diamond(p.x, p.y, 4, frame.bg_color)
-	if focused:
-		c.diamond(x, mid, 6, GOLD)
-		c.diamond(x + w, mid, 6, GOLD)
+		c.diamond(p.x, p.y, 7, border)
+		c.diamond(p.x, p.y, 4, fill)
 	ui.targets.append({"index": index, "rect": rect.intersection(Map.VIEW)})
 
 
@@ -199,23 +179,25 @@ static func _icons(s: Dictionary, id: int) -> Texture2D:
 
 
 static func _header(c: Paint, s: Dictionary) -> void:
-	c.box(0, 0, 1280, 60, INK)
-	c.box(0, 59, 1280, 1, DIVIDER)
-	c.hint("council", "", 33, 30, true)
-	c.hint("map", "", 465, 30, true)
-	c.text("Research", 156, 31, 26, GOLD, CENTER, true)
-	c.text("Work", 282, 31, 22, Paint.MUTED, CENTER, true)
-	c.text("People", 394, 31, 22, Paint.MUTED, CENTER, true)
-	c.action_target(Rect2(231, 7, 102, 48), "map")
-	c.action_target(Rect2(334, 7, 120, 48), "council")
-	c.box(84, 57, 144, 3, GOLD)
-	c.text("%d / %d learned" % [s.tech.size(), Tech.NODES.size()], 656, 24, 26, PEARL, CENTER)
-	c.box(563, 43, 186, 3, DIVIDER)
-	c.box(563, 43, 186.0 * s.tech.size() / Tech.NODES.size(), 3, LEARNED)
+	c.box(0, 0, 1280, 60, Paint.INK)
+	c.box(0, 59, 1280, 1, Paint.LINE)
+	c.hint("council", "", 32, 30, true)
+	c.hint("map", "", 480, 30, true)
+	for i in Menus.TABS.size():
+		var left := 96 + i * 120
+		var active := i == c.ui.tab
+		c.text(Menus.TABS[i], left + 60, 30, Paint.LABEL, Paint.GOLD if active else Paint.MUTED, CENTER)
+		if active:
+			c.box(left, 57, 120, 3, Paint.GOLD)
+		else:
+			c.ui.targets.append({"rect": Rect2(left, 0, 120, 60), "tab": i})
+	c.text("%d / %d learned" % [s.tech.size(), Tech.NODES.size()], 656, 24, Paint.BODY, Paint.CREAM, CENTER)
+	c.box(568, 44, 176, 3, Paint.LINE)
+	c.box(568, 44, 176.0 * s.tech.size() / Tech.NODES.size(), 3, LEARNED)
 	var x := 860
 	for kind: String in ["wood", "stone", "food", "relic"]:
 		c.icon(kind, x, 30)
-		c.text(str(floori(s.stock[kind])), x + 23, 31, 31, PEARL, HORIZONTAL_ALIGNMENT_LEFT, false, 60)
+		c.text(str(floori(s.stock[kind])), x + 24, 30, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 56)
 		x += 104
 
 
@@ -224,40 +206,39 @@ static func _details(c: Paint, row: Dictionary, project: Dictionary) -> void:
 	var id: int = row.tech
 	var branch: String = Map.NODES[id].get("branch", Rules.hero_data(s).name)
 	var tint := _tint(s, id)
-	c.box(0, 580, 1280, 140, INK)
-	c.gradient(Rect2(0, 581, 854, 79), Color(tint, 0.1), Color(tint, 0), true)
-	c.box(0, 580, 1280, 1, DIVIDER)
-	c.box(32, 660, 1216, 1, Color("233749"))
+	c.box(0, 580, 1280, 140, Paint.INK)
+	c.box(0, 580, 1280, 1, Paint.LINE)
+	c.box(32, 660, 1216, 1, Paint.LINE)
 	c.draw_texture_rect_region(_icons(s, id), Rect2(32, 592, 56, 56), Map.icon(s.hero.kind, id))
-	c.text(row.name, 108, 605, 26, GOLD, HORIZONTAL_ALIGNMENT_LEFT, true)
-	var edge := 108 + c.serif.get_string_size(row.name, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x
-	c.diamond(edge + 20, 604, 4, tint)
-	c.text(branch, edge + 34, 605, 25, tint)
-	c.text(row.detail, 108, 637, 26, PEARL, HORIZONTAL_ALIGNMENT_LEFT, false, 722)
-	c.box(854, 592, 1, 56, DIVIDER)
+	c.text(row.name, 104, 604, Paint.LABEL, Paint.GOLD)
+	var edge := 104 + c.width(row.name, Paint.LABEL)
+	c.box(edge + 16, 596, 1, 16, Paint.LINE)
+	c.text(branch, edge + 32, 604, Paint.BODY, tint)
+	c.text(row.detail, 104, 636, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 736)
+	c.box(864, 592, 1, 56, Paint.LINE)
 	var studying: bool = project.get("id") == id
 	if id in s.tech:
-		c.text("Learned", 1051, 619, 31, LEARNED, CENTER)
+		c.text("Learned", 1056, 620, Paint.LABEL, LEARNED, CENTER)
 	elif studying:
-		c.text("Researching   ·   %ds left" % ceili(project.remaining), 1051, 605, 29, GOLD, CENTER)
-		c.text("Paused in menus", 1051, 637, 25, Paint.MUTED, CENTER)
+		c.text("Researching   ·   %ds left" % ceili(project.remaining), 1056, 604, Paint.LABEL, Paint.GOLD, CENTER)
+		c.text("Paused in menus", 1056, 636, Paint.BODY, Paint.MUTED, CENTER)
 	else:
-		var x: int = 1050 - row.cost.size() * 69
+		var x: int = 1032 - row.cost.size() * 64
 		for kind: String in row.cost:
-			c.icon(kind, x, 603)
-			var color := PEARL if s.stock[kind] >= row.cost[kind] else Paint.CORAL
-			c.text("%d %s" % [row.cost[kind], Rules.RESOURCES[kind].name], x + 20, 605, 26, color)
-			x += 126
-		c.icon("idle", x, 603)
-		c.text("%ds" % Tech.NODES[id].seconds, x + 21, 605, 26, PEARL)
-		c.text(row.issue if row.issue else "Ready to research", 1051, 637, 27,
-			Paint.CORAL if row.issue else LEARNED, CENTER, false, 380)
-	c.hint("move", "Navigate", 32, 688)
+			c.icon(kind, x, 604)
+			var color := Paint.CREAM if s.stock[kind] >= row.cost[kind] else Paint.CORAL
+			c.text("%d %s" % [row.cost[kind], Rules.RESOURCES[kind].name], x + 20, 604, Paint.BODY, color)
+			x += 128
+		c.icon("idle", x, 604)
+		c.text("%ds" % Tech.NODES[id].seconds, x + 20, 604, Paint.BODY)
+		c.text(row.issue if row.issue else "Ready to research", 1056, 636, Paint.BODY,
+			Paint.CORAL if row.issue else LEARNED, CENTER, 368)
+	var hint_end := c.hint("move", "Navigate", 32, 690)
 	if not c.ui.pad:
-		c.text("Drag to pan", 218, 690, 25, LOCKED)
+		c.text("Drag to pan", hint_end + 32, 690, Paint.BODY, Paint.MUTED)
 	if project and not studying:
 		var title: String = Rules.tech_data(s, project.id).name
-		c.text("%s   ·   %ds left" % [title, ceili(project.remaining)], 640, 689, 26, GOLD, CENTER)
+		c.text("%s   ·   %ds left" % [title, ceili(project.remaining)], 640, 690, Paint.BODY, Paint.GOLD, CENTER)
 	elif not row.issue:
-		c.hint("choose", "Research", 555, 688, true)
-	c.hint("back", "Back", 1120, 688, true)
+		c.hint("choose", "Research", 640 - c.hint_width("choose", "Research") / 2, 690, true)
+	c.hint("back", "Back", 1248 - c.hint_width("back", "Back"), 690, true)

@@ -10,10 +10,9 @@ const FADE_OUT := 0.65
 const MOVE := 0.25
 const RIGHT := 1280
 const CONTENT_RIGHT := RIGHT - Paint.HUD_EDGE_PADDING
-const BOTTOM := 680
-const TEXT_WIDTH := 302
-const FONT := 26
-const SMALL := 23
+const TEXT_WIDTH := 264
+const FONT := 21
+const SMALL := 19
 
 
 class Row:
@@ -36,7 +35,7 @@ class Row:
 		key = id
 
 	func height() -> int:
-		return 52 if detail else 36
+		return 44 if detail else 30
 
 
 var rows: Array[Row] = []
@@ -64,7 +63,7 @@ func _format(c: Paint, row: Row, text: String) -> void:
 	var parts := text.split("  ·  ", false, 1)
 	row.title = parts[0]
 	row.detail = parts[1] if parts.size() > 1 else ""
-	if c.width(row.title, FONT) <= TEXT_WIDTH and c.width(row.detail, SMALL) <= TEXT_WIDTH:
+	if c.width(row.title, FONT, c.pixel_font) <= TEXT_WIDTH and c.width(row.detail, SMALL, c.pixel_font) <= TEXT_WIDTH:
 		return
 	# Balance long phrases before Paint fits the text to each line.
 	var middle := text.length() / 2
@@ -207,7 +206,7 @@ func _layout(dt: float) -> void:
 	while rows.size() > MAX_ROWS:
 		var oldest := rows.find_custom(func(row: Row): return row.remaining != INF)
 		rows.remove_at(oldest)
-	var y := BOTTOM
+	var y := Paint.HUD_BOTTOM
 	for i in range(rows.size() - 1, -1, -1):
 		var row := rows[i]
 		y -= row.height()
@@ -221,7 +220,7 @@ func _layout(dt: float) -> void:
 
 
 func draw(c: Paint) -> Rect2:
-	var bounds := Rect2(RIGHT, BOTTOM, 0, 0)
+	var bounds := Rect2(RIGHT, Paint.HUD_BOTTOM, 0, 0)
 	var next_y := 0.0
 	for row in rows:
 		var fade := 0.16 if row.color == Paint.CORAL else FADE_IN
@@ -232,7 +231,7 @@ func draw(c: Paint) -> Rect2:
 		var y := maxf(roundf(row.y), next_y)
 		var h := row.height()
 		next_y = y + h + 2
-		if next_y > BOTTOM + 22:
+		if y + h > 720:
 			break
 		var middle := y + h / 2.0
 		if not alpha:
@@ -241,25 +240,25 @@ func draw(c: Paint) -> Rect2:
 			x -= c.key_width("visitor") + Paint.HUD_GAP
 		elif row.icon:
 			x -= Paint.HUD_ICON_SIZE + Paint.HUD_GAP
-		var accent_w := c.width(row.accent, FONT) + 7 if row.accent else 0.0
-		var title_w := minf(TEXT_WIDTH - accent_w, c.width(row.title, FONT))
-		var width := maxf(title_w + accent_w, minf(TEXT_WIDTH, c.width(row.detail, SMALL)))
+		var accent_w := c.width(row.accent, FONT, c.pixel_font) + 7 if row.accent else 0.0
+		var title_w := minf(TEXT_WIDTH - accent_w, c.width(row.title, FONT, c.pixel_font))
+		var width := maxf(title_w + accent_w, minf(TEXT_WIDTH, c.width(row.detail, SMALL, c.pixel_font)))
 		var left := x - width - Paint.HUD_GAP
 		bounds = bounds.expand(Vector2(left, y)).expand(Vector2(RIGHT, y + h))
 		var bg := Color(0.035, 0.03, 0.04, 0.48 * alpha)
 		c.box(left, y, RIGHT - left, h, bg)
 		c.gradient(Rect2(left - 40, y, 40, h), Color(bg, 0), bg, true)
-		var top := middle - 10 if row.detail else middle
+		var top := middle - 9 if row.detail else middle
 		var color := Paint.CREAM if row.accent else row.color
-		c.text(row.title, x, top, FONT, Color(color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, false, TEXT_WIDTH - accent_w, 2)
+		c.text(row.title, x, top, FONT, Color(color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, TEXT_WIDTH - accent_w, 2, c.pixel_font)
 		if row.accent:
-			c.text(row.accent, x - title_w - 7, top, FONT, Color(row.color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, false, 0, 2)
+			c.text(row.accent, x - title_w - 7, top, FONT, Color(row.color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, 0, 2, c.pixel_font)
 		if row.detail:
 			var detail_color := Paint.CORAL if visitor and color == Paint.CORAL else Paint.CREAM
-			c.text(row.detail, x, middle + 12, SMALL, Color(detail_color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, false, TEXT_WIDTH, 2)
+			c.text(row.detail, x, middle + 10, SMALL, Color(detail_color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, TEXT_WIDTH, 2, c.pixel_font)
 		if visitor:
 			c.hint("visitor", "", x + Paint.HUD_GAP, middle)
 			c.action_target(Rect2(left, y, RIGHT - left, h), "visitor")
 		elif row.icon:
 			c.icon(row.icon, CONTENT_RIGHT - Paint.HUD_ICON_SIZE * 0.5, middle, 3, Color(Color.WHITE, alpha))
-	return c.layout * bounds
+	return bounds

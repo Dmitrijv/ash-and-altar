@@ -123,11 +123,16 @@ static func _ashlands() -> String:
 	var root: Dictionary = Rules.find_work(s, "ashroot")
 	s.hero.x = root.x
 	s.hero.y = root.y
-	Test.actions(ui, ["accept", "down", "build", "accept"])
+	s.news.clear()
+	ui.interact("key")
+	input.poll(Controller.GATHER_HOLD)
+	Test.actions(ui, ["down", "build", "accept"])
 	if ui.panel or s.people[1].job != root.id or not s.people[1].has("dig"):
 		return "did not send the selected settler to dig"
+	if s.news:
+		return "assigning a digger should not add feed entries"
 	Rules.release(s, s.people[1])
-	Test.actions(ui, ["accept", "accept"])
+	Test._tap(input, KEY_E)
 	if ui.panel or s.people[0].job != root.id or s.people[0].has("dig"):
 		return "ordinary gathering must preserve the plant"
 	s.hero.hp = 0
@@ -288,7 +293,7 @@ static func _stone_tower() -> String:
 	var ui := _settle()
 	var s := ui.game
 	s.stock.stone = 4
-	Test.actions(ui, ["build", "map", "up", "up", "up", "up", "accept", "back"])
+	Test.actions(ui, ["build", "map", "up", "up", "right", "accept", "back"])
 	if ui.panel != "build" or ui.tab != 1 or ui.rows[ui.index].kind != "stone_tower":
 		return "cancelling a tower should keep its Fortifications selection"
 	ui.action("accept")
@@ -313,7 +318,7 @@ static func _rune_tower() -> String:
 	s.stock.relic = 1
 	var input := Controls.new(ui)
 	_pad(input, [JOY_BUTTON_X, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_UP,
-			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_UP, JOY_BUTTON_A])
+			JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_A])
 	if ui.panel != "place" or ui.cursor.kind != "rune_tower":
 		return "could not select the Rune Tower in Fortifications"
 	_pad(input, [JOY_BUTTON_A])
@@ -339,7 +344,7 @@ static func _rune_tower() -> String:
 static func _construction() -> String:
 	var ui := _settle()
 	var s := ui.game
-	Test.actions(ui, ["build", "down", "accept", "accept"])
+	Test.actions(ui, ["build", "right", "accept", "accept"])
 	if ui.panel or s.sites.size() != 1 or Rules.training_site(s, "guard"):
 		return "placing a Barracks should return to play with a site"
 	var site: Dictionary = s.sites.values()[0]
@@ -456,7 +461,7 @@ static func _industry() -> String:
 	if ui.rows[ui.index].tech != Rules.Tech.QUARRYING or not ui.rows[ui.index].issue:
 		return "missing locked quarry research"
 	s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.QUARRYING, Rules.Tech.MILLING]
-	Test.actions(ui, ["back", "build", "down", "down", "down", "down", "down", "accept"])
+	Test.actions(ui, ["back", "build", "down", "down", "left", "accept"])
 	if ui.panel != "place" or ui.cursor.kind != "quarry" or Rules.site_error(s, ui.cursor):
 		return "quarry suggestion"
 	Test.actions(ui, ["right", "left", "accept"])
@@ -470,7 +475,7 @@ static func _industry() -> String:
 	Test.actions(ui, ["accept", "accept", "council", "down", "down", "down", "down", "down", "accept"])
 	if s.people[0].job != quarry.id or s.people[2].job:
 		return "recall at quarry or reassignment from Work"
-	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept"])
+	Test.actions(ui, ["build", "down", "down", "right", "accept", "accept"])
 	Fixtures.finish(s)
 	var mill: Dictionary = s.buildings.back()
 	s.hero.x = mill.x + Rules.TILE
@@ -481,7 +486,7 @@ static func _industry() -> String:
 	ui = _settle()
 	s = ui.game
 	s.tech = [Rules.Tech.TOOLCRAFT]
-	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept"])
+	Test.actions(ui, ["build", "down", "down", "accept", "accept"])
 	_visit_finished(ui)
 	var hut: Dictionary = s.buildings.back()
 	if hut.kind != "woodcutter_hut" or ui.panel != "council" or ui.rows[ui.index].target != Rules.find_work(s, "wood", hut):
@@ -503,8 +508,7 @@ static func _windmill() -> String:
 	var row := ui.rows.find_custom(func(option): return option.kind == "windmill")
 	if row < 0:
 		return "Farming did not unlock the Windmill"
-	for i in row:
-		ui.action("down")
+	ui.action("right")
 	ui.action("accept")
 	if ui.panel != "place" or Rules.windmill_plots(s, ui.cursor) != [plot]:
 		return "Windmill placement missed nearby wheat"
@@ -536,7 +540,7 @@ static func _fishery() -> String:
 	Test.actions(ui, ["council", "left", "right", "down", "accept"])
 	for i in 180:
 		Rules.step(s)
-	Test.actions(ui, ["build", "down", "down", "down", "down", "accept", "accept"])
+	Test.actions(ui, ["build", "accept", "accept"])
 	_visit_finished(ui)
 	ui.action("build")
 	if ui.panel != "fishery" or ui.candidate() != s.people[1] or not ui.rows[1].issue:
@@ -650,10 +654,7 @@ static func _campfire() -> String:
 	ui.start_fresh("warden", 471064, "valley", Rules.SMALL_MAP)
 	var s := ui.game
 	var input := Controls.new(ui)
-	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X])
-	for i in 4:
-		_pad(input, [JOY_BUTTON_DPAD_DOWN])
-	_pad(input, [JOY_BUTTON_A])
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_A])
 	if ui.panel != "place" or ui.cursor.kind != "campfire" or Rules.site_error(s, ui.cursor):
 		return "could not select a campfire by gamepad"
 	ui.move_site(s.hearth.x + 9 * Rules.TILE, s.hearth.y)
@@ -675,7 +676,7 @@ static func _campfire() -> String:
 static func _chapel() -> String:
 	var ui := _settle()
 	var s := ui.game
-	Test.actions(ui, ["build", "up", "up", "up", "accept", "accept"])
+	Test.actions(ui, ["build", "left", "accept", "accept"])
 	Fixtures.finish(s)
 	Test.actions(ui, ["council", "up", "up", "up", "accept"])
 	if ui.panel != "train" or ui.rows[ui.index].kind != "priest" or ui.rows[0].issue != "Build a Barracks first":
@@ -791,7 +792,10 @@ static func _cart() -> String:
 	ui.action("build")
 	if ui.rows[1].name != "Send Finn & Aster":
 		return "cart must show the selected pair"
+	s.news.clear()
 	Test.actions(ui, ["accept", "accept", "down", "accept"])
+	if s.news:
+		return "assigning a cart crew should not add feed entries"
 	if s.people[1].job != "cart" or s.people[2].job != "cart" or Rules.idle(s).size() != 2 or ui.error_text != "Already staffed":
 		return "cart should dispatch the chosen pair once"
 	ui.action("back")
