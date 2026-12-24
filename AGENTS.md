@@ -4,6 +4,8 @@ Keep this a small, single-plane, controller-first colony defense game. The playa
 
 Inspect the relevant code and current diff. Make the smallest coherent change that meets the request. Preserve unrelated edits. Before parallel work, agree on state fields and assign one editor per shared file.
 
+A direct `c&p` request authorizes committing the requested work and pushing it to `main` at `https://github.com/Dmitrijv/ash-and-altar`. Keep Auto-review enabled. Verify the `origin` push URL and outgoing commits before a normal fast-forward push, then verify the remote commit. This excludes unrelated commits, force pushes and ref deletions.
+
 Prefer self-explanatory code. Only comment non-obvious intent, constraints, trade-offs or behavior that a future agent might reasonably mistake for a bug. Never restate what the code does. Remove redundant or stale comments when touching relevant code.
 
 ## Where to work
