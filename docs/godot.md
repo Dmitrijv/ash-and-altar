@@ -151,6 +151,8 @@ Both `raid` and `wave` accept an optional size, for example `raid XXL` or `wave 
 
 `raid` sends the attackers after 10 game seconds. A staffed Watchtower can spot them during that time. If a raid is already approaching or fewer than 10 seconds remain before dawn, try again afterward. Both commands keep the regular waves scheduled and save the extra attack with the journey.
 
+`migrants` sends the next group immediately, even at night or during a raid. Use `migrants 1` or `migrants 2` to choose the number of recruits. Without a size, the usual rules apply. On a controller, cycle sizes with **LB / L1** and **RB / R1**. A bard or merchant can still join the group. Finish the current visit or Great Boar encounter first.
+
 `hunter` starts the Great Boar encounter, even at night or during a raid. Wait for other guests to leave first. This uses the journey's one encounter.
 
 The console is available in the editor and debug builds. To enable it in a release build, run `./output/godot/Ash-and-Altar.exe -- --dev-console`.

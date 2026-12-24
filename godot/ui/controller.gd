@@ -663,7 +663,9 @@ func console_name() -> String:
 
 func console_size() -> String:
 	var parts := command.strip_edges().split(" ", false, 1)
-	return parts[1].strip_edges().to_upper() if parts.size() > 1 else "S"
+	if parts.size() > 1:
+		return parts[1].strip_edges().to_upper()
+	return "" if console_name() == "migrants" else "S"
 
 
 func console_action(name: String) -> void:
@@ -674,12 +676,16 @@ func console_action(name: String) -> void:
 		var commands := Menus.CONSOLE_COMMANDS.keys()
 		command = commands[(commands.find(key) + 1) % commands.size()]
 		error_time = 0
-	elif name in ["council", "map"] and key in ["raid", "wave"]:
-		var sizes := Rules.CONSOLE_RAIDS.keys()
+	elif name in ["council", "map"] and key in ["raid", "wave", "migrants"]:
+		var sizes := Rules.CONSOLE_MIGRANTS.keys() if key == "migrants" else Rules.CONSOLE_RAIDS.keys()
 		var delta := 1 if name == "map" else -1
-		command = key + " " + sizes[posmod(sizes.find(console_size()) + delta, sizes.size())]
+		var size: String = sizes[posmod(sizes.find(console_size()) + delta, sizes.size())]
+		command = key + " " + size if size else key
 		error_time = 0
 	elif name == "accept":
+		if key == "migrants":
+			resolve(Rules.trigger_migrants(game, console_size()))
+			return
 		if key in ["raid", "wave"]:
 			resolve(Rules.trigger_raid(game, key == "wave", console_size()))
 			return

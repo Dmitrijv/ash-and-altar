@@ -9,6 +9,7 @@ const DEFENSES = Rules.WALLS + Rules.GATES + Rules.TOWERS + Rules.BRIDGES
 const CONSOLE_COMMANDS = {
 	"raid": "Send raiders in %ds" % Rules.RAID_WARNING, "hunter": "Great Boar",
 	"build": "Free, instant construction", "wave": "Send raiders now",
+	"migrants": "Send 1 or 2 migrants now",
 }
 
 

@@ -69,6 +69,7 @@ static func run() -> Array:
 	rally_input(errors)
 	console_test(errors)
 	raid_sizes(errors)
+	migrant_sizes(errors)
 	free_build_test(errors)
 	motion(errors)
 	cantor(errors)
@@ -531,6 +532,9 @@ static func console_test(errors: Array) -> void:
 	actions(ui, ["build", "accept"])
 	if ui.command != "wave" or ui.panel != "console" or not ui.error_time or ui.game.enemies:
 		errors.append("An immediate wave needs a hearth")
+	actions(ui, ["build", "accept"])
+	if ui.command != "migrants" or ui.panel != "console" or not ui.error_time or ui.game.visitors:
+		errors.append("Migrants need a hearth")
 	ui.action("back")
 	ui.action("accept")
 	ui.action("dev_console")
@@ -607,6 +611,53 @@ static func raid_sizes(errors: Array) -> void:
 	actions(ui, ["map", "accept"])
 	if ui.panel or ui.game.enemies.size() != 6 or ui.game.waves:
 		errors.append("Controller wave M should send six attackers immediately")
+
+
+static func migrant_sizes(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	var input := Controls.new(ui)
+	ui.console_enabled = true
+	ui.start_fresh("warden", 471064)
+	ui.action("accept")
+	var s := ui.game
+	_tap(input, KEY_F1)
+	var rng: int = s.rng
+	for invalid: String in ["migrants 0", "migrants 3", "migrants 1 2", "migrants S"]:
+		ui.command = invalid
+		ui.action("accept")
+		if ui.panel != "console" or not ui.error_time or s.visitors or s.rng != rng:
+			errors.append("Invalid migrant size changed the game: " + invalid)
+			return
+	ui.command = ""
+	for letter: String in "Migrants  2":
+		_tap(input, letter.to_upper().unicode_at(0) as Key, letter.unicode_at(0))
+	_tap(input, KEY_ENTER)
+	if ui.panel or s.clock or s.visitors.size() != 2 or Rules.waiting(s):
+		errors.append("Migrants 2 should start a pair on the road before the first tick")
+		return
+	if not Rules.trigger_migrants(s) or s.visitors.size() != 2:
+		errors.append("Migrants stacked a second party")
+	var loaded := Saves.decode_run(Saves.encode_run(s))
+	if not loaded or loaded.visitors.size() != 2:
+		errors.append("Lost the migrant pair on reload")
+		return
+	for tick in 900:
+		Rules.step(loaded)
+	if Rules.waiting(loaded).size() != 2:
+		errors.append("Both migrants should reach the hearth")
+
+	ui.start_fresh("ember", 42)
+	ui.pad = true
+	actions(ui, ["accept", "dev_console", "build", "build", "build", "build"])
+	for command: String in ["migrants 1", "migrants 2", "migrants"]:
+		ui.action("map")
+		if ui.command != command:
+			errors.append("Controller could not select " + command)
+	ui.game.clock = Rules.DUSK
+	ui.game.waves = [{"time": Rules.DUSK + 5, "count": 3}]
+	ui.action("accept")
+	if ui.panel or ui.game.visitors.size() != 1 or not Rules.raid_imminent(ui.game):
+		errors.append("Default migrants should send the first worker during a night raid warning")
 
 
 static func free_build_test(errors: Array) -> void:

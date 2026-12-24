@@ -29,17 +29,17 @@ static func draw(c: Paint) -> void:
 
 
 static func console(c: Paint) -> void:
-	c.frame(236, 438, 808, 216)
-	c.text("Developer console", 264, 470, 27, Paint.GOLD)
-	c.text("Paused", 1016, 470, 24, Paint.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	c.frame(236, 408, 808, 246)
+	c.text("Developer console", 264, 440, 27, Paint.GOLD)
+	c.text("Paused", 1016, 440, 24, Paint.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	var commands := Menus.CONSOLE_COMMANDS.keys()
 	var selected := c.ui.console_name()
 	for i in commands.size():
 		var key: String = commands[i]
 		var x := 264 + i % 2 * 410
-		var y := 506 + floori(i / 2.0) * 30
+		var y := 476 + floori(i / 2.0) * 30
 		c.text(key, x, y, 25, Paint.MINT if key == selected else Paint.CREAM)
-		c.text(Menus.CONSOLE_COMMANDS[key], x + 88, y, 24, Paint.MUTED)
+		c.text(Menus.CONSOLE_COMMANDS[key], x + 104, y, 24, Paint.MUTED)
 	c.box(260, 561, 760, 40, Color("0d0c0b"))
 	c.text(">", 274, 582, 28, Paint.GOLD)
 	var line := c.ui.command
@@ -48,10 +48,15 @@ static func console(c: Paint) -> void:
 		c.box(300 + c.width(line, 28), 570, 2, 22, Paint.CREAM)
 	if c.ui.pad:
 		c.hint("build", "Next command", 264, 626, true)
-		if selected in ["raid", "wave"]:
+		if selected == "migrants":
+			var size := c.ui.console_size()
+			c.hint("map", "Size  ·  " + (size if size else "Auto"), 480, 626, true)
+		elif selected in ["raid", "wave"]:
 			var size := c.ui.console_size()
 			var count: int = Rules.CONSOLE_RAIDS.get(size, 0)
 			c.hint("map", "Size  ·  %s (%d)" % [size, count] if count else "Size", 480, 626, true)
+	elif selected == "migrants":
+		c.text("Optional size    1 or 2", 264, 628, 24, Paint.MUTED)
 	else:
 		var sizes: Array[String] = []
 		for size: String in Rules.CONSOLE_RAIDS:
@@ -467,8 +472,8 @@ static func guide(c: Paint) -> void:
 		]
 	]
 	if c.ui.console_enabled:
-		var sizes := "%s changes size." % c.key_name("map") if c.ui.pad else "Add a size, e.g. raid XXL."
-		sections[2].append(["Developer console", "Press %s after lighting the hearth. Use build for free, instant construction. Send raiders now with wave or in %ds with raid. %s Use hunter for the Great Boar." % [c.key_name("dev_console"), Rules.RAID_WARNING, sizes]])
+		var sizes := "%s changes size." % c.key_name("map") if c.ui.pad else "Try raid XXL or migrants 2."
+		sections[2].append(["Developer console", "Press %s after settling. Use build for free, instant construction and hunter for the Great Boar. Call migrants or send raiders with wave (now) or raid (%ds). %s" % [c.key_name("dev_console"), Rules.RAID_WARNING, sizes]])
 	var page: Array = sections[c.ui.tab]
 	var compact := page.size() == 6
 	for i in page.size():

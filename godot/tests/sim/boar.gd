@@ -60,6 +60,8 @@ static func _timing() -> String:
 	Rules.step(resumed)
 	if resumed.visitors:
 		return "hunter survived a lethal raid hit"
+	if not Rules.trigger_migrants(resumed) or resumed.visitors:
+		return "migrants joined an active chase after losing the hunter"
 	if not Rules.trigger_hunter(resumed) or resumed.enemies.size() != 2:
 		return "started a duplicate chase after losing the hunter"
 	return ""

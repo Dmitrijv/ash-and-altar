@@ -20,6 +20,7 @@ const FROST_FORECASTS = {
 }
 const STILL = {"x": 0.0, "y": 0.0}
 const CONSOLE_RAIDS = {"S": 3, "M": 6, "L": 10, "XL": 16, "XXL": 28}
+const CONSOLE_MIGRANTS = {"": 0, "1": 1, "2": 2}
 
 
 static func forecasts(map: Dictionary) -> Dictionary:
@@ -183,14 +184,15 @@ static func _schedule(s: Dictionary) -> void:
 		spawn_raid(s, wave.count, wave.get("boss", false), wave.get("positions", []))
 
 
-static func _arrive(s: Dictionary) -> void:
+static func _arrive(s: Dictionary, migrants := 0) -> void:
 	# Only the approach direction draws from the shared raid and weather stream.
 	var draw := random_stream(s.rng ^ s.seed)
 	var roll: float = draw.call()
 	# Keep the introductory worker and save any fare for the first full party.
 	var inn := Tavern.find(s) if s.visitorsResolved else {}
 	var bonus_chance := Tavern.appeal(inn) * Tavern.CHANCE
-	var migrants := 2 if s.visitorsResolved and roll >= 1.0 - PAIR_CHANCE - bonus_chance else 1
+	if not migrants:
+		migrants = 2 if s.visitorsResolved and roll >= 1.0 - PAIR_CHANCE - bonus_chance else 1
 	var roles: Array[String] = []
 	for i in migrants:
 		var role := ""
@@ -244,6 +246,23 @@ static func _arrive(s: Dictionary) -> void:
 		inn.fare.clear()
 	if not raid_imminent(s) and _lookouts(s):
 		s.sounds.append("arrival")
+
+
+static func trigger_migrants(s: Dictionary, size := "") -> String:
+	if size not in CONSOLE_MIGRANTS:
+		return "Choose 1 or 2 migrants"
+	if not s.hearth:
+		return "Light the hearth first"
+	if Boar.active(s):
+		return "Defeat the Great Boar first"
+	if s.visitors:
+		return "Wait for the travelers to leave"
+	_arrive(s, CONSOLE_MIGRANTS[size])
+	if not s.visitors:
+		return "No clear approach"
+	var count: int = s.visitors.size()
+	post_news(s, "1 traveler on the way" if count == 1 else "%d travelers on the way" % count, "arrival")
+	return ""
 
 
 static func trigger_hunter(s: Dictionary) -> String:
