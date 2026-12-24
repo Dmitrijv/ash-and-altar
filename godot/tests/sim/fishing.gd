@@ -88,7 +88,7 @@ static func _ponds() -> String:
 		for y in range(rect.position.y, rect.end.y):
 			for x in range(rect.position.x, rect.end.x):
 				map.tiles[y * map.cols + x] = "water"
-	Rules.index_water(map, true)
+	Rules.index_terrain(map, true)
 	if map.tiles[0] != "grass" or map.tiles.count("water") != 9 + 24 + 25:
 		return "expected only the eight-tile puddle to dry up"
 	var spots := 0
@@ -153,7 +153,7 @@ static func _schools() -> String:
 		return "changed the number of shore or offshore schools"
 
 	var saved := Saves.encode_run(s)
-	if "schoolPools" in saved or "schoolChange" in saved or "finCells" in saved or "nodeByCell" in saved:
+	if "schoolPools" in saved or "schoolChange" in saved or "finCells" in saved or "nodeByCell" in saved or "renewableIndices" in saved:
 		return "derived map indexes leaked into the save"
 	var resumed := Saves.decode_run(saved)
 	if not resumed or resumed.map.schools != s.map.schools or resumed.map.finCells != s.map.finCells:

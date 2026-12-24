@@ -13,6 +13,20 @@ To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471
 
 On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands, Salt Coast, Frostmere and Riverlands without changing the seed. Each new journey defaults to the Valley.
 
+## C++ acceleration
+
+The Windows CI build includes [ash_kernels](../native/CMakeLists.txt). Source players can still use Play.cmd with GDScript alone. To enable the extension locally, close the game and editor, then run these commands from the repository root in an x64 Visual Studio developer shell with CMake 3.25 or newer, MSVC, the Windows SDK and Python 3 on PATH. The first configure downloads the pinned, hash-checked godot-cpp 10.0.1 archive. Dependencies and binaries stay untracked.
+
+```powershell
+cmake -S native -B output/native -A x64
+cmake --build output/native --config Release --parallel
+cmake --install output/native --config Release --prefix godot/native
+& $godot --headless --path godot --import
+& $godot --headless --path godot --script res://tests/run.gd -- --require-native
+```
+
+Rebuild and reinstall after changing C++. The install places the DLL, extension descriptor, UID and binding license together. To compare the fallback, use a fresh checkout without `godot/native/`, import and omit `--require-native`. Both versions read the same journeys. The extension takes packed arrays and returns derived data. Rules still own damage, target eligibility, route invalidation and seeded decisions.
+
 ## World map and the Old Altar
 
 Open the local map with **M / RB / R1**, then press **B / X / Square** to preview the route. Travel follows **Valley → Frostmere → Salt Coast → Riverlands → Ashlands → Valley**. Each crossing generates a new map, including the next time you visit a region.
@@ -168,7 +182,7 @@ New-Item -ItemType Directory -Force -Path output/godot
 ./tools/godot-install-test.ps1
 ```
 
-Distribute the whole `output/godot/` folder. Keep the executable, matching PCK, `Godot.txt`, `cinzel.txt` and `jersey10.txt` together. The game runs offline without the editor.
+Package the executable, matching PCK, `Godot.txt`, `cinzel.txt` and `jersey10.txt` from `output/godot/`. A native export also needs `ash_kernels.dll` and `godot-cpp.txt`. Leave out any local profiles or logs. The game runs offline without the editor.
 
 The install test copies this package to a new temporary directory. An external driver and an override in that copy allow the unmodified executable to run the journey in two processes with an isolated save. It exits after disconnect, reinstalls the package and continues through victory and into endless play. Pass `-PreviousBuild <directory>` to start with an earlier 15-night package or `-Headless` on CI. Tests and fixtures stay out of the release PCK.
 
@@ -224,7 +238,18 @@ Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place
 
 ### Performance checks
 
-Use the [world benchmarks](world-benchmarks.md) for the [roadmap](roadmap.md) workloads. Check the [arrival window](world-benchmarks.md#test-setup) before comparing warning or spawn times. A run that misses either event cannot measure its cost.
+Use the [world benchmarks](world-benchmarks.md) for the [roadmap](roadmap.md) workloads. The arrival case now fails if either the warning or spawn is missing.
+
+After setup, native install and import, run the same [headless workload](../godot/tests/world/scale.gd) in the normal and doubled projects. The [prototype builder](../tools/godot-prototype.ps1) copies the project into ignored `output/world-240/`, doubles both dimensions, changes the application name for separate saves and exports a playable Windows package. Keep its saves separate. The optional survey checks both clearings on 16 seeds per region, connectivity, first deliveries, opening save round trips, carts and 15 nights of raid formations. It does not play out combat for 15 nights.
+
+```powershell
+& $godot --headless --path godot --script res://tests/world/scale.gd
+./tools/godot-prototype.ps1
+& $godot --headless --path output/world-240/godot --script res://tests/world/scale.gd -- --survey
+$prototype = './output/world-240/output/godot/Ash-and-Altar.exe'
+./tools/godot-battle-test.ps1 -Release $prototype
+./tools/godot-battle-test.ps1 -Release $prototype -Realtime
+```
 
 Reproduce the slow action before changing it. Keep the seed, hero, route, worker assignments, raid size and speed fixed. Time one change at a time. Compare median and p95 milliseconds across repeated runs and record which events coincide with the longest frames. Measure first use separately. Precomputing hearth paths, for example, moves work from the first raid warning to settlement.
 

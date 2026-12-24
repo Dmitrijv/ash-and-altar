@@ -29,7 +29,8 @@ func _perlin(seed: int, frequency: float) -> FastNoiseLite:
 	field.fractal_type = FastNoiseLite.FRACTAL_FBM
 	field.fractal_octaves = 3
 	field.fractal_gain = 0.45
-	field.offset = Vector3(_pick(2048), _pick(2048), 0)
+	# Keep the same starting landscape when expanding the map in each direction.
+	field.offset = Vector3(_pick(2048) - WORLD_OFFSET.x, _pick(2048) - WORLD_OFFSET.y, 0)
 	return field
 
 
@@ -134,13 +135,13 @@ func _starting_supplies() -> void:
 
 func _wilds() -> void:
 	# Stone follows the foothills. Foraging favors open meadow.
-	for attempt in 420:
+	for attempt in 420 * AREA_SCALE:
 		var x := _pick(COLS)
 		var y := _pick(ROWS)
 		var i := y * COLS + x
 		if not walkable(_tiles[i]) or (absi(x - _start_x) < 14 and absi(y - _start_y) < 10):
 			continue
-		if attempt < 22:
+		if attempt < 22 * AREA_SCALE:
 			_place(x, y, "relic")
 		elif _height[i] > 0.09:
 			_patch(x, y, 1 + _pick(2), 1, "stone")

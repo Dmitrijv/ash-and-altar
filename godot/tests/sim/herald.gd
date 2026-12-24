@@ -51,7 +51,7 @@ static func _waves() -> String:
 				return "wrong Herald position or health"
 			if s.enemies[0].kind != ("brute" if boss else "wolf") or s.enemies[2].kind != ("husk" if boss else "wolf"):
 				return "the Herald displaced a King or its escort"
-			if not Rules.herald_near(s, s.enemies[4 if boss else 0]):
+			if not Rules.herald_near(Rules.heralds(s.enemies), s.enemies[4 if boss else 0]):
 				return "wolves started outside the banner's reach"
 			if s.rng != before:
 				return "the Herald consumed extra randomness"
@@ -63,15 +63,16 @@ static func _aura() -> String:
 	var wolf := Rules.actor("wolf", {"x": s.hearth.x + 96, "y": s.hearth.y}, 57)
 	var herald := Rules.actor("herald", {"x": wolf.x + Rules.HERALD_RADIUS, "y": wolf.y}, 68)
 	s.enemies = [wolf, herald]
-	if not Rules.herald_near(s, wolf) or Rules.herald_near(s, herald):
+	var banners := Rules.heralds(s.enemies)
+	if not Rules.herald_near(banners, wolf) or Rules.herald_near(banners, herald):
 		return "the banner should affect only wolves, including at the boundary"
 	herald.x += 1
-	if Rules.herald_near(s, wolf):
+	if Rules.herald_near(banners, wolf):
 		return "the banner reached too far"
 	herald.x -= 1
 	s.enemies.append(herald.duplicate())
 	s = Saves.decode_run(Saves.encode_run(s))
-	if not s or not Rules.herald_near(s, s.enemies[0]):
+	if not s or not Rules.herald_near(Rules.heralds(s.enemies), s.enemies[0]):
 		return "reloading lost the Herald or its aura"
 	Rules.fight(s, Rules.STEP)
 	var stride: float = wolf.x - s.enemies[0].x

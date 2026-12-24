@@ -25,7 +25,7 @@ func _shape(seed: int) -> void:
 	var elevation := _perlin(seed, 0.035)
 	var moisture := _perlin(seed ^ 7351, 0.056)
 	_ridge = _pick(2) == 1
-	_origin = Vector2i(43 + _pick(35), 30 + _pick(21))
+	_origin = WORLD_OFFSET + Vector2i(43 + _pick(35), 30 + _pick(21))
 	_along = Vector2i.RIGHT if _pick(2) else Vector2i.DOWN
 	_inland = Vector2i(_along.y, _along.x) * (1 if _pick(2) else -1)
 	var slope := random(_stream) * 0.7 - 0.35
@@ -227,7 +227,7 @@ func _wilds() -> void:
 	for kind: String in WOODLAND_PLANTS:
 		for site: Vector2i in [_shelter, _open]:
 			_supply(site, kind)
-		for i in 24:
+		for i in 24 * AREA_SCALE:
 			var x := _pick(COLS)
 			var y := _pick(ROWS)
 			if _plant_site_score(Vector2i(x, y)) > 0:

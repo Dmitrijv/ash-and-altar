@@ -87,19 +87,11 @@ static func camera(run: Dictionary, ui: Dictionary = {}, size := Vector2(640, 36
 
 # The world and HUD share the same sightings. Keep every raider in the simulation.
 static func visible_state(run: Dictionary) -> Dictionary:
-	if not Rules.night(run) or not run.enemies:
+	var enemies := Rules.visible_enemies(run)
+	if enemies.size() == run.enemies.size():
 		return run
-	# Most of an approaching wave is outside every light. Keep the inclusive
-	# distance check for enemies inside or on the edge of the combined bounds.
-	var bounds := Rect2(Vector2(run.hero.x, run.hero.y), Vector2.ZERO)
-	for source: Dictionary in [run.hero] + run.people + run.buildings:
-		var point := Rect2(Vector2(source.x, source.y), Vector2.ZERO)
-		bounds = bounds.merge(point.grow(Rules.sight_radius(run, source)))
-	bounds = bounds.grow(1)
 	var scene := run.duplicate()
-	scene.enemies = run.enemies.filter(func(e: Dictionary) -> bool:
-		return bounds.has_point(Vector2(e.x, e.y)) and Rules.in_sight(run, e)
-	)
+	scene.enemies = enemies
 	return scene
 
 

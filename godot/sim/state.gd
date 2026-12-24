@@ -5,7 +5,7 @@ const Ashlands = preload("res://sim/ashlands.gd")
 const SaltCoast = preload("res://sim/salt_coast.gd")
 const Frostmere = preload("res://sim/frostmere.gd")
 const Riverlands = preload("res://sim/riverlands.gd")
-const HERD_SIZE = 12
+const HERD_SIZE = 12 * AREA_SCALE
 const WILDLIFE = ["deer", "seal", "lizard", "crab"]
 const HIT_FLASH = 0.2
 
@@ -20,7 +20,7 @@ static func generate_map(seed: int, region := "valley") -> Dictionary:
 		_: map = Valley.new().generate(seed)
 	map.structures = {}
 	index_resources(map)
-	index_water(map, true)
+	index_terrain(map, true)
 	spawn_schools(map)
 	return map
 
@@ -30,10 +30,22 @@ static func index_resources(map: Dictionary) -> void:
 	var by_cell := PackedInt32Array()
 	by_cell.resize(map.tiles.size())
 	by_cell.fill(-1)
+	var renewables := PackedInt32Array()
 	for i in map.nodes.size():
 		var node: Dictionary = map.nodes[i]
 		by_cell[_index(map, node.x, node.y)] = i
+		if node.kind in PLANTS or node.kind in SALVAGE:
+			renewables.append(i)
 	map.nodeByCell = by_cell
+	map.renewableIndices = renewables
+
+
+static func current_resource(map: Dictionary, node: Dictionary) -> bool:
+	var cell := _index(map, node.get("x", -1), node.get("y", -1))
+	if cell < 0:
+		return false
+	var i: int = map.nodeByCell[cell]
+	return i >= 0 and is_same(map.nodes[i], node)
 
 
 static func resources_in(map: Dictionary, area: Rect2) -> Array[Dictionary]:
@@ -82,8 +94,14 @@ static func _water_areas(map: Dictionary, fill_puddles: bool) -> PackedInt32Arra
 	return areas
 
 
-static func index_water(map: Dictionary, fill_puddles := false) -> void:
+static func index_terrain(map: Dictionary, fill_puddles := false) -> void:
 	var areas := _water_areas(map, fill_puddles)
+	if Kernels.native:
+		var mask := PackedByteArray()
+		mask.resize(map.tiles.size())
+		for cell in mask.size():
+			mask[cell] = int(walkable(map.tiles[cell]))
+		map.routeMask = mask
 	if is_riverlands(map):
 		map.forks = Riverlands.forks(map)
 	# Shorelines stay fixed. Preserve cell order for the seeded school draws.
@@ -394,10 +412,34 @@ static func in_sight(s: Dictionary, enemy: Dictionary) -> bool:
 
 
 static func within_sight_range(s: Dictionary, enemy: Dictionary) -> bool:
-	for source in [s.hero] + s.people + s.buildings:
+	for source in [s.hero] + s.buildings + s.people:
 		if distance(source, enemy) <= sight_radius(s, source):
 			return true
 	return false
+
+
+static func visible_enemies(s: Dictionary) -> Array:
+	if not night(s) or not s.enemies:
+		return s.enemies
+	# Check buildings before troops so a tower can reveal a group in one pass.
+	var sources: Array = [s.hero] + s.buildings + s.people
+	var ranges := PackedInt32Array()
+	var bounds := Rect2(Vector2(s.hero.x, s.hero.y), Vector2.ZERO)
+	for source: Dictionary in sources:
+		var radius := sight_radius(s, source)
+		ranges.append(radius)
+		var point := Rect2(Vector2(source.x, source.y), Vector2.ZERO)
+		bounds = bounds.merge(point.grow(radius))
+	bounds = bounds.grow(1)
+	var seen := []
+	for enemy: Dictionary in s.enemies:
+		if not bounds.has_point(Vector2(enemy.x, enemy.y)):
+			continue
+		for i in sources.size():
+			if distance(sources[i], enemy) <= ranges[i]:
+				seen.append(enemy)
+				break
+	return seen
 
 
 static func cottage_beds(s: Dictionary) -> int:

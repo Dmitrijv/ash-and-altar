@@ -14,6 +14,7 @@ const MAX_BYTES = 4 * 1024 * 1024
 
 var directory: String
 var _writer := Thread.new()
+var _saved_nodes: Array = []
 
 
 func _init(folder: String = "user://") -> void:
@@ -21,6 +22,10 @@ func _init(folder: String = "user://") -> void:
 
 
 static func encode_run(run: Dictionary) -> String:
+	return JSON.stringify(_save_data(run), "", false, true)
+
+
+static func _save_data(run: Dictionary) -> Dictionary:
 	var data := run.duplicate()
 	data.campaign = true
 	data.erase("hearth")
@@ -28,14 +33,16 @@ static func encode_run(run: Dictionary) -> String:
 	data.erase("raidPaths")
 	data.map = run.map.duplicate()
 	data.map.structures = run.map.structures.values()
+	data.map.erase("routeMask")
 	data.map.erase("nodeByCell")
+	data.map.erase("renewableIndices")
 	data.map.erase("schoolPools")
 	data.map.erase("schoolChange")
 	data.map.erase("finCells")
 	data.map.erase("forks")
 	data.effects = []
 	data.sounds = []
-	return JSON.stringify(data, "", false, true)
+	return data
 
 
 static func _number(value: Variant) -> bool:
@@ -200,6 +207,7 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 
 static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Dictionary = s.map
+	valley.erase("routeMask")
 	var structures: Variant = valley.get("structures", [])
 	if not structures is Array:
 		return false
@@ -898,9 +906,9 @@ static func _parse(text: String) -> Variant:
 	return json.data if not text.is_empty() and json.parse(text) == OK else null
 
 
-static func _restore_schools(s: Dictionary) -> void:
+static func _restore_terrain(s: Dictionary) -> void:
 	var map: Dictionary = s.map
-	Rules.index_water(map)
+	Rules.index_terrain(map)
 	# Older shores can leave schools in puddles or put two in the same pool.
 	var pool_at := {}
 	for i in map.schoolPools.size():
@@ -927,7 +935,7 @@ static func decode_run(json: String) -> Dictionary:
 		if "Rain Bell" in run.message:
 			run.message = ""
 			run.messageTime = 0.0
-	_restore_schools(run)
+	_restore_terrain(run)
 	if run.status == "won":
 		run.status = "playing"
 		run.endless = true
@@ -1047,20 +1055,44 @@ func finish_autosave() -> bool:
 	return not _writer.is_started() or _writer.wait_to_finish() == true
 
 
+func _snapshot(data: Dictionary) -> Dictionary:
+	var tiles: Array = data.map.tiles
+	var nodes: Array = data.map.nodes
+	# Keep the keys in place to preserve JSON order while copying only the smaller state.
+	data.map.tiles = null
+	data.map.nodes = null
+	data = data.duplicate(true)
+	data.map.tiles = tiles.duplicate()
+
+	_saved_nodes.resize(nodes.size())
+	for i in nodes.size():
+		var node: Dictionary = nodes[i]
+		if _saved_nodes[i] != node:
+			_saved_nodes[i] = node.duplicate(true)
+	data.map.nodes = _saved_nodes
+	return data
+
+
 func save_game(run: Dictionary, background := false, slot := 1) -> bool:
 	if run.get("status") == "lost":
 		return delete_game(slot)
-	# Only one writer may own the temporary file. A newer save supersedes its result.
+	# The writer owns the resource copies and temporary file until we join it.
 	finish_autosave()
-	if background and _writer.start(_save_run.bind(run.duplicate(true), slot)) == OK:
-		return true
-	return _save_run(run, slot)
+	var data := _save_data(run)
+	if background:
+		data = _snapshot(data)
+		if _writer.start(_save_run.bind(data, slot)) == OK:
+			return true
+	elif _saved_nodes.size() != data.map.nodes.size():
+		# Prime the cache on entering a map. Correctness never depends on a cache hit.
+		_saved_nodes = data.map.nodes.duplicate(true)
+	return _save_run(data, slot)
 
 
-func _save_run(run: Dictionary, slot: int) -> bool:
+func _save_run(data: Dictionary, slot: int) -> bool:
 	# File timestamps have only second precision when switching journeys.
-	var data := run.merged({"savedAt": Time.get_unix_time_from_system()}, true)
-	return _write(_run_name(slot), encode_run(data))
+	data.savedAt = Time.get_unix_time_from_system()
+	return _write(_run_name(slot), JSON.stringify(data, "", false, true))
 
 
 func save_settings(settings: Dictionary) -> bool:

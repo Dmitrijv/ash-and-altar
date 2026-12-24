@@ -312,8 +312,9 @@ static func work(s: Dictionary) -> Array:
 		kinds.append("fishery")
 	if Rules.Tech.QUARRYING in s.tech:
 		kinds.append("quarry")
+	var targets := Rules.work_targets(s, kinds + ["bloom"] if Rules.bloom_time(s) else kinds)
 	for kind: String in kinds:
-		var target: Variant = Rules.find_work(s, kind)
+		var target: Variant = targets[kind]
 		var title: String
 		var detail: String
 		var unavailable := "No free sites"
@@ -324,10 +325,9 @@ static func work(s: Dictionary) -> Array:
 				detail = "Gales bring %d %s per site. A Forward Campfire shortens the haul." % [Rules.SALVAGE[kind], goods]
 				unavailable = "No free loads  ·  Gales bring more"
 			"forage":
-				if Rules.bloom_time(s):
-					var bloom: Variant = Rules.find_work(s, "bloom")
-					if bloom and Rules.distance(s.hearth, bloom) <= 12 * Rules.TILE:
-						target = bloom
+				var bloom: Variant = targets.get("bloom")
+				if bloom and Rules.distance(s.hearth, bloom) <= 12 * Rules.TILE:
+					target = bloom
 				kind = target.kind if target else ("ashroot" if Rules.is_ashlands(s.map) else "berries")
 				title = "Forage  ·  " + Rules.RESOURCES[kind].name if target else "Forage"
 				detail = "Gather food from the nearest ripe plant."

@@ -4,7 +4,7 @@ extends "res://sim/valley.gd"
 func _shape(seed: int) -> void:
 	var elevation := _perlin(seed, 0.045)
 	var moisture := _perlin(seed ^ 7351, 0.06)
-	_origin = Vector2i(44 + _pick(32), 32 + _pick(16))
+	_origin = WORLD_OFFSET + Vector2i(44 + _pick(32), 32 + _pick(16))
 	_inland = Vector2i.DOWN if _pick(2) else Vector2i.UP
 	var phase := random(_stream) * TAU
 	var turn := random(_stream) * 0.5 - 0.25

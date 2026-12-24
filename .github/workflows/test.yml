@@ -17,8 +17,11 @@ jobs:
         with:
           persist-credentials: false
       - run: ./tools/godot-setup.ps1
+      - run: cmake -S native -B output/native -A x64
+      - run: cmake --build output/native --config Release --parallel
+      - run: cmake --install output/native --config Release --prefix godot/native
       - run: '& $env:GODOT --headless --path godot --import'
-      - run: '& $env:GODOT --headless --path godot --script res://tests/run.gd'
+      - run: '& $env:GODOT --headless --path godot --script res://tests/run.gd -- --require-native'
       - run: '& $env:GODOT --headless --path godot --script res://tests/journey.gd'
       - run: |
           New-Item -ItemType Directory -Force -Path output/godot

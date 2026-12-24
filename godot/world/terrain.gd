@@ -2,6 +2,7 @@ extends RefCounted
 
 const Ground = preload("ground.gd")
 const Data = preload("res://sim/data.gd")
+const DRAW_CELL := 256
 const SHEET := preload("res://art/terrain.png")
 const PLANTS := preload("res://art/plants.png")
 const ASHLANDS := preload("res://art/ashlands.png")
@@ -31,6 +32,8 @@ var _trees: Texture2D = SHEET
 var _grass: ImageTexture
 var _ground: ImageTexture
 var _motes: PackedVector4Array
+var _mote_cells: Dictionary[Vector2i, PackedInt32Array] = {}
+var _node_cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _variants: Dictionary
 var _map: Dictionary
 var _ashlands := false
@@ -154,6 +157,27 @@ static func variant_for(seed_value: int, node: Dictionary, region := "valley") -
 	return Vector3i(x, y, frame)
 
 
+static func _add(cells: Dictionary[Vector2i, PackedInt32Array], point: Vector2, i: int) -> void:
+	var cell := Vector2i((point / DRAW_CELL).floor())
+	if not cells.has(cell):
+		cells[cell] = PackedInt32Array()
+	cells[cell].append(i)
+
+
+static func _nearby(cells: Dictionary[Vector2i, PackedInt32Array], area: Rect2) -> PackedInt32Array:
+	var first := Vector2i((area.position / DRAW_CELL).floor())
+	var last := Vector2i((area.end / DRAW_CELL).floor())
+	var indices := PackedInt32Array()
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var cell := Vector2i(x, y)
+			if cells.has(cell):
+				indices.append_array(cells[cell])
+	# Preserve the painter's order where translucent details overlap.
+	indices.sort()
+	return indices
+
+
 func prepare(map: Dictionary, view: Rect2) -> void:
 	if not is_same(map, _map) or not is_same(map.nodes, _resources):
 		_load_map(map)
@@ -164,11 +188,13 @@ func prepare(map: Dictionary, view: Rect2) -> void:
 	_bounds = view.grow(64)
 	var area := _bounds.grow(72)
 	nodes.clear()
-	for node in map.nodes:
+	for i in _nearby(_node_cells, area):
+		var node: Dictionary = _resources[i]
 		if area.has_point(Vector2(node.x, node.y)):
 			nodes.append(node)
 	_near_motes.clear()
-	for mote in _motes:
+	for i in _nearby(_mote_cells, area):
+		var mote := _motes[i]
 		if area.has_point(Vector2(mote.x, mote.y)):
 			_near_motes.append(mote)
 
@@ -180,6 +206,10 @@ func _load_map(map: Dictionary) -> void:
 		_ground = ImageTexture.create_from_image(painter.image)
 		water_mask = ImageTexture.create_from_image(painter.water_mask)
 		_motes = painter.motes
+		_mote_cells.clear()
+		for i in _motes.size():
+			var mote := _motes[i]
+			_add(_mote_cells, Vector2(mote.x, mote.y), i)
 		if _grass == null:
 			_grass = ImageTexture.create_from_image(painter.grass_sheet())
 			_shadows = _shadows_sheet()
@@ -192,7 +222,10 @@ func _load_map(map: Dictionary) -> void:
 		_trees = _winter_trees
 	_resources = map.nodes
 	_variants = {}
-	for node in map.nodes:
+	_node_cells.clear()
+	for i in _resources.size():
+		var node: Dictionary = _resources[i]
+		_add(_node_cells, Vector2(node.x, node.y), i)
 		_variants[node.id] = variant_for(map.seed, node, map.get("biome", "valley"))
 
 

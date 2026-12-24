@@ -4,6 +4,7 @@ const Rules = preload("res://sim/rules.gd")
 const World = preload("res://world/world.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Ground = preload("res://world/ground.gd")
+const Kernels = preload("res://sim/kernels.gd")
 const Sprites = preload("res://world/sprites.gd")
 const Fields = preload("res://world/fields.gd")
 const Streets = preload("res://world/streets.gd")
@@ -186,6 +187,9 @@ static func run() -> Array[String]:
 		if shore.water_mask.get_pixel(36, y).r >= 0.7 or shore.water_mask.get_pixel(12, y).r < 0.7:
 			errors.append("The magma shader must leave basalt crossings clear")
 
+	if Kernels.native:
+		_native_ground(errors)
+	_terrain_panning(errors)
 	_fields(errors)
 	_harvest(errors)
 	_fortifications(errors)
@@ -199,6 +203,50 @@ static func run() -> Array[String]:
 	_firelight(errors)
 	_streets(errors)
 	return errors
+
+
+static func _native_ground(errors: Array[String]) -> void:
+	var native := Kernels.native
+	for region in Rules.REGIONS:
+		var map := {"seed": 42, "cols": 9, "rows": 8, "biome": region, "tiles": []}
+		var kinds := ["water", "grass", "sand", "meadow", "water"]
+		if region == "ashlands":
+			kinds = ["magma", "ash", "scoria", "magma"]
+		for i in map.cols * map.rows:
+			map.tiles.append(kinds[i % kinds.size()])
+		var actual := Ground.new()
+		actual.paint(map)
+		Kernels.native = null
+		var reference := Ground.new()
+		reference.paint(map)
+		Kernels.native = native
+		if actual.image.get_data() != reference.image.get_data() or actual.motes != reference.motes \
+				or actual.water_mask.get_data() != reference.water_mask.get_data():
+			errors.append("Native ground, mask or decoration changed in " + region)
+
+
+static func _terrain_panning(errors: Array[String]) -> void:
+	var map := {"seed": 42, "cols": 48, "rows": 7, "tiles": [], "nodes": []}
+	map.tiles.resize(map.cols * map.rows)
+	map.tiles.fill("grass")
+	for x in [828, 252, 1092, 12, 276, 492]:
+		map.nodes.append({"id": str(x), "kind": "wood", "x": x, "y": 60})
+	var terrain := Terrain.new()
+	for x in [-48, 620, 280, -48]:
+		var view := Rect2(x, -32, 384, 220)
+		terrain.prepare(map, view)
+		var area := view.grow(136)
+		var expected: Array = map.nodes.filter(func(n): return area.has_point(Vector2(n.x, n.y)))
+		var motes := PackedVector4Array()
+		for mote in terrain._motes:
+			if area.has_point(Vector2(mote.x, mote.y)):
+				motes.append(mote)
+		if terrain.nodes != expected or terrain._near_motes != motes:
+			errors.append("Terrain panning must preserve draw order across cell edges")
+	map.nodes = map.nodes.slice(0, 1)
+	terrain.prepare(map, Rect2(-48, -32, 384, 220))
+	if terrain.nodes:
+		errors.append("Replanting must invalidate the visible resource list")
 
 
 static func _fields(errors: Array[String]) -> void:

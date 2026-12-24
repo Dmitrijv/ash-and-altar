@@ -1,5 +1,6 @@
 output/
 godot/.godot/
+godot/native/
 godot/export_credentials.cfg
 *.log
 .DS_Store

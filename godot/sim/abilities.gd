@@ -40,12 +40,6 @@ static func _in_toll(s: Dictionary, enemy: Dictionary, altar: Dictionary) -> boo
 		or (Tech.LEGACY in s.tech and distance(enemy, s.hearth) <= toll_radius(s))
 
 
-static func _skill_targets(s: Dictionary) -> Array:
-	if not night(s):
-		return s.enemies
-	return s.enemies.filter(func(e: Dictionary) -> bool: return within_sight_range(s, e))
-
-
 static func hero_skill(s: Dictionary, slot: int, input: Dictionary) -> String:
 	var h: Dictionary = s.hero
 	if slot == 3:
@@ -60,7 +54,7 @@ static func hero_skill(s: Dictionary, slot: int, input: Dictionary) -> String:
 		if not _aimed_attack(s, Vector2(input.get("x", 0), input.get("y", 0))):
 			return NO_FOE_IN_REACH
 	else:
-		var target: Variant = nearest(h, _skill_targets(s), 150)
+		var target: Variant = nearest(h, visible_enemies(s), 150)
 		if not target:
 			return NO_FOE_IN_REACH
 		_control(s, target)
@@ -99,7 +93,7 @@ static func _interrupt(e: Dictionary, seconds: float) -> void:
 static func primary_aim(s: Dictionary, direction: Vector2) -> Vector2:
 	var h: Dictionary = s.hero
 	if direction.is_zero_approx():
-		var target: Variant = nearest(h, _skill_targets(s), hero_data(s).chargedRange)
+		var target: Variant = nearest(h, visible_enemies(s), hero_data(s).chargedRange)
 		if target:
 			direction = Vector2(target.x - h.x, target.y - h.y)
 	return Vector2(h.facing, 0) if direction.is_zero_approx() else direction.normalized()
@@ -237,7 +231,7 @@ static func _note(s: Dictionary, origin: Dictionary, aim: Vector2, charged: bool
 static func _aimed_attack(s: Dictionary, aim: Vector2) -> bool:
 	var h: Dictionary = s.hero
 	var origin := Vector2(h.x, h.y)
-	var targets := _skill_targets(s)
+	var targets := visible_enemies(s)
 	if aim.is_zero_approx():
 		var target: Variant = nearest(h, targets, SEAR_RANGE)
 		if not target:
@@ -363,7 +357,7 @@ static func _ultimate(s: Dictionary) -> String:
 	if h.charge < ULTIMATE_KILLS:
 		return "Charge  %d / %d" % [h.charge, ULTIMATE_KILLS]
 	var stats: Dictionary = ULTIMATES[h.kind]
-	var target: Variant = nearest(h, _skill_targets(s), stats.reach)
+	var target: Variant = nearest(h, visible_enemies(s), stats.reach)
 	if not target:
 		return NO_FOE_IN_REACH
 	h.charge = 0
@@ -394,7 +388,7 @@ static func _ultimate_beat(s: Dictionary, ult: Dictionary) -> void:
 			for e: Dictionary in s.enemies:
 				if e.hp and distance(ult, e) <= METEOR_RADIUS:
 					_skill_hit(s, e, 35)
-			var target: Variant = nearest(h, _skill_targets(s), stats.reach)
+			var target: Variant = nearest(h, visible_enemies(s), stats.reach)
 			if target:
 				ult.x = target.x
 				ult.y = target.y

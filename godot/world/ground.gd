@@ -1,7 +1,10 @@
 extends RefCounted
 
 const STRIP_HEIGHT := 120
+# Signed shore depth fits in one byte per pixel on either side of this value.
+const WATERLINE := 128
 const Data = preload("res://sim/data.gd")
+const Kernels = preload("res://sim/kernels.gd")
 const Mountains = preload("mountains.gd")
 
 # Cosmetic fields and details share their own stream, independent of simulation.
@@ -85,7 +88,7 @@ var motes := PackedVector4Array()
 var _rng: int
 var _width: int
 var _height: int
-var _depth := PackedInt32Array()
+var _depth := PackedByteArray()
 var _indices := PackedByteArray()
 var _ashlands := false
 var _coast := false
@@ -131,7 +134,46 @@ func _field(scale: int, stretch := 1, tiles: Array = [], kind := "") -> PackedFl
 	return values
 
 
-func _base(tiles: Array) -> void:
+func _native_base(map: Dictionary, palette: PackedColorArray) -> bool:
+	var tiles: Array = map.tiles
+	var kinds := {"magma": 1, "scoria": 2} if _ashlands else {"water": 1, "meadow": 2}
+	if _coast:
+		kinds.sand = 3
+	var cells := PackedByteArray()
+	cells.resize(tiles.size())
+	for i in tiles.size():
+		cells[i] = kinds.get(tiles[i], 0)
+	var pixels: Dictionary = Kernels.native.paint_ground(Vector2i(_width, _height), _rng,
+		map.get("biome", "valley"), cells, palette)
+	if pixels.is_empty():
+		return false
+	image = Image.create_from_data(_width, _height, false, Image.FORMAT_RGBA8, pixels.rgba)
+	water_mask = Image.create_from_data(_width, _height, false, Image.FORMAT_R8, pixels.mask)
+	_depth = pixels.depth
+	_indices = pixels.indices
+	_rng = pixels.rng
+	return true
+
+
+func _base(map: Dictionary) -> void:
+	var land := ASHLANDS if _ashlands else GRASS + EARTH + MEADOW
+	var bank := LIP if _ashlands else BANK
+	var lake := [Color("c23a1c")] if _ashlands else POND
+	if _coast:
+		land += SAND
+		lake = SEA
+	elif _frostmere:
+		land = SNOW
+		bank = ICE
+		lake = SPRING
+	elif _riverlands:
+		land = PASTURE + EARTH + FLOODPLAIN
+		lake = RIVER
+
+	if Kernels.native and _native_base(map, PackedColorArray(land + bank + lake)):
+		return
+
+	var tiles: Array = map.tiles
 	# Wind stretches ash into low drifts across the underlying tile boundaries.
 	var broad := _field(119)
 	var medium := _field(39, 2 if _ashlands or _frostmere else 1)
@@ -146,9 +188,10 @@ func _base(tiles: Array) -> void:
 		noise[i] = _random() - 0.5
 	var strips: Array[Dictionary] = []
 	strips.resize(ceili(_height / float(STRIP_HEIGHT)))
-	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, cover, beach, noise)
+	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, cover, beach, noise, land, bank, lake)
 	var task := WorkerThreadPool.add_group_task(paint_strip, strips.size())
 	WorkerThreadPool.wait_for_group_task_completion(task)
+	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
 	water_mask = Image.create_empty(_width, _height, false, Image.FORMAT_R8)
 	for part in strips:
 		var rect := Rect2i(Vector2i.ZERO, part.image.get_size())
@@ -160,19 +203,8 @@ func _base(tiles: Array) -> void:
 
 func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Array,
 		medium: PackedFloat64Array, fine: PackedFloat64Array, shore: PackedFloat64Array,
-		cover: PackedFloat64Array, beach: PackedFloat64Array, noise: PackedFloat64Array) -> void:
-	var land := ASHLANDS if _ashlands else GRASS + EARTH + MEADOW
-	if _coast:
-		land += SAND
-	var bank := LIP if _ashlands else BANK
-	var lake := POND
-	if _frostmere:
-		land = SNOW
-		bank = ICE
-		lake = SPRING
-	elif _riverlands:
-		land = PASTURE + EARTH + FLOODPLAIN
-		lake = RIVER
+		cover: PackedFloat64Array, beach: PackedFloat64Array, noise: PackedFloat64Array,
+		land: Array, bank: Array, lake: Array) -> void:
 	var width := _width
 	var top := index * STRIP_HEIGHT
 	var end := mini(top + STRIP_HEIGHT, _height)
@@ -180,7 +212,7 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 	var first := maxi(0, top - 7)
 	var strip := Image.create_empty(width, end - top, false, Image.FORMAT_RGBA8)
 	var mask := Image.create_empty(width, end - top, false, Image.FORMAT_R8)
-	var depth := PackedInt32Array()
+	var depth := PackedByteArray()
 	var indices := PackedByteArray()
 	depth.resize(width * (end - first))
 	indices.resize(depth.size())
@@ -209,7 +241,7 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 			var edge := lerpf(fine[ifine + x], fine[ifine + x + width], f)
 			var water := lerpf(shore[ishore + x], shore[ishore + x + width], s)
 			var d := floori(Data.TILE * (water - 0.5) + 4 * (patch - 0.5) + 3 * (edge - 0.5) + jitter + 0.5)
-			depth[i] = d
+			depth[i] = d + WATERLINE
 			if y < top:
 				continue
 			var color: Color
@@ -241,21 +273,21 @@ func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Arr
 					color = SAND[1 if d < 0 else 0]
 				else:
 					var shade := floori(light * 2 + patch * 1.6 + edge + jitter * 0.35)
-					color = SEA[clampi(maxi(shade, 8 - d), 0, SEA.size() - 1)]
+					color = lake[clampi(maxi(shade, 8 - d), 0, lake.size() - 1)]
 					# Encode the shallows in the upper half so fishing silhouettes stay visible.
 					mask.set_pixel(x, y - top, Color(0.5 + minf(d, 12) / 24, 0, 0))
 			elif d <= 0:
 				color = bank[d + 2]
-			elif y >= 4 and depth[i - width * 4] <= 0:
-				color = bank[3] if depth[i - width * 2] <= 0 else bank[4]
-			elif y >= 7 and depth[i - width * 7] <= 0:
+			elif y >= 4 and depth[i - width * 4] <= WATERLINE:
+				color = bank[3] if depth[i - width * 2] <= WATERLINE else bank[4]
+			elif y >= 7 and depth[i - width * 7] <= WATERLINE:
 				color = bank[5]
 				if _ashlands:
 					mask.set_pixel(x, y - top, Color(0.6, 0, 0))
 			elif _ashlands:
 				# Reserve the bright end of the mask for liquid, the rest for reflected heat.
 				mask.set_pixel(x, y - top, Color(0.75 + minf(d, 12) / 48, 0, 0))
-				color = Color("c23a1c")
+				color = lake[0]
 			else:
 				mask.set_pixel(x, y - top, Color.WHITE)
 				var shade := floori(2.2 * light + 1.4 * patch + edge + jitter * 0.3 + 0.5)
@@ -464,7 +496,7 @@ func _details() -> void:
 		var x := _roll(_width)
 		var y := _roll(_height)
 		var index := y * _width + x
-		var d := _depth[index]
+		var d := _depth[index] - WATERLINE
 		if _indices[index] == Mountains.ROCK:
 			if _indices[index + _width * 6] != Mountains.ROCK or _indices[index + 5] != Mountains.ROCK \
 					or _indices[index - 5] != Mountains.ROCK:
@@ -532,8 +564,7 @@ func paint(map: Dictionary) -> void:
 	_frostmere = Data.is_frostmere(map)
 	_riverlands = Data.is_riverlands(map)
 	motes.clear()
-	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
-	_base(map.tiles)
+	_base(map)
 	if map.cols == Data.VALLEY_SIZE.x:
 		Mountains.paint(image, _indices, map, water_mask if _ashlands else null)
 		if map.has("altar"):

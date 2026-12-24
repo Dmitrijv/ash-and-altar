@@ -51,6 +51,7 @@ static func run() -> Array[String]:
 	_journeys(saves, errors)
 	_autosave(saves, errors)
 	_clock(saves, errors)
+	_resource_snapshots(saves, errors)
 	for name in [Saves.RUN, Saves.SETTINGS]:
 		for suffix in ["", ".tmp", ".bak"]:
 			var path := saves.directory.path_join(name + suffix)
@@ -414,6 +415,57 @@ static func _autosave(saves: Saves, errors: Array[String]) -> void:
 	clock.advance(ui, 0)
 	if not ui.error_time or saves.load_game().stock.wood != 43:
 		errors.append("A failed autosave must report the error and keep the last good save")
+
+
+static func _resource_snapshots(saves: Saves, errors: Array[String]) -> void:
+	var s := Rules.create_game(471064, "ember", "ashlands")
+	Rules.build(s, "fire", s.hero)
+	if not saves.save_game(s):
+		errors.append("Could not save the Ashlands settlement")
+		return
+
+	s.nextWeather = 0.0
+	Rules.step(s)
+	var tree: Dictionary = Rules.find_work(s, "wood")
+	tree.amount = 0
+	tree.felledAt = s.elapsed
+	var root: Dictionary = Rules.find_work(s, "ashroot")
+	root.amount = 0
+	Rules.start_growth(s, root)
+	var bloom: Dictionary = Rules.find_work(s, "bloom")
+	var expected := Saves.decode_run(Saves.encode_run(s))
+	if not expected or not saves.save_game(s, true):
+		errors.append("Could not start the resource autosave")
+		return
+
+	tree.amount = 1
+	tree.erase("felledAt")
+	root.ripeAt -= 1
+	s.people[0].hunger += 1
+	var tile: String = s.map.tiles[0]
+	s.map.tiles[0] = "invalid"
+	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING, Rules.Tech.GREEN_THUMB]
+	s.hero.x = bloom.x
+	s.hero.y = bloom.y
+	if Rules.uproot(s, bloom) or Rules.plant(s, "bloom", bloom):
+		errors.append("Could not transplant a bloom during autosave")
+		return
+	var loaded := saves.load_game()
+	s.map.tiles[0] = tile
+	if not loaded or not is_same(loaded.hearth, loaded.buildings[0]) or Saves.encode_run(loaded) != Saves.encode_run(expected):
+		errors.append("Changes to workers, terrain or resources leaked into a pending save")
+
+	saves.save_game(s, true)
+	loaded = saves.load_game()
+	if not loaded or loaded.map.nodes != s.map.nodes:
+		errors.append("Autosave lost returned cargo, growth or a reordered transplant")
+		return
+
+	for tick in 60:
+		Rules.step(s)
+		Rules.step(loaded)
+	if loaded.map.nodes != s.map.nodes or loaded.people != s.people or loaded.rng != s.rng:
+		errors.append("Resuming a resource snapshot diverged from uninterrupted play")
 
 
 static func _clock(saves: Saves, errors: Array[String]) -> void:

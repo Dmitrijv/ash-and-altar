@@ -1,8 +1,10 @@
 # Release preparation
 
-Follow the [Windows export and install checks](godot.md#verification-and-release). Review the [art sources](art-sources.md) and distribute the entire `output/godot/` folder with the matching PCK and three license notices.
+Follow the [Windows export and install checks](godot.md#verification-and-release). Review the [art sources](art-sources.md) and distribute the executable with the matching PCK and license notices, including `ash_kernels.dll` and `godot-cpp.txt` for accelerated exports. Exclude local profiles.
 
 ## Journey compatibility
+
+The performance update preserves current 120 × 80 journeys and settings with or without the C++ extension. The separate 240 × 160 prototype starts fresh in its own profile. Neither build loads journeys from the other map size.
 
 Three-night demo journeys, including their endless continuations and imported browser saves, can no longer be loaded. Start a new journey to play the 15-night campaign. The game leaves the old files on disk and skips their slots when saving. Existing 15-night journeys, their endless continuations and all settings carry over.
 

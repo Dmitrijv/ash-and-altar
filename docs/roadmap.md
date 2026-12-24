@@ -2,7 +2,7 @@
 
 **Build a larger, living world on one continuous map. Prototype 240 × 160 tiles first. Aim for 360 × 240 if it plays well on foot and holds 60 FPS on Steam Deck and the target consoles.** Keep the controller-first, 15-night defense campaign and its endless continuation. The Valley and Ashlands should both support the larger world.
 
-This is the main development plan. The [world benchmarks](world-benchmarks.md) record the evidence and its limits. The game still uses 120 × 80 tiles and supports Windows only. The larger sizes, native code and save optimizations are experiments.
+The [world benchmarks](world-benchmarks.md) record the evidence and its limits. Regular Windows journeys still use 120 × 80 tiles. The [240 × 160 prototype](godot.md#performance-checks) has its own profile. Both builds use the new autosave path and can load the Windows C++ extension.
 
 ## What should feel different
 
@@ -29,13 +29,13 @@ These are straight horizontal distances at 1×, with 24 pixels per tile, 88 pixe
 
 ### 1. Establish the baseline and remove save stalls
 
-First fix the [arrival measurement](world-benchmarks.md#test-setup) so the warning and spawn both occur. Record a repeatable 120 × 80 release baseline and keep larger test builds isolated from player saves.
+The [arrival measurement](world-benchmarks.md#test-setup) now checks the warning and spawn. Keep comparing the same seeds, driver and hardware at each size.
 
-Keep the single background writer. Replace the full main-thread copy with an [immutable snapshot](world-benchmarks.md#autosaves) of cached terrain and changed records. The prototype cut the median handoff from 17.73 to 1.16 ms at 360 × 240. Prove snapshot isolation, replacement failure recovery and current JSON round trips before changing the format.
+The single writer now receives an isolated snapshot and reuses unchanged resource records. Comparing all records still costs time on large maps. The earlier [1.16 ms prototype](world-benchmarks.md#autosaves) already knew which records had changed. Measure the cost of tracking changes before introducing that complexity.
 
 ### 2. Make expansion responsive
 
-Index assigned jobs and reuse the existing resource index. Cache occupied tiles for building previews and refresh affected areas. Preserve exact choices and placement rules. The [100-building test](world-benchmarks.md#work-and-placement) spent 217 ms opening Work and 153 ms checking Cottage sites.
+Work now resolves job reservations together, uses the resource index and searches globally when needed. Placement reuses occupied tiles and checks visible candidates as the camera moves. Retest the [100-building case](world-benchmarks.md#work-and-placement) when footprints or placement rules change.
 
 Profile dense fights separately. With 100 colonists, 100 buildings and 100 attackers, median frames took about 20 ms at both 240 × 160 and 360 × 240. Measure simulation, drawing and overlapping effects separately before choosing the next optimization.
 
@@ -43,7 +43,7 @@ Profile dense fights separately. With 100 colonists, 100 buildings and 100 attac
 
 Keep the full logical grid. [Paint, upload and retain nearby terrain](world-benchmarks.md#terrain-and-camera) within a fixed memory budget. At 360 × 240, generating the Valley took 0.34 seconds and the first draw took 22.76 seconds. Give terrain and markers a shared map projection.
 
-Keep rules, saves and UI in typed GDScript. First try native code for the [hearth route field](world-benchmarks.md#hearth-routes). Prefer a small C++ core with a thin Godot binding, cached input and a GDScript reference. Require identical results, a measured end-to-end win and a viable export path on each target before depending on it.
+Keep rules, saves and UI in typed GDScript. The [C++ extension](godot.md#c-acceleration) now paints the terrain base and speeds up the hearth field and nearest-target searches. Preserve parity tests and verify linking, memory and timing on each target before depending on it.
 
 ### 4. Prove the living world at 240 × 160
 

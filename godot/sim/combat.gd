@@ -225,11 +225,15 @@ static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions:
 		s.sounds.append("herald")
 
 
-static func herald_near(s: Dictionary, wolf: Dictionary) -> bool:
+static func heralds(enemies: Array) -> Array:
+	return enemies.filter(func(e: Dictionary) -> bool: return e.kind == "herald" and e.hp > 0)
+
+
+static func herald_near(banners: Array, wolf: Dictionary) -> bool:
 	if wolf.kind != "wolf" or wolf.hp <= 0:
 		return false
-	for enemy in s.enemies:
-		if enemy.kind == "herald" and enemy.hp > 0 and distance(enemy, wolf) <= HERALD_RADIUS:
+	for enemy: Dictionary in banners:
+		if distance(enemy, wolf) <= HERALD_RADIUS:
 			return true
 	return false
 
@@ -631,7 +635,29 @@ static func rallied(s: Dictionary, p: Dictionary) -> bool:
 	return (s.rallyAll or (s.rally and not p.has("post"))) and p.kind in TROOPS
 
 
-static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> void:
+# Each side moves in turn. Its opponents stay in place until the next phase.
+static func _positions(targets: Array) -> PackedFloat64Array:
+	var xy := PackedFloat64Array()
+	if Kernels.native:
+		xy.resize(targets.size() * 2)
+		for i in targets.size():
+			xy[i * 2] = targets[i].x
+			xy[i * 2 + 1] = targets[i].y
+	return xy
+
+
+static func _combat_target(origin: Dictionary, targets: Array, xy: PackedFloat64Array, radius: int) -> Variant:
+	if xy:
+		var index: int = Kernels.native.nearest_index(xy, origin.x, origin.y, radius)
+		if index < 0:
+			return null
+		if targets[index].hp:
+			return targets[index]
+		# A previous strike may have killed the closest target this tick.
+	return nearest(origin, targets, radius)
+
+
+static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float, positions: PackedFloat64Array) -> void:
 	if p.kind == "priest":
 		if p.attack > 0:
 			return
@@ -667,7 +693,7 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float) -> 
 
 	# Measure from the post so a retreating raider cannot draw a defender away.
 	var radius := maxi(POST_RADIUS, reach) if stationed else (105 if following else 158)
-	var target: Variant = nearest(post if stationed else p, s.enemies, radius)
+	var target: Variant = _combat_target(post if stationed else p, s.enemies, positions, radius)
 	# Don't take a long detour around water to intercept a nearby raider.
 	if stationed and not on_deck and target and not _clear(s.map, p, target):
 		target = null
@@ -833,9 +859,10 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 		var hunter: Dictionary = s.visitors[0]
 		_flee(s, hunter, s.enemies[0])
 		allies.append(hunter)
+	var positions := _positions(s.enemies)
 	for p in s.people:
 		if p.hp and p.kind != "settler":
-			_soldier(s, p, allies, dt)
+			_soldier(s, p, allies, dt, positions)
 
 	var altar := hero_altar(s) if h.kind == "cantor" else {}
 	var toll := toll_active(s)
@@ -843,6 +870,8 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 	var fire_hp: float = s.hearth.hp
 	# A raider cannot follow a boat onto the lake.
 	var targets: Array = allies.filter(func(p): return not p.has("voyage")) if s.enemies else allies
+	var victims := _positions(targets) if s.enemies else PackedFloat64Array()
+	var banners := heralds(s.enemies)
 	for e in s.enemies:
 		if not e.hp:
 			s.kills += 1
@@ -887,7 +916,7 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 		elif e.kind == "brute":
 			victim = _king_target(s, e, stats.range)
 		else:
-			victim = nearest(e, targets, maxi(68, stats.range))
+			victim = _combat_target(e, targets, victims, maxi(68, stats.range))
 		if not victim:
 			victim = s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)
@@ -907,7 +936,7 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 			# March together from the outskirts, then slow to combat pace near camp.
 			if is_same(victim, s.hearth):
 				speed = lerpf(speed, 64.0, smoothstep(192, 264, distance(e, s.hearth)))
-			if herald_near(s, e):
+			if herald_near(banners, e):
 				speed *= 1.35
 			if not walk(s.map, e, victim, dt * speed, reach, s):
 				continue

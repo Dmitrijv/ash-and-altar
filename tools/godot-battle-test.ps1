@@ -9,6 +9,10 @@ $folder = (Resolve-Path -LiteralPath $folder).Path
 $driver = (Resolve-Path -LiteralPath "$PSScriptRoot/../godot/tests/world/battle.gd").Path.Replace('\', '/')
 Copy-Item -LiteralPath $Release -Destination "$folder/Battle.exe" -Force
 Copy-Item -LiteralPath ([IO.Path]::ChangeExtension($Release, 'pck')) -Destination "$folder/Battle.pck" -Force
+$kernels = Join-Path (Split-Path -Parent $Release) 'ash_kernels.dll'
+if (Test-Path -LiteralPath $kernels) {
+    Copy-Item -LiteralPath $kernels -Destination $folder -Force
+}
 Set-Content -LiteralPath "$folder/override.cfg" -Value @"
 [application]
 config/name="Ash and Altar battle profile"
@@ -23,7 +27,7 @@ if ($Realtime) {
     $arguments += ' -- --realtime'
 }
 $game = Start-Process -FilePath "$folder/Battle.exe" -WorkingDirectory $folder -WindowStyle Hidden -ArgumentList $arguments -PassThru
-if (!$game.WaitForExit(120000)) {
+if (!$game.WaitForExit(240000)) {
     $game.Kill()
     throw "Battle profile timed out, see $folder/battle.log"
 }

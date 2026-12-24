@@ -82,6 +82,7 @@ static func _crossing() -> String:
 	for x in range(3, 6):
 		for y in range(-1, 2):
 			s.map.tiles[_cell(s, x, y)] = "water"
+	Rules.index_terrain(s.map)
 	if not Rules.build(s, "wood_bridge", _tile(s, 4)):
 		return "started in open water"
 	var start := _tile(s, 2)

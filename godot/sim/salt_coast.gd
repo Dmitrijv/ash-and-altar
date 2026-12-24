@@ -6,7 +6,7 @@ var _salvage: Array[Vector2i] = []
 func _shape(seed: int) -> void:
 	var elevation := _perlin(seed, 0.042)
 	var moisture := _perlin(seed ^ 7351, 0.056)
-	_origin = Vector2i(44 + _pick(32), 26 + _pick(9))
+	_origin = WORLD_OFFSET + Vector2i(44 + _pick(32), 26 + _pick(9))
 	_along = Vector2i.RIGHT if _pick(2) else Vector2i.LEFT
 	_inland = Vector2i.DOWN
 	var phase := random(_stream) * TAU
@@ -22,7 +22,7 @@ func _shape(seed: int) -> void:
 	for x in COLS:
 		var u := (x - _origin.x) * _along.x
 		var swell := sin(u * 0.13 + phase) + 0.4 * sin(u * 0.38 - phase)
-		var coves := 10.0 * elevation.get_noise_2d(x * 1.7, -100.0)
+		var coves := 10.0 * elevation.get_noise_2d(x * 1.7 - WORLD_OFFSET.x * 0.7, WORLD_OFFSET.y - 100.0)
 		var bank := lerpf(swell, 4.0 * swell + coves - 5.0, smoothstep(9, 24, absf(u)))
 		_bank[u] = bank
 
@@ -37,7 +37,7 @@ func _shape(seed: int) -> void:
 			# Cut the fishing inlet into the sheltered side of a broad headland.
 			var inner := inlet - 5.0 * smoothstep(-5, 2, v) - bend * smoothstep(5, reach - 3, -v)
 			var shore := maxf(v - bank, minf(v - outer, u - inner)) + h * 2.0
-			shore += 3.0 * elevation.get_noise_2d(x * 3, y * 3)
+			shore += 3.0 * elevation.get_noise_2d(x * 3 - WORLD_OFFSET.x * 2, y * 3 - WORLD_OFFSET.y * 2)
 			# Terrain tiles the northern strip beyond the map edges.
 			shore = minf(shore, y - 8.0)
 

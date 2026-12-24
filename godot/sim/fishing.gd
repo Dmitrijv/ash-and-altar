@@ -59,9 +59,6 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, dock: int, lak
 		occupied[_index(s.map, b.x, b.y)] = true
 		if b.kind == "mill":
 			occupied[_index(s.map, b.x + TILE, b.y)] = true
-	for node in s.map.nodes:
-		if node_present(node) and absf(node.x - hut.x) <= BANK_RADIUS * TILE:
-			occupied[_index(s.map, node.x, node.y)] = true
 	for y in range(-BANK_RADIUS, BANK_RADIUS + 1):
 		for x in range(-BANK_RADIUS, BANK_RADIUS + 1):
 			if x * x + y * y > BANK_RADIUS * BANK_RADIUS or (not x and not y):
@@ -70,7 +67,8 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, dock: int, lak
 			if not land(s.map, pos.x, pos.y) or not _clear(s.map, hut, pos):
 				continue
 			var bank := _index(s.map, pos.x, pos.y)
-			if occupied.has(bank) or s.map.structures.has(bank):
+			var resource: int = s.map.nodeByCell[bank]
+			if occupied.has(bank) or s.map.structures.has(bank) or (resource >= 0 and node_present(s.map.nodes[resource])):
 				continue
 			for spot in neighbors(s.map, bank):
 				if lake[spot] < 0:

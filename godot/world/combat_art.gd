@@ -9,6 +9,38 @@ const ICE := Color("9cecff")
 const FIRE := Color("ff7936")
 const HAND := Vector2(0, 10)
 
+static var _rims: Dictionary[int, ArrayMesh] = {}
+
+
+# Windups share four fixed radii. Tessellate their two concentric strokes once.
+static func _rim(radius: int) -> ArrayMesh:
+	if _rims.has(radius):
+		return _rims[radius]
+	var vertices := PackedVector2Array()
+	var colors := PackedColorArray()
+	var indices := PackedInt32Array()
+	for outer in [true, false]:
+		var half := 1.25 if outer else 0.6
+		var color := Color("451521b0") if outer else Color("ff6552e0")
+		for i in 52:
+			var dir := Vector2.from_angle(TAU * i / 51.0)
+			var n := vertices.size()
+			vertices.append(dir * (radius - half))
+			vertices.append(dir * (radius + half))
+			colors.append(color)
+			colors.append(color)
+			if i:
+				indices.append_array(PackedInt32Array([n - 2, n - 1, n, n, n - 1, n + 1]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_COLOR] = colors
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_rims[radius] = mesh
+	return mesh
+
 
 static func _star(c: CanvasItem, at: Vector2, size: float, color: Color) -> void:
 	var center := at.round()
@@ -41,8 +73,7 @@ static func threats(c: CanvasItem, enemies: Array, t: float) -> void:
 		var radius: float = area.radius
 		var progress: float = 1 - area.left / area.duration
 		var danger := Color("ff5550").lerp(Color("ffd195"), progress * progress)
-		c.draw_arc(center, radius, 0, TAU, 52, Color("451521b0"), 2.5)
-		c.draw_arc(center, radius, 0, TAU, 52, Color("ff6552e0"), 1.2)
+		c.draw_mesh(_rim(int(radius)), null, Transform2D(0.0, center))
 		c.draw_arc(center, maxf(1, radius * progress), 0, TAU, 52, Color(danger, 0.8), 1.5)
 		for i in 4:
 			var dir := Vector2.from_angle(i * PI / 2)

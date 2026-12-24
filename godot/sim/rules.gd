@@ -82,7 +82,8 @@ static func _update_weather(s: Dictionary) -> void:
 		if s.weather == "cinders" or s.previousWeather == "cinders":
 			set_blooms(s, s.weather == "cinders")
 		if s.weather == "gale":
-			for node: Dictionary in s.map.nodes:
+			for i in s.map.renewableIndices:
+				var node: Dictionary = s.map.nodes[i]
 				if node.kind in SALVAGE and not worker(s, node):
 					node.amount = SALVAGE[node.kind]
 		s.front += 1

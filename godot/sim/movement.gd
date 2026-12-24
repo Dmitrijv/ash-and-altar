@@ -1,5 +1,7 @@
 extends "res://sim/data.gd"
 
+const Kernels = preload("res://sim/kernels.gd")
+
 enum Travel { ALLY, HOSTILE, BREACH }
 
 
@@ -231,8 +233,19 @@ static func _route(map: Dictionary, start: int, end: int, mode := Travel.ALLY) -
 
 
 static func _hearth_paths(s: Dictionary) -> Dictionary:
-	if not s.has("raidPaths"):
-		var home := _index(s.map, s.hearth.x, s.hearth.y)
+	if s.has("raidPaths"):
+		return s.raidPaths
+	var home := _index(s.map, s.hearth.x, s.hearth.y)
+	if Kernels.native and s.map.has("routeMask"):
+		# BREACH plans through every structure. Keep the terrain mask intact
+		# so a destroyed bridge closes its crossing on the next search.
+		var open: PackedByteArray = s.map.routeMask
+		if s.map.structures:
+			open = open.duplicate()
+			for cell: int in s.map.structures:
+				open[cell] = 1
+		s.raidPaths = Kernels.native.hearth_paths(open, s.map.cols, home)
+	else:
 		var distances := PackedInt32Array()
 		distances.resize(s.map.tiles.size())
 		distances.fill(-1)

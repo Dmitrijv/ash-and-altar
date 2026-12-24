@@ -6,7 +6,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_campaign, _warning, _approach, _pincer, _detours, _endless, _large_wave, _blast, _king]:
+	for check in [_campaign, _warning, _approach, _pincer, _detours, _fields, _targets, _endless, _large_wave, _blast, _king]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -197,7 +197,7 @@ static func _detours() -> String:
 		Rules.step(s)
 	var saved := Saves.encode_run(s)
 	var resumed := Saves.decode_run(saved)
-	if not resumed or "raidPaths" in saved or not s.has("raidPaths"):
+	if not resumed or "raidPaths" in saved or "routeMask" in saved or not s.has("raidPaths"):
 		return "the route cache must belong only to the live settlement"
 	for run: Dictionary in [s, resumed]:
 		run.clock = Rules.SECOND_WAVE - 0.01
@@ -210,6 +210,54 @@ static func _detours() -> String:
 		var start := Rules._index(s.map, p.x, p.y)
 		if not s.enemies[i].path or s.enemies[i].path != Rules._route(s.map, start, home):
 			return "shared detour differs from individual search for raider %d" % i
+	return ""
+
+
+static func _fields() -> String:
+	for region: String in Rules.REGIONS:
+		var s := Rules.create_game(471064, "ember", region)
+		Rules.build(s, "fire", s.hero)
+		var map: Dictionary = s.map
+		var home := Rules._index(map, s.hearth.x, s.hearth.y)
+		var liquid := "magma" if region == "ashlands" else "water"
+		var bridge := -1
+		for i in map.tiles.size():
+			if map.tiles[i] == liquid and Rules.near_shore(map, i):
+				bridge = i
+				break
+		if bridge < 0:
+			return "missing crossing in " + region
+		for built in [false, true, false]:
+			if built:
+				map.structures[bridge] = {"kind": "stone_bridge"}
+			else:
+				map.structures.erase(bridge)
+			Rules.routes_changed(s)
+			var distances := PackedInt32Array()
+			distances.resize(map.tiles.size())
+			distances.fill(-1)
+			distances[home] = 0
+			var parents := Rules._paths(map, home, -1, false, distances, Rules.Travel.BREACH)
+			var field := Rules._hearth_paths(s)
+			if parents != field.parents or distances != field.distances or (distances[bridge] >= 0) != built:
+				return "hearth field diverged in " + region
+	return ""
+
+
+static func _targets() -> String:
+	var origin := {"x": 4.125, "y": 2.25}
+	var left := {"x": 1.125, "y": 6.25, "hp": 1}
+	var right := {"x": 7.125, "y": 6.25, "hp": 1}
+	for targets: Array in [[left, right], [right, left], [left, right, origin.merged({"hp": 1})]]:
+		var xy := Rules._positions(targets)
+		for radius in [0, 4, 5, 6]:
+			var expected: Variant = Rules.nearest(origin, targets, radius)
+			if not is_same(expected, Rules._combat_target(origin, targets, xy, radius)):
+				return "changed combat range or tie priority"
+		targets.back().hp = 0
+		if not is_same(Rules.nearest(origin, targets, 5), Rules._combat_target(origin, targets, xy, 5)):
+			return "retargeting after a kill changed"
+		targets.back().hp = 1
 	return ""
 
 

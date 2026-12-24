@@ -354,9 +354,12 @@ const BIG_FISH_RADIUS = 3
 const BIG_FISH_ESCAPE = 0.25
 const FIRE_HEALTH = 240
 const SETTLER_HEALTH = 55
-const VALLEY_SIZE := Vector2i(120, 80)
+const WORLD_SCALE := 1
+const AREA_SCALE := WORLD_SCALE * WORLD_SCALE
+const VALLEY_SIZE := Vector2i(120, 80) * WORLD_SCALE
+const WORLD_OFFSET := Vector2i(60, 40) * (WORLD_SCALE - 1)
 const VALLEY_VERSION = 3
-const START = {"x": 1452, "y": 972}
+const START = {"x": (VALLEY_SIZE.x + 1) * TILE / 2, "y": (VALLEY_SIZE.y + 1) * TILE / 2}
 const REGIONS = {
 	"valley": "Valley", "ashlands": "Ashlands", "salt_coast": "Salt Coast",
 	"frostmere": "Frostmere", "riverlands": "Riverlands",

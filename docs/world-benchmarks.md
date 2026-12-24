@@ -1,5 +1,51 @@
 # World size and performance
 
+**Keep 120 × 80 as the default.** The [240 × 160 prototype](godot.md#performance-checks) cuts first draw and raid planning time on the same large map. Heavy combat and autosave frames still exceed 16.67 ms. The two builds use separate profiles.
+
+## Windows client pass, 24 December 2026
+
+Compared `96700f4` with this pass on a Ryzen AI 9 HX 470, Radeon 890M, Windows x86-64, Godot 4.8 Compatibility. Both used the corrected arrival window, Ember 471064 and equal resource density at each size. The larger project doubles both dimensions and translates the origin and noise. The first draw excludes game creation and the opening save. The rendered numbers below use hidden 1280 × 720 releases, Wide, storm, dummy audio, VSync off and 480 scripted intervals at 2×.
+
+The [headless check](../godot/tests/world/scale.gd) times simulation and visible enemies separately, then forces 21 hearth field rebuilds from the indexed map. These editor medians include the Godot boundary. The 480-tick working battle ended with the same serialized state digest before and after at each size. Tests also compare every route parent and distance before, during and after a bridge crossing in all five regions.
+
+| CPU work in ms | 120 × 80 before | After | 240 × 160 before | After |
+|---|---:|---:|---:|---:|
+| Simulation tick | 4.28 | 1.94 | 4.67 | 2.41 |
+| Visible enemies | 1.19 | 0.25 | 1.15 | 0.40 |
+| Hearth field | 14.17 | 0.06 | 53.01 | 0.24 |
+
+**Rendered frames.** The uncapped runs below use the last baseline and final export for each size. The arrival case measures first draw, warning and spawn. The working fight has 65 colonists, 21 buildings, all 25 workers assigned and 100 attackers. Late frames took more than 16.67 ms.
+
+| Map and build | First draw | Warning / spawn (ms) | Working fight median / p95 (ms) | Late frames | Save frame (ms) |
+|---|---:|---:|---:|---:|---:|
+| 120 × 80 baseline | 2.79 s | 14.07 / 13.92 | 20.58 / 28.89 | 402 / 480 | 30.30 |
+| 120 × 80 accelerated | 1.35 s | 16.73 / 17.12 | 19.49 / 27.18 | 318 / 480 | 26.66 |
+| 240 × 160 baseline | 10.23 s | 54.65 / 26.69 | 20.59 / 33.49 | 366 / 480 | 27.21 |
+| 240 × 160 accelerated | 4.81 s | 10.50 / 17.24 | 21.02 / 29.27 | 325 / 480 | 41.58 |
+
+First draw and the large-map warning improved consistently. Frame times varied with machine activity, including other checks during uncapped runs. A second 240 × 160 baseline gave 9.97 s, a 30.81 ms warning and a 19.31 ms working median. An earlier accelerated build before indexing renewable resources gave 5.58 s, 10.84 ms and 16.20 ms. The full-frame data does not establish a consistent median gain. The 41.58 ms save frame was the longest in the final working fight.
+
+**Frame pacing.** With the 60 FPS cap, normal elapsed time and catch-up ticks, the working fight still falls short of 60 FPS. The table shows each 480-frame average and its slowest rolling 60 frames. The 240 × 160 repeat ran immediately after its baseline with the other suites stopped. Elapsed time changes how many ticks fit into 480 frames. Use the fixed-step checks above for simulation parity.
+
+| Map | Baseline FPS | Accelerated FPS | Slowest 60 before | Slowest 60 after |
+|---|---:|---:|---:|---:|
+| 120 × 80 | 43.69 | 49.27 | 39.88 | 45.28 |
+| 240 × 160 | 41.59 | 48.87, 49.64 | 38.58 | 43.23, 46.28 |
+
+**Expansion.** Isolated editor runs at 240 × 160 with 100 people and 100 buildings used 11 calls per operation without drawing. Opening Work fell from 193–205 ms to 0.68–1.18 ms and checking visible Cottage sites from 169–286 ms to 7.37–14.81 ms. The final plant regrowth scan took 0.067 ms against 3.20 ms on the same 8,453 resources. Resource searches still cover the whole map for distant jobs and salvage.
+
+To stage the district, start with the working camp, add 35 settlers and extend each diagonal with four campfires six tiles apart on both axes. Sample the combined build area with Godot RNG seed 42, placing 35 staffed farms followed by 28 cottages on legal plots. Check the same five Work target IDs, suggested Cottage at (2916, 1908) and 132 valid sites in a 1280 × 720 view centered on the hearth.
+
+**Terrain.** The native base painter matched the script's pixels, water mask and decorative stream across five regions. A separate 120 × 80 editor test of 22 alternating 75-pixel pans at Wide reduced the median from 0.63 to 0.40 ms. Indexing resources and motes limits lookups during movement. The ground and mask still cover the whole world. Mountains, details, uploads and memory still scale with map area.
+
+**Autosaves.** Nine rotating headless release comparisons per size used a staged 65-person, 21-building fight, changed 100 wood records per save, then mutated the live run before joining. Median handoff fell from 5.47 to 4.86 ms at 120 × 80, 16.77 to 8.86 ms at 240 × 160 and 35.02 to 29.02 ms at 360 × 240. These isolated save tests excluded the native kernels. The writer still validates and replaces the same JSON. The main thread compares every resource and copies changed records, the tile array and mutable game state. See the [earlier experiment](#autosaves) for the faster case with known changes.
+
+**Map coverage.** The larger opening survey covered 16 seeds per region, both clearings, first deliveries, carts, connectivity, save reloads and 1,056 raid formations per region. The largest opening save was 887,464 bytes before the timestamp. This leaves late-game capacity, handheld and console timing, and travel balance to verify.
+
+## Earlier desktop experiments
+
+The rest of this page describes the December 21–22 builds and proposed work as of that benchmark. The hardware, client and experimental drivers differ from the Windows pass above.
+
 **At 360 × 240, a town of 100 people and 100 buildings averaged 59.97 FPS against ten attackers and 44.04 FPS against 100 on a desktop.** The lighter fight still had a 35 ms autosave frame. Opening Work took 217 ms. A separate arrival test took 22.76 seconds to draw the first frame and 72.83 ms to issue the raid warning. The [roadmap](roadmap.md) starts at 240 × 160 and keeps the final size open.
 
 ## Test setup

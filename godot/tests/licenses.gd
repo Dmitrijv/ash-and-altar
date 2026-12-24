@@ -24,5 +24,10 @@ func _initialize() -> void:
 		if DirAccess.copy_absolute(source, folder.path_join(font)) != OK:
 			printerr("Missing font notice for ", font)
 			return
-	print("Wrote Godot, component and font notices.")
+	if FileAccess.file_exists(folder.path_join("ash_kernels.dll")):
+		var license := ProjectSettings.globalize_path("res://native/LICENSE.md")
+		if DirAccess.copy_absolute(license, folder.path_join("godot-cpp.txt")) != OK:
+			printerr("Missing godot-cpp notice")
+			return
+	print("Wrote package notices.")
 	quit(0)

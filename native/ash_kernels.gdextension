@@ -1,0 +1,6 @@
+[configuration]
+entry_symbol = "ash_kernels_init"
+compatibility_minimum = "4.8"
+
+[libraries]
+windows.x86_64 = "res://native/ash_kernels.dll"

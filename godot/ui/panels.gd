@@ -695,9 +695,8 @@ static func valley(c: Paint) -> void:
 			continue
 		carts.append(cart)
 		cart_marker(c, roundf(cart.x * cell / Rules.TILE), roundf(cart.y * cell / Rules.TILE), cart)
-	for enemy: Dictionary in s.enemies:
-		if Rules.in_sight(s, enemy):
-			marker(c, enemy, 7, Color("ec3239"))
+	for enemy: Dictionary in Rules.visible_enemies(s):
+		marker(c, enemy, 7, Color("ec3239"))
 	marker(c, s.hero, 9, Paint.INK)
 	marker(c, s.hero, 6, Paint.CREAM)
 	c.draw_set_transform(Vector2.ZERO)

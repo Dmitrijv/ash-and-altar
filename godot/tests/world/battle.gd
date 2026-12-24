@@ -108,7 +108,8 @@ func _battle(s: Dictionary) -> void:
 
 func _run() -> void:
 	print("Battle profile: ", OS.get_processor_name(), " release=", OS.has_feature("release"),
-		" size=", get_tree().root.size, " zoom=", app.ui.options.zoom, "% fps=", Engine.max_fps)
+		" size=", get_tree().root.size, " zoom=", app.ui.options.zoom, "% fps=", Engine.max_fps,
+		" tiles=", Rules.VALLEY_SIZE, " native=", ClassDB.class_exists(&"AshKernels"))
 	await _measure("arrival", 2)
 	await _measure("battle", 1)
 	await _measure("battle", 2)
@@ -122,6 +123,8 @@ func _measure(label: String, speed: int) -> void:
 	var s := _camp(label == "workers")
 	if label == "arrival":
 		s.day = RAIDERS >> 1
+		# Include the warning and spawn inside the 16 simulated seconds we measure.
+		s.clock = Rules.SECOND_WAVE - 13.0
 		s.elapsed = (s.day - 1) * Rules.CYCLE + s.clock
 		s.nextWeather = s.elapsed + 100.0
 		s.waves = [{"time": Rules.SECOND_WAVE, "count": RAIDERS, "boss": true}]
@@ -135,9 +138,12 @@ func _measure(label: String, speed: int) -> void:
 	app.clock.save_in = 6.0
 	app.ui.start(s)
 	app.ui.speed = speed
+	var cold := Time.get_ticks_usec()
 	for i in 12:
 		app.frame(0)
 		await RenderingServer.frame_post_draw
+		if i == 0 and label == "arrival":
+			print("First world draw %.2f ms" % ((Time.get_ticks_usec() - cold) / 1000.0))
 
 	var frames := PackedFloat64Array()
 	var misses := 0

@@ -10,6 +10,8 @@ Ash & Altar is a 2D colony defense game built with Godot 4.8 Standard, typed GDS
 
 **From a Windows package** — Keep all files together and run `Ash-and-Altar.exe`. The package runs offline without a separate Godot installation.
 
+The [optional C++ build](docs/godot.md#c-acceleration) speeds up terrain painting, hearth routes and combat searches. The [240 × 160 prototype](docs/godot.md#performance-checks) uses a separate profile. Regular journeys stay at 120 × 80.
+
 **From the editor** — Import [godot/project.godot](godot/project.godot) in Godot 4.8 Standard and press **F5**.
 
 ## Development

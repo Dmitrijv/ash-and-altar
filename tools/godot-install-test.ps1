@@ -14,6 +14,11 @@ function Test-JourneyBoot($phase, $build, $marker) {
     foreach ($file in 'Ash-and-Altar.exe','Ash-and-Altar.pck','Godot.txt','cinzel.txt','jersey10.txt') {
         Copy-Item -LiteralPath (Join-Path $build $file) -Destination $install -Force
     }
+    if (Test-Path -LiteralPath (Join-Path $build 'ash_kernels.dll')) {
+        foreach ($file in 'ash_kernels.dll','godot-cpp.txt') {
+            Copy-Item -LiteralPath (Join-Path $build $file) -Destination $install -Force
+        }
+    }
     $log = Join-Path $root "$phase.log"
     $arguments = @('--log-file',('"' + $log + '"'),'--',$phase,$profileId)
     if ($Headless) { $arguments = @('--headless') + $arguments }

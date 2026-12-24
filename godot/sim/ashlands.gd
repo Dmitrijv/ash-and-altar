@@ -4,7 +4,7 @@ extends "res://sim/valley.gd"
 func _shape(seed: int) -> void:
 	var rock := _perlin(seed, 0.048)
 	var seams := _perlin(seed ^ 7351, 0.065)
-	_origin = Vector2i(43 + _pick(35), 30 + _pick(21))
+	_origin = WORLD_OFFSET + Vector2i(43 + _pick(35), 30 + _pick(21))
 	_along = Vector2i.RIGHT if _pick(2) else Vector2i.DOWN
 	_inland = Vector2i(_along.y, _along.x) * (1 if _pick(2) else -1)
 	var slope := random(_stream) * 0.6 - 0.3
@@ -40,15 +40,15 @@ func _shape(seed: int) -> void:
 
 
 func _wilds() -> void:
-	for i in 550:
+	for i in 550 * AREA_SCALE:
 		var x := _pick(COLS)
 		var y := _pick(ROWS)
 		var cell := y * COLS + x
 		if not walkable(_tiles[cell]) or (absi(x - _start_x) < 10 and absi(y - _start_y) < 7):
 			continue
-		if i < 22:
+		if i < 22 * AREA_SCALE:
 			_place(x, y, "relic")
-		elif i < 40:
+		elif i < 40 * AREA_SCALE:
 			_place(x, y, "ashroot")
 		elif _height[cell] > 0.08:
 			_patch(x, y, 2, 1, "stone")
@@ -57,7 +57,7 @@ func _wilds() -> void:
 
 	for site: Vector2i in [_shelter, _open]:
 		_supply(site, "bloom")
-	for i in 28:
+	for i in 28 * AREA_SCALE:
 		_patch(_pick(COLS), _pick(ROWS), 1, 1, "bloom")
 
 	# Leave bait along the main rift, beyond the starting building plots.

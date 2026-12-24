@@ -7,7 +7,7 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_scouting, _weather, _routing, _placement, _construction, _builder_route, _queue, _food_balance, _woodcutting, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
+	for check in [_scouting, _weather, _routing, _work_targets, _placement, _site_plan, _construction, _builder_route, _queue, _food_balance, _woodcutting, _delivery, _casualty, _troops, _altar, _visitors, _losses]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -135,6 +135,31 @@ static func _routing() -> String:
 	return ""
 
 
+static func _work_targets() -> String:
+	var s := _settle()
+	var start := {"x": 36 * Rules.TILE + 12, "y": 36 * Rules.TILE + 12}
+	var r := Rules.LOCAL_WORK_RADIUS
+	var nodes := [
+		{"id": "right", "kind": "wood", "x": start.x + r, "y": start.y, "amount": 1},
+		{"id": "left", "kind": "wood", "x": start.x - r, "y": start.y, "amount": 1},
+		{"id": "empty", "kind": "wood", "x": start.x, "y": start.y, "amount": 0},
+		{"id": "corner", "kind": "stone", "x": start.x + r, "y": start.y + r, "amount": 1},
+		{"id": "outside", "kind": "stone", "x": start.x + r + Rules.TILE, "y": start.y, "amount": 1},
+		{"id": "buds", "kind": "bloom", "x": start.x, "y": start.y + Rules.TILE, "amount": 4},
+	]
+	s.map.nodes = nodes
+	Rules.index_resources(s.map)
+	var targets := Rules.work_targets(s, ["wood", "stone", "relic", "forage", "bloom"], start)
+	if not is_same(targets.wood, nodes[1]) or not is_same(targets.stone, nodes[4]):
+		return "Work changed the last equal-distance choice or ignored a closer resource beyond the search box"
+	if targets.relic or not is_same(targets.forage, nodes[5]) or not is_same(targets.bloom, nodes[5]):
+		return "Work lost an empty trade or a ripe bloom shared with forage"
+	s.people[0].job = "left"
+	if not is_same(Rules.find_work(s, "wood", start), nodes[0]):
+		return "a newly reserved resource remained available"
+	return ""
+
+
 static func _placement() -> String:
 	var shore := Rules.create_game(100000)
 	Rules.build(shore, "fire", {"x": 108, "y": 108})
@@ -171,6 +196,30 @@ static func _placement() -> String:
 	s.stock.wood = 0
 	if Rules.build(s, "farm", site) != "Need 5 more timber" or s.stock.wood:
 		return "empty stock"
+	return ""
+
+
+static func _site_plan() -> String:
+	var s := _settle()
+	s.sites["mill"] = {"kind": "mill", "x": s.hearth.x + 3 * Rules.TILE, "y": s.hearth.y}
+	s.buildings.append({"kind": "campfire", "x": s.hearth.x + 8 * Rules.TILE, "y": s.hearth.y})
+	var quarry := Rules.suggested_site(s, "quarry")
+	quarry.kind = "quarry"
+	s.sites["quarry"] = quarry
+	for kind: String in ["house", "tower", "mill", "campfire", "quarry"]:
+		var plan := Rules.site_plan(s, kind)
+		var points := plan.area.keys()
+		if kind == "quarry":
+			var face := Rules.quarry_face(s.map, quarry)
+			if face < 0:
+				return "test valley needs an accessible mountain"
+			for cell in Rules.neighbors(s.map, face):
+				var pos := Rules.cell_center(s.map, cell)
+				points.append(Vector2i(pos.x, pos.y))
+		for point: Vector2i in points:
+			var pos := {"x": point.x, "y": point.y}
+			if Rules.site_error(s, pos, kind, plan) != Rules.site_error(s, pos, kind):
+				return "%s preview disagrees with placement at %s" % [kind, point]
 	return ""
 
 

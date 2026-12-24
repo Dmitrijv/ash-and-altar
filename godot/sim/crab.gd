@@ -35,7 +35,8 @@ static func emerge(s: Dictionary) -> void:
 		if b.kind in ["hunting_hut", "campfire"]:
 			camps.append(b)
 	var roots := []
-	for node: Dictionary in s.map.nodes:
+	for i in s.map.renewableIndices:
+		var node: Dictionary = s.map.nodes[i]
 		if node.kind == "ashroot" and node.amount and not worker(s, node) and nearest(node, camps, 12 * TILE):
 			roots.append(node)
 	var draw := random_stream(hash([s.seed, roundi(s.elapsed), "crab"]))

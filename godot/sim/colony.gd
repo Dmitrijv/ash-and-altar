@@ -7,6 +7,7 @@ const Tavern = preload("res://sim/tavern.gd")
 const ENLIST_COST = {"food": 3}
 const HAUL_REACH = 12
 const AXE_INTERVAL := 1.15
+const LOCAL_WORK_RADIUS = 24 * TILE
 const TRADES = ["wood", "berries", "stone", "relic"]
 const TRADE_NAMES = {"wood": "Woodcutter", "berries": "Forager", "stone": "Miner", "relic": "Courier"}
 
@@ -170,45 +171,86 @@ static func in_build_range(buildings: Array, pos: Dictionary, kind := "", margin
 
 static func build_area(map: Dictionary, buildings: Array, kind := "") -> Dictionary:
 	var area := {}
+	var bounds := Rect2i(0, 0, map.cols * TILE, map.rows * TILE)
 	for b: Dictionary in buildings:
 		if b.kind not in BUILD_RADII:
 			continue
 		var radius := _placement_radius(b.kind, kind)
 		var reach := floori(radius / float(TILE))
+		var origin := Vector2i(b.x, b.y)
 		for x in range(reach, -reach - 1, -1):
 			for y in range(-reach, reach + 1):
 				var offset := Vector2i(x, y) * TILE
-				var point := Vector2i(b.x, b.y) + offset
-				if offset.length_squared() <= radius * radius and _index(map, point.x, point.y) >= 0:
+				var point := origin + offset
+				if offset.length_squared() <= radius * radius and bounds.has_point(point):
 					area[point] = true
 	return area
 
 
-static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String:
-	if s.hearth and kind != "quarry":
-		if not in_build_range(s.buildings, pos, kind):
-			return "Outside build area"
-		if kind == "mill" and not in_build_range(s.buildings, {"x": pos.x + TILE, "y": pos.y}):
-			return "Outside build area"
-	if kind in FORTIFICATIONS or kind in ["mill", "quarry", "campfire"]:
-		if center(pos.x) != pos.x or center(pos.y) != pos.y:
-			return "Choose a tile"
-	var base := site_rect(pos, kind)
-	var reserved: Array = s.buildings + s.sites.values()
-	for b in [s.altar] + reserved:
-		if base.intersects(site_rect(b)):
-			return "Site occupied"
+class SitePlan:
+	var area := {}
+	var occupied := {}
+	var worked := {}
 
-	var x_offsets := [0] if base.size.x == TILE else [-18, 0, 18]
-	var y_offsets := [0] if base.size.y == TILE else [-17, 0, 17]
-	if kind == "mill":
-		x_offsets = [0, TILE]
-	for x in x_offsets:
-		for y in y_offsets:
-			var cell := _index(s.map, pos.x + x, pos.y + y)
-			if s.map.structures.has(cell):
+
+static func site_plan(s: Dictionary, kind: String) -> SitePlan:
+	var plan := SitePlan.new()
+	if kind != "quarry":
+		plan.area = build_area(s.map, s.buildings, kind)
+	# Translate the candidate's footprint from tile (0, 0). Touching edges are legal,
+	# so only integer offsets strictly between the two opposing edges overlap.
+	var half := TILE >> 1
+	var base := site_rect({"x": half, "y": half}, kind)
+	for b: Dictionary in [s.altar] + s.buildings + s.sites.values():
+		var rect := site_rect(b)
+		var first := Vector2i(((rect.position - base.end) / TILE).floor()) + Vector2i.ONE
+		var end := Vector2i(((rect.end - base.position) / TILE).ceil())
+		for y in range(first.y, end.y):
+			for x in range(first.x, end.x):
+				plan.occupied[Vector2i(x * TILE + half, y * TILE + half)] = true
+		if kind == "quarry" and b.kind == "quarry":
+			plan.worked[quarry_face(s.map, b)] = true
+	return plan
+
+
+static func ground_error(s: Dictionary, pos: Dictionary, kind: String, plan: SitePlan = null) -> String:
+	var point := Vector2i(pos.x, pos.y)
+	var centered: bool = center(pos.x) == pos.x and center(pos.y) == pos.y
+	if not centered:
+		plan = null
+	if s.hearth and kind != "quarry":
+		if (not plan or point not in plan.area) and not in_build_range(s.buildings, pos, kind):
+			return "Outside build area"
+		if kind == "mill" and (not plan or point + Vector2i.RIGHT * TILE not in plan.area):
+			if not in_build_range(s.buildings, {"x": pos.x + TILE, "y": pos.y}):
+				return "Outside build area"
+	if not centered and (kind in FORTIFICATIONS or kind in ["mill", "quarry", "campfire"]):
+		return "Choose a tile"
+	var base := site_rect(pos, kind)
+	if plan:
+		if point in plan.occupied:
+			return "Site occupied"
+	else:
+		for b in [s.altar] + s.buildings + s.sites.values():
+			if base.intersects(site_rect(b)):
 				return "Site occupied"
-			var tile: String = s.map.tiles[cell] if cell >= 0 else ""
+
+	var margin_x := 18 if base.size.x > TILE and kind != "mill" else 0
+	var margin_y := 17 if base.size.y > TILE else 0
+	var left := floori((pos.x - margin_x) / TILE)
+	var right := left + 1 if kind == "mill" else floori((pos.x + margin_x) / TILE)
+	var top := floori((pos.y - margin_y) / TILE)
+	var bottom := floori((pos.y + margin_y) / TILE)
+	var cols: int = s.map.cols
+	var rows: int = s.map.rows
+	var tiles: Array = s.map.tiles
+	var structures: Dictionary = s.map.structures
+	for x in range(left, right + 1):
+		for y in range(top, bottom + 1):
+			var cell := y * cols + x if x >= 0 and x < cols and y >= 0 and y < rows else -1
+			if structures.has(cell):
+				return "Site occupied"
+			var tile: String = tiles[cell] if cell >= 0 else ""
 			if tile == "magma" and kind in FORTIFICATIONS and BUILDINGS[kind].cost.has("wood"):
 				return "Wood burns over magma  ·  Use a Stone Bridge"
 			if kind in BRIDGES:
@@ -228,7 +270,9 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String) -> String
 		var face := quarry_face(s.map, pos)
 		if face < 0:
 			return "Build beside a mountain"
-		for b in reserved:
+		if plan:
+			return "Mountain face already worked" if face in plan.worked else ""
+		for b in s.buildings + s.sites.values():
 			if b.kind == "quarry" and quarry_face(s.map, b) == face:
 				return "Mountain face already worked"
 	return ""
@@ -249,10 +293,10 @@ static func waiting_for_bridge(s: Dictionary, site: Dictionary) -> bool:
 	return site.kind in BRIDGES and not _bridge_bank(s, site, s.hearth)
 
 
-static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> String:
+static func site_error(s: Dictionary, pos: Dictionary, kind: String = "", plan: SitePlan = null) -> String:
 	if not kind:
 		kind = pos.get("kind", "")
-	var issue := ground_error(s, pos, kind)
+	var issue := ground_error(s, pos, kind, plan)
 	if issue:
 		return issue
 	if kind in BRIDGES and not _bridge_bank(s, pos, s.hearth, true):
@@ -275,11 +319,12 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "") -> Str
 
 static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 	var fire: Dictionary = s.hearth
+	var plan := site_plan(s, kind)
 	if kind == "quarry":
 		# Search by walking distance. Some valleys have no cliffs within the settlement.
 		var accepts := func(x: float, y: float) -> bool:
 			var pos := {"x": x, "y": y}
-			return quarry_face(s.map, pos) >= 0 and not site_error(s, pos, kind)
+			return quarry_face(s.map, pos) >= 0 and not site_error(s, pos, kind, plan)
 		var site := landmark_site(s.map, fire, accepts)
 		return site if site else {"x": fire.x, "y": fire.y}
 	if kind != "campfire":
@@ -290,11 +335,11 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 	var origin := Vector2(tree.x, tree.y) if tree else Vector2(fire.x, fire.y)
 	# Preserve search order for equally distant sites. Array.sort_custom is unstable.
 	var by_distance := {}
-	for point: Vector2i in build_area(s.map, s.buildings, kind):
+	for point: Vector2i in plan.area:
 		var d2 := int(origin.distance_squared_to(Vector2(point)))
 		if not by_distance.has(d2):
 			by_distance[d2] = []
-		by_distance[d2].append({"x": point.x, "y": point.y})
+		by_distance[d2].append(point)
 	var distances := by_distance.keys()
 	distances.sort()
 	if kind == "campfire":
@@ -305,8 +350,9 @@ static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
 	var plan_wheat: bool = kind == "windmill" or (kind == "farm" and s.buildings.any(func(b): return b.kind == "windmill"))
 	var prefer_magma := kind == "forge" and is_ashlands(s.map)
 	for d2 in distances:
-		for pos in by_distance[d2]:
-			var issue := site_error(s, pos, kind)
+		for point: Vector2i in by_distance[d2]:
+			var pos := {"x": point.x, "y": point.y}
+			var issue := site_error(s, pos, kind, plan)
 			if issue:
 				if not blocked and issue == "Clear resources first":
 					blocked = pos
@@ -334,7 +380,7 @@ static func uproot_error(s: Dictionary, node: Dictionary) -> String:
 		return "Research Farming"
 	if node.get("kind") not in PLANTS or not node_present(node):
 		return "Plant unavailable"
-	if not s.map.nodes.any(func(n): return is_same(n, node)):
+	if not current_resource(s.map, node):
 		return "Plant unavailable"
 	if distance(s.hero, node) > GATHER_REACH:
 		return "Approach the plant"
@@ -380,7 +426,8 @@ static func lose_harvest(s: Dictionary, node: Dictionary) -> void:
 
 
 static func set_blooms(s: Dictionary, open: bool) -> void:
-	for node: Dictionary in s.map.nodes:
+	for i in s.map.renewableIndices:
+		var node: Dictionary = s.map.nodes[i]
 		if node.kind != "bloom":
 			continue
 		if not open:
@@ -416,10 +463,12 @@ static func plant(s: Dictionary, kind: String, pos: Dictionary, free_build := fa
 
 
 static func ripen_plants(s: Dictionary) -> void:
-	# Deadlines are whole seconds. Avoid a full valley scan every tick.
+	# Deadlines are whole seconds, including retries while a worker is returning.
 	if floori(s.elapsed) == floori(s.elapsed - STEP):
 		return
-	for node: Dictionary in s.map.nodes:
+	var nodes: Array = s.map.nodes
+	for i in s.map.renewableIndices:
+		var node: Dictionary = nodes[i]
 		if node.has("ripeAt") and s.elapsed >= node.ripeAt and not worker(s, node):
 			node.amount = PLANTS[node.kind].food
 			node.erase("ripeAt")
@@ -699,10 +748,10 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 		return "Idle settlers fetch game automatically"
 	if target.kind in POST_SLOTS:
 		return "Post a troop here"
-	if target.kind in PLANTS and not s.map.nodes.any(func(n): return is_same(n, target)):
+	if target.kind in PLANTS and not current_resource(s.map, target):
 		return "Plant unavailable"
 	if target.kind in SALVAGE:
-		if not s.map.nodes.any(func(n): return is_same(n, target)):
+		if not current_resource(s.map, target):
 			return "Salvage unavailable"
 		if not target.amount and not worker(s, target):
 			return "Wait for the next gale"
@@ -1042,21 +1091,69 @@ static func hire_bard(s: Dictionary, visitor: Dictionary) -> String:
 
 
 static func find_work(s: Dictionary, kind: String, origin: Dictionary = {}) -> Variant:
-	var sites: Array = s.buildings if kind in BUILDINGS else s.map.nodes
-	var open: Array = []
-	for n in sites:
-		var matches: bool = n.kind in PLANTS if kind == "forage" else n.kind == kind
-		if matches and n.get("amount", 1) and not worker(s, n):
-			open.append(n)
-	var start: Dictionary = origin if origin else s.hearth
-	if kind not in SALVAGE:
-		return nearest(start, open)
+	return work_targets(s, [kind], origin)[kind]
 
+
+static func work_targets(s: Dictionary, kinds: Array, origin: Dictionary = {}) -> Dictionary:
+	var assigned := {}
+	for person: Dictionary in s.people:
+		if person.job:
+			assigned[person.job] = true
+	var start: Dictionary = origin if origin else s.hearth
+	var targets := {}
+	var gather: Array[String] = []
+	for kind: String in kinds:
+		if kind not in BUILDINGS:
+			gather.append(kind)
+			continue
+		var open := []
+		for b: Dictionary in s.buildings:
+			if b.kind == kind and b.get("amount", 1) and b.id not in assigned:
+				open.append(b)
+		targets[kind] = nearest(start, open)
+
+	if not gather:
+		return targets
+	# Only a hit inside the inscribed circle rules out a closer site beyond the box.
+	var area := Rect2(start.x, start.y, 0, 0).grow(LOCAL_WORK_RADIUS)
+	var local := _work_resources(resources_in(s.map, area), gather, assigned)
+	var missing: Array[String] = []
+	for kind in gather:
+		if kind not in SALVAGE:
+			targets[kind] = nearest(start, local[kind], LOCAL_WORK_RADIUS)
+		if not targets.get(kind):
+			missing.append(kind)
+	if missing:
+		var all := _work_resources(s.map.nodes, missing, assigned)
+		for kind in missing:
+			targets[kind] = _salvage_target(s.map, start, all[kind]) if kind in SALVAGE else nearest(start, all[kind])
+	return targets
+
+
+static func _work_resources(nodes: Array, kinds: Array[String], assigned: Dictionary) -> Dictionary:
+	var open := {}
+	for kind in kinds:
+		open[kind] = []
+	for node: Dictionary in nodes:
+		var kind: String = node.kind
+		var forage := "forage" in open and kind in PLANTS
+		if not forage and kind not in open:
+			continue
+		if not node.amount or node.id in assigned:
+			continue
+		if kind in open:
+			open[kind].append(node)
+		if forage:
+			open.forage.append(node)
+	return open
+
+
+static func _salvage_target(map: Dictionary, start: Dictionary, open: Array) -> Variant:
 	# The far tip of the strand can look closer across the water.
 	var best: Variant = null
 	var shortest := INF
 	for site: Dictionary in open:
-		var trip := _trip_length(s.map, start, site)
+		var trip := _trip_length(map, start, site)
 		if trip < shortest:
 			shortest = trip
 			best = site

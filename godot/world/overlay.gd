@@ -445,6 +445,7 @@ func _markers() -> void:
 			_tip(carrier, top, Color("ffae85"), 4)
 		elif not animal.has("food"):
 			_tip(animal, 18, Color("ffae85"), 4)
+	var banners := Rules.heralds(_run.enemies)
 	for enemy in _run.enemies:
 		if enemy.kind == "brute":
 			var pos := Sprites.actor_position(self, enemy) - Vector2(26, 40)
@@ -460,7 +461,7 @@ func _markers() -> void:
 			_boar(enemy)
 		elif enemy.kind == "herald":
 			height = 55
-		elif enemy.kind == "wolf" and Rules.herald_near(_run, enemy):
+		elif Rules.herald_near(banners, enemy):
 			_haste(enemy)
 		_bar(enemy, height, Color("ff795e"), enemy.hp / float(enemy.maxHp))
 	for unit in [_run.hero] + _run.people:

@@ -69,7 +69,7 @@ static func _placement() -> String:
 		return "one dry tile should fit a second tower without paying for invalid sites"
 
 	var behind := {"kind": "tower", "x": tower.x, "y": tower.y - Rules.TILE}
-	var node := {"id": "wood", "x": behind.x, "y": behind.y, "amount": 1}
+	var node := {"id": "wood", "kind": "wood", "x": behind.x, "y": behind.y, "amount": 1}
 	s.map.nodes.append(node)
 	Rules.index_resources(s.map)
 	if Rules.site_error(s, behind) != "Clear resources first":

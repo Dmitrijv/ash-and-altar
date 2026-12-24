@@ -19,7 +19,7 @@ static func _meadow_side(seed: int) -> int:
 func _shape(seed: int) -> void:
 	var elevation := _perlin(seed, 0.04)
 	var moisture := _perlin(seed ^ 7351, 0.055)
-	_origin = Vector2i(44 + _pick(32), 30 + _pick(21))
+	_origin = WORLD_OFFSET + Vector2i(44 + _pick(32), 30 + _pick(21))
 	var breadth := 4.4 + _pick(2) * 0.5
 	_inland = Vector2i.DOWN if _pick(2) else Vector2i.UP
 	var phase := random(_stream) * TAU
