@@ -445,7 +445,10 @@ func _primary() -> void:
 		await _capture(kind + "-ready")
 		var point: Vector2 = (at - Vector2(0, 10) - ui.camera + dir * 100) * ui.world_scale()
 		_mouse_button(point, true)
-		for i in 6:
+		for i in 3:
+			app.frame(0.1)
+		await _capture(kind + "-charging")
+		for i in 3:
 			app.frame(0.1)
 		_expect(s.enemies[1].hp == 80 and s.hero.get("drawTime", 0) == Rules.DRAW_TIME,
 				"hold must charge without attacking as " + kind)
@@ -465,6 +468,15 @@ func _primary() -> void:
 		for i in 6:
 			app.frame(0.1)
 		await _capture(kind + "-aim-wide")
+		var steady: float = app.world._overlay._aim_opacity
+		_key(KEY_S, 1)
+		app.frame(Rules.STEP * 0.5)
+		_expect(app.world._ui.aim.is_equal_approx(dir) and ui.attack_direction().normalized().is_equal_approx(dir),
+				"held attack and release stay on the pointer between movement ticks as " + kind)
+		_hover(Vector2(640, 220))
+		app.frame(0.1)
+		_expect(steady > 0 and app.world._overlay._aim_opacity > steady,
+				"turning should brighten a faded attack guide as " + kind)
 		_key(KEY_ESCAPE)
 		_mouse_button(Vector2(860, 305), false)
 		_key(KEY_ESCAPE)

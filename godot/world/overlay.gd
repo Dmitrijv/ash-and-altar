@@ -16,6 +16,9 @@ var _origin: Vector2
 var _dark: float
 var _flashes: bool
 var _time: float
+var _aim_anchor := Vector2.ZERO
+var _aim_changed := 0.0
+var _aim_opacity := 0.0
 var ground_rings := Node2D.new()
 var structure_preview: Dictionary
 var _placement_issue: String
@@ -52,6 +55,25 @@ static func _radial(size: int, center: Color, edge: Color, start := 0.0) -> Grad
 	return texture
 
 
+func _update_aim(dir: Vector2, now: float) -> void:
+	const ACTIVE := 0.68
+	if not dir:
+		_aim_anchor = Vector2.ZERO
+		return
+	if not _aim_anchor:
+		_aim_opacity = ACTIVE
+
+	# Measure from the last deliberate turn so stick noise doesn't keep the guide bright.
+	if dir.dot(_aim_anchor) < cos(deg_to_rad(2.0)):
+		_aim_anchor = dir
+		_aim_changed = now
+
+	# Thin edges need a little more contrast at Wide zoom.
+	var resting := lerpf(0.34, 0.46, smoothstep(BASE_SIZE.x, BASE_SIZE.x * 2, _screen.size.x))
+	var target := lerpf(ACTIVE, resting, smoothstep(0.18, 0.7, now - _aim_changed))
+	_aim_opacity = move_toward(_aim_opacity, target, 4.0 * (now - _time))
+
+
 func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Rect2,
 		dark: float, nodes: Array[Dictionary]) -> void:
 	_run = run
@@ -60,6 +82,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 	_origin = view.position
 	_dark = dark
 	_flashes = settings.flashes
+	_update_aim(ui.get("aim", Vector2.ZERO), ui.time)
 	_time = ui.time
 
 	# Connected pieces need the world's depth order. Keep blocked previews above it.
@@ -304,6 +327,10 @@ func _effects() -> void:
 					var offset := Vector2(sin(i * 3.8) * r, -f * 17 + cos(i * 3.8) * r * 0.65)
 					draw_rect(Rect2(start + offset, Vector2(2, 2)), c)
 			_:
+				# Burst meshes share a fixed set of phases. Only advance continuous strokes between ticks.
+				if fx.kind in ["sweep", "note", "briar", "sear", "fork", "requiem"]:
+					f = minf(1, f + _run.get("remainder", 0.0) / fx.duration)
+					c.a = minf(1, 2 - f * 2)
 				CombatArt.spell(self, fx, start, end, f, c, _glow)
 	var fire: Variant = _run.hearth
 	if fire:
@@ -323,9 +350,10 @@ func _combat_labels() -> void:
 	for fx: Dictionary in _run.effects:
 		if fx.kind not in ["wound", "damage", "ready", "ultimate"]:
 			continue
-		var f: float = 1 - fx.life / fx.duration
+		var f: float = 1 - maxf(0, fx.life - _run.get("remainder", 0.0)) / fx.duration
 		var tint := Color(fx.color, minf(1, 3 * (1 - f)))
-		var at := Vector2(fx.x, fx.y - 28 - 17 * f)
+		var height := 64 if fx.kind == "damage" and fx.enemy in ["brute", "boar", "herald"] else 28
+		var at := Vector2(fx.x, fx.y - height - 17 * f)
 		if fx.kind in ["ultimate", "ready"]:
 			if fx.kind == "ready" and _run.hero.has("ultimate"):
 				continue
@@ -561,10 +589,10 @@ func _draw() -> void:
 	draw_set_transform(-_origin)
 	if _run.hero.kind == "cantor":
 		_toll()
-	CombatArt.fields(self, _run.hero, _run.elapsed, _glow)
+	CombatArt.fields(self, _run.hero, _run.elapsed, _glow, _run.get("remainder", 0.0))
 	_effects()
 	if not _ui.panel:
-		CombatArt.aim(self, _run, _ui.get("aim", Vector2.ZERO), _glow)
+		CombatArt.aim(self, _run, _ui.get("aim", Vector2.ZERO), _aim_opacity)
 	CombatArt.threats(self, _run.enemies, _run.elapsed)
 	_markers()
 	_combat_labels()
@@ -599,7 +627,8 @@ func _draw() -> void:
 					_brackets(Rules.site_rect(plot).grow(-2), Color("ffdf86"))
 		_brackets(base, color)
 	else:
-		_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))
+		if not _ui.has("aim") or hero.dash:
+			_tip(hero, 36 if hero.hp < hero.maxHp else 30, Color("ffdf86"))
 		if not _run.enemies:
 			for visitor in _run.visitors:
 				if visitor.waiting:

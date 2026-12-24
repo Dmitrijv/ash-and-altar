@@ -33,6 +33,7 @@ var _run: Dictionary
 var _structures: Dictionary
 var _ui: Dictionary
 var view: Rect2
+var hand: Vector2
 var _time: float
 
 
@@ -135,6 +136,12 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	var pixels := Sprites.pixel_scale(self)
 	position = scale * Sprites.sampling_offset(pixels)
 	view = Rect2(camera(run, ui, size, pixels), size)
+	# Pointer input and release both use the hand that was actually displayed.
+	hand = Sprites.snap_to_pixel(run.hero.x, run.hero.y, pixels) - view.position - CombatArt.HAND
+	if ui.has("aim_pointer"):
+		ui.aim = ui.aim_pointer - hand
+	if ui.has("aim"):
+		ui.aim = Rules.primary_aim(run, ui.aim, true)
 	_time = ui.time
 	var previous_mask := _terrain.water_mask
 	_terrain.prepare(run.map, view)

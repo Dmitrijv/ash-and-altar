@@ -50,6 +50,7 @@ var pointer_pos := Vector2.INF
 var research_map := ResearchMap.new()
 var context: Dictionary = {}
 var camera := Vector2.ZERO
+var hand := Vector2.ZERO
 var move := {"x": 0.0, "y": 0.0}
 var aim_stick := Vector2.ZERO
 var attack_source := ""
@@ -79,13 +80,16 @@ func _init(storage: Object, fixed_seed: Variant = null) -> void:
 
 func world_state(elapsed: float) -> Dictionary:
 	context = Menus.nearby(game) if game and panel.is_empty() else {}
-	var aim := Vector2.ZERO
-	if not panel and game.hearth and (attack_source or (pad and aim_stick)):
-		aim = Rules.primary_aim(game, attack_direction())
-	return {
+	var state := {
 		"panel": panel, "cursor": cursor, "free_build": free_build,
-		"context": context, "time": elapsed, "hero": game.hero, "aim": aim,
+		"context": context, "time": elapsed, "hero": game.hero,
 	}
+	if not panel and game.hearth:
+		if attack_source == "mouse":
+			state.aim_pointer = pointer_pos / world_scale()
+		elif attack_source or (pad and aim_stick):
+			state.aim = attack_direction()
+	return state
 
 
 func world_scale() -> float:
@@ -111,7 +115,9 @@ func change_zoom(delta: int, pointer := Vector2.INF) -> void:
 	if game and panel in ["", "place"]:
 		# An attack release or placement click can arrive before the next draw.
 		var view := {"panel": panel, "cursor": cursor}
-		camera = World.camera(game, view, Vector2(1280, 720) / world_scale(), Vector2.ONE * world_scale())
+		var pixels := Vector2.ONE * world_scale()
+		camera = World.camera(game, view, Vector2(1280, 720) / world_scale(), pixels)
+		hand = World.Sprites.snap_to_pixel(game.hero.x, game.hero.y, pixels) - camera - World.CombatArt.HAND
 		if panel == "place" and pointer.is_finite():
 			point(pointer)
 	settings_changed()
@@ -575,7 +581,7 @@ func begin_rally(source: String) -> void:
 
 func attack_direction() -> Vector2:
 	if attack_source == "mouse":
-		return camera + pointer_pos / world_scale() - Vector2(game.hero.x, game.hero.y - 10)
+		return pointer_pos / world_scale() - hand
 	if pad and aim_stick:
 		return aim_stick
 	return Vector2(move.x, move.y)

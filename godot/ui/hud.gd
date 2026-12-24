@@ -23,6 +23,7 @@ const HOTBAR_RECT := Rect2(HOTBAR_X, HEALTH_Y, HOTBAR_WIDTH, HOTBAR_BOTTOM - HEA
 const CLOCK_RECT := Rect2(1280 - EDGE - 216, EDGE, 216, BAR_HEIGHT)
 
 var _cooldown := Vector4.ZERO
+var _substep := 0.0
 var _ready_flash := Vector4.ZERO
 var _charge: float
 var _ultimate_ready_time := 0.0
@@ -32,7 +33,8 @@ func _init(charge := 0) -> void:
 	_charge = charge
 
 
-func update(h: Dictionary, dt: float) -> void:
+func update(h: Dictionary, dt: float, substep: float) -> void:
+	_substep = substep
 	var cooldown := Vector4(h.dodge, h.skillOne, h.skillTwo, h.power)
 	for i in 4:
 		_ready_flash[i] = 1.0 if _cooldown[i] > 0 and not cooldown[i] else maxf(0, _ready_flash[i] - dt * 4)
@@ -157,16 +159,25 @@ func _ultimate_border(c: Paint, face: Rect2) -> void:
 	# Mirror the top and right edges to keep the two trails opposite each other.
 	var width := int(edge.size.x)
 	var half_perimeter := width + int(edge.size.y)
-	var phase := c.time * 20
+	var phase := c.time * 40
 	var head := floori(phase)
 	for i in TRAIL:
-		var distance := posmod((head - i) * 2, half_perimeter)
+		var distance := posmod(head - i * 2, half_perimeter)
 		var offset := Vector2(mini(distance, width), maxi(distance - width, 0))
-		var age := i + (phase - head)
+		var age := i + (phase - head) * 0.5
 		var strength := minf(age / 2.0, (TRAIL - age) / (TRAIL - 2))
 		var color := Color(Paint.GOLD, 0.85 * strength * fade)
 		c.draw_rect(Rect2(face.position + offset, Vector2(2, 2)), color)
 		c.draw_rect(Rect2(face.position + edge.size - offset, Vector2(2, 2)), color)
+
+
+func _cooldown_bar(c: Paint, rect: Rect2, remaining: float, duration: float) -> void:
+	var fill := rect.size.x * (1.0 - clampf((remaining - _substep) / duration, 0, 1))
+	rect.size.x = floorf(fill)
+	c.draw_rect(rect, Paint.MUTED)
+	rect.position.x += rect.size.x
+	rect.size.x = 1
+	c.draw_rect(rect, Color(Paint.MUTED, fill - floorf(fill)))
 
 
 func _skill(c: Paint, slot: int, icon: String, action: String, cooldown: float, duration: float, flash: float) -> void:
@@ -186,9 +197,8 @@ func _skill(c: Paint, slot: int, icon: String, action: String, cooldown: float, 
 		c.box(center - 4, y + 56, 8, 2, Paint.LINE)
 		return
 	if cooldown > 0:
-		var elapsed := 1.0 - minf(1, cooldown / duration)
 		c.box(x, y + 39, SKILL_WIDTH, 3, Paint.LINE)
-		c.box(x, y + 39, SKILL_WIDTH * elapsed, 3, Paint.MUTED)
+		_cooldown_bar(c, Rect2(x, y + 39, SKILL_WIDTH, 3), cooldown, duration)
 		c.text(str(ceili(cooldown)), center, y + 21, Paint.LABEL, Paint.CREAM, CENTER, 0, 3)
 	if flash > 0:
 		c.draw_rect(face, Color(Paint.GOLD, flash * 0.4))
@@ -322,7 +332,7 @@ static func placement(c: Paint, s: Dictionary) -> void:
 		c.hint("back", cancel, x + 24, y + 54)
 
 
-static func mouse_menu(c: Paint, s: Dictionary, dodge_flash: float) -> void:
+func mouse_menu(c: Paint, s: Dictionary, dodge_flash: float) -> void:
 	var mouse := c.ui.pointer_pos
 	if not Rect2(0, 616, HOTBAR_X, 104).has_point(mouse):
 		return
@@ -343,8 +353,7 @@ static func mouse_menu(c: Paint, s: Dictionary, dodge_flash: float) -> void:
 		c.text(actions[action], x + w / 2, y + 20, Paint.BODY, Paint.GOLD if active else Paint.CREAM, CENTER)
 		if action == "dodge":
 			if s.hero.dodge > 0:
-				var elapsed := 1.0 - minf(1, s.hero.dodge / Rules.dodge_cooldown(s))
-				c.box(x, y + 38, w * elapsed, 2, Paint.MUTED)
+				_cooldown_bar(c, Rect2(x, y + 38, w, 2), s.hero.dodge, Rules.dodge_cooldown(s))
 			elif dodge_flash > 0:
 				c.draw_rect(rect, Color(Paint.GOLD, dodge_flash * 0.4))
 		c.action_target(rect, action)

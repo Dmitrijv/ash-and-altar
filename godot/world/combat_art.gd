@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
+const Sprites = preload("sprites.gd")
 const TYPE = preload("res://art/fonts/jersey10.ttf")
 const GOLD := Color("ffdb79")
 const INK := Color("181528")
@@ -8,37 +9,46 @@ const MINT := Color("80f6ac")
 const ICE := Color("9cecff")
 const FIRE := Color("ff7936")
 const HAND := Vector2(0, 10)
+const IVORY := Color("fff7cf")
+const GUIDE_INK := Color("111518")
+const GUIDE_FILL := Color(GUIDE_INK, 0.36)
+const GUIDE_MARK := Color("f1eee6")
 
 static var _warnings: Dictionary[Vector3i, ArrayMesh] = {}
 static var _bursts: Dictionary[Vector3i, ArrayMesh] = {}
 static var _disc: ArrayMesh
+static var _spike_mesh: ArrayMesh
 static var _haste: ArrayMesh
 static var _rally: ArrayMesh
 static var _snare: ArrayMesh
 static var _assignments: Dictionary[Vector2i, ArrayMesh] = {}
 static var _slashes: Dictionary[int, ArrayMesh] = {}
+static var _sweeps: Dictionary[bool, ArrayMesh] = {}
+static var _lanes: Dictionary[bool, ArrayMesh] = {}
+static var _circles: Dictionary[Vector2i, ArrayMesh] = {}
+static var _shaft: ArrayMesh
+static var _vortex: ArrayMesh
 
 
-# These effects advance in fixed ticks. Share the geometry of each phase across
-# attackers, leaving only translation and the moving tether to draw per enemy.
+# Feather narrow strokes in mesh space so the edges survive rotation at Wide zoom.
 class Shapes:
 	var vertices := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
 
 	func ring(radius: float, width: float, color: Color, segments: int) -> void:
-		_strip(radius - width * 0.5, radius + width * 0.5, color, color, segments, 0, TAU)
+		band(radius - width * 0.5, radius + width * 0.5, color, color, segments, 0, TAU)
 
 	func arc(radius: float, width: float, color: Color, segments: int, start: float, angle: float) -> void:
 		var half := (width - 1) * 0.5
 		var inner := radius - half
 		var outer := radius + half
 		var clear := Color(color, 0.0)
-		_strip(inner, outer, color, color, segments, start, angle)
-		_strip(inner - 1.25, inner, clear, color, segments, start, angle)
-		_strip(outer, outer + 1.25, color, clear, segments, start, angle)
+		band(inner, outer, color, color, segments, start, angle)
+		band(inner - 1.25, inner, clear, color, segments, start, angle)
+		band(outer, outer + 1.25, color, clear, segments, start, angle)
 
-	func _strip(inner: float, outer: float, a: Color, b: Color, segments: int, start: float, angle: float) -> void:
+	func band(inner: float, outer: float, a: Color, b: Color, segments: int, start: float, angle: float) -> void:
 		for i in segments + 1:
 			var dir := Vector2.from_angle(start + angle * i / segments)
 			_pair(dir * inner, dir * outer, a, b, i)
@@ -51,6 +61,30 @@ class Shapes:
 		colors.append(b)
 		if i:
 			indices.append_array(PackedInt32Array([n - 2, n - 1, n, n, n - 1, n + 1]))
+
+	func stroke(a: Vector2, b: Vector2, color: Color) -> void:
+		var normal := (b - a).normalized().orthogonal()
+		_line(a, b, normal, 3, GUIDE_INK)
+		_line(a, b, normal, 1.2, color)
+
+	func _line(a: Vector2, b: Vector2, normal: Vector2, width: float, color: Color) -> void:
+		var side := normal * (width - 1) * 0.5
+		_pair(a - side, a + side, color, color, 0)
+		_pair(b - side, b + side, color, color, 1)
+		for edge: int in [-1, 1]:
+			var inner := side * edge
+			var outer := inner + normal * edge
+			_pair(a + inner, a + outer, color, Color(color, 0), 0)
+			_pair(b + inner, b + outer, color, Color(color, 0), 1)
+
+	func sector(radius: float, angle: float, color: Color) -> void:
+		var segments := 72 if angle == PI else 48
+		band(0, radius, GUIDE_FILL, GUIDE_FILL, segments, -angle, 2 * angle)
+		arc(radius, 3, GUIDE_INK, segments, -angle, 2 * angle)
+		arc(radius, 1.2, color, segments, -angle, 2 * angle)
+
+	func range_mark(end: Vector2) -> void:
+		stroke(end - Vector2(6, 0), end, GUIDE_MARK)
 
 	func ellipse(radius: float, aspect: float, color: Color) -> void:
 		for side: int in [-1, 1]:
@@ -178,9 +212,11 @@ static func _star(c: CanvasItem, at: Vector2, size: float, color: Color) -> void
 
 
 static func _spike(c: CanvasItem, at: Vector2, dir: Vector2, length: float, width: float, color: Color) -> void:
-	var side := dir.orthogonal() * width
-	var tip := at + dir * length
-	c.draw_colored_polygon(PackedVector2Array([at - side, at + side, tip]), color)
+	if not _spike_mesh:
+		var shapes := Shapes.new()
+		shapes.triangle(Vector2.UP, Vector2.DOWN, Vector2.RIGHT, Color.WHITE)
+		_spike_mesh = shapes.mesh()
+	c.draw_mesh(_spike_mesh, null, Transform2D(dir * length, dir.orthogonal() * width, at), color)
 
 
 static func threats(c: CanvasItem, enemies: Array, t: float) -> void:
@@ -206,120 +242,191 @@ static func threats(c: CanvasItem, enemies: Array, t: float) -> void:
 			_star(c, orb, 5, Color("ffe6ae"))
 
 
-static func _lane(c: CanvasItem, start: Vector2, end: Vector2, width: float, color: Color) -> void:
-	var side := (end - start).normalized().orthogonal() * width
-	for edge: Vector2 in [side, -side]:
-		c.draw_dashed_line(start + edge, end + edge, Color(INK, 0.8), 3, 5)
-		c.draw_dashed_line(start + edge, end + edge, color, 1, 5)
+# Build in local space. Only the transform changes as the player turns or a bolt finds a closer target.
+static func _sweep(ready: bool) -> ArrayMesh:
+	if _sweeps.has(ready):
+		return _sweeps[ready]
+	var shapes := Shapes.new()
+	var stats: Dictionary = Rules.HEROES.warden
+	var reach: float = stats.chargedRange if ready else stats.range
+	var angle := Rules.CUT_ANGLE if ready else Rules.SWEEP_ANGLE
+	var color := Color(stats.color)
+	shapes.sector(reach, angle, color)
+	for side: int in [-1, 1]:
+		var dir := Vector2.from_angle(side * angle)
+		shapes.stroke(dir * 12, dir * reach, color)
+	shapes.range_mark(Vector2(reach, 0))
+	_sweeps[ready] = shapes.mesh()
+	return _sweeps[ready]
 
 
-static func aim(c: CanvasItem, s: Dictionary, dir: Vector2, glow: Texture2D) -> void:
+static func _lane(ready: bool) -> ArrayMesh:
+	if _lanes.has(ready):
+		return _lanes[ready]
+	var shapes := Shapes.new()
+	var stats: Dictionary = Rules.HEROES.cantor
+	var reach: float = stats.chargedRange if ready else stats.range
+	var width := Rules.ECHO_WIDTH if ready else Rules.NOTE_WIDTH
+	var end := Vector2(reach, 0)
+	var edge := Vector2(0, width)
+	var color := Color(stats.color)
+	shapes.quad(-edge, end - edge, end + edge, edge, GUIDE_FILL)
+	shapes.stroke(-edge, end - edge, color)
+	shapes.stroke(edge, end + edge, color)
+	shapes.stroke(end - edge, end + edge, color)
+	shapes.range_mark(end)
+	_lanes[ready] = shapes.mesh()
+	return _lanes[ready]
+
+
+static func _circle(radius: float, color: Color) -> ArrayMesh:
+	var key := Vector2i(int(radius), color.to_rgba32())
+	if not _circles.has(key):
+		var shapes := Shapes.new()
+		shapes.sector(radius, PI, color)
+		_circles[key] = shapes.mesh()
+	return _circles[key]
+
+
+static func _bolt_path(c: CanvasItem, start: Vector2, end: Vector2, ready: bool, fade: Color) -> void:
+	var color := Color(Rules.HEROES.ember.color)
+	if not _shaft:
+		var shapes := Shapes.new()
+		shapes.stroke(Vector2.ZERO, Vector2.RIGHT, color)
+		_shaft = shapes.mesh()
+	if ready:
+		c.draw_mesh(_circle(Rules.BLAST_RADIUS, color), null, Transform2D(0.0, end), fade)
+	var span := end - start
+	var length := span.length()
+	if length > 20:
+		var from := start + span * (16 / length)
+		c.draw_mesh(_shaft, null, Transform2D(span.angle(), Vector2(length - 19, 1), 0.0, from), fade)
+	var mark := Rect2(end.round() - Vector2(1, 1), Vector2(3, 3))
+	c.draw_rect(mark.grow(1), GUIDE_INK * fade)
+	c.draw_rect(mark, GUIDE_MARK * fade)
+
+
+static func _meter(c: CanvasItem, at: Vector2, fill: float, tint: Color, ready: bool) -> void:
+	var bar := at + Vector2(-15, 6)
+	var height := 3 if ready else 2
+	c.draw_rect(Rect2(bar - Vector2.ONE, Vector2(32, height + 2)), GUIDE_INK)
+	c.draw_rect(Rect2(bar, Vector2(30, height)), Color("394146"))
+	c.draw_rect(Rect2(bar, Vector2(30 * fill, height)), tint)
+
+
+static func aim(c: CanvasItem, s: Dictionary, dir: Vector2, opacity: float) -> void:
 	var h: Dictionary = s.hero
 	if not dir and not h.cooldown:
 		return
 	var stats := Rules.hero_data(s)
-	var origin := Vector2(h.x, h.y)
-	var start := origin - HAND
-	var drawn: float = h.get("drawTime", 0.0) / Rules.DRAW_TIME
-	var ready := drawn == 1.0
-	var tint := GOLD if ready else Color(stats.color)
-	if h.cooldown > 0.00001 or drawn:
-		var bar := (origin + Vector2(-13, 6)).round()
-		var fill := drawn if drawn else 1.0 - clampf(h.cooldown / stats.delay, 0, 1)
-		c.draw_rect(Rect2(bar - Vector2.ONE, Vector2(28, 5)), INK)
-		c.draw_rect(Rect2(bar, Vector2(26 * fill, 3)), tint if drawn else Color("b4a893"))
-		if ready:
-			_star(c, bar + Vector2(13, 1), 4, Color.WHITE)
-	if not dir or h.dash > 0:
-		return
+	var feet := Sprites.actor_position(c, h)
+	var substep: float = s.get("remainder", 0.0)
+	var drawn: float = h.get("drawTime", 0.0)
+	var ready := drawn == Rules.DRAW_TIME
+	if dir and not h.dash:
+		_guide(c, s, feet - HAND, dir, ready, Color(Color.WHITE, opacity))
 
-	var reach: float = stats.chargedRange if ready else stats.range
-	var end := start + dir * reach
-	var a := dir.angle()
+	if drawn:
+		var charge := minf(1, (drawn + substep) / Rules.DRAW_TIME)
+		_meter(c, feet, charge, Color("ffc16c") if ready else Color(stats.color), ready)
+	elif h.cooldown > 0.00001:
+		var recovery := 1.0 - clampf((h.cooldown - substep) / stats.delay, 0, 1)
+		_meter(c, feet, recovery, Color("b0b9ba"), false)
+
+
+static func _guide(c: CanvasItem, s: Dictionary, start: Vector2, dir: Vector2, ready: bool, fade: Color) -> void:
+	var h: Dictionary = s.hero
+	var angle := dir.angle()
 	match h.kind:
 		"warden":
-			var angle := Rules.CUT_ANGLE if ready else Rules.SWEEP_ANGLE
-			c.draw_arc(start, reach, a - angle, a + angle, 36, INK, 3)
-			c.draw_arc(start, reach, a - angle, a + angle, 36, tint, 1.5)
-			for edge: float in [a - angle, a + angle]:
-				c.draw_line(start + Vector2.from_angle(edge) * (reach - 10), start + Vector2.from_angle(edge) * reach, tint, 2)
+			c.draw_mesh(_sweep(ready), null, Transform2D(angle, start), fade)
 		"ember":
-			var foe := Rules.bolt_target(s, origin, dir, 0, reach)
-			if foe:
-				end = Vector2(foe.x, foe.y) - HAND
-			if ready:
-				c.draw_arc(end, Rules.BLAST_RADIUS, 0, TAU, 48, INK, 3)
-				c.draw_arc(end, Rules.BLAST_RADIUS, 0, TAU, 48, tint, 1.5)
-			if start.distance_to(end) > 20:
-				c.draw_dashed_line(start + dir * 16, end, tint, 2, 5)
+			var stats := Rules.hero_data(s)
+			var reach: float = stats.chargedRange if ready else stats.range
+			var foe := Rules.bolt_target(s, Vector2(h.x, h.y), dir, 0, reach, true)
+			var end := Vector2(foe.x, foe.y) - HAND if foe else start + dir * reach
+			_bolt_path(c, start, end, ready, fade)
 		"cantor":
-			_lane(c, start, end, Rules.ECHO_WIDTH if ready else Rules.NOTE_WIDTH, tint)
-	var tip := start + dir * 21
-	_spike(c, tip - dir * 5, dir, 11, 6, INK)
-	_spike(c, tip - dir * 4, dir, 8, 4, tint)
-	if ready:
-		c.draw_texture_rect(glow, Rect2(tip, Vector2.ZERO).grow(18), false, Color(tint, 0.6))
-		_star(c, end, 5, INK)
-		_star(c, end, 3, Color.WHITE)
+			c.draw_mesh(_lane(ready), null, Transform2D(angle, start), fade)
 
 
-static func _firebolt(c: CanvasItem, bolt: Dictionary, glow: Texture2D) -> void:
+static func _firebolt(c: CanvasItem, bolt: Dictionary, glow: Texture2D, substep: float) -> void:
 	var dir := Vector2(bolt.dx, bolt.dy)
-	var pos: Vector2 = Vector2(bolt.x, bolt.y) - HAND + dir * bolt.travel
+	var reach: float = Rules.HEROES.ember.chargedRange if bolt.charged else Rules.HEROES.ember.range
+	var travel := minf(reach, bolt.travel + Rules.BOLT_SPEED * substep)
+	var pos: Vector2 = Vector2(bolt.x, bolt.y) - HAND + dir * travel
 	var r := 6 if bolt.charged else 3
 	c.draw_texture_rect(glow, Rect2(pos, Vector2.ZERO).grow(r * 4), false, FIRE)
 	_spike(c, pos, -dir, r * 5, r, FIRE)
 	_spike(c, pos, -dir, r * 3, r - 1, GOLD)
-	c.draw_circle(pos, r, GOLD)
+	disc(c, pos, r, GOLD)
 	_star(c, pos, r - 1, Color("fffde6"))
 	for i in 6:
-		var p := pos - dir * (i * 4 + r) + dir.orthogonal() * sin(i * 8 + bolt.travel) * (i + 2)
+		var p := pos - dir * (i * 4 + r) + dir.orthogonal() * sin(i * 8 + travel * 0.1) * (i + 2)
 		c.draw_rect(Rect2(p.round(), Vector2(2, 2)), Color(GOLD, 1 - i * 0.15))
 
 
-static func fields(c: CanvasItem, h: Dictionary, t: float, glow: Texture2D) -> void:
+static func _firebreak(c: CanvasItem, center: Vector2, t: float) -> void:
+	var r := Rules.FIREBREAK_RADIUS
+	# Stagger just the flames from the high hearth around the perimeter.
+	var source := Sprites.sheet_region("fire3", 0).position + Vector2(23, 18)
+	for i in 24:
+		var dir := Vector2.from_angle((i + 0.5) * TAU / 24)
+		var base := center + dir * (r - 3 + sin(i * 5.4) * 2)
+		var height := 18 + 5 * sin(t * 6 + i * 4.7)
+		var frame := floori(t * 10 + i * 3.37) % 8
+		var src := Rect2(source + Vector2(frame * Sprites.CELL.x, 0), Vector2(18, 31))
+		var dst := Rect2(base - Vector2(6, height), Vector2(12, height))
+		c.draw_texture_rect_region(Sprites.SHEET, dst, src, Color(Color.WHITE, 0.88))
+	c.draw_mesh(_circle(r, FIRE), null, Transform2D(0.0, center))
+
+
+static func _whorl() -> ArrayMesh:
+	if not _vortex:
+		var shapes := Shapes.new()
+		for i in 5:
+			for j in 40:
+				var f := j / 39.0
+				var dir := Vector2.from_angle(TAU * i / 5 + f * 2.45)
+				var p := dir * Rules.VORTEX_RADIUS * (1.0 - 0.93 * f)
+				var strength := sin(PI * f)
+				shapes._pair(p, p - dir * 8, Color(ICE, strength * 0.8), Color(ICE, 0), j)
+		_vortex = shapes.mesh()
+	return _vortex
+
+
+static func fields(c: CanvasItem, h: Dictionary, t: float, glow: Texture2D, substep := 0.0) -> void:
+	t += substep
 	if h.has("bolt"):
-		_firebolt(c, h.bolt, glow)
+		_firebolt(c, h.bolt, glow, substep)
 	if h.has("echo"):
 		var start := Vector2(h.echo.x, h.echo.y) - HAND
-		var end := start + Vector2(h.echo.dx, h.echo.dy) * Rules.HEROES.cantor.chargedRange
-		_lane(c, start, end, Rules.ECHO_WIDTH, Color(ICE, 1 - h.echo.left))
+		var angle := Vector2(h.echo.dx, h.echo.dy).angle()
+		var tint := Color(ICE, 1 - h.echo.left + substep)
+		c.draw_mesh(_lane(true), null, Transform2D(angle, start), tint)
 	if h.has("field"):
 		var center := Vector2(h.field.x, h.field.y)
 		if h.kind == "ember":
-			var r := Rules.FIREBREAK_RADIUS
-			c.draw_texture_rect(glow, Rect2(center, Vector2.ZERO).grow(r), false, Color(FIRE, 0.55))
-			c.draw_arc(center, r, 0, TAU, 60, Color(FIRE, 0.9), 1.5)
-			for i in 42:
-				var f := fposmod(t * 1.9 + i * 0.751, 1)
-				var base := center + Vector2.from_angle(2.4 * i) * (r - (0 if i % 3 else i))
-				var dir := Vector2(sin(t * 9 + i) * 0.35, -1)
-				_spike(c, base, dir, 5 + (1 - f) * 10, 3.8, Color(FIRE, 0.82))
-				_spike(c, base, dir, 4 + (1 - f) * 4, 2, GOLD)
-				c.draw_rect(Rect2((base + dir * (11 + f * 13)).round(), Vector2(2, 2)), Color(GOLD, 1 - f))
+			_firebreak(c, center, t)
 		else:
-			var r := Rules.VORTEX_RADIUS
-			c.draw_arc(center, r, 0, TAU, 64, Color(ICE, 0.5), 1)
+			c.draw_mesh(_circle(Rules.VORTEX_RADIUS, ICE), null, Transform2D(0.0, center))
+			c.draw_mesh(_whorl(), null, Transform2D(t * 3, center))
 			for i in 5:
-				var path := PackedVector2Array()
-				for j in 28:
-					var a := t * 3 + TAU * i / 5 + j * 0.087
-					path.append(center + Vector2.from_angle(a) * (r - 2.8 * j))
-				c.draw_polyline(path, Color("84b9ff52"), 4)
-				c.draw_polyline(path, Color(ICE, 0.72), 1)
-				_star(c, path[floori(fposmod(t * 1.6 + i * 0.3, 1) * path.size())], 3, Color.WHITE)
+				var f := fposmod(t * 1.6 + i * 0.3, 1)
+				var dir := Vector2.from_angle(t * 3 + TAU * i / 5 + f * 2.45)
+				_star(c, center + dir * Rules.VORTEX_RADIUS * (1 - 0.93 * f), 3, Color(IVORY, sin(PI * f)))
 	if h.kind != "ember" or not h.has("ultimate"):
 		return
 	var target := Vector2(h.ultimate.x, h.ultimate.y)
-	var progress: float = 1 - h.ultimate.tick / Rules.METEOR_TIME
+	var progress := 1 - maxf(0, h.ultimate.tick - substep) / Rules.METEOR_TIME
 	var fall := Vector2(-0.43 if h.ultimate.beats % 2 else 0.43, -1).normalized()
 	var rock := target + fall * (1 - progress * progress) * 172
-	c.draw_arc(target, Rules.METEOR_RADIUS, 0, TAU, 48, Color(GOLD, 0.65), 1.5)
+	c.draw_mesh(_circle(Rules.METEOR_RADIUS, GOLD), null, Transform2D(0.0, target), Color(Color.WHITE, 0.8))
 	c.draw_texture_rect(glow, Rect2(rock, Vector2.ZERO).grow(42), false, FIRE)
 	_spike(c, rock, fall, 100, 11, Color("ff6223de"))
 	_spike(c, rock, fall, 65, 7, GOLD)
-	c.draw_circle(rock, 10, FIRE)
-	c.draw_circle(rock, 7, Color("fff3bc"))
+	disc(c, rock, 10, FIRE)
+	disc(c, rock, 7, Color("fff3bc"))
 	for i in 13:
 		var offset := fall * fposmod(t * 155 + i * 21, 95) + fall.orthogonal() * sin(i * 42) * 14
 		c.draw_rect(Rect2((rock + offset).round(), Vector2(2, 3)), GOLD)

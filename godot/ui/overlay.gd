@@ -68,7 +68,7 @@ func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> v
 		_enemies = Hud.threats(scene)
 		var raid := _enemies.any(func(e: Dictionary): return e.kind not in ["boar", "crab"])
 		feed.update(self, dt, raid)
-		_hud.update(_game.hero, dt)
+		_hud.update(_game.hero, dt, scene.get("remainder", 0.0))
 	lettering.visible = ui.panel == "title"
 	if ui.on_research_tab() or ui.panel == "journeys":
 		texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS

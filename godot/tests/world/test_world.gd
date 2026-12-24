@@ -543,6 +543,26 @@ static func _tree_fades(errors: Array[String]) -> void:
 
 
 static func _combat_meshes(errors: Array[String]) -> void:
+	for ready: bool in [false, true]:
+		var sweep := World.CombatArt._sweep(ready)
+		var lane := World.CombatArt._lane(ready)
+		if sweep != World.CombatArt._sweep(ready) or lane != World.CombatArt._lane(ready):
+			errors.append("Turning a held attack rebuilt the targeting mesh")
+		var reach := "chargedRange" if ready else "range"
+		for kind: String in ["warden", "cantor"]:
+			var bounds := (sweep if kind == "warden" else lane).get_aabb()
+			var range_end: float = Rules.HEROES[kind][reach]
+			if bounds.end.x < range_end or bounds.end.x > range_end + 3:
+				errors.append("Targeting guide lost the %s attack range" % kind)
+
+	var ember := Color(Rules.HEROES.ember.color)
+	var blast := World.CombatArt._circle(Rules.BLAST_RADIUS, ember)
+	if blast != World.CombatArt._circle(Rules.BLAST_RADIUS, ember):
+		errors.append("Moving the bolt target rebuilt the blast preview")
+	var blast_edge := blast.get_aabb().end.x
+	if blast_edge < Rules.BLAST_RADIUS or blast_edge > Rules.BLAST_RADIUS + 3:
+		errors.append("Blast preview moved away from the damage radius")
+
 	var area := {"radius": 32, "duration": 1.1, "left": 1.1}
 	var start := World.CombatArt._warning(area, 0)
 	if start != World.CombatArt._warning(area.duplicate(), 0) or start.get_surface_count() != 1:

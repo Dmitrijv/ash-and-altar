@@ -139,5 +139,6 @@ func frame(delta: float) -> void:
 		world.scale = Vector2.ONE * ui.world_scale()
 		world.update_view(scene, ui.world_state(elapsed), ui.options)
 		ui.camera = world.view.position
+		ui.hand = world.hand
 	overlay.update_view(ui, elapsed, scene)
 	sound.update_mix(ui, dt, suspended)

@@ -67,6 +67,7 @@ static func _skill_hit(s: Dictionary, e: Dictionary, amount: int) -> void:
 	_damage(e, amount)
 	effect(s, "damage", e, e, hero_data(s).color, 0.55)
 	s.effects.back().amount = amount
+	s.effects.back().enemy = e.kind
 
 
 static func _knock_back(e: Dictionary, direction: Vector2, speed := KNOCKBACK_SPEED) -> void:
@@ -90,10 +91,10 @@ static func _interrupt(e: Dictionary, seconds: float) -> void:
 	e.stun = maxf(e.get("stun", 0.0), seconds)
 
 
-static func primary_aim(s: Dictionary, direction: Vector2) -> Vector2:
+static func primary_aim(s: Dictionary, direction: Vector2, sight_checked := false) -> Vector2:
 	var h: Dictionary = s.hero
 	if direction.is_zero_approx():
-		var target: Variant = nearest(h, visible_enemies(s), hero_data(s).chargedRange)
+		var target: Variant = nearest(h, s.enemies if sight_checked else visible_enemies(s), hero_data(s).chargedRange)
 		if target:
 			direction = Vector2(target.x - h.x, target.y - h.y)
 	return Vector2(h.facing, 0) if direction.is_zero_approx() else direction.normalized()
@@ -166,7 +167,8 @@ static func _sweep(s: Dictionary, aim: Vector2, charged: bool) -> void:
 		s.sounds.append("hit")
 
 
-static func bolt_target(s: Dictionary, origin: Vector2, aim: Vector2, start: float, tip: float) -> Dictionary:
+static func bolt_target(s: Dictionary, origin: Vector2, aim: Vector2, start: float, tip: float,
+		sight_checked := false) -> Dictionary:
 	var hit: Dictionary = {}
 	for e: Dictionary in s.enemies:
 		var delta := Vector2(e.x, e.y) - origin
@@ -176,7 +178,7 @@ static func bolt_target(s: Dictionary, origin: Vector2, aim: Vector2, start: flo
 		# A moving foe may have crossed the previous tip between ticks.
 		if delta.distance_squared_to(aim * maxf(start, along)) > BOLT_RADIUS * BOLT_RADIUS:
 			continue
-		if in_sight(s, e):
+		if sight_checked or in_sight(s, e):
 			hit = e
 			tip = along
 	return hit
