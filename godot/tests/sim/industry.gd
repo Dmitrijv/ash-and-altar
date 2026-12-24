@@ -26,7 +26,7 @@ static func run() -> Array[String]:
 
 
 static func _camp(seed: int = 471064) -> Dictionary:
-	var s := Rules.create_game(seed, "warden")
+	var s := Rules.create_game(seed, "warden", "valley", Rules.SMALL_MAP)
 	Rules.build(s, "fire", s.hero)
 	return s
 
@@ -304,11 +304,7 @@ static func _mill() -> String:
 	var saved := Saves.decode_run(Saves.encode_run(s))
 	if not saved or saved.people[0].get("dropoff") != p.dropoff:
 		return "lost mill in transit"
-	p.mill = p.dropoff
-	p.erase("dropoff")
-	if not Saves.decode_run(Saves.encode_run(s)):
-		return "could not resume an older mill delivery"
-	p.mill = 0
+	p.dropoff = 0
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "hearth counted as a mill"
 	p = saved.people[0]

@@ -14,7 +14,7 @@ var _glade: Vector2i
 
 
 func _cell(p: Vector2i) -> int:
-	return p.y * COLS + p.x
+	return p.y * _size.x + p.x
 
 
 func _at(u: int, depth: int) -> Vector2i:
@@ -25,7 +25,7 @@ func _shape(seed: int) -> void:
 	var elevation := _perlin(seed, 0.035)
 	var moisture := _perlin(seed ^ 7351, 0.056)
 	_ridge = _pick(2) == 1
-	_origin = WORLD_OFFSET + Vector2i(43 + _pick(35), 30 + _pick(21))
+	_origin = _offset + Vector2i(43 + _pick(35), 30 + _pick(21))
 	_along = Vector2i.RIGHT if _pick(2) else Vector2i.DOWN
 	_inland = Vector2i(_along.y, _along.x) * (1 if _pick(2) else -1)
 	var slope := random(_stream) * 0.7 - 0.35
@@ -38,11 +38,11 @@ func _shape(seed: int) -> void:
 	var thickness := 4 + _pick(4) if _ridge else 10 + _pick(9)
 	_height.resize(_tiles.size())
 	_moisture.resize(_tiles.size())
-	for u in range(-COLS, COLS):
+	for u in range(-_size.x, _size.x):
 		_bank[u] = slope * u + 2.3 * sin(u * 0.19 + phase) + sin(u * 0.39 - phase)
 
-	for y in ROWS:
-		for x in COLS:
+	for y in _size.y:
+		for x in _size.x:
 			var p := Vector2i(x, y)
 			var i := _cell(p)
 			var offset := p - _origin
@@ -71,7 +71,7 @@ func _shape(seed: int) -> void:
 
 
 func _dry(p: Vector2i) -> bool:
-	return p.x >= 0 and p.x < COLS and p.y >= 0 and p.y < ROWS and walkable(_tiles[_cell(p)])
+	return p.x >= 0 and p.x < _size.x and p.y >= 0 and p.y < _size.y and walkable(_tiles[_cell(p)])
 
 
 func _plot(p: Vector2i) -> bool:
@@ -227,9 +227,9 @@ func _wilds() -> void:
 	for kind: String in WOODLAND_PLANTS:
 		for site: Vector2i in [_shelter, _open]:
 			_supply(site, kind)
-		for i in 24 * AREA_SCALE:
-			var x := _pick(COLS)
-			var y := _pick(ROWS)
+		for i in 24 * _area_scale:
+			var x := _pick(_size.x)
+			var y := _pick(_size.y)
 			if _plant_site_score(Vector2i(x, y)) > 0:
 				_patch(x, y, 1, 1, kind)
 			else:
@@ -269,4 +269,4 @@ func generate(seed: int) -> Dictionary:
 		map.sites = [_position(sites[0]), _position(sites[1])]
 		return map
 	# Use a clean instance so the last candidate's site restrictions cannot affect retries.
-	return preload("res://sim/map.gd").new().generate(seed)
+	return preload("res://sim/map.gd").new(_size).generate(seed)

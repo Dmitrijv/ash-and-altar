@@ -354,12 +354,9 @@ const BIG_FISH_RADIUS = 3
 const BIG_FISH_ESCAPE = 0.25
 const FIRE_HEALTH = 240
 const SETTLER_HEALTH = 55
-const WORLD_SCALE := 1
-const AREA_SCALE := WORLD_SCALE * WORLD_SCALE
-const VALLEY_SIZE := Vector2i(120, 80) * WORLD_SCALE
-const WORLD_OFFSET := Vector2i(60, 40) * (WORLD_SCALE - 1)
+const SMALL_MAP := Vector2i(120, 80)
+const LARGE_MAP := Vector2i(240, 160)
 const VALLEY_VERSION = 3
-const START = {"x": (VALLEY_SIZE.x + 1) * TILE / 2, "y": (VALLEY_SIZE.y + 1) * TILE / 2}
 const REGIONS = {
 	"valley": "Valley", "ashlands": "Ashlands", "salt_coast": "Salt Coast",
 	"frostmere": "Frostmere", "riverlands": "Riverlands",
@@ -370,6 +367,14 @@ const WORLD_ROUTE = {
 }
 const FIRST_ARRIVAL = {"number": 1, "techCount": 0, "spire": false}
 const INTERACT_REACH = 37
+
+
+static func map_size(map: Dictionary) -> Vector2i:
+	return Vector2i(map.cols, map.rows)
+
+
+static func area_scale(size: Vector2i) -> int:
+	return (size.x * size.y) / (SMALL_MAP.x * SMALL_MAP.y)
 
 
 static func is_ashlands(map: Dictionary) -> bool:

@@ -362,39 +362,48 @@ static func _crown(c: Paint, p: Vector2) -> void:
 	c.diamond(p.x, p.y + 2, 4, Color("9c2c22"))
 
 
-static func indicator(c: Paint, target: Dictionary, color: Color, sides: Array[Rect2],
-		rally_bounds: Rect2, label: String, arrows: Array[Vector2] = []) -> void:
+static func _indicators(c: Paint, enemies: Array, sides: Array[Rect2], rally_bounds: Rect2) -> void:
 	# Keep markers aligned with world positions while reserving space in HUD pixels.
 	var zoom := c.ui.world_scale()
-	var point := (Vector2(target.x, target.y) - c.ui.camera) * zoom
 	var to_hud := c.layout.affine_inverse()
-	var screen := to_hud * point
 	var bounds := to_hud * Rect2(Vector2.ZERO, MID * 2)
-	var half := bounds.size * 0.5
+	var safe := bounds.grow_individual(-40, -115, -40, -88)
+	var panels: Array[Rect2] = [to_hud * sides[0], to_hud * sides[1]]
+	var arrows: Array[Vector2] = []
+	for target: Dictionary in enemies:
+		var point := (Vector2(target.x, target.y) - c.ui.camera) * zoom
+		var screen := to_hud * point
+		var side := panels[0 if screen.x < MID.x else 1]
+		var hidden := absf(screen.x - MID.x) < 200 and screen.y > bounds.end.y - 164
+		hidden = hidden or (rally_bounds.has_area() and rally_bounds.grow(12).has_point(point))
+		hidden = hidden or (side.has_area() and side.grow(12).has_point(screen))
+		if not hidden and target.kind != "brute" and safe.has_point(screen):
+			continue
+		_indicator(c, target, screen, bounds, side, hidden, arrows)
+
+
+static func _indicator(c: Paint, target: Dictionary, screen: Vector2, bounds: Rect2, side: Rect2,
+		hidden: bool, arrows: Array[Vector2]) -> void:
 	# Reserve space above the interaction prompt for the Herald's label.
-	var limit := half - Vector2(70, 230 if screen.y < MID.y else 260)
-	var side := to_hud * sides[0 if screen.x < MID.x else 1]
-	var hidden := absf(screen.x - MID.x) < 200 and screen.y > bounds.end.y - 164
-	if rally_bounds.has_area() and rally_bounds.grow(12).has_point(point):
-		hidden = true
+	var limit := bounds.size * 0.5 - Vector2(70, 230 if screen.y < MID.y else 260)
 	if side.has_area():
-		hidden = hidden or side.grow(12).has_point(screen)
 		var delta := screen - MID
 		if side.grow(42).has_point(_edge(delta, limit)):
 			limit.x = (MID.x - side.end.x if delta.x < 0 else side.position.x - MID.x) - 46
-	if target.get("kind") != "brute":
-		if not hidden and bounds.grow_individual(-40, -115, -40, -88).has_point(screen):
-			return
-		var arrow := _arrow(c, screen, color, limit, arrows)
-		if label:
+	if target.kind != "brute":
+		var arrow := _arrow(c, screen, Paint.CORAL, limit, arrows)
+		if target.kind in ["boar", "crab", "herald"]:
+			var label := String(target.kind).capitalize()
 			c.box(arrow.x - 37, arrow.y + 14, 74, 25, Color("141415df"))
 			c.text(label, arrow.x, arrow.y + 29, 21, Paint.CREAM, CENTER)
 		return
 
-	var p := to_hud * (point - Vector2(0, 47 * zoom))
+	var zoom := c.ui.world_scale()
+	var point := (Vector2(target.x, target.y) - c.ui.camera) * zoom
+	var p := c.layout.affine_inverse() * (point - Vector2(0, 47 * zoom))
 	var safe := bounds.grow_individual(-40, -170, -40, -195)
 	if hidden or not safe.has_point(p):
-		var arrow := _arrow(c, screen, color, limit, arrows)
+		var arrow := _arrow(c, screen, Paint.CORAL, limit, arrows)
 		var inward := MID - arrow
 		p = arrow + Vector2(33, 0).rotated(inward.angle())
 		# Keep the edge crown beside its arrow, clear of the escort below it.
@@ -451,8 +460,7 @@ static func threats(scene: Dictionary) -> Array:
 	if Rules.night(scene):
 		return scene.enemies
 	# Daylight reveals the whole map. Only mark raiders within friendly sight.
-	return scene.enemies.filter(func(e: Dictionary):
-		return e.kind in ["boar", "crab"] or Rules.within_sight_range(scene, e))
+	return Rules.sighted_enemies(scene, true)
 
 
 static func draw(c: Paint, enemies: Array, ready: Vector4, feed: Feed) -> void:
@@ -482,11 +490,8 @@ static func draw(c: Paint, enemies: Array, ready: Vector4, feed: Feed) -> void:
 	var troops := Rules.troop_counts(s)
 	var rally_bounds := rally(c, s, troops)
 	c.scale_around(MID, SCALE)
-	if s.hearth:
-		var arrows: Array[Vector2] = []
-		for enemy: Dictionary in enemies:
-			var label := String(enemy.kind).capitalize() if enemy.kind in ["boar", "crab", "herald"] else ""
-			indicator(c, enemy, Paint.CORAL, sides, rally_bounds, label, arrows)
+	if s.hearth and enemies:
+		_indicators(c, enemies, sides, rally_bounds)
 
 	c.scale_around(Vector2.ZERO, 1)
 	mouse_menu(c, s, troops)

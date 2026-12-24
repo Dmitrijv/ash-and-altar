@@ -1,9 +1,10 @@
 extends "res://sim/data.gd"
 
 const AMOUNTS = {"wood": 10, "stone": 8, "relic": 1}
-const COLS := VALLEY_SIZE.x
-const ROWS := VALLEY_SIZE.y
 
+var _size: Vector2i
+var _offset: Vector2i
+var _area_scale: int
 var _start_x: int
 var _start_y: int
 var _stream: Dictionary
@@ -11,6 +12,12 @@ var _tiles: Array = []
 var _resources: Array = []
 var _height := PackedFloat32Array()
 var _moisture := PackedFloat32Array()
+
+
+func _init(size: Vector2i = LARGE_MAP) -> void:
+	_size = size
+	_offset = (size - SMALL_MAP) / 2
+	_area_scale = area_scale(size)
 
 
 func _pick(n: int) -> int:
@@ -30,7 +37,7 @@ func _perlin(seed: int, frequency: float) -> FastNoiseLite:
 	field.fractal_octaves = 3
 	field.fractal_gain = 0.45
 	# Keep the same starting landscape when expanding the map in each direction.
-	field.offset = Vector3(_pick(2048) - WORLD_OFFSET.x, _pick(2048) - WORLD_OFFSET.y, 0)
+	field.offset = Vector3(_pick(2048) - _offset.x, _pick(2048) - _offset.y, 0)
 	return field
 
 
@@ -39,11 +46,11 @@ func _landscape(seed: int) -> void:
 	var moisture := _perlin(seed ^ 7351, 0.056)
 	_height.resize(_tiles.size())
 	_moisture.resize(_tiles.size())
-	for y in ROWS:
-		for x in COLS:
-			var i := y * COLS + x
+	for y in _size.y:
+		for x in _size.x:
+			var i := y * _size.x + x
 			var home := Vector2(x - _start_x, y - _start_y).length()
-			var edge := mini(mini(x, COLS - x - 1), mini(y, ROWS - y - 1))
+			var edge := mini(mini(x, _size.x - x - 1), mini(y, _size.y - y - 1))
 			_height[i] = elevation.get_noise_2d(x, y) * smoothstep(7, 13, home) * smoothstep(1, 4, edge)
 			_moisture[i] = moisture.get_noise_2d(x, y)
 			_classify(i)
@@ -61,7 +68,7 @@ func _classify(i: int) -> void:
 
 # A diagonal gap is not a route. Fill isolated pockets before placing jobs.
 func _fill_pockets() -> void:
-	var first := _start_y * COLS + _start_x
+	var first := _start_y * _size.x + _start_x
 	var seen := PackedByteArray()
 	seen.resize(_tiles.size())
 	seen[first] = 1
@@ -70,8 +77,8 @@ func _fill_pockets() -> void:
 	while head < queue.size():
 		var here := queue[head]
 		head += 1
-		for next: int in [here - 1, here + 1, here - COLS, here + COLS]:
-			if next < 0 or next >= seen.size() or seen[next] or absi(here % COLS - next % COLS) > 1:
+		for next: int in [here - 1, here + 1, here - _size.x, here + _size.x]:
+			if next < 0 or next >= seen.size() or seen[next] or absi(here % _size.x - next % _size.x) > 1:
 				continue
 			if walkable(_tiles[next]):
 				seen[next] = 1
@@ -82,20 +89,20 @@ func _fill_pockets() -> void:
 
 
 func _place(x: int, y: int, kind: String) -> void:
-	if x < 0 or y < 0 or x >= COLS or y >= ROWS:
+	if x < 0 or y < 0 or x >= _size.x or y >= _size.y:
 		return
 	if (x - _start_x) ** 2 + (y - _start_y) ** 2 < 20:
 		return
-	var i := y * COLS + x
+	var i := y * _size.x + x
 	if not walkable(_tiles[i]) or _resources[i]:
 		return
 	if kind == "wood":
 		for dx in range(-1, 2):
 			# Preserve the reference's linear indexing at the side edges.
-			var behind := i - COLS + dx
+			var behind := i - _size.x + dx
 			if behind >= 0 and _resources[behind] and _resources[behind].kind != "wood":
 				return
-			behind -= COLS
+			behind -= _size.x
 			if behind >= 0 and _resources[behind] and _resources[behind].kind == "relic":
 				return
 	_resources[i] = {
@@ -135,22 +142,22 @@ func _starting_supplies() -> void:
 
 func _wilds() -> void:
 	# Stone follows the foothills. Foraging favors open meadow.
-	for attempt in 420 * AREA_SCALE:
-		var x := _pick(COLS)
-		var y := _pick(ROWS)
-		var i := y * COLS + x
+	for attempt in 420 * _area_scale:
+		var x := _pick(_size.x)
+		var y := _pick(_size.y)
+		var i := y * _size.x + x
 		if not walkable(_tiles[i]) or (absi(x - _start_x) < 14 and absi(y - _start_y) < 10):
 			continue
-		if attempt < 22 * AREA_SCALE:
+		if attempt < 22 * _area_scale:
 			_place(x, y, "relic")
 		elif _height[i] > 0.09:
 			_patch(x, y, 1 + _pick(2), 1, "stone")
 		elif _tiles[i] == "meadow" and _pick(2):
 			_patch(x, y, 1 + _pick(2), 1, "berries")
 
-	for y in ROWS:
-		for x in COLS:
-			var i := y * COLS + x
+	for y in _size.y:
+		for x in _size.x:
+			var i := y * _size.x + x
 			if _tiles[i] != "grass" or (absi(x - _start_x) < 10 and absi(y - _start_y) < 7):
 				continue
 			if random(_stream) < 0.85 * smoothstep(0.01, 0.24, _moisture[i]):
@@ -159,7 +166,7 @@ func _wilds() -> void:
 
 func _prepare(seed: int) -> void:
 	_stream = {"rng": seed & 0xffffffff}
-	_tiles.resize(COLS * ROWS)
+	_tiles.resize(_size.x * _size.y)
 	_tiles.fill("grass")
 	_resources.resize(_tiles.size())
 	_resources.fill(null)
@@ -167,8 +174,8 @@ func _prepare(seed: int) -> void:
 
 func generate(seed: int) -> Dictionary:
 	_prepare(seed)
-	_start_x = floori(START.x / float(TILE))
-	_start_y = floori(START.y / float(TILE))
+	_start_x = _size.x / 2
+	_start_y = _size.y / 2
 	_landscape(seed)
 	_starting_supplies()
 	_wilds()
@@ -183,8 +190,8 @@ func _altar_site(second_site: Vector2i) -> Dictionary:
 	# A stride coprime to the map area visits every cell once, even on sparse maps.
 	for i in _tiles.size():
 		var cell := (offset + i * 97) % _tiles.size()
-		var p := Vector2i(cell % COLS, floori(cell / float(COLS)))
-		if p.x < 3 or p.y < 3 or p.x >= COLS - 3 or p.y >= ROWS - 3:
+		var p := Vector2i(cell % _size.x, floori(cell / float(_size.x)))
+		if p.x < 3 or p.y < 3 or p.x >= _size.x - 3 or p.y >= _size.y - 3:
 			continue
 		var d := mini(p.distance_squared_to(start), p.distance_squared_to(second_site))
 		if d <= best or not _altar_plot(cell):
@@ -198,7 +205,7 @@ func _altar_site(second_site: Vector2i) -> Dictionary:
 
 
 func _altar_plot(cell: int) -> bool:
-	for row: int in [cell - COLS, cell, cell + COLS]:
+	for row: int in [cell - _size.x, cell, cell + _size.x]:
 		for i in range(row - 1, row + 2):
 			if _resources[i] or not walkable(_tiles[i]):
 				return false
@@ -206,9 +213,9 @@ func _altar_plot(cell: int) -> bool:
 
 
 func _finish(seed: int, second_site: Vector2i) -> Dictionary:
-	for y in ROWS:
-		for x in COLS:
-			var edge := mini(mini(x, COLS - x - 1), mini(y, ROWS - y - 1))
+	for y in _size.y:
+		for x in _size.x:
+			var edge := mini(mini(x, _size.x - x - 1), mini(y, _size.y - y - 1))
 			if edge < 3 and random(_stream) < 0.8 - edge * 0.27:
 				_place(x, y, "wood")
 
@@ -216,5 +223,5 @@ func _finish(seed: int, second_site: Vector2i) -> Dictionary:
 	for n in _resources:
 		if n:
 			nodes.append(n)
-	return {"seed": seed, "cols": COLS, "rows": ROWS, "tiles": _tiles, "nodes": nodes,
+	return {"seed": seed, "cols": _size.x, "rows": _size.y, "tiles": _tiles, "nodes": nodes,
 		"altar": _altar_site(second_site)}

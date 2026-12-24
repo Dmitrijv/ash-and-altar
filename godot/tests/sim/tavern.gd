@@ -66,9 +66,8 @@ static func _plots() -> String:
 	if inn.brew != "beer" or inn.fare != ["cabbage"] or s.stock.food != 23:
 		return "rye and greens should yield a keg and a meal"
 	s.buildings[1].erase("crop")
-	var legacy := Saves.decode_run(Saves.encode_run(s))
-	if not legacy or legacy.buildings[1].crop != "wheat":
-		return "previous plantations should default to wheat"
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted a farm without its crop"
 	s.buildings[1].crop = "stone"
 	return "unknown crop loaded" if Saves.decode_run(Saves.encode_run(s)) else ""
 

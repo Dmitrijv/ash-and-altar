@@ -19,6 +19,31 @@ function Get-GodotArchive($name, $sha256) {
     return $file
 }
 
+function Install-AshKernels {
+    $cmake = Get-Command cmake.exe -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+    if (!$cmake) {
+        $finder = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        if (Test-Path -LiteralPath $finder) {
+            $cmake = & $finder -latest -products '*' -find 'Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe'
+        }
+    }
+    if (!$cmake) { throw 'Install Visual Studio Build Tools with Desktop development with C++, CMake and Python 3. See docs/godot.md.' }
+
+    $source = Join-Path $PSScriptRoot '../native'
+    $build = Join-Path $PSScriptRoot '../output/native'
+    $target = Join-Path $PSScriptRoot '../godot/native'
+    if ($Mode -ne 'Play' -or !(Test-Path -LiteralPath "$build/CMakeCache.txt")) {
+        & $cmake -S $source -B $build -A x64
+        if ($LASTEXITCODE) { throw 'Native setup failed. Check the C++ toolchain and Python 3 in docs/godot.md.' }
+    }
+    & $cmake --build $build --config Release --parallel
+    if ($LASTEXITCODE) { throw 'Native build failed' }
+    & $cmake --install $build --config Release --prefix $target
+    if ($LASTEXITCODE) { throw 'Native install failed. Close the game and editor before rebuilding.' }
+}
+
+Install-AshKernels
+
 $name = 'Godot_v4.8-stable_win64'
 $editor = Join-Path $directory "$name.exe"
 $console = Join-Path $directory "${name}_console.exe"

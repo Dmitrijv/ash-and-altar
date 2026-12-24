@@ -161,7 +161,7 @@ static func _work_targets() -> String:
 
 
 static func _placement() -> String:
-	var shore := Rules.create_game(100000)
+	var shore := Rules.create_game(100000, "warden", "valley", Rules.SMALL_MAP)
 	Rules.build(shore, "fire", {"x": 108, "y": 108})
 	var site := Rules.suggested_site(shore)
 	if site.x != 180 or site.y != 300 or Rules.build(shore, "house", site):

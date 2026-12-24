@@ -42,7 +42,7 @@ static func _campaign() -> String:
 
 
 static func _site() -> String:
-	var s := Rules.create_game(4)
+	var s := Rules.create_game(4, "warden", "valley", Rules.SMALL_MAP)
 	if Rules.build(s, "fire", s.hero):
 		return "could not settle at the shore"
 	Cart.reveal(s)

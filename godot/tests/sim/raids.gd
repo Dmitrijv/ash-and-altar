@@ -6,7 +6,8 @@ const Saves = preload("res://platform/saves.gd")
 
 static func run() -> Array[String]:
 	var issues: Array[String] = []
-	for check in [_campaign, _warning, _approach, _pincer, _detours, _fields, _targets, _endless, _large_wave, _blast, _king]:
+	for check in [_campaign, _warning, _approach, _pincer, _detours, _fields, _targets, _sight,
+			_endless, _large_wave, _blast, _king]:
 		var issue: String = check.call()
 		if issue:
 			issues.append("%s: %s" % [check.get_method(), issue])
@@ -104,7 +105,7 @@ static func _warning() -> String:
 static func _approach() -> String:
 	for seed in [42, 100000]:
 		var shore: bool = seed == 100000
-		var s := Rules.create_game(seed)
+		var s := Rules.create_game(seed, "warden", "valley", Rules.SMALL_MAP if shore else Rules.LARGE_MAP)
 		Rules.build(s, "fire", {"x": 108, "y": 108} if shore else s.hero)
 		s.day = 2
 		s.clock = Rules.SECOND_WAVE - 10
@@ -261,6 +262,41 @@ static func _targets() -> String:
 	return ""
 
 
+static func _sight() -> String:
+	var s := {
+		"clock": 0.0, "tech": [],
+		"hero": {"kind": "warden", "x": 200.25, "y": 200},
+		"buildings": [{"kind": "tower", "x": 800, "y": 200}],
+		"people": [{"kind": "guard", "x": 200, "y": 800}],
+		"enemies": [
+			{"kind": "crab", "x": 1500, "y": 1500},
+			{"kind": "wolf", "x": 344.25, "y": 200},
+			{"kind": "wolf", "x": 344.250001, "y": 200},
+			{"kind": "wraith", "x": 200, "y": 908},
+			{"kind": "boar", "x": 500, "y": 500},
+			{"kind": "husk", "x": 920, "y": 350},
+			{"kind": "wolf", "x": 920, "y": 390},
+		],
+	}
+	if not is_same(Rules.visible_enemies(s), s.enemies):
+		return "daylight hid enemies"
+	for include_wildlife in [false, true]:
+		var expected := []
+		for enemy: Dictionary in s.enemies:
+			if Rules.within_sight_range(s, enemy) or (include_wildlife and enemy.kind in ["boar", "crab"]):
+				expected.append(enemy)
+		var seen := Rules.sighted_enemies(s, include_wildlife)
+		if seen.size() != expected.size():
+			return "sight count differed from individual checks"
+		for i in seen.size():
+			if not is_same(seen[i], expected[i]):
+				return "changed sight boundary, enemy order or identity"
+	s.clock = Rules.DUSK
+	if Rules.visible_enemies(s) != Rules.sighted_enemies(s):
+		return "night revealed distant enemies"
+	return ""
+
+
 static func _endless() -> String:
 	var s := Rules.create_game(42)
 	Rules.build(s, "fire", s.hero)
@@ -277,7 +313,7 @@ static func _endless() -> String:
 
 
 static func _large_wave() -> String:
-	var s := Rules.create_game(471064, "ember")
+	var s := Rules.create_game(471064, "ember", "valley", Rules.SMALL_MAP)
 	Rules.build(s, "fire", s.hero)
 	s.hero.x -= 18.0
 	s.hero.y += 16.0

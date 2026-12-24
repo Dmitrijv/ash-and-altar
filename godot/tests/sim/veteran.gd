@@ -82,9 +82,8 @@ static func _departure() -> String:
 	if not saved or not is_equal_approx(saved.visitorsLeaveAt, deadline):
 		return "reloading reset the travelers' wait"
 	s.erase("visitorsLeaveAt")
-	var older := Saves.decode_run(Saves.encode_run(s))
-	if not older or older.get("visitorsLeaveAt") != older.elapsed + Rules.CYCLE:
-		return "existing campaign travelers should get a full day on upgrade"
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted waiting travelers without a deadline"
 	for invalid in ["later", s.elapsed, s.elapsed + Rules.CYCLE + 1]:
 		s.visitorsLeaveAt = invalid
 		if Saves.decode_run(Saves.encode_run(s)):

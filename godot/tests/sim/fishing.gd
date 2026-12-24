@@ -27,7 +27,7 @@ static func run() -> Array[String]:
 
 
 static func _camp() -> Dictionary:
-	var s := Rules.create_game(42)
+	var s := Rules.create_game(42, "warden", "valley", Rules.SMALL_MAP)
 	Rules.build(s, "fire", s.hero)
 	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FISHING]
 	return s
@@ -104,9 +104,8 @@ static func _ponds() -> String:
 	var puddle := Rules._index(s.map, s.hero.x, s.hero.y) + 1
 	s.map.tiles[puddle] = "water"
 	s.map.schools.append(puddle)
-	var resumed := Saves.decode_run(Saves.encode_run(s))
-	if not resumed or resumed.map.tiles != s.map.tiles or puddle in resumed.map.schools:
-		return "reload should preserve an old puddle but remove its school"
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted a school in a puddle"
 	return ""
 
 
@@ -183,12 +182,9 @@ static func _schools() -> String:
 	if s.map.schools.size() != first.size() or moved.to not in s.map.schools:
 		return "depleted water never refilled"
 	s.map.schools.append(moved.from)
-	resumed = Saves.decode_run(Saves.encode_run(s))
-	if not resumed or resumed.map.schools.size() != first.size() or moved.to in resumed.map.schools:
-		return "failed to retire an extra school when loading an old save"
-	Fish.update_schools(resumed)
-	if resumed.map.schools != expected:
-		return "retiring a duplicate changed the next school move"
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted two schools in one pool"
+	s.map.schools.erase(moved.from)
 
 	s.map.schools.append(Rules._index(s.map, s.hero.x, s.hero.y))
 	if Saves.decode_run(Saves.encode_run(s)):
@@ -217,15 +213,11 @@ static func _bank() -> String:
 	if not saved or saved.people[0].bank != p.bank or saved.people[0].spot != p.spot:
 		return "lost cast on reload"
 
-	var fisher: Dictionary = saved.people[0]
-	for pool: PackedInt32Array in saved.map.schoolPools:
-		if fisher.spot in pool:
-			saved.map.schools = [fisher.spot, pool[1] if pool[0] == fisher.spot else pool[0]]
-			break
+	saved.map.schools = [p.spot]
 	saved = Saves.decode_run(Saves.encode_run(saved))
-	if not saved or saved.map.schools != [fisher.spot]:
-		return "loading an old pool should keep the school being fished"
-	fisher = saved.people[0]
+	if not saved or saved.map.schools != [p.spot]:
+		return "lost the school being fished"
+	var fisher: Dictionary = saved.people[0]
 	saved.rng = 0
 	fisher.work = Rules.CAST_TIME
 	Rules.step(saved)

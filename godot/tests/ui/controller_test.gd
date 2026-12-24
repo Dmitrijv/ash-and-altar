@@ -712,6 +712,15 @@ static func motion(errors: Array) -> void:
 	if view.enemies[0].x != 22 or view.enemies[1].x != 10 or second.x != 26:
 		errors.append("Deaths and reinforcements must preserve each surviving raider's motion")
 
+	s.enemies = [first, second]
+	clock._remember(s)
+	first.x = 18.0
+	second.x = 18.0
+	s.enemies = [second, first.duplicate(), first]
+	view = clock.render_state(s)
+	if view.enemies[0].x != 22 or view.enemies[1].x != 18 or view.enemies[2].x != 14:
+		errors.append("Identical raiders must interpolate from their own poses after reordering")
+
 
 static func cantor(errors: Array) -> void:
 	for pad in [false, true]:
@@ -768,9 +777,18 @@ static func journeys(errors: Array) -> void:
 	actions(ui, ["down", "accept", "build", "accept"])
 	if ui.panel != "journeys" or ui.rows or ui.game:
 		errors.append("Empty journey list")
-	actions(ui, ["back", "up", "accept", "accept"])
+	actions(ui, ["back", "up", "accept"])
+	var input := Controls.new(ui)
+	_tap(input, KEY_C)
+	if ui.panel != "select" or ui.map_size != Rules.SMALL_MAP or ui.index or ui.region != "valley" or ui.seed != 42:
+		errors.append("Changing size should keep the selected hero, region and seed")
+	ui.action("accept")
+	if Rules.map_size(ui.game.map) != Rules.SMALL_MAP:
+		errors.append("Start the selected small map")
 	ui.to_title()
 	actions(ui, ["down", "accept", "right", "accept"])
+	if Rules.map_size(ui.game.map) != Rules.LARGE_MAP:
+		errors.append("Each new journey should default to a large map")
 	ui.to_title()
 	actions(ui, ["down", "down", "accept", "down", "build"])
 	if ui.panel != "delete" or ui.rows[ui.index].name != "Cancel":
@@ -779,9 +797,11 @@ static func journeys(errors: Array) -> void:
 	actions(ui, ["accept", "build", "back"])
 	if ui.panel != "journeys" or ui.index != 1 or ui.rows.size() != 2:
 		errors.append("Cancelling deletion should preserve both journeys and focus")
+	elif ui.rows[0].map_size != Rules.LARGE_MAP or ui.rows[1].map_size != Rules.SMALL_MAP:
+		errors.append("Journey picker must show the saved sizes")
 	ui.action("accept")
-	if not ui.game or ui.game.hero.kind != "warden":
-		errors.append("Load the older journey in the same valley")
+	if not ui.game or ui.game.hero.kind != "warden" or Rules.map_size(ui.game.map) != Rules.SMALL_MAP:
+		errors.append("Load the older small journey in the same valley")
 		return
 	ui.to_title()
 	actions(ui, ["down", "down", "accept", "down", "build", "down"])
@@ -812,7 +832,7 @@ static func journeys(errors: Array) -> void:
 
 static func placement(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
-	ui.start(Rules.create_game(100000))
+	ui.start(Rules.create_game(100000, "warden", "valley", Rules.SMALL_MAP))
 	var s := ui.game
 	s.hero.x = 108
 	s.hero.y = 108

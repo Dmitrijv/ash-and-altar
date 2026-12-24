@@ -14,6 +14,7 @@ var platform: Object
 var initial_seed: Variant
 var seed: int
 var region := "valley"
+var map_size := Rules.LARGE_MAP
 var game: Dictionary = {}
 var slot := 1
 var journeys: Array[Dictionary]
@@ -150,6 +151,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 	if panel == "select":
 		seed = initial_seed if initial_seed != null else randi_range(100000, 999999)
 		region = "valley"
+		map_size = Rules.LARGE_MAP
 	if panel in ["pause", "won", "lost"]:
 		persist()
 	_reset_selection()
@@ -214,9 +216,9 @@ func next_region() -> String:
 	return regions[(regions.find(region) + 1) % regions.size()]
 
 
-func start_fresh(kind: String, world_seed: int, biome := "valley") -> void:
+func start_fresh(kind: String, world_seed: int, biome := "valley", size := Rules.LARGE_MAP) -> void:
 	slot = platform.new_slot()
-	start(Rules.create_game(world_seed, kind, biome))
+	start(Rules.create_game(world_seed, kind, biome, size))
 
 
 func start(run: Dictionary) -> void:
@@ -730,6 +732,9 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	elif panel == "select" and name == "build":
 		seed = randi_range(100000, 999999)
 		cues.append("move")
+	elif panel == "select" and name == "council":
+		map_size = Rules.SMALL_MAP if map_size == Rules.LARGE_MAP else Rules.LARGE_MAP
+		cues.append("move")
 	elif panel == "select" and name == "map":
 		region = next_region()
 		cues.append("move")
@@ -765,7 +770,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 	match row.action:
 		"load": load_journey(row.slot)
 		"delete": delete_journey()
-		"begin": start_fresh(row.kind, seed, region)
+		"begin": start_fresh(row.kind, seed, region, map_size)
 		"retry": start(Rules.retry(game))
 		"depart": travel()
 		"endless":

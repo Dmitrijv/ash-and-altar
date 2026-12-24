@@ -35,9 +35,6 @@ const Audio = preload("res://tests/audio.gd")
 func _initialize() -> void:
 	# Leave a failing exit code if a test aborts before returning its diagnostics.
 	quit(1)
-	if "--require-native" in OS.get_cmdline_user_args() and not ClassDB.class_exists(&"AshKernels"):
-		printerr("Native build did not load AshKernels")
-		return
 	var errors: Array = []
 	for suite in [Replay, Valleys, Ashlands, SaltCoast, Frostmere, Riverlands, Veteran, Tavern, Raids, Abilities, Cantor, Altars, Trades, Cart, Posts, Hunting, Boar, Priest, Research, Industry, Campfire, Fortifications, Fishing, Plants, Herald, Storage, Controller, Choices, World, Audio]:
 		var result: Variant = suite.run()

@@ -91,6 +91,10 @@ static func selection(c: Paint, x: int, y: int) -> void:
 		c.diamond(tip + direction * 18, y, 3, Paint.GOLD)
 
 
+static func _size_name(size: Vector2i) -> String:
+	return "Large" if size == Data.LARGE_MAP else "Small"
+
+
 static func journeys(c: Paint) -> void:
 	var ui := c.ui
 	var count := ui.rows.size()
@@ -121,7 +125,8 @@ static func journeys(c: Paint) -> void:
 			c.box(228, y + 2, 824, 57, Color("292727"))
 		c.portrait(row.hero, Rect2(260, y + 6, 48, 48))
 		c.text(row.name, 324, y + 18, 30, Paint.GOLD if active else Paint.CREAM)
-		c.text("Journey %d  ·  %s %d" % [row.slot, row.region, row.seed], 324, y + 43, 24, Paint.MUTED)
+		var details := "Journey %d  ·  %s %d  ·  %s" % [row.slot, row.region, row.seed, _size_name(row.map_size)]
+		c.text(details, 324, y + 43, 24, Paint.MUTED)
 		var day := "Map %d  ·  Day %d" % [row.mapNumber, row.day]
 		if row.endless:
 			day += "  ·  Endless"
@@ -181,8 +186,10 @@ static func select(c: Paint) -> void:
 		"riverlands":
 			features = "Hold the fords or fish the salmon run in a cloudburst"
 			color = Color("87e4c8")
-	c.text("%s  %d     ·     %s" % [region, ui.seed, features], 640, 627, 27, color, CENTER)
-	c.hint("back", "Back", 181, 674, true)
-	c.hint("build", "Reroll seed", 364, 674, true)
-	c.hint("map", "Switch to " + Data.REGIONS[ui.next_region()], 588, 674, true)
-	c.hint("choose", "Begin journey", 914, 674, true)
+	var size := "%s  %d × %d" % [_size_name(ui.map_size), ui.map_size.x, ui.map_size.y]
+	c.text("%s  %d   ·   %s   ·   %s" % [region, ui.seed, size, features], 640, 627, 27, color, CENTER)
+	c.hint("back", "Back", 98, 674, true)
+	c.hint("build", "Reroll seed", 258, 674, true)
+	c.hint("council", "Change size", 456, 674, true)
+	c.hint("map", "Switch to " + Data.REGIONS[ui.next_region()], 660, 674, true)
+	c.hint("choose", "Begin journey", 974, 674, true)

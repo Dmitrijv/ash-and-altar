@@ -2,6 +2,12 @@
 
 Follow the [Godot setup and test commands](godot.md#verification-and-release). Run the rules and asset suite first. For a focused replay check, use `& $godot --headless --path godot --script res://tests/sim/replay.gd`.
 
+## Map size
+
+Choose **New Journey**. On the hero screen, check that **Large** (240 × 160 tiles) is selected. Press **C / LB / L1** or click **Change size** to switch to **Small** (120 × 80). Check that the selected hero, seed and region stay the same. Change region with **M / RB / R1** and reroll the seed with **B / X / Square**. Both actions should keep the selected size.
+
+Start a Small journey, save and return to the title. Start another journey and check that Large is the default again. In **Load Journey**, check both sizes and load each slot. Verify that **Continue**, retry after defeat and travel to another region keep the active journey's size. Compare `ui/hero-1280x720` and `ui/hero-small-1280x720` in the pointer captures for readable labels and aligned controls.
+
 ## Scripted journey
 
 The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the main scene and advances a manual clock. It plays the Ember on valley 471064 with an isolated save, disconnects, resumes, survives 15 nights, defeats the Hollow King and enters endless play. It starts a second journey in the same valley, loads the Ember again, cancels and then confirms deletion of the second journey, and checks the surviving save after relaunch.
@@ -70,7 +76,7 @@ Check the first Herald on Night 3, the first scouting party on Day 4, and the Ki
 
 ## Reproducible valleys
 
-Run `& $godot --path godot -- --seed=471064` and choose **New Journey**. X on hero selection rerolls the map. Continue always uses the saved valley.
+Run `& $godot --path godot -- --seed=471064` and choose **New Journey**. Match the [map size](#map-size), region and seed to reproduce a settlement.
 
 Start as the Warden and look east before placing the hearth. Two deer graze near the party. Watch them lower their heads, nibble grass and raise their heads before walking on. The colony clock should stay still. Lighting the hearth should leave the deer where they are.
 

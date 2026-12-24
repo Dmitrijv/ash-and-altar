@@ -26,7 +26,7 @@ static func run() -> Array[String]:
 
 
 static func _camp(post := "tower") -> Dictionary:
-	var s := Rules.create_game(471064)
+	var s := Rules.create_game(471064, "warden", "valley", Rules.SMALL_MAP)
 	s.stock.wood = 20
 	Rules.build(s, "fire", s.hero)
 	Rules.step(s)
@@ -57,8 +57,8 @@ static func _same_herd(a: Dictionary, b: Dictionary) -> bool:
 
 
 static func _grazing() -> String:
-	var s := Rules.create_game(42)
-	if not s.has("wildlife") or s.wildlife.size() != Rules.HERD_SIZE or s.wildlife != Rules.create_game(42).wildlife:
+	var s := Rules.create_game(42, "warden", "valley", Rules.SMALL_MAP)
+	if s.wildlife.size() != Rules.herd_size(s.map) or s.wildlife != Rules.retry(s).wildlife:
 		return "scouting should start with the seeded herd"
 	var herd: Dictionary = s.wildlife.duplicate(true)
 	var walking_since := {}
@@ -97,11 +97,9 @@ static func _grazing() -> String:
 		Rules.step(saved)
 	if not _same_herd(s.wildlife, saved.wildlife):
 		return "placing the hearth reset or redirected the herd"
-	var old := Rules.create_game(42)
-	old.erase("wildlife")
-	old = Saves.decode_run(Saves.encode_run(old))
-	if not old or old.wildlife != herd:
-		return "an older campaign should gain its herd on load"
+	s.erase("wildlife")
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted missing wildlife"
 	return ""
 
 
@@ -388,23 +386,20 @@ static func _delivery() -> String:
 		return "expected two distinct loads, no early food and no raid kills"
 	if Rules.release(s, carriers[0]) != "Wait for delivery" or "Venison" not in Menus.roster(s)[carriers[0].id - 1].name:
 		return "missing delivery in People"
-	var previous := s.duplicate()
-	previous.deer = previous.wildlife
-	previous.erase("wildlife")
-	var loaded := Saves.decode_run(Saves.encode_run(previous))
+	var loaded := Saves.decode_run(Saves.encode_run(s))
 	if not loaded:
-		return "failed to reload carriers from a pre-Ashlands journey"
+		return "failed to reload two venison deliveries"
 	carriers[0].load += 1
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "accepted extra venison"
 	for tick in 300:
 		Rules.step(loaded)
-	if loaded.stock.food != food + 2 * Rules.Hunting.FOOD or Rules.idle(loaded).size() != 3 or loaded.wildlife.size() != Rules.HERD_SIZE - 2:
+	if loaded.stock.food != food + 2 * Rules.Hunting.FOOD or Rules.idle(loaded).size() != 3 or loaded.wildlife.size() != Rules.herd_size(loaded.map) - 2:
 		return "did not pay once per deer and release both workers"
 	loaded.clock = Rules.CYCLE - Rules.STEP
 	loaded.waves.clear()
 	Rules.step(loaded)
-	if loaded.wildlife.size() != Rules.HERD_SIZE:
+	if loaded.wildlife.size() != Rules.herd_size(loaded.map):
 		return "missing fresh game after dawn"
 	for p: Dictionary in carriers:
 		var deer: Dictionary = loaded.wildlife[p.job]

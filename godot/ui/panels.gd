@@ -358,7 +358,8 @@ static func modal(c: Paint) -> void:
 	if group:
 		c.hint("build", "Next   %d / %d" % [ui.tab + 1, ui.guests.size()], 728, y + 155, true)
 	if ui.panel == "pause":
-		c.text("%s  %d    /    Day %d" % [Rules.region_name(s.map), s.seed, s.day], 640, y + h + 40, 27, Paint.CREAM, CENTER)
+		var details := "%s  %d    /    %d × %d    /    Day %d" % [Rules.region_name(s.map), s.seed, s.map.cols, s.map.rows, s.day]
+		c.text(details, 640, y + h + 40, 27, Paint.CREAM, CENTER)
 
 
 static func tabs(c: Paint) -> void:

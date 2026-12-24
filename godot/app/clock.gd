@@ -2,9 +2,17 @@ extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
 
+
+class Pose:
+	var actor: Dictionary
+	var x: float
+	var y: float
+	var afloat: bool
+
+
 var remainder := 0.0
 var save_in := 6.0
-var _previous: Array[Dictionary] = []
+var _previous: Array[Pose] = []
 var _settled := false
 
 
@@ -14,24 +22,39 @@ func reset() -> void:
 
 
 func _remember(s: Dictionary) -> void:
-	_previous.clear()
 	_settled = s.hearth != null
-	for actor in [s.hero] + s.visitors + s.people + s.enemies:
-		_previous.append({"actor": actor, "x": actor.x, "y": actor.y, "afloat": actor.has("voyage")})
+	var index := 0
+	for group: Array in [[s.hero], s.visitors, s.people, s.enemies]:
+		for actor: Dictionary in group:
+			if index == _previous.size():
+				_previous.append(Pose.new())
+			var before := _previous[index]
+			before.actor = actor
+			before.x = actor.x
+			before.y = actor.y
+			before.afloat = actor.has("voyage")
+			index += 1
+	_previous.resize(index)
 
 
-func _previous_pose(actor: Dictionary, index: int) -> Dictionary:
+func _previous_pose(actor: Dictionary, index: int, shifted: Dictionary) -> Pose:
 	if index < _previous.size() and is_same(_previous[index].actor, actor):
 		return _previous[index]
-	# Arrivals and deaths can shift indices. Raiders have no persistent ID.
-	for before in _previous:
+	# Index the remaining poses only after a shift. Equal raiders can be distinct actors.
+	if shifted.is_empty():
+		if index >= _previous.size():
+			return null
+		for i in range(index, _previous.size()):
+			var pose := _previous[i]
+			shifted.get_or_add(pose.actor, []).append(pose)
+	for before: Pose in shifted.get(actor, []):
 		if is_same(before.actor, actor):
 			return before
-	return {}
+	return null
 
 
-func _interpolate(actor: Dictionary, index: int) -> Dictionary:
-	var before := _previous_pose(actor, index)
+func _interpolate(actor: Dictionary, index: int, shifted: Dictionary) -> Dictionary:
+	var before := _previous_pose(actor, index, shifted)
 	if not before or (before.x == actor.x and before.y == actor.y):
 		return actor
 	# Boarding and landing swap the sprite and its tile in the same tick.
@@ -49,12 +72,13 @@ func render_state(s: Dictionary) -> Dictionary:
 		return s
 	var frame := s.duplicate()
 	frame.remainder = remainder
-	frame.hero = _interpolate(s.hero, 0)
+	var shifted := {}
+	frame.hero = _interpolate(s.hero, 0, shifted)
 	var index := 1
 	for group: String in ["visitors", "people", "enemies"]:
 		var poses := []
 		for actor: Dictionary in s[group]:
-			poses.append(_interpolate(actor, index))
+			poses.append(_interpolate(actor, index, shifted))
 			index += 1
 		frame[group] = poses
 	return frame

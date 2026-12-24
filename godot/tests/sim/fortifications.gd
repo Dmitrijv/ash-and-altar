@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_placement, _crossing, _passage, _breach]:
+	for check in [_placement, _crossing, _passage, _barriers, _breach]:
 		var issue: Variant = check.call()
 		if issue == null or issue:
 			errors.append("Fortifications %s: %s" % [check.get_method(), issue])
@@ -25,7 +25,7 @@ static func run() -> Array[String]:
 
 
 static func _camp(volcanic := false) -> Dictionary:
-	var s := Rules.create_game(471064, "warden", "ashlands" if volcanic else "valley")
+	var s := Rules.create_game(471064, "warden", "ashlands" if volcanic else "valley", Rules.SMALL_MAP)
 	Rules.build(s, "fire", s.hero)
 	s.stock.stone = 10
 	for x in range(2, 7):
@@ -150,6 +150,25 @@ static func _passage() -> String:
 		return "wrong gate access"
 	var path := Rules._route(s.map, _cell(s, 3, 1), _cell(s, 5, 1))
 	return "workers avoided the gate" if path.size() != 2 or path.back() != gate else ""
+
+
+static func _barriers() -> String:
+	var corner := {"kind": "wood_wall"}
+	var gate := {"kind": "stone_gate"}
+	var map := {"cols": 4, "rows": 4, "structures": {1: corner, 5: gate, 10: {"kind": "wood_wall"}}}
+	var enemy := {"x": 12, "y": 12}
+	var target := {"x": 84, "y": 83.8}
+	# The diagonal crosses cell 1 between two samples. The next sample is in cell 5.
+	if not is_same(Rules._barrier_in_reach(map, enemy, target, 95), gate):
+		return "wrong first sampled barrier"
+	enemy.dest = Rules._index(map, target.x, target.y)
+	enemy.path = [{"x": 84, "y": 12}]
+	if not is_same(Rules._barrier_in_reach(map, enemy, target, 95), corner):
+		return "ignored the next bend"
+	map.structures[1] = {"kind": "wood_bridge"}
+	if Rules._barrier_in_reach(map, enemy, target, 95):
+		return "attacked a bridge or a wall outside the path"
+	return ""
 
 
 static func _breach() -> String:

@@ -1,7 +1,5 @@
 extends "res://sim/data.gd"
 
-const Kernels = preload("res://sim/kernels.gd")
-
 enum Travel { ALLY, HOSTILE, BREACH }
 
 
@@ -17,6 +15,16 @@ static func _length(x: float, y: float) -> float:
 
 static func distance(a: Dictionary, b: Dictionary) -> float:
 	return _length(a.x - b.x, a.y - b.y)
+
+
+static func _positions(targets: Array) -> PackedFloat64Array:
+	var xy := PackedFloat64Array()
+	xy.resize(targets.size() * 2)
+	for i in targets.size():
+		var target: Dictionary = targets[i]
+		xy[i * 2] = target.x
+		xy[i * 2 + 1] = target.y
+	return xy
 
 
 static func nearest(origin: Dictionary, list: Array, radius: float = INF) -> Variant:
@@ -236,22 +244,14 @@ static func _hearth_paths(s: Dictionary) -> Dictionary:
 	if s.has("raidPaths"):
 		return s.raidPaths
 	var home := _index(s.map, s.hearth.x, s.hearth.y)
-	if Kernels.native and s.map.has("routeMask"):
-		# BREACH plans through every structure. Keep the terrain mask intact
-		# so a destroyed bridge closes its crossing on the next search.
-		var open: PackedByteArray = s.map.routeMask
-		if s.map.structures:
-			open = open.duplicate()
-			for cell: int in s.map.structures:
-				open[cell] = 1
-		s.raidPaths = Kernels.native.hearth_paths(open, s.map.cols, home)
-	else:
-		var distances := PackedInt32Array()
-		distances.resize(s.map.tiles.size())
-		distances.fill(-1)
-		distances[home] = 0
-		var parents := _paths(s.map, home, -1, false, distances, Travel.BREACH)
-		s.raidPaths = {"parents": parents, "distances": distances}
+	# BREACH plans through every structure. Keep the terrain mask intact
+	# so a destroyed bridge closes its crossing on the next search.
+	var open: PackedByteArray = s.map.routeMask
+	if s.map.structures:
+		open = open.duplicate()
+		for cell: int in s.map.structures:
+			open[cell] = 1
+	s.raidPaths = AshKernels.hearth_paths(open, s.map.cols, home)
 	return s.raidPaths
 
 

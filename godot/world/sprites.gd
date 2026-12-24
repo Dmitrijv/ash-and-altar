@@ -71,15 +71,41 @@ const DIRECTIONS := [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]
 
 enum { RAISE, SWING, HIT, WINDUP }
 var _flashes := {}
+var _atlas: ImageTexture
+var _offsets: Dictionary[Texture2D, Vector2] = {}
+var _shadows: Dictionary[int, Rect2] = {}
 
 
 func _init() -> void:
 	_flashes[Carts.HAULERS] = _highlight(Carts.HAULERS.get_image())
 	_flashes[GATHERING] = _highlight(GATHERING.get_image())
 	_flashes[HARVEST] = _highlight(HARVEST.get_image())
-	_flashes[SHEET] = _highlight(SHEET.get_image().get_region(Rect2i(0, 0, 512, 16 * 72)))
-	for strip in ACTOR_STRIPS.values():
-		_flashes[strip] = _highlight(strip.get_image())
+	# Keep shadows, hit flashes and bodies in one batch without changing depth order.
+	var width := SHEET.get_width()
+	var height := int(CELL.y) * (16 + ACTOR_STRIPS.size())
+	var atlas := Image.create_empty(width * 2, height + 5, false, Image.FORMAT_RGBA8)
+	var y := 0
+	for sheet: Texture2D in [SHEET] + ACTOR_STRIPS.values():
+		var source := sheet.get_image()
+		if sheet == SHEET:
+			source = source.get_region(Rect2i(0, 0, width, 16 * int(CELL.y)))
+		source.convert(Image.FORMAT_RGBA8)
+		var strip := Rect2i(Vector2i.ZERO, source.get_size())
+		atlas.blit_rect(source, strip, Vector2i(0, y))
+		_flashes[sheet] = _highlight(source)
+		atlas.blit_rect(source, strip, Vector2i(width, y))
+		_offsets[sheet] = Vector2(0, y)
+		_offsets[_flashes[sheet]] = Vector2(width, y)
+		y += strip.size.y
+	const SHADE := Color("100f12a0")
+	var x := 0
+	for r: int in [7, 10, 14, 22]:
+		atlas.fill_rect(Rect2i(x + 2, y, 2 * r - 2, 1), SHADE)
+		atlas.fill_rect(Rect2i(x, y + 1, 2 * r + 3, 3), SHADE)
+		atlas.fill_rect(Rect2i(x + 3, y + 4, 2 * r - 3, 1), SHADE)
+		_shadows[r] = Rect2(x, y, 2 * r + 3, 5)
+		x += 2 * r + 3
+	_atlas = ImageTexture.create_from_image(atlas)
 
 
 static func _highlight(image: Image) -> ImageTexture:
@@ -608,10 +634,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	var r := 14 if kind in ["brute", "lizard", "crab", "seal"] else (10 if kind in ["wolf", "deer"] else 7)
 	if kind == "boar":
 		r = 22
-	const SHADE := Color("100f12a0")
-	canvas.draw_rect(Rect2(pos.x + 2 - r, pos.y - 2, 2 * r - 2, 1), SHADE)
-	canvas.draw_rect(Rect2(pos.x - r, pos.y - 1, 2 * r + 3, 3), SHADE)
-	canvas.draw_rect(Rect2(pos.x + 3 - r, pos.y + 2, 2 * r - 3, 1), SHADE)
+	var shadow := _shadows[r]
+	canvas.draw_texture_rect_region(_atlas, Rect2(pos - Vector2(r, 2), shadow.size), shadow)
 	if kind == "guard" and Rules.boosted_confidence(run, actor):
 		_confidence_chevron(canvas, pos)
 
@@ -638,14 +662,20 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		var rising: float = (Rules.Crab.VISIT_TIME - actor.life) / Rules.Crab.EMERGE_TIME
 		dest.position.y += roundf(20 * (1.0 - rising))
 		dest.size.y = -dest.position.y
+	var source: Rect2 = actor.gathering if actor.has("gathering") else sheet_region(row, frame)
+	source.size = dest.size
+	if not actor.carrying and _offsets.has(sheet):
+		dest.position += pos
+		dest.size.x *= facing
+		source.position += _offsets[sheet]
+		canvas.draw_texture_rect_region(_atlas, dest, source)
+		return
 	if actor.carrying and kind == "archer":
 		var prey: String = run.wildlife[actor.job].kind
 		var shoulders := Rect2(-PIVOT + Vector2(2, -15 - frame % 2), CELL)
 		canvas.draw_set_transform(pos - origin, 0, Vector2(-facing, 1))
 		canvas.draw_texture_rect_region(ACTOR_STRIPS[prey], shoulders, sheet_region(prey, 7))
 	canvas.draw_set_transform(pos - origin, 0, Vector2(facing, 1))
-	var source: Rect2 = actor.gathering if actor.has("gathering") else sheet_region(row, frame)
-	source.size = dest.size
 	canvas.draw_texture_rect_region(sheet, dest, source)
 	if actor.has("chips"):
 		var t: float = actor.chips

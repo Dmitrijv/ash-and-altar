@@ -226,7 +226,11 @@ static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions:
 
 
 static func heralds(enemies: Array) -> Array:
-	return enemies.filter(func(e: Dictionary) -> bool: return e.kind == "herald" and e.hp > 0)
+	var banners := []
+	for e: Dictionary in enemies:
+		if e.kind == "herald" and e.hp > 0:
+			banners.append(e)
+	return banners
 
 
 static func herald_near(banners: Array, wolf: Dictionary) -> bool:
@@ -636,24 +640,15 @@ static func rallied(s: Dictionary, p: Dictionary) -> bool:
 
 
 # Each side moves in turn. Its opponents stay in place until the next phase.
-static func _positions(targets: Array) -> PackedFloat64Array:
-	var xy := PackedFloat64Array()
-	if Kernels.native:
-		xy.resize(targets.size() * 2)
-		for i in targets.size():
-			xy[i * 2] = targets[i].x
-			xy[i * 2 + 1] = targets[i].y
-	return xy
-
-
 static func _combat_target(origin: Dictionary, targets: Array, xy: PackedFloat64Array, radius: int) -> Variant:
-	if xy:
-		var index: int = Kernels.native.nearest_index(xy, origin.x, origin.y, radius)
-		if index < 0:
-			return null
-		if targets[index].hp:
-			return targets[index]
-		# A previous strike may have killed the closest target this tick.
+	if not xy:
+		return null
+	var index := AshKernels.nearest_index(xy, origin.x, origin.y, radius)
+	if index < 0:
+		return null
+	if targets[index].hp:
+		return targets[index]
+	# A previous strike may have killed the closest target this tick.
 	return nearest(origin, targets, radius)
 
 
@@ -704,6 +699,9 @@ static func _soldier(s: Dictionary, p: Dictionary, allies: Array, dt: float, pos
 	var speed := 49 * multiplier(s, Tech.DRILL)
 	if not on_deck and not walk(s.map, p, target, dt * speed, reach):
 		return
+	if p.cooldown > 0:
+		return
+
 	var power: float = stats.damage * (1.5 if s.hero.kind == "warden" and Tech.OATH in s.tech else 1)
 	power += bonus(s, Tech.STEEL)
 	if tower:
@@ -748,6 +746,21 @@ static func _flee(s: Dictionary, hunter: Dictionary, boar: Dictionary) -> void:
 	walk(s.map, hunter, s.hearth, speed * STEP, 26, s)
 
 
+static func _has_barrier(map: Dictionary, start: Vector2, end: Vector2) -> bool:
+	var left := floori(minf(start.x, end.x) / TILE)
+	var right := floori(maxf(start.x, end.x) / TILE)
+	var top := floori(minf(start.y, end.y) / TILE)
+	var bottom := floori(maxf(start.y, end.y) / TILE)
+	var structures: Dictionary = map.structures
+	for y in range(top, bottom + 1):
+		var row: int = y * map.cols
+		for x in range(left, right + 1):
+			var piece: Variant = structures.get(row + x)
+			if piece and piece.kind not in BRIDGES:
+				return true
+	return false
+
+
 static func _barrier_in_reach(map: Dictionary, enemy: Dictionary, target: Dictionary, reach: int) -> Dictionary:
 	if not map.structures:
 		return {}
@@ -757,6 +770,9 @@ static func _barrier_in_reach(map: Dictionary, enemy: Dictionary, target: Dictio
 		aim = enemy.path.back()
 	var start := Vector2(enemy.x, enemy.y)
 	var span := (Vector2(aim.x, aim.y) - start).limit_length(reach)
+	# Only sample near defenses. A line clipping a tile corner can miss it between samples.
+	if not _has_barrier(map, start, start + span):
+		return {}
 	var steps := maxi(1, ceili(span.length() / 2.0))
 	for step in range(steps + 1):
 		var point := start + span * (float(step) / steps)
@@ -841,6 +857,14 @@ static func _advance_knockback(map: Dictionary, e: Dictionary, dt: float) -> voi
 		e.knockback.y = velocity.y
 
 
+static func _survivors(actors: Array) -> Array:
+	# Check after everyone has acted. A burrowing crab leaves during its own turn.
+	for actor: Dictionary in actors:
+		if actor.hp <= 0:
+			return actors.filter(func(a: Dictionary) -> bool: return a.hp > 0)
+	return actors
+
+
 static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 	advance_skills(s, dt)
 	advance_primary(s, input, dt)
@@ -863,16 +887,21 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 	for p in s.people:
 		if p.hp and p.kind != "settler":
 			_soldier(s, p, allies, dt, positions)
+	if not s.enemies:
+		return
 
 	var altar := hero_altar(s) if h.kind == "cantor" else {}
 	var toll := toll_active(s)
 	var hero_hp: float = h.hp
 	var fire_hp: float = s.hearth.hp
 	# A raider cannot follow a boat onto the lake.
-	var targets: Array = allies.filter(func(p): return not p.has("voyage")) if s.enemies else allies
-	var victims := _positions(targets) if s.enemies else PackedFloat64Array()
+	var targets := []
+	for ally: Dictionary in allies:
+		if not ally.has("voyage"):
+			targets.append(ally)
+	var victims := _positions(targets)
 	var banners := heralds(s.enemies)
-	for e in s.enemies:
+	for e: Dictionary in s.enemies:
 		if not e.hp:
 			s.kills += 1
 			charge_ultimate(s)
@@ -954,4 +983,4 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 			Boar.hunter_fell(s)
 	_wound(s, h, hero_hp)
 	_wound(s, s.hearth, fire_hp)
-	s.enemies = s.enemies.filter(func(e): return e.hp > 0)
+	s.enemies = _survivors(s.enemies)

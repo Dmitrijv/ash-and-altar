@@ -35,7 +35,7 @@ static func _maps() -> String:
 		return "missing map fixtures"
 	for sample in maps:
 		var seed := int(sample[0])
-		var map := Rules.generate_map(seed)
+		var map := Rules.generate_map(seed, "valley", Rules.SMALL_MAP)
 		var lines := PackedStringArray()
 		for n in map.nodes:
 			lines.append("%s,%d,%d,%s,%d" % [n.id, n.x, n.y, n.kind, n.amount])
@@ -50,7 +50,7 @@ static func _maps() -> String:
 
 
 static func _pickup() -> String:
-	var s := Rules.create_game(42)
+	var s := Rules.create_game(42, "warden", "valley", Rules.SMALL_MAP)
 	if Rules.build(s, "fire", s.hero) or Rules.assign(s, Rules.find_work(s, "relic")):
 		return "could not start relic job"
 	for tick in 237:
@@ -70,7 +70,7 @@ static func _pickup() -> String:
 
 
 static func _trace(hero: String) -> String:
-	var s := Rules.create_game(471064, hero)
+	var s := Rules.create_game(471064, hero, "valley", Rules.SMALL_MAP)
 	s.stock.wood = 50
 	s.stock.stone = 40
 	s.stock.food = 60.0

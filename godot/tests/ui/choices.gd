@@ -66,7 +66,7 @@ static func _hero_skills() -> String:
 
 static func _merchant() -> String:
 	var ui := Controller.new(Test.Memory.new())
-	ui.start_fresh("warden", 471064)
+	ui.start_fresh("warden", 471064, "valley", Rules.SMALL_MAP)
 	var s := ui.game
 	ui.action("accept")
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
@@ -100,16 +100,13 @@ static func _ashlands() -> String:
 	var ui := Controller.new(Test.Memory.new(), 471064)
 	ui.action("accept")
 	var input := Controls.new(ui)
-	for pressed in [true, false]:
-		var key := InputEventKey.new()
-		key.physical_keycode = KEY_M
-		key.pressed = pressed
-		input.handle(key)
-	if ui.region != "ashlands" or ui.seed != 471064:
-		return "M should switch the region and keep the seed"
+	Test._tap(input, KEY_C)
+	Test._tap(input, KEY_M)
+	if ui.region != "ashlands" or ui.seed != 471064 or ui.map_size != Rules.SMALL_MAP:
+		return "M should switch the region and keep the seed and size"
 	ui.action("build")
-	if ui.region != "ashlands":
-		return "reroll lost the region"
+	if ui.region != "ashlands" or ui.map_size != Rules.SMALL_MAP:
+		return "reroll lost the region or size"
 	ui.seed = 471064
 	Test.actions(ui, ["left", "accept", "accept"])
 	var s := ui.game
@@ -137,7 +134,7 @@ static func _ashlands() -> String:
 	Rules.step(s)
 	ui.open("lost")
 	ui.action("accept")
-	if ui.game.map != Rules.generate_map(471064, "ashlands") or ui.game.hearth:
+	if ui.game.map != Rules.generate_map(471064, "ashlands", Rules.SMALL_MAP) or ui.game.hearth:
 		return "retry lost the rift"
 	ui.to_title()
 	ui.open("select")
@@ -182,7 +179,7 @@ static func _travel() -> String:
 	var input := Controls.new(ui)
 	ui.start_fresh("warden", 42)
 	ui.to_title()
-	ui.start_fresh("cantor", 471064)
+	ui.start_fresh("cantor", 471064, "valley", Rules.SMALL_MAP)
 	var s := ui.game
 	if Rules.travel(s):
 		return "travel was available away from the altar"
@@ -227,6 +224,8 @@ static func _travel() -> String:
 		var saved := memory.load_game(2)
 		if not saved or saved.seed != ui.game.seed or saved.seed == s.seed or saved.arrival.number != s.arrival.number + 1:
 			return "crossing not persisted on " + region
+		if Rules.map_size(saved.map) != Rules.SMALL_MAP:
+			return "crossing changed map size on " + region
 		if saved.hero.kind != "cantor" or saved.tech != s.tech or not saved.sacrificed or saved.altar.discovered:
 			return "lost unlocks or revealed the altar on " + region
 		if saved.hearth or saved.people.size() != 4 or saved.day != 1 or saved.stock != Rules.STARTING_STOCK or saved.elapsed:
@@ -648,7 +647,7 @@ static func _hunting_hut() -> String:
 
 static func _campfire() -> String:
 	var ui := Controller.new(Test.Memory.new())
-	ui.start_fresh("warden", 471064)
+	ui.start_fresh("warden", 471064, "valley", Rules.SMALL_MAP)
 	var s := ui.game
 	var input := Controls.new(ui)
 	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X])

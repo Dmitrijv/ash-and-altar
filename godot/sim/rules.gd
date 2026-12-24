@@ -305,7 +305,7 @@ static func _travelers(s: Dictionary) -> void:
 
 
 static func _check_outcome(s: Dictionary) -> void:
-	for p in s.people:
+	for p: Dictionary in s.people:
 		if p.hp:
 			continue
 		var hauling: bool = p.job in Cart.LOADS and s.map.carts[p.job].has("trail")
@@ -319,7 +319,7 @@ static func _check_outcome(s: Dictionary) -> void:
 		if hauling:
 			message += "  ·  Cart left on the road"
 		announce(s, message, "hurt")
-	s.people = s.people.filter(func(p): return p.hp > 0)
+	s.people = _survivors(s.people)
 	if not s.hearth.hp or not s.hero.hp or not s.people:
 		s.status = "lost"
 		s.sounds.append("lose")
@@ -356,10 +356,13 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	if s.status != "playing":
 		return
 	s.messageTime = maxf(0, s.messageTime - STEP)
-	for fx in s.effects:
+	var expired := false
+	for fx: Dictionary in s.effects:
 		fx.life -= STEP
-	s.effects = s.effects.filter(func(fx): return fx.life > 0)
-	for a in [s.hero] + s.people + s.buildings + s.enemies:
+		expired = expired or fx.life <= 0
+	if expired:
+		s.effects = s.effects.filter(func(fx): return fx.life > 0)
+	for a: Dictionary in [s.hero] + s.people + s.buildings + s.enemies:
 		a.hit = maxf(0, a.get("hit", 0) - STEP)
 		a.attack = maxf(0, a.get("attack", 0) - STEP)
 		a.cooldown = maxf(0, a.cooldown - STEP)

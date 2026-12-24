@@ -6,13 +6,13 @@ Ash & Altar is a 2D colony defense game built with Godot 4.8 Standard, typed GDS
 
 ## Run on Windows
 
-**From source** — Clone the repository and double-click [Play.cmd](Play.cmd) in the repository root. First-time setup requires internet access, Windows PowerShell and `curl.exe`. It downloads Godot into `output/godot-tools/` and imports the game assets. Later runs work offline. Use [Install.cmd](Install.cmd) for setup only.
+**From source** — Install Visual Studio Build Tools with Desktop development with C++, the Windows SDK, CMake 3.25+ and Python 3. Clone the repository and double-click [Play.cmd](Play.cmd) in the repository root. First-time setup uses Windows PowerShell, `curl.exe` and internet access to download Godot and godot-cpp, build the [native extension](docs/godot.md#c-acceleration) and import the game assets. Later runs work offline. Use [Install.cmd](Install.cmd) for setup only.
 
 **From a Windows package** — Keep all files together and run `Ash-and-Altar.exe`. The package runs offline without a separate Godot installation.
 
-The [optional C++ build](docs/godot.md#c-acceleration) speeds up terrain painting, hearth routes and combat searches. The [240 × 160 prototype](docs/godot.md#performance-checks) uses a separate profile. Regular journeys stay at 120 × 80.
+On **New Journey**, press **C / LB / L1** or click **Change size** to switch between **Large** (240 × 160 tiles, the default) and **Small** (120 × 80). The size stays with the journey through retries and altar crossings. [Pre-update journeys](docs/release.md#journey-compatibility) require a fresh start. Settings carry over.
 
-**From the editor** — Import [godot/project.godot](godot/project.godot) in Godot 4.8 Standard and press **F5**.
+**From the editor** — Run [Install.cmd](Install.cmd), then import [godot/project.godot](godot/project.godot) in Godot 4.8 Standard and press **F5**.
 
 ## Development
 

@@ -126,8 +126,11 @@ func _route() -> void:
 	_click(Vector2(248, 361) * ratio + offset)
 	_expect(ui.panel == "select", "click opens hero selection once")
 	await _capture("hero")
+	_click(Vector2(510, 674) * ratio + offset)
+	_expect(ui.map_size == Rules.SMALL_MAP and ui.seed == 471064, "click to change map size without rerolling")
+	await _capture("hero-small")
 	_click(Vector2(640, 200) * ratio + offset)
-	_expect(ui.game and ui.game.hero.kind == "ember", "choose Ember")
+	_expect(ui.game and ui.game.hero.kind == "ember" and Rules.map_size(ui.game.map) == Rules.SMALL_MAP, "choose Ember on a small map")
 	_click(Vector2(640, 360) * ratio + offset, MOUSE_BUTTON_RIGHT)
 	_expect(ui.panel.is_empty(), "right-click during play must not open a menu")
 	if failed:
@@ -510,6 +513,7 @@ func _ashlands() -> void:
 	await _capture("ashlands-select")
 	_click(Vector2(678, 674))
 	_expect(ui.region == "ashlands" and ui.seed == 471064, "click to switch region without rerolling")
+	_key(KEY_C)
 	await _capture("ashlands-heroes")
 	_click(Vector2(640, 200))
 	var s: Dictionary = ui.game
@@ -1211,7 +1215,7 @@ func _fortifications() -> void:
 
 func _campfire() -> void:
 	var ui: RefCounted = app.ui
-	ui.start_fresh("warden", 471064)
+	ui.start_fresh("warden", 471064, "valley", Rules.SMALL_MAP)
 	var s: Dictionary = ui.game
 	s.stock.wood = 32
 	s.stock.stone = 10
@@ -1482,7 +1486,7 @@ func _tavern() -> void:
 
 func _expedition() -> void:
 	var ui: RefCounted = app.ui
-	ui.start_fresh("ember", 471064)
+	ui.start_fresh("ember", 471064, "valley", Rules.SMALL_MAP)
 	var s: Dictionary = ui.game
 	s.stock.wood = 31
 	s.stock.stone = 7
@@ -1680,6 +1684,8 @@ func _altars() -> void:
 func _cantor() -> void:
 	var ui: RefCounted = app.ui
 	ui.open("select")
+	# The recorded walk to the altar follows the passes on Small.
+	_key(KEY_C)
 	await _capture("heroes")
 	_hover(Vector2(1036, 200))
 	_expect(ui.rows[ui.index].kind == "cantor", "hover Cantor")

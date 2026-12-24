@@ -73,9 +73,6 @@ func _tick(frames: int = 1, interval: float = 0.1) -> void:
 
 
 func _wait_for_building(kind: String) -> void:
-	# The install check can start a journey in a previous release.
-	if not ui.game.has("sites"):
-		return
 	for i in 400:
 		if not ui.game.sites or failed:
 			break
@@ -184,11 +181,10 @@ func _settle() -> void:
 		_expect(not ui.options.shapes, "ABXY")
 	_pad([A])
 	_expect(ui.options.shapes, "Shapes")
-	if ui.options.has("fps"):
-		_pad([DOWN, DOWN, DOWN, RIGHT])
-		_expect(Engine.max_fps == 30, "gamepad frame cap")
-		_pad([JOY_BUTTON_DPAD_LEFT])
-		_expect(Engine.max_fps == 0 and ui.options.fps == -1, "return to Auto")
+	_pad([DOWN, DOWN, DOWN, RIGHT])
+	_expect(Engine.max_fps == 30, "gamepad frame cap")
+	_pad([JOY_BUTTON_DPAD_LEFT])
+	_expect(Engine.max_fps == 0 and ui.options.fps == -1, "return to Auto")
 	await _shot("settings", "settings")
 	_pad([B, A, RIGHT])
 	if region == "ashlands":
@@ -203,6 +199,7 @@ func _settle() -> void:
 	_pad([A])
 	_expect(ui.game.get("seed") == 471064 and ui.game.hero.kind == "ember", "Ember 471064")
 	_expect(ui.game.map.get("biome", "valley") == region, "selected region")
+	_expect(Rules.map_size(ui.game.map) == Rules.LARGE_MAP, "default to Large")
 	await _shot("scouting")
 	_axis(JOY_AXIS_LEFT_X, 0.8)
 	app.suspend()
@@ -224,24 +221,22 @@ func _settle() -> void:
 	await _shot("construction", "build")
 	_pad([A, UP, DOWN])
 	await _shot("site", "place")
-	if ui.options.has("zoom"):
-		var site := Vector2(ui.cursor.x, ui.cursor.y)
-		var elapsed: float = ui.game.elapsed
-		_axis(JOY_AXIS_TRIGGER_LEFT, 1)
-		_pad([LB])
-		_expect(ui.options.zoom == 90, "LT + LB zooms out during placement")
-		await _shot("site-zoom", "place")
-		_pad([RB])
-		_axis(JOY_AXIS_TRIGGER_LEFT, 0)
-		_expect(ui.options.zoom == 100 and ui.panel == "place" and Vector2(ui.cursor.x, ui.cursor.y) == site
-				and ui.game.elapsed == elapsed, "LT + RB restores zoom without moving the site or advancing time")
+	var site := Vector2(ui.cursor.x, ui.cursor.y)
+	var elapsed: float = ui.game.elapsed
+	_axis(JOY_AXIS_TRIGGER_LEFT, 1)
+	_pad([LB])
+	_expect(ui.options.zoom == 90, "LT + LB zooms out during placement")
+	await _shot("site-zoom", "place")
+	_pad([RB])
+	_axis(JOY_AXIS_TRIGGER_LEFT, 0)
+	_expect(ui.options.zoom == 100 and ui.panel == "place" and Vector2(ui.cursor.x, ui.cursor.y) == site
+			and ui.game.elapsed == elapsed, "LT + RB restores zoom without moving the site or advancing time")
 	_pad([A])
-	if ui.game.has("sites"):
-		_tick(30)
-		await _shot("building")
-		_wait_for_building("farm")
-		_pad([LB])
-		await _shot("plantation", "council")
+	_tick(30)
+	await _shot("building")
+	_wait_for_building("farm")
+	_pad([LB])
+	await _shot("plantation", "council")
 	_pad([A, X, DOWN, A, A])
 	_wait_for_building("tower")
 	_pad([LB, DOWN, DOWN, A, LB, RB, RB, JOY_BUTTON_DPAD_LEFT, DOWN])
@@ -404,13 +399,16 @@ func _finish() -> void:
 	_expect(ui.rows[0].name == "Continue", "title after victory")
 
 	if phase == "all":
-		_pad([DOWN, A, A, MENU, UP, UP, A])
+		_pad([DOWN, A, LB, A, MENU, UP, UP, A])
 		_expect(ui.panel == "title" and ui.journeys.size() == 2, "new journey keeps the first settlement")
+		_expect(ui.journeys[0].map_size == Rules.SMALL_MAP and ui.journeys[1].map_size == Rules.LARGE_MAP,
+				"journeys retain independent map sizes")
 		_pad([DOWN, DOWN, A, DOWN])
 		await _shot("journeys", "journeys")
 		_pad([A])
 		_expect(ui.game.get("endless", false) and ui.game.hero.kind == "ember", "load the older journey")
 		_expect(ui.game.map.get("biome", "valley") == region, "load the older region")
+		_expect(Rules.map_size(ui.game.map) == Rules.LARGE_MAP, "load the older map size")
 		_pad([MENU, UP, UP, A, DOWN, DOWN, A, DOWN, X])
 		await _shot("delete", "delete")
 		_expect(ui.rows[ui.index].name == "Cancel", "delete defaults to cancel")

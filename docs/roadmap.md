@@ -1,8 +1,8 @@
 # Ash & Altar roadmap
 
-**Build a larger, living world on one continuous map. Prototype 240 × 160 tiles first. Aim for 360 × 240 if it plays well on foot and holds 60 FPS on Steam Deck and the target consoles.** Keep the controller-first, 15-night defense campaign and its endless continuation. The Valley and Ashlands should both support the larger world.
+**Build a living world on one continuous map.** New journeys default to **Large** (240 × 160 tiles). Players can choose **Small** (120 × 80) in any of the five regions. Keep the controller-first, 15-night defense campaign and its endless continuation.
 
-The [world benchmarks](world-benchmarks.md) record the evidence and its limits. Regular Windows journeys still use 120 × 80 tiles. The [240 × 160 prototype](godot.md#performance-checks) has its own profile. Both builds use the new autosave path and can load the Windows C++ extension.
+Consider 360 × 240 only if it plays well on foot and holds 60 FPS on Steam Deck and the target consoles. The [world benchmarks](world-benchmarks.md) record the evidence and its limits.
 
 ## What should feel different
 
@@ -14,16 +14,16 @@ The [world benchmarks](world-benchmarks.md) record the evidence and its limits. 
 
 ## How far to stretch
 
-| Map in tiles | Area today = 1× | Wide views across | Walk across | Side to center |
+| Map in tiles | Area relative to Small | Wide views across | Walk across | Side to center |
 |---|---:|---:|---:|---:|
-| 120 × 80 · current | 1× | 2.25 | 33 s | 16 s |
-| 240 × 160 · prototype | 4× | 4.50 | 65 s | 33 s |
+| 120 × 80 · Small | 1× | 2.25 | 33 s | 16 s |
+| 240 × 160 · Large (default) | 4× | 4.50 | 65 s | 33 s |
 | 360 × 240 · target | 9× | 6.75 | 98 s | 49 s |
 | 480 × 320 · stretch | 16× | 9.00 | 131 s | 65 s |
 
 These are straight horizontal distances at 1×, with 24 pixels per tile, 88 pixels per second and no upgrades, dashes or detours. Wide shows 1280 × 720 world pixels and Close shows 640 × 360.
 
-**Even the prototype can put home beyond the 30-second dusk warning.** Other raid warnings give ten seconds. Test a late return from both banks, a blocked crossing and a raid defended by posted troops while the hero stays away. Tune warning time, routes or local defenses if exploration becomes a trap. Later, allow teleportation between player-built forward outposts. Leave eligible buildings, costs and restrictions open. Preload the destination before moving the hero. The first playtest must work on foot.
+**On Large, walking home can take longer than the 30-second dusk warning.** Other raid warnings give ten seconds. Test a late return from both banks, a blocked crossing and a raid defended by posted troops while the hero stays away. Tune warning time, routes or local defenses if exploration becomes a trap. Later, allow teleportation between player-built forward outposts. Leave eligible buildings, costs and restrictions open. Preload the destination before moving the hero. The first playtest must work on foot.
 
 ## Order of work
 
@@ -31,7 +31,7 @@ These are straight horizontal distances at 1×, with 24 pixels per tile, 88 pixe
 
 The [arrival measurement](world-benchmarks.md#test-setup) now checks the warning and spawn. Keep comparing the same seeds, driver and hardware at each size.
 
-The single writer now receives an isolated snapshot and reuses unchanged resource records. Comparing all records still costs time on large maps. The earlier [1.16 ms prototype](world-benchmarks.md#autosaves) already knew which records had changed. Measure the cost of tracking changes before introducing that complexity.
+The single writer receives an isolated snapshot and reuses unchanged resource records. Comparing all records still costs time on large maps. The earlier [1.16 ms experiment](world-benchmarks.md#autosaves) already knew which records had changed. Measure the cost of tracking changes before introducing that complexity.
 
 ### 2. Make expansion responsive
 
@@ -43,13 +43,13 @@ Profile dense fights separately. With 100 colonists, 100 buildings and 100 attac
 
 Keep the full logical grid. [Paint, upload and retain nearby terrain](world-benchmarks.md#terrain-and-camera) within a fixed memory budget. At 360 × 240, generating the Valley took 0.34 seconds and the first draw took 22.76 seconds. Give terrain and markers a shared map projection.
 
-Keep rules, saves and UI in typed GDScript. The [C++ extension](godot.md#c-acceleration) now paints the terrain base and speeds up the hearth field and nearest-target searches. Preserve parity tests and verify linking, memory and timing on each target before depending on it.
+Keep rules, saves and UI in typed GDScript. Both map sizes use the [C++ extension](../native/bindings.cpp) for terrain painting, hearth routes, targeting, sight and draw order. Preserve parity tests and verify linking, memory and timing on each target.
 
 ### 4. Prove the living world at 240 × 160
 
 Keep workers, deliveries, hunts, combat and defenses running offscreen through `Rules.step` at 30 Hz. For distant ambient herds and NPC outposts, save stable IDs, seeded decisions, locations, cargo and next deadlines. Advance them in coarser steps on the simulation clock. Switch to individual movement near interaction, including near remote workers. Resolve each trip, cost and reward once. Moving the camera or reloading must never reroll an encounter. Menus stop the world.
 
-Repeat the [opening survey](valley-plan.md#checks-and-playtesting) for both starting sites. Check first deliveries, crossings, the Old Altar, carts and all 15 nights. Exercise region-specific resources and hazards in the [Ashlands](playtesting.md#ashlands). Test a working district beyond the camera and revisit an outpost before and after a save. Decide [journey compatibility](world-benchmarks.md#save-capacity) before changing any shipping dimensions.
+Repeat the [opening survey](valley-plan.md#checks-and-playtesting) for both starting sites. Check first deliveries, crossings, the Old Altar, carts and all 15 nights. Exercise region-specific resources and hazards in the [Ashlands](playtesting.md#ashlands). Test a working district beyond the camera and revisit an outpost before and after a save. Check [save capacity](world-benchmarks.md#save-capacity) in late-game and endless settlements at both sizes.
 
 ### 5. Decide the shipping size on hardware
 

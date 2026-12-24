@@ -30,12 +30,7 @@ class AssignmentRing extends Node2D:
 	var foreground := false
 
 	func _draw() -> void:
-		var color := Color("9dffdc", 0.42 if foreground else 1.0)
-		for i in 3:
-			var start := i * TAU / 3
-			if not foreground:
-				draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, Color("122c2a"), 4, true)
-			draw_arc(Vector2.ZERO, radius, start, start + PI / 2, 12, color, 2, true)
+		draw_mesh(CombatArt.assignment(radius, foreground), null)
 
 
 func _init() -> void:
@@ -293,8 +288,7 @@ func _effects() -> void:
 			"bolt":
 				draw_line(_bolt(start, end, maxf(0, f - 0.35)), _bolt(start, end, f), c, 2, true)
 			"slash":
-				var a := (end - start).angle() + f
-				draw_arc(end - Vector2(0, 7), 9 + f * 4, a - 1.8, a + 1.2, 18, c, 3 - f * 2, true)
+				CombatArt.slash(self, start, end, f, c)
 			"wound", "damage", "ready", "ultimate":
 				continue
 			"power", "ring":
@@ -383,16 +377,6 @@ func _watchtower(tower: Dictionary) -> void:
 		post_ring(self, center, Rules.sight_radius(_run, tower), Color("b0c9df"))
 
 
-func _haste(wolf: Dictionary) -> void:
-	var facing: int = wolf.facing
-	var tip := Vector2(roundi(wolf.x) - facing * 15, roundi(wolf.y) - 23)
-	for color in [Color("ffbb75"), Color("f0533b")]:
-		var points := PackedVector2Array([tip - Vector2(facing * 3, 3), tip, tip + Vector2(-facing * 3, 3)])
-		draw_polyline(points, Color("1d1018"), 4)
-		draw_polyline(points, color, 2)
-		tip.x -= facing * 5
-
-
 func _boar(boar: Dictionary) -> void:
 	var pos := Vector2(boar.x, boar.y)
 	if boar.stun > 0:
@@ -462,7 +446,7 @@ func _markers() -> void:
 		elif enemy.kind == "herald":
 			height = 55
 		elif Rules.herald_near(banners, enemy):
-			_haste(enemy)
+			CombatArt.haste(self, enemy)
 		_bar(enemy, height, Color("ff795e"), enemy.hp / float(enemy.maxHp))
 	for unit in [_run.hero] + _run.people:
 		if unit.carrying == "cart":

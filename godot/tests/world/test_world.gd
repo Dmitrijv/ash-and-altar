@@ -4,7 +4,6 @@ const Rules = preload("res://sim/rules.gd")
 const World = preload("res://world/world.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Ground = preload("res://world/ground.gd")
-const Kernels = preload("res://sim/kernels.gd")
 const Sprites = preload("res://world/sprites.gd")
 const Fields = preload("res://world/fields.gd")
 const Streets = preload("res://world/streets.gd")
@@ -14,7 +13,7 @@ const Fixtures = preload("res://tests/fixtures.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	var s := Rules.create_game(471064, "ember")
+	var s := Rules.create_game(471064, "ember", "valley", Rules.SMALL_MAP)
 	var ui := {"panel": "place", "cursor": {"x": 1332, "y": 996}}
 	if World.camera(s) != Vector2(964, 806):
 		errors.append("Scouting camera lost the hero offset")
@@ -187,8 +186,10 @@ static func run() -> Array[String]:
 		if shore.water_mask.get_pixel(36, y).r >= 0.7 or shore.water_mask.get_pixel(12, y).r < 0.7:
 			errors.append("The magma shader must leave basalt crossings clear")
 
-	if Kernels.native:
-		_native_ground(errors)
+	_ground_pixels(errors)
+	var objects := [{"y": 120.000001}, {"y": 120.0}, {"y": 120}, {"y": -0.5}]
+	if World._depth_order(objects) != PackedInt32Array([3, 1, 2, 0]) or World._depth_order([]):
+		errors.append("Subpixel depth and original layer order must survive sorting")
 	_terrain_panning(errors)
 	_fields(errors)
 	_harvest(errors)
@@ -196,6 +197,7 @@ static func run() -> Array[String]:
 	_hauling(errors)
 	_gathering(errors)
 	_tree_fades(errors)
+	_combat_meshes(errors)
 	_assignment_rings(errors)
 	_rowing(errors)
 	_night_sight(errors)
@@ -205,8 +207,11 @@ static func run() -> Array[String]:
 	return errors
 
 
-static func _native_ground(errors: Array[String]) -> void:
-	var native := Kernels.native
+static func _ground_pixels(errors: Array[String]) -> void:
+	const DIGESTS := {
+		"valley": "9946dec431c78155", "ashlands": "1b71f68e705fce2a", "salt_coast": "e4b592fb8993b30e",
+		"frostmere": "e8fbd9dd6533a029", "riverlands": "6db5d4569a0eaba0",
+	}
 	for region in Rules.REGIONS:
 		var map := {"seed": 42, "cols": 9, "rows": 8, "biome": region, "tiles": []}
 		var kinds := ["water", "grass", "sand", "meadow", "water"]
@@ -216,13 +221,13 @@ static func _native_ground(errors: Array[String]) -> void:
 			map.tiles.append(kinds[i % kinds.size()])
 		var actual := Ground.new()
 		actual.paint(map)
-		Kernels.native = null
-		var reference := Ground.new()
-		reference.paint(map)
-		Kernels.native = native
-		if actual.image.get_data() != reference.image.get_data() or actual.motes != reference.motes \
-				or actual.water_mask.get_data() != reference.water_mask.get_data():
-			errors.append("Native ground, mask or decoration changed in " + region)
+		var digest := HashingContext.new()
+		digest.start(HashingContext.HASH_SHA256)
+		digest.update(actual.image.get_data())
+		digest.update(actual.water_mask.get_data())
+		digest.update(var_to_bytes(actual.motes))
+		if digest.finish().hex_encode().left(16) != DIGESTS[region]:
+			errors.append("Ground, mask or decoration changed in " + region)
 
 
 static func _terrain_panning(errors: Array[String]) -> void:
@@ -519,18 +524,37 @@ static func _tree_fades(errors: Array[String]) -> void:
 		var tree := Rules.cell_center(map, cell)
 		tree.merge({"kind": "wood", "id": str(cell)})
 		map.nodes.append(tree)
-	Rules.index_resources(map)
 	var timber: Dictionary = map.nodes[40]
-	if World._faded_trees(map, [timber]) != {"49": true}:
+	var jobs := World._fade_cells([timber])
+	if map.nodes.filter(func(tree): return World._obscures(tree, jobs)) != [map.nodes[49]]:
 		errors.append("Only the foreground tree should fade over a woodcutting job")
 	for kind: String in ["wolf", "mill", "woodcutter_hut", "quarry", "cart"]:
 		for x: float in [0.0, 61.999, 64.0, 88.0, 215.5]:
-			var targets := [{"kind": kind, "x": x, "y": 63.0}]
-			var faded := World._faded_trees(map, targets)
+			var target := {"kind": kind, "x": x, "y": 63.0}
+			var cells := World._fade_cells([target])
+			var center := Rules.site_rect(target).get_center().x if kind == "mill" else x
+			var width := 38 if kind in ["mill", "woodcutter_hut"] else (28 if kind == "quarry" else 20)
+			var height := 69 if kind == "woodcutter_hut" else 45
 			for tree: Dictionary in map.nodes:
-				if faded.has(tree.id) != World._obscures(tree, targets):
+				var overlap: bool = tree.y >= target.y and tree.y - target.y < height and absf(tree.x - center) < width
+				if World._obscures(tree, cells) != overlap:
 					errors.append("Tree fade changed near %s at %s" % [kind, x])
 					return
+
+
+static func _combat_meshes(errors: Array[String]) -> void:
+	var area := {"radius": 32, "duration": 1.1, "left": 1.1}
+	var start := World.CombatArt._warning(area, 0)
+	if start != World.CombatArt._warning(area.duplicate(), 0) or start.get_surface_count() != 1:
+		errors.append("Simultaneous windups must share one warning mesh per phase")
+	area.left -= Rules.STEP
+	if start == World.CombatArt._warning(area, 1.0 - area.left / area.duration):
+		errors.append("A windup reused its previous progress ring")
+	for radius: int in [24, 32, 52, 68]:
+		area.radius = radius
+		var bounds := World.CombatArt._warning(area, 1.0 - area.left / area.duration).get_aabb()
+		if bounds.size.x != 2 * (radius + 7) or bounds.size.y != bounds.size.x:
+			errors.append("Warning markers moved away from the damage radius")
 
 
 static func _assignment_rings(errors: Array[String]) -> void:
@@ -579,7 +603,7 @@ static func _hauling(errors: Array[String]) -> void:
 			errors.append("Cart must face the settler pulling it")
 		var rear := -dir * Rules.Cart.PUSH_DISTANCE
 		var helper := {"kind": "settler", "id": 2, "job": cart.id, "x": cart.x + rear.x, "y": cart.y + rear.y}
-		if World._obscures(cart, [worker, helper]):
+		if World._obscures(cart, World._fade_cells([worker, helper])):
 			errors.append("A cart at full extension must not fade behind its crew")
 		for side: int in [-1, 1]:
 			var shoulder := Sprites.PIVOT + World.Carts.shoulder(dir, side)

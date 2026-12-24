@@ -25,7 +25,7 @@ static func run() -> Array[String]:
 
 
 static func _settlement() -> Dictionary:
-	var s := Rules.create_game(471064)
+	var s := Rules.create_game(471064, "warden", "valley", Rules.SMALL_MAP)
 	s.stock.wood = 40
 	s.stock.stone = 15
 	Rules.build(s, "fire", s.hero)

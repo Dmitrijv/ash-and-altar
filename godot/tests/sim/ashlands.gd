@@ -54,8 +54,8 @@ static func run(count := 16) -> Array[String]:
 	return errors
 
 
-static func _camp() -> Dictionary:
-	var s := Rules.create_game(471064, "ember", "ashlands")
+static func _camp(size := Rules.LARGE_MAP) -> Dictionary:
+	var s := Rules.create_game(471064, "ember", "ashlands", size)
 	Rules.build(s, "fire", s.hero)
 	return s
 
@@ -226,7 +226,7 @@ static func _crab() -> String:
 
 
 static func _hunt() -> String:
-	var s := _camp()
+	var s := _camp(Rules.SMALL_MAP)
 	var prey: Dictionary = s.wildlife.lizard0
 	s.wildlife = {prey.id: prey}
 	if not Rules.assign(s, prey) or Rules.worker(s, prey):

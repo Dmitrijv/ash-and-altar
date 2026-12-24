@@ -1,6 +1,6 @@
 # Native Windows build
 
-The native game uses [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/), typed GDScript and the Compatibility renderer. Open [project.godot](../godot/project.godot) in the editor or use PowerShell from the repository root. The [setup script](../tools/godot-setup.ps1) downloads and checks the official Windows editor and template archives. It keeps the editor and x86-64 release template under ignored `output/godot-tools/`. With a matching installation already available, set `$godot` to that editor instead.
+The native game uses [Godot 4.8 Standard](https://godotengine.org/download/archive/4.8-stable/), typed GDScript and the Compatibility renderer. For a source checkout, install Visual Studio with Desktop development with C++, the Windows SDK, CMake 3.25 or newer and Python 3 on PATH. The launcher can find the CMake bundled with Visual Studio. Run setup before opening [project.godot](../godot/project.godot). The [setup script](../tools/godot-setup.ps1) downloads and checks the official Windows editor and template archives. It keeps the editor and x86-64 release template under ignored `output/godot-tools/`. With a matching installation already available, set `$godot` to that editor instead.
 
 ```powershell
 ./tools/godot-setup.ps1
@@ -11,21 +11,13 @@ $godot = './output/godot-tools/Godot_v4.8-stable_win64_console.exe'
 
 To play the reference route, run `./output/godot/Ash-and-Altar.exe -- --seed=471064`, choose **New Journey** and select **The Ember**. Continue always uses the saved map.
 
-On the hero screen, press **M** or **RB / R1** to cycle through the Valley, Ashlands, Salt Coast, Frostmere and Riverlands without changing the seed. Each new journey defaults to the Valley.
+On the hero screen, press **C / LB / L1** or click **Change size** to switch between **Large** (240 × 160 tiles) and **Small** (120 × 80). Press **M / RB / R1** to cycle through the Valley, Ashlands, Salt Coast, Frostmere and Riverlands. Changing either keeps the seed. Each new journey defaults to a Large Valley. Retries and altar crossings keep the selected size.
 
 ## C++ acceleration
 
-The Windows CI build includes [ash_kernels](../native/CMakeLists.txt). Source players can still use Play.cmd with GDScript alone. To enable the extension locally, close the game and editor, then run these commands from the repository root in an x64 Visual Studio developer shell with CMake 3.25 or newer, MSVC, the Windows SDK and Python 3 on PATH. The first configure downloads the pinned, hash-checked godot-cpp 10.0.1 archive. Dependencies and binaries stay untracked.
+Every build uses [ash_kernels](../native/CMakeLists.txt) for ground painting, hearth routes, targeting, sight and depth sorting. The simulation owns damage, target eligibility, route invalidation and seeded decisions. Both sizes use the same code and profile.
 
-```powershell
-cmake -S native -B output/native -A x64
-cmake --build output/native --config Release --parallel
-cmake --install output/native --config Release --prefix godot/native
-& $godot --headless --path godot --import
-& $godot --headless --path godot --script res://tests/run.gd -- --require-native
-```
-
-Rebuild and reinstall after changing C++. The install places the DLL, extension descriptor, UID and binding license together. To compare the fallback, use a fresh checkout without `godot/native/`, import and omit `--require-native`. Both versions read the same journeys. The extension takes packed arrays and returns derived data. Rules still own damage, target eligibility, route invalidation and seeded decisions.
+`Play.cmd`, `Install.cmd` and export setup build and install the release DLL, extension descriptor, UID and binding license before Godot imports the project. The first configure downloads the pinned, hash-checked godot-cpp 10.0.1 archive. Dependencies and binaries stay untracked. After changing C++, close the game and editor and rerun `./tools/godot-setup.ps1 -Mode Install` before using the editor.
 
 ## World map and the Old Altar
 
@@ -65,7 +57,7 @@ In the Ashlands, basalt crossings link the banks of the Ember Rift. The Ember's 
 
 Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting marks ash lizards on the map. Each lizard yields five food, or eight with Smoke curing at pickup. When cinders start falling and every minute they continue, one missing lizard can emerge near the hero in safe daylight.
 
-New Ashlands maps have Ashroot and Cinder blooms near both starting clearings. Older journeys keep their saved plants. **Forage** gathers Ashroot shoots for two food. The shoots regrow in 120 seconds. At a ripe plant, **Dig up root** sends a worker for six food and destroys the plant. **Transplant** uses the usual Farming and Green thumb rules and gives no food.
+The Ashlands have Ashroot and Cinder blooms near both starting clearings. **Forage** gathers Ashroot shoots for two food. The shoots regrow in 120 seconds. At a ripe plant, **Dig up root** sends a worker for six food and destroys the plant. **Transplant** uses the usual Farming and Green thumb rules and gives no food.
 
 Cinder blooms open for the first 90 seconds of each fall of cinders. Each yields four food once. Work favors open blooms within 12 tiles of the hearth. The clock and map show the time left. At closing, workers keep picked flowers and abandon unfinished trips. Transplanted blooms wait for the next fall.
 
@@ -165,7 +157,7 @@ The console is available in the editor and debug builds. To enable it in a relea
 
 ## Verification and release
 
-Run each check separately and stop on failure. The [campaign replays](../godot/tests/sim/replay.gd) use [terrain and pickup fixtures](../godot/tests/sim/fixtures) recorded on `e06e3b5`. They check terrain and resources on 54 seeds and compare a saved relic delivery with uninterrupted play. The Warden and Ember each defend a stocked settlement for 15 nights, including the Great Boar on Day 3. Each dawn records day, status, RNG, kills, losses, food, hearth health, weather and a digest of sound cues with their tick numbers.
+Run each check separately and stop on failure. The [campaign replays](../godot/tests/sim/replay.gd) use [Small map fixtures](../godot/tests/sim/fixtures) with terrain recorded on `e06e3b5` and a relic pickup saved at tick 237. They check terrain and resources on 54 seeds and compare a saved relic delivery with uninterrupted play. The Warden and Ember each defend a stocked settlement for 15 nights, including the Great Boar on Day 3. Each dawn records day, status, RNG, kills, losses, food, hearth health, weather and a digest of sound cues with their tick numbers.
 
 The [scripted journey](playtesting.md) also tests selecting and deleting saves. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
 
@@ -182,29 +174,29 @@ New-Item -ItemType Directory -Force -Path output/godot
 ./tools/godot-install-test.ps1
 ```
 
-Package the executable, matching PCK, `Godot.txt`, `cinzel.txt` and `jersey10.txt` from `output/godot/`. A native export also needs `ash_kernels.dll` and `godot-cpp.txt`. Leave out any local profiles or logs. The game runs offline without the editor.
+Package the executable, matching PCK, `ash_kernels.dll`, `godot-cpp.txt`, `Godot.txt`, `cinzel.txt` and `jersey10.txt` from `output/godot/`. Leave out any local profiles or logs. The game runs offline without the editor.
 
-The install test copies this package to a new temporary directory. An external driver and an override in that copy allow the unmodified executable to run the journey in two processes with an isolated save. It exits after disconnect, reinstalls the package and continues through victory and into endless play. Pass `-PreviousBuild <directory>` to start with an earlier 15-night package or `-Headless` on CI. Tests and fixtures stay out of the release PCK.
+The install test copies this package to a new temporary directory. An external driver and an override in that copy allow the unmodified executable to run the journey in two processes with an isolated save. It exits after disconnect, reinstalls the package and continues through victory and into endless play. Pass `-PreviousBuild <directory>` to start with a package that uses the same journey format or `-Headless` on CI. Tests and fixtures stay out of the release PCK.
 
 ## Saves
 
-The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and Altar\`. The original `ash-altar.run.v1.json` stays in place as journey 1. Additional journeys use `ash-altar.run.<number>.v1.json`. All journeys share `ash-altar.settings.v1.json`. The game saves during play every six seconds, on pause and on exit.
+The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and Altar\`. Each slot uses `ash-altar.run.<number>.v2.json`. All journeys share `ash-altar.settings.v1.json`. The game saves during play every six seconds, on pause and on exit.
 
-**Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Three-night demo journeys, including imported browser saves, require a new journey. Their files stay on disk and reserve their slots. Existing 15-night journeys, endless continuations of those journeys and settings carry over.
+**Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Pre-update journeys, including endless runs, require a fresh start. The game ignores those files and preserves settings.
 
-The save format uses `campaign: true` to identify supported journeys. The marker is read and written only by [Saves](../godot/platform/saves.gd). Loading restores the 120 × 80 terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map's `biome` is `ashlands`, `salt_coast`, `frostmere` or `riverlands`. Maps without this field use the Valley.
+[Saves](../godot/platform/saves.gd) validates the version and the pair of dimensions in `map.cols` and `map.rows`. Loading restores the selected terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map's `biome` is `ashlands`, `salt_coast`, `frostmere` or `riverlands`. Maps without this field use the Valley.
 
-The `arrival` record stores the map number, the number of completed projects carried over at arrival and whether the Night Spire was already unlocked. Keep completed projects in learning order for retries. Older campaigns begin on map 1 in their saved region.
+The `arrival` record stores the map number, the number of completed projects carried over at arrival and whether the Night Spire was already unlocked. Keep completed projects in learning order for retries.
 
-Hero cooldowns, ultimate charge, ongoing spells, enemy windups and their target positions survive a save. Earlier campaign saves start with both new regular abilities ready and zero charge. Existing waves keep their scheduled times and counts.
+Hero cooldowns, ultimate charge, ongoing spells, enemy windups and their target positions survive a save. Existing waves keep their scheduled times and counts.
 
-Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged. Older campaign saves give waiting travelers a full day on first load.
+Travelers reserve their IDs and trades on the way in. A group waits one full day and night (eight minutes at 1×) from the first arrival at the hearth or Tavern. The group shares one saved deadline, `visitorsLeaveAt`. Accepting or refusing a recruit leaves the other guests' deadline unchanged.
 
 Placement pays for a building and reserves its footprint. The `sites` dictionary stores unfinished work in placement order. Each builder takes the site's ID as a job. Progress starts on arrival and survives recall, death and reload. Completed walls, gates and bridges live in `map.structures`, indexed by tile on load. Losing a wall leaves the building IDs in `buildings` intact. Lighting the hearth and planting saplings are immediate.
 
-Trees save the time of the felling strike in `felledAt`. Felling yields no timber. Workers split the log for each load, even after recall or a reload. Haulers bound for a mill, Woodcutter's Hut or campfire save the building index in `dropoff`. Loading an older timber delivery converts its `mill` index to `dropoff`. The Woodcutter's Hut saves waiting timber in `amount`. A hauler carrying a bundle to the hearth uses the hut ID as their job.
+Trees save the time of the felling strike in `felledAt`. Felling yields no timber. Workers split the log for each load, even after recall or a reload. Haulers bound for a mill, Woodcutter's Hut or campfire save the building index in `dropoff`. The Woodcutter's Hut saves waiting timber in `amount`. A hauler carrying a bundle to the hearth uses the hut ID as their job.
 
-Each Plantation saves its own crop. New plots and older saves start with wheat. Changing crops keeps the farmer and harvest progress. Wheat serves grain and cabbage serves greens. A rye harvest fills an empty Tavern keg in place of food. With a full keg or no Tavern, rye feeds the camp like wheat.
+Each Plantation saves its own crop. New plots start with wheat. Changing crops keeps the farmer and harvest progress. Wheat serves grain and cabbage serves greens. A rye harvest fills an empty Tavern keg in place of food. With a full keg or no Tavern, rye feeds the camp like wheat.
 
 The [Tavern](../godot/sim/tavern.gd) saves the food types served since the last party set out, the keg and any song in progress. The first worker still sets out alone at 2:00. Later groups start with a 30% chance of a pair and a 12.5% veteran chance per recruit. The Tavern and each distinct food type cut 45 seconds off the wait and add five percentage points to both chances. Beer counts twice. Weather, raids and night can still delay arrivals.
 
@@ -212,7 +204,7 @@ One keg brings a bard alongside the recruits. The keg clears when the bard sets 
 
 After the first worker, a party without a bard has a one-in-three chance to bring a merchant if there is room beside the Tavern and a trade to make. One lot is three timber, two stone or four food. The merchant asks for one lot of the most plentiful supply (at least two lots) and brings one of the scarcest (less than one lot). The offer is fixed when the party departs. Meet the merchant with **V** or **LT** to trade once, decide later or wave them on. The awning reserves no ground and uses no salvage cart.
 
-New journeys mark the Old Altar on the map once the hero comes within six tiles, including while scouting. The save records `altar.discovered`. Older journeys keep their original altar location and marker. Loading removes the retired Rain Bell and returns one relic if the bell was armed.
+New journeys mark the Old Altar on the map once the hero comes within six tiles, including while scouting. The save records `altar.discovered`.
 
 In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
 
@@ -220,11 +212,11 @@ The hunter travels as a wounded visitor. The boar saves its charge direction and
 
 Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. A single level 2 Watchtower or Stone Tower records that the plans were used. One guard and one archer or priest can share either tower. Each posted troop keeps its building ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
 
-Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. Earlier saves did not distinguish veterans, so all existing troops count toward their limits. They stay in service even above the limit. Training new archers requires an Archery Range.
+Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. They stay in service even above the limit. Training new archers requires an Archery Range.
 
-Campaign valleys start with up to 12 deer. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers. Older campaigns without deer get a herd on load.
+A Small Valley starts with up to 12 deer and a Large Valley with up to 48. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers.
 
-A downed animal stays in `wildlife` until delivery. Its `hut` ID reserves the kill for the posted hunter. Adding `food` records the yield when the hunter unloads. Loading an older Valley journey moves `deer` to `wildlife` and preserves those IDs.
+A downed animal stays in `wildlife` until delivery. Its `hut` ID reserves the kill for the posted hunter. Adding `food` records the yield when the hunter unloads.
 
 Fishing huts keep catches and any driftwood in `fish`, keyed by basket ID. The fisherman keeps the hut ID as their job. Idle settlers can take other orders until pickup, when the animal or basket ID becomes their job. A basket stays reserved until delivery. If a hauler falls, the load becomes available at its pickup point again.
 
@@ -240,15 +232,14 @@ Edit [sprites](sprites.md), [terrain](terrain.md) and [audio](audio.md) in place
 
 Use the [world benchmarks](world-benchmarks.md) for the [roadmap](roadmap.md) workloads. The arrival case now fails if either the warning or spawn is missing.
 
-After setup, native install and import, run the same [headless workload](../godot/tests/world/scale.gd) in the normal and doubled projects. The [prototype builder](../tools/godot-prototype.ps1) copies the project into ignored `output/world-240/`, doubles both dimensions, changes the application name for separate saves and exports a playable Windows package. Keep its saves separate. The optional survey checks both clearings on 16 seeds per region, connectivity, first deliveries, opening save round trips, carts and 15 nights of raid formations. It does not play out combat for 15 nights.
+Run the same [headless workload](../godot/tests/world/scale.gd) on Large and Small. Use `--small` for the headless driver and `-Small` for the Windows battle script. The optional survey checks both clearings on 16 seeds per region, connectivity, first deliveries, opening save round trips, carts and 15 nights of raid formations. It does not play out combat for 15 nights.
 
 ```powershell
 & $godot --headless --path godot --script res://tests/world/scale.gd
-./tools/godot-prototype.ps1
-& $godot --headless --path output/world-240/godot --script res://tests/world/scale.gd -- --survey
-$prototype = './output/world-240/output/godot/Ash-and-Altar.exe'
-./tools/godot-battle-test.ps1 -Release $prototype
-./tools/godot-battle-test.ps1 -Release $prototype -Realtime
+& $godot --headless --path godot --script res://tests/world/scale.gd -- --small
+& $godot --headless --path godot --script res://tests/world/scale.gd -- --survey
+./tools/godot-battle-test.ps1
+./tools/godot-battle-test.ps1 -Small
 ```
 
 Reproduce the slow action before changing it. Keep the seed, hero, route, worker assignments, raid size and speed fixed. Time one change at a time. Compare median and p95 milliseconds across repeated runs and record which events coincide with the longest frames. Measure first use separately. Precomputing hearth paths, for example, moves work from the first raid warning to settlement.
@@ -265,13 +256,15 @@ Run `./tools/godot-battle-test.ps1 -Realtime` to check frame pacing at the 60 FP
 
 Seed 471064 uses the Ember, a storm, eight buildings, 40 troops and 25 idle settlers. The arrival case follows the day 50 warning and march at 2×. The two sustained fights place all attackers in sight at 1× and 2×. A fourth case repeats the 2× fight with 21 buildings, enough beds and all 25 workers assigned. The driver adds colonists directly and raises health to keep the workload steady. Use it for performance comparisons only.
 
+Run `./tools/godot-battle-test.ps1 -Rally` for the working fight alone with all 40 troops called to the hero, including the two tower crews. Use `-Stress` for the working fight with 200 attackers. Both switches work together and accept `-Realtime`. The driver reports median, p95 and peak draw calls alongside frame times. Compare both when adding new troop sheets, attack warnings or effects. For a simulation change, compare the [scale test](../godot/tests/world/scale.gd) save digest after 480 ticks as well.
+
 Check offscreen drawing and overlapping translucent effects even when draw calls are low. Keep repeated scenery in small regions the renderer can skip. Bake static layers once where blending permits and check edges while scrolling. Workers and raiders must keep moving outside the camera.
 
 Keep derived indexes out of saves. [Resource queries](../godot/sim/state.gd) narrow the candidates by tile, then preserve map order and exact distance or footprint checks. Rebuild the resource index when adding, moving or reordering nodes. Changes to amounts alone need no rebuild. Reclassify fishing cells only when terrain changes. Verify equal-distance choices, seeded outcomes and save round trips before accepting a speedup.
 
 ### Research
 
-Give each new node a permanent integer ID in [sim/research.gd](../godot/sim/research.gd). List its parents in `needs` and place it after them in the catalog. IDs 0–3 use the current hero's entries in [data.gd](../godot/sim/data.gd). The hearth stores only the active ID and seconds remaining. Older saves without a project start idle.
+Give each new node a permanent integer ID in [sim/research.gd](../godot/sim/research.gd). List its parents in `needs` and place it after them in the catalog. IDs 0–3 use the current hero's entries in [data.gd](../godot/sim/data.gd). The hearth stores only the active ID and seconds remaining.
 
 The two regional food projects share IDs, costs, durations and prerequisites. Use `Rules.tech_data(s, id)` for names and effects so the saved region selects the right project.
 

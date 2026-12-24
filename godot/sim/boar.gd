@@ -36,7 +36,7 @@ static func start(s: Dictionary, site: Dictionary) -> void:
 	for i in FLEEING_ANIMALS:
 		for step in 2:
 			cell = parents[cell]
-		var animal := add_animal(s, cell_center(s.map, cell), HERD_SIZE + i, hash([s.seed, "boar", i]))
+		var animal := add_animal(s, cell_center(s.map, cell), herd_size(s.map) + i, hash([s.seed, "boar", i]))
 		animal.fleeing = true
 	announce(s, "A boar is chasing a wounded hunter!  ·  Intercept it", "boar", 6)
 

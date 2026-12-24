@@ -19,7 +19,7 @@ static func _meadow_side(seed: int) -> int:
 func _shape(seed: int) -> void:
 	var elevation := _perlin(seed, 0.04)
 	var moisture := _perlin(seed ^ 7351, 0.055)
-	_origin = WORLD_OFFSET + Vector2i(44 + _pick(32), 30 + _pick(21))
+	_origin = _offset + Vector2i(44 + _pick(32), 30 + _pick(21))
 	var breadth := 4.4 + _pick(2) * 0.5
 	_inland = Vector2i.DOWN if _pick(2) else Vector2i.UP
 	var phase := random(_stream) * TAU
@@ -27,14 +27,14 @@ func _shape(seed: int) -> void:
 	var slope := random(_stream) * 0.4 - 0.2
 	_height.resize(_tiles.size())
 	_moisture.resize(_tiles.size())
-	for x in COLS:
+	for x in _size.x:
 		var u := (x - _origin.x) * _along.x
 		var bend := sin(u * 0.16 + phase) * 4.0 + u * slope
 		bend *= smoothstep(10, 32, absi(u))
 		var island := 4.0 + 2.8 * smoothstep(-4, 5, u)
 		island *= 1.0 - smoothstep(12, length, absi(u))
-		for y in ROWS:
-			var i := y * COLS + x
+		for y in _size.y:
+			var i := y * _size.x + x
 			var v := (y - _origin.y) * _inland.y - bend
 			var h := elevation.get_noise_2d(x, y)
 			var bank := absf(v) - island * (1.0 + 0.3 * h)

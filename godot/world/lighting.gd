@@ -44,13 +44,28 @@ static func _cloud_cover(s: Dictionary) -> Vector3:
 	return previous.lerp(CLOUDS[s.weather], blend)
 
 
-func illuminate(s: Dictionary, view: Rect2, time: float, dark: float, magma: Texture2D = null) -> void:
+func _bounds(circles: PackedVector4Array, first: int, end: int) -> Vector4:
+	var low := size
+	var high := Vector2.ZERO
+	for i in range(first, end):
+		var circle := circles[i]
+		var center := Vector2(circle.x, circle.y)
+		var extent := Vector2.ONE * circle.z
+		low = low.min(center - extent)
+		high = high.max(center + extent)
+	return Vector4(low.x, low.y, high.x, high.y)
+
+
+func set_magma(mask: Texture2D) -> void:
+	_shader.set_shader_parameter("ashlands", mask != null)
+	_shader.set_shader_parameter("magma", mask)
+
+
+func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 	size = view.size
 	_shader.set_shader_parameter("view_size", view.size)
 	var origin := view.position
-	_shader.set_shader_parameter("ashlands", magma != null)
-	if magma:
-		_shader.set_shader_parameter("magma", magma)
+	if Rules.is_ashlands(s.map):
 		_shader.set_shader_parameter("origin", origin)
 	var lights := PackedVector4Array()
 	var halos := PackedVector4Array()
@@ -61,6 +76,7 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float, magma: Tex
 			var pos := Vector2(person.x, person.y)
 			if lights.size() < 128 and view.grow(sight).has_point(pos):
 				lights.append(Vector4(pos.x - origin.x, pos.y - origin.y, sight, 0.0))
+	var people_end := lights.size()
 	var flicker := sin(time * 8) * 2 + sin(time * 19) * 1.2
 	var glow := Rect2()
 	for b in s.buildings + [s.altar]:
@@ -112,6 +128,10 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float, magma: Tex
 	_shader.set_shader_parameter("light_count", lights.size())
 	_shader.set_shader_parameter("halo_count", halos.size())
 	if not lights.is_empty():
+		_shader.set_shader_parameter("people_end", people_end)
+		_shader.set_shader_parameter("people_bounds", _bounds(lights, 1, people_end))
+		_shader.set_shader_parameter("light_bounds", _bounds(lights, people_end, lights.size()))
 		_shader.set_shader_parameter("lights", lights)
 	if not halos.is_empty():
+		_shader.set_shader_parameter("halo_bounds", _bounds(halos, 0, halos.size()))
 		_shader.set_shader_parameter("halos", halos)

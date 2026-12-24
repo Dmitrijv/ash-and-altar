@@ -5,19 +5,18 @@ const Ashlands = preload("res://sim/ashlands.gd")
 const SaltCoast = preload("res://sim/salt_coast.gd")
 const Frostmere = preload("res://sim/frostmere.gd")
 const Riverlands = preload("res://sim/riverlands.gd")
-const HERD_SIZE = 12 * AREA_SCALE
 const WILDLIFE = ["deer", "seal", "lizard", "crab"]
 const HIT_FLASH = 0.2
 
 
-static func generate_map(seed: int, region := "valley") -> Dictionary:
+static func generate_map(seed: int, region := "valley", size: Vector2i = LARGE_MAP) -> Dictionary:
 	var map: Dictionary
 	match region:
-		"ashlands": map = Ashlands.new().generate(seed)
-		"salt_coast": map = SaltCoast.new().generate(seed)
-		"frostmere": map = Frostmere.new().generate(seed)
-		"riverlands": map = Riverlands.new().generate(seed)
-		_: map = Valley.new().generate(seed)
+		"ashlands": map = Ashlands.new(size).generate(seed)
+		"salt_coast": map = SaltCoast.new(size).generate(seed)
+		"frostmere": map = Frostmere.new(size).generate(seed)
+		"riverlands": map = Riverlands.new(size).generate(seed)
+		_: map = Valley.new(size).generate(seed)
 	map.structures = {}
 	index_resources(map)
 	index_terrain(map, true)
@@ -96,12 +95,12 @@ static func _water_areas(map: Dictionary, fill_puddles: bool) -> PackedInt32Arra
 
 static func index_terrain(map: Dictionary, fill_puddles := false) -> void:
 	var areas := _water_areas(map, fill_puddles)
-	if Kernels.native:
-		var mask := PackedByteArray()
-		mask.resize(map.tiles.size())
-		for cell in mask.size():
-			mask[cell] = int(walkable(map.tiles[cell]))
-		map.routeMask = mask
+	var mask := PackedByteArray()
+	mask.resize(map.tiles.size())
+	for cell in mask.size():
+		mask[cell] = int(walkable(map.tiles[cell]))
+	map.routeMask = mask
+
 	if is_riverlands(map):
 		map.forks = Riverlands.forks(map)
 	# Shorelines stay fixed. Preserve cell order for the seeded school draws.
@@ -221,11 +220,15 @@ static func _wildlife_site(s: Dictionary, kind: String, draw: Callable, nearby: 
 	return best
 
 
+static func herd_size(map: Dictionary) -> int:
+	return 12 * area_scale(map_size(map))
+
+
 static func spawn_wildlife(s: Dictionary, avoid := Rect2(), cinders := false) -> void:
 	var opening := not s.has("wildlife")
 	if opening:
 		s.wildlife = {}
-	for i in HERD_SIZE:
+	for i in herd_size(s.map):
 		var kind := wildlife_kind(s.map, i)
 		var id := kind + str(i)
 		if s.wildlife.has(id):
@@ -253,9 +256,10 @@ static func add_animal(s: Dictionary, site: Dictionary, variant: int, seed_value
 	return animal
 
 
-static func create_game(seed: int, hero: String = "warden", region := "valley") -> Dictionary:
-	var map := generate_map(seed, region)
-	var start: Dictionary = map.sites[0] if map.has("sites") else START
+static func create_game(seed: int, hero: String = "warden", region := "valley", size: Vector2i = LARGE_MAP) -> Dictionary:
+	var map := generate_map(seed, region, size)
+	var center := size / 2
+	var start: Dictionary = map.sites[0] if map.has("sites") else cell_center(map, center.y * size.x + center.x)
 	var altar: Dictionary = map.altar
 	var s := {
 		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
@@ -287,7 +291,7 @@ static func travel(s: Dictionary) -> Dictionary:
 		return {}
 	# Walk all six-digit seeds before repeating, independently of time spent here.
 	var seed := 100000 + posmod(s.seed - 100000 + 104729, 900000)
-	var next := create_game(seed, s.hero.kind, destination(s.map))
+	var next := create_game(seed, s.hero.kind, destination(s.map), map_size(s.map))
 	next.arrival = {"number": s.arrival.number + 1, "techCount": s.tech.size(), "spire": s.sacrificed}
 	next.tech = s.tech.duplicate()
 	next.sacrificed = s.sacrificed
@@ -297,7 +301,7 @@ static func travel(s: Dictionary) -> Dictionary:
 
 
 static func retry(s: Dictionary) -> Dictionary:
-	var run := create_game(s.seed, s.hero.kind, s.map.get("biome", "valley"))
+	var run := create_game(s.seed, s.hero.kind, s.map.get("biome", "valley"), map_size(s.map))
 	# Research is append-only. A retry keeps only the unlocks brought through the altar.
 	run.arrival = s.arrival.duplicate()
 	run.tech = s.tech.slice(0, s.arrival.techCount)
@@ -419,27 +423,32 @@ static func within_sight_range(s: Dictionary, enemy: Dictionary) -> bool:
 
 
 static func visible_enemies(s: Dictionary) -> Array:
-	if not night(s) or not s.enemies:
+	return sighted_enemies(s) if night(s) else s.enemies
+
+
+static func sighted_enemies(s: Dictionary, include_wildlife := false) -> Array:
+	if not s.enemies:
 		return s.enemies
+	var mask := _sight_mask(s)
+	var seen := []
+	for i in s.enemies.size():
+		var enemy: Dictionary = s.enemies[i]
+		if mask[i] or (include_wildlife and enemy.kind in ["boar", "crab"]):
+			seen.append(enemy)
+	return seen
+
+
+static func _sight_mask(s: Dictionary) -> PackedByteArray:
 	# Check buildings before troops so a tower can reveal a group in one pass.
 	var sources: Array = [s.hero] + s.buildings + s.people
-	var ranges := PackedInt32Array()
-	var bounds := Rect2(Vector2(s.hero.x, s.hero.y), Vector2.ZERO)
-	for source: Dictionary in sources:
-		var radius := sight_radius(s, source)
-		ranges.append(radius)
-		var point := Rect2(Vector2(source.x, source.y), Vector2.ZERO)
-		bounds = bounds.merge(point.grow(radius))
-	bounds = bounds.grow(1)
-	var seen := []
-	for enemy: Dictionary in s.enemies:
-		if not bounds.has_point(Vector2(enemy.x, enemy.y)):
-			continue
-		for i in sources.size():
-			if distance(sources[i], enemy) <= ranges[i]:
-				seen.append(enemy)
-				break
-	return seen
+	var areas := PackedFloat64Array()
+	areas.resize(sources.size() * 3)
+	for i in sources.size():
+		var source: Dictionary = sources[i]
+		areas[i * 3] = source.x
+		areas[i * 3 + 1] = source.y
+		areas[i * 3 + 2] = sight_radius(s, source)
+	return AshKernels.sight_mask(areas, _positions(s.enemies))
 
 
 static func cottage_beds(s: Dictionary) -> int:

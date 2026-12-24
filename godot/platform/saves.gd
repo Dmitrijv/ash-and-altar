@@ -1,7 +1,7 @@
 extends RefCounted
 
 const Rules = preload("res://sim/rules.gd")
-const RUN = "ash-altar.run.v1.json"
+const RUN_VERSION := 2
 const SETTINGS = "ash-altar.settings.v1.json"
 const AUTO_FPS := -1
 const FRAME_RATES := [AUTO_FPS, 30, 60, 90, 120, 144, 165, 240, 0]
@@ -27,7 +27,7 @@ static func encode_run(run: Dictionary) -> String:
 
 static func _save_data(run: Dictionary) -> Dictionary:
 	var data := run.duplicate()
-	data.campaign = true
+	data.version = RUN_VERSION
 	data.erase("hearth")
 	data.erase("news")
 	data.erase("raidPaths")
@@ -148,7 +148,8 @@ static func _meat(s: Dictionary, kind: String, food: int) -> bool:
 static func _grazing_animal(s: Dictionary, animal: Dictionary, id: String) -> bool:
 	if not _fields(animal, ["rng"], ["graze", "heading", "rest"]):
 		return false
-	if animal.variant >= Rules.HERD_SIZE + Rules.Boar.FLEEING_ANIMALS or id != animal.kind + str(animal.variant):
+	var herd := Rules.herd_size(s.map)
+	if animal.variant >= herd + Rules.Boar.FLEEING_ANIMALS or id != animal.kind + str(animal.variant):
 		return false
 	if (animal.hp != 0 and animal.hp != 1) or animal.rng < 0 or animal.rng > 0xffffffff:
 		return false
@@ -156,19 +157,13 @@ static func _grazing_animal(s: Dictionary, animal: Dictionary, id: String) -> bo
 		return false
 	if animal.has("goal") and (not _position(animal.goal, s.map) or not Rules.land(s.map, animal.goal.x, animal.goal.y, Rules.Travel.BREACH)):
 		return false
-	if animal.has("fleeing") and (not s.hearth or animal.variant < Rules.HERD_SIZE or animal.fleeing != true):
+	if animal.has("fleeing") and (not s.hearth or animal.variant < herd or animal.fleeing != true):
 		return false
 	return not animal.moving or animal.has("goal") or animal.has("fleeing")
 
 
 static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
-	if s.has("deer"):
-		s.wildlife = s.deer
-		s.erase("deer")
-	if not s.has("wildlife"):
-		Rules.spawn_wildlife(s)
-		return true
-	if not s.wildlife is Dictionary:
+	if not s.get("wildlife") is Dictionary:
 		return false
 	var kinds := ["lizard", "crab"] if Rules.is_ashlands(s.map) else ["deer"]
 	if Rules.is_coast(s.map):
@@ -208,7 +203,7 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	var valley: Dictionary = s.map
 	valley.erase("routeMask")
-	var structures: Variant = valley.get("structures", [])
+	var structures: Variant = valley.get("structures")
 	if not structures is Array:
 		return false
 	valley.structures = {}
@@ -335,10 +330,8 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 		elif b.kind in ["farm", "fishery"]:
 			if Rules.research_lock(s, b.kind) or (b.kind == "fishery" and not _hut(s, b, jobs)):
 				return false
-			if b.kind == "farm":
-				b.crop = b.get("crop", "wheat")
-				if b.crop not in Rules.CROPS:
-					return false
+			if b.kind == "farm" and b.get("crop") not in Rules.CROPS:
+				return false
 			jobs[b.id] = b.kind
 		elif b.kind in ["mill", "woodcutter_hut", "windmill", "quarry", "campfire"]:
 			if b.has("offcuts") and (b.kind != "mill" or not _fields(b, ["offcuts"]) or b.offcuts < 0 or b.offcuts >= 100):
@@ -350,7 +343,6 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.kind == "campfire" and not Rules.in_build_range(s.buildings.slice(0, i), b, b.kind):
 				return false
 			if b.kind == "woodcutter_hut":
-				b.amount = b.get("amount", 0)
 				if not _fields(b, ["amount"]) or b.amount < 0:
 					return false
 				jobs[b.id] = b.kind
@@ -414,7 +406,7 @@ static func _structures(s: Dictionary, pieces: Array) -> bool:
 
 
 static func _construction(s: Dictionary, jobs: Dictionary) -> bool:
-	var sites: Variant = s.get("sites", {})
+	var sites: Variant = s.get("sites")
 	if not sites is Dictionary or (sites and not s.hearth):
 		return false
 	s.sites = {}
@@ -597,10 +589,6 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if p.has("dig") and (p.dig != true or jobs.get(p.job) != "ashroot"):
 			return false
-		if p.has("mill"):
-			# Earlier journeys only recorded timber trips to a mill.
-			p.dropoff = p.mill
-			p.erase("mill")
 		if p.has("dropoff"):
 			if not _fields(p, ["dropoff"]) or p.dropoff < 0 or p.dropoff >= s.buildings.size():
 				return false
@@ -758,7 +746,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		if s.visitorsLeaveAt <= s.elapsed or s.visitorsLeaveAt > s.elapsed + Rules.CYCLE + extra:
 			return false
 	elif Rules.waiting(s):
-		s.visitorsLeaveAt = s.elapsed + Rules.CYCLE
+		return false
 	return true
 
 
@@ -793,7 +781,6 @@ static func _project(s: Dictionary, project: Variant) -> bool:
 
 
 static func _skills(h: Dictionary, map: Dictionary) -> bool:
-	h.merge({"charge": 0, "skillOne": 0.0, "skillTwo": 0.0})
 	# Held input ends on load. A shot already released must finish exactly once.
 	h.erase("drawTime")
 	for key: String in ["bolt", "echo"]:
@@ -831,10 +818,9 @@ static func _skills(h: Dictionary, map: Dictionary) -> bool:
 
 
 static func _restore(s: Variant) -> bool:
-	# Three-night saves share the filename but lack the campaign marker.
-	if not s is Dictionary or not s.get("campaign") is bool or not s.campaign:
+	if not _fields(s, ["version"]) or s.version != RUN_VERSION:
 		return false
-	s.erase("campaign")
+	s.erase("version")
 	if not _fields(s, ["seed", "rng", "day", "front", "nextId", "kills", "losses", "visitorsResolved"],
 			["elapsed", "clock", "nextWeather", "weatherSince", "lightning", "nextVisitor", "messageTime"]):
 		return false
@@ -847,16 +833,13 @@ static func _restore(s: Variant) -> bool:
 		return false
 	if not s.get("message") is String or not _fields(s.get("stock"), ["wood", "stone", "relic"], ["food"]):
 		return false
-	s.rallyAll = s.get("rallyAll", false)
 	for key in ["sacrificed", "rally", "rallyAll", "endless", "autoWelcome"]:
 		if not s.get(key) is bool:
 			return false
 	for key in ["buildings", "people", "enemies", "waves", "tech", "visitors"]:
 		if not s.get(key) is Array:
 			return false
-	if not s.has("arrival"):
-		s.arrival = Rules.FIRST_ARRIVAL.duplicate()
-	if not _fields(s.arrival, ["number", "techCount"]) or not s.arrival.get("spire") is bool:
+	if not _fields(s.get("arrival"), ["number", "techCount"]) or not s.arrival.get("spire") is bool:
 		return false
 	if s.arrival.number < 1 or s.arrival.techCount < 0 or s.arrival.techCount > s.tech.size():
 		return false
@@ -874,7 +857,7 @@ static func _restore(s: Variant) -> bool:
 			return false
 	if not _fields(s.get("map"), ["seed", "cols", "rows"]) or s.map.seed != s.seed:
 		return false
-	if Vector2i(s.map.cols, s.map.rows) != Rules.VALLEY_SIZE:
+	if Rules.map_size(s.map) not in [Rules.SMALL_MAP, Rules.LARGE_MAP]:
 		return false
 	if not _actor(s.get("hero"), Rules.HEROES.keys(), s.map) or not _fields(s.hero, [], ["dash", "dodge", "power"]):
 		return false
@@ -884,10 +867,7 @@ static func _restore(s: Variant) -> bool:
 		return false
 	if not _position(s.get("altar"), s.map) or s.altar.get("kind") != "altar" or not _fields(s.altar, ["level"], ["boost"]):
 		return false
-	# Older journeys already showed the altar on the map.
-	if not s.altar.has("discovered"):
-		s.altar.discovered = true
-	if not s.altar.discovered is bool:
+	if not s.altar.get("discovered") is bool:
 		return false
 	var forecasts := Rules.forecasts(s.map)
 	if s.get("weather") not in forecasts or s.get("previousWeather") not in forecasts:
@@ -906,36 +886,27 @@ static func _parse(text: String) -> Variant:
 	return json.data if not text.is_empty() and json.parse(text) == OK else null
 
 
-static func _restore_terrain(s: Dictionary) -> void:
-	var map: Dictionary = s.map
-	Rules.index_terrain(map)
-	# Older shores can leave schools in puddles or put two in the same pool.
-	var pool_at := {}
-	for i in map.schoolPools.size():
-		for cell: int in map.schoolPools[i]:
-			pool_at[cell] = i
-	var schools := {}
-	for cell: int in map.schools:
-		if not pool_at.has(cell):
-			continue
-		var pool: int = pool_at[cell]
-		if not schools.has(pool) or not Rules.Fishing.school_reserved(s, schools[pool]):
-			schools[pool] = cell
-	map.schools = schools.values()
+static func _valid_schools(schools: Variant, pools: Array) -> bool:
+	if not schools is Array:
+		return false
+	var remaining := {}
+	for cell: Variant in schools:
+		remaining[cell] = true
+	# Each pool accounts for at most one active school.
+	for pool: PackedInt32Array in pools:
+		for cell in pool:
+			if remaining.erase(cell):
+				break
+	return remaining.is_empty()
 
 
 static func decode_run(json: String) -> Dictionary:
 	var run: Variant = _parse(json)
 	if not _restore(run) or run.status == "lost" or run.people.is_empty():
 		return {}
-	if run.map.has("bell"):
-		if run.map.bell is Dictionary and run.map.bell.get("status") == "armed":
-			run.stock.relic += 1
-		run.map.erase("bell")
-		if "Rain Bell" in run.message:
-			run.message = ""
-			run.messageTime = 0.0
-	_restore_terrain(run)
+	Rules.index_terrain(run.map)
+	if not _valid_schools(run.map.schools, run.map.schoolPools):
+		return {}
 	if run.status == "won":
 		run.status = "playing"
 		run.endless = true
@@ -972,8 +943,7 @@ static func read_file(path: String) -> String:
 
 
 static func _run_name(slot: int) -> String:
-	# Keep the original single journey in place as slot 1.
-	return RUN if slot == 1 else "ash-altar.run.%d.v1.json" % slot
+	return "ash-altar.run.%d.v%d.json" % [slot, RUN_VERSION]
 
 
 func _read_path(name: String) -> String:
@@ -994,7 +964,7 @@ func _slots() -> Dictionary:
 		return slots
 	for file: String in folder.get_files():
 		var name := file.trim_suffix(".bak")
-		var slot := 1 if name == RUN else name.trim_prefix("ash-altar.run.").trim_suffix(".v1.json").to_int()
+		var slot := name.get_slice(".", 2).to_int()
 		if slot > 0 and name == _run_name(slot):
 			slots[slot] = name
 	return slots
@@ -1012,7 +982,7 @@ static func summary(run: Dictionary, slot: int, saved_at: float) -> Dictionary:
 	var local := int(saved_at) + int(Time.get_time_zone_from_system().bias) * 60
 	return {
 		"slot": slot, "hero": run.hero.kind, "seed": run.seed, "day": run.day,
-		"region": Rules.region_name(run.map), "mapNumber": run.arrival.number,
+		"region": Rules.region_name(run.map), "mapNumber": run.arrival.number, "map_size": Rules.map_size(run.map),
 		"endless": run.endless, "saved_at": saved_at,
 		"date": Time.get_datetime_string_from_unix_time(local, true).left(16)
 	}
@@ -1079,17 +1049,21 @@ func save_game(run: Dictionary, background := false, slot := 1) -> bool:
 	# The writer owns the resource copies and temporary file until we join it.
 	finish_autosave()
 	var data := _save_data(run)
+	# Pool membership never changes, so the writer can read this index directly.
+	var pools: Array = run.map.schoolPools
 	if background:
 		data = _snapshot(data)
-		if _writer.start(_save_run.bind(data, slot)) == OK:
+		if _writer.start(_save_run.bind(data, slot, pools)) == OK:
 			return true
 	elif _saved_nodes.size() != data.map.nodes.size():
 		# Prime the cache on entering a map. Correctness never depends on a cache hit.
 		_saved_nodes = data.map.nodes.duplicate(true)
-	return _save_run(data, slot)
+	return _save_run(data, slot, pools)
 
 
-func _save_run(data: Dictionary, slot: int) -> bool:
+func _save_run(data: Dictionary, slot: int, pools: Array) -> bool:
+	if not _valid_schools(data.map.get("schools"), pools):
+		return false
 	# File timestamps have only second precision when switching journeys.
 	data.savedAt = Time.get_unix_time_from_system()
 	return _write(_run_name(slot), JSON.stringify(data, "", false, true))

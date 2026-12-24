@@ -42,7 +42,8 @@ static func run() -> Array[String]:
 	if not pickup or not saves.save_game(pickup):
 		return ["Could not save pickup fixture in test profile"]
 	_disk(saves, errors)
-	_valley_size(saves, errors)
+	for size: Vector2i in [Rules.SMALL_MAP, Rules.LARGE_MAP]:
+		_map_size(saves, size, errors)
 	_arrivals(errors)
 	_landmarks(errors)
 	_crossing(errors)
@@ -52,7 +53,7 @@ static func run() -> Array[String]:
 	_autosave(saves, errors)
 	_clock(saves, errors)
 	_resource_snapshots(saves, errors)
-	for name in [Saves.RUN, Saves.SETTINGS]:
+	for name in [Saves._run_name(1), Saves.SETTINGS]:
 		for suffix in ["", ".tmp", ".bak"]:
 			var path := saves.directory.path_join(name + suffix)
 			if FileAccess.file_exists(path):
@@ -68,7 +69,7 @@ static func _store(path: String, data: String) -> void:
 
 
 static func _disk(saves: Saves, errors: Array[String]) -> void:
-	var path := saves.directory.path_join(Saves.RUN)
+	var path := saves.directory.path_join(Saves._run_name(1))
 	var original := Saves.read_file(path)
 	var s := saves.load_game()
 	if not s or not is_same(s.hearth, s.buildings[0]) or s.people[0].job != "n5337":
@@ -131,18 +132,33 @@ static func _disk(saves: Saves, errors: Array[String]) -> void:
 		errors.append("Loss should close the journey")
 
 
-static func _valley_size(saves: Saves, errors: Array[String]) -> void:
-	var s := Rules.create_game(471064)
-	s.hero.x = 2868.0
-	s.hero.y = 1908.0
+static func _map_size(saves: Saves, size: Vector2i, errors: Array[String]) -> void:
+	var s := Rules.create_game(471064, "warden", "valley", size)
+	if Rules.build(s, "fire", s.hero) or Rules.assign(s, Rules.find_work(s, "wood")):
+		errors.append("Could not start a timber delivery on map %s" % size)
+		return
+	s.hero.x = (size.x - 0.5) * Rules.TILE
+	s.hero.y = (size.y - 0.5) * Rules.TILE
 	if not saves.save_game(s):
-		errors.append("Could not save the southeast corner of the expanded valley")
+		errors.append("Could not save the southeast corner of map %s" % size)
 		return
-	var loaded := saves.load_game()
-	if not loaded or loaded.map != s.map or loaded.hero != s.hero:
-		errors.append("Terrain, resources or position changed during valley reload")
-		return
+	var pool: PackedInt32Array = s.map.schoolPools[0]
 	var invalid := s.duplicate(true)
+	invalid.map.schools = [pool[0], pool[1]]
+	if not saves.save_game(invalid, true) or saves.finish_autosave():
+		errors.append("An invalid pool replaced the last good save")
+
+	var loaded := saves.load_game()
+	if not loaded or Rules.map_size(loaded.map) != size or loaded.map != s.map or loaded.hero != s.hero:
+		errors.append("Terrain, resources or position changed while loading map %s" % size)
+		return
+	for tick in 240:
+		Rules.step(s)
+		Rules.step(loaded)
+	if loaded.people != s.people or loaded.stock != s.stock or loaded.rng != s.rng or loaded.map.nodes != s.map.nodes:
+		errors.append("The resumed simulation diverged on map %s" % size)
+
+	invalid = s.duplicate(true)
 	invalid.map.generator += 1
 	if Saves.decode_run(Saves.encode_run(invalid)):
 		errors.append("Accepted an unknown generator")
@@ -150,12 +166,12 @@ static func _valley_size(saves: Saves, errors: Array[String]) -> void:
 	invalid.map.sites[1].x = -12
 	if Saves.decode_run(Saves.encode_run(invalid)):
 		errors.append("Accepted a clearing outside the valley")
-	loaded.hero.x = 2880
+	loaded.hero.x = size.x * Rules.TILE
 	if Saves.decode_run(Saves.encode_run(loaded)):
-		errors.append("Accepted a hero outside the expanded valley")
-	s.map.rows = 60
+		errors.append("Accepted a hero beyond the right edge of map %s" % size)
+	s.map.rows = Rules.SMALL_MAP.y if size == Rules.LARGE_MAP else Rules.LARGE_MAP.y
 	if Saves.decode_run(Saves.encode_run(s)):
-		errors.append("Accepted mixed valley dimensions")
+		errors.append("Accepted mixed map dimensions")
 
 
 static func _arrivals(errors: Array[String]) -> void:
@@ -202,26 +218,6 @@ static func _landmarks(errors: Array[String]) -> void:
 	s.altar.discovered = "false"
 	if Saves.decode_run(Saves.encode_run(s)):
 		errors.append("Accepted an invalid altar discovery flag")
-
-	var old := Saves.decode_run(Saves.read_file("res://tests/sim/fixtures/pickup.json"))
-	if not old or not old.altar.discovered:
-		errors.append("Lost an existing journey's Old Altar marker")
-		return
-	if old.arrival != Rules.FIRST_ARRIVAL:
-		errors.append("An existing campaign must start on its current map")
-	for status in ["available", "armed", "spent"]:
-		old.map.bell = {"kind": "bell", "status": status, "x": 924, "y": 828}
-		old.message = "A Rain Bell sounds in the woods"
-		var loaded := Saves.decode_run(Saves.encode_run(old))
-		if not loaded or loaded.map.has("bell") or loaded.message or loaded.stock.relic != int(status == "armed"):
-			errors.append("Incorrect retirement of " + status + " Rain Bell")
-			return
-		loaded.front = 2
-		Rules.step(loaded)
-		loaded = Saves.decode_run(Saves.encode_run(loaded))
-		if not loaded or loaded.map.has("bell") or loaded.stock.relic != int(status == "armed"):
-			errors.append("Rain Bell or its refund repeated after loading")
-			return
 
 
 static func _crossing(errors: Array[String]) -> void:
@@ -344,24 +340,31 @@ static func _mid_toll(errors: Array[String]) -> void:
 
 static func _journeys(saves: Saves, errors: Array[String]) -> void:
 	var settings := saves.load_settings()
-	var path := saves.directory.path_join(Saves.RUN)
-	var campaign := Saves.encode_run(Rules.create_game(42))
-	var retired: Dictionary = JSON.parse_string(campaign)
-	for marker in [false, null, "true"]:
-		retired.campaign = marker
-		if marker == null:
-			retired.erase("campaign")
-		var data := JSON.stringify(retired)
-		_store(path, data)
-		if saves.load_game() or saves.list_games() or saves.new_slot() != 2 or Saves.read_file(path) != data:
-			errors.append("A retired journey was loaded, overwritten or offered as a free slot")
-	if saves.load_settings() != settings:
-		errors.append("Retiring a journey changed settings")
-	_store(path, campaign)
+	var path := saves.directory.path_join(Saves._run_name(1))
+	var small := Rules.create_game(42, "warden", "valley", Rules.SMALL_MAP)
+	var data := Saves.encode_run(small)
+	saves.delete_game(1)
+	for name: String in ["ash-altar.run.v1.json", "ash-altar.run.2.v1.json.bak"]:
+		var retired := saves.directory.path_join(name)
+		_store(retired, data)
+		if saves.load_game() or saves.list_games() or saves.new_slot() != 1:
+			errors.append("A retired journey was offered or occupied a slot")
+		DirAccess.remove_absolute(retired)
+	var invalid: Dictionary = JSON.parse_string(data)
+	invalid.version = Saves.RUN_VERSION + 1
+	if Saves.decode_run(JSON.stringify(invalid)):
+		errors.append("Loaded an unknown journey format")
+	invalid.erase("version")
+	if Saves.decode_run(JSON.stringify(invalid)):
+		errors.append("Loaded an unversioned journey")
+
+	if not saves.save_game(small):
+		errors.append("Could not save a Small journey")
+		return
 	DirAccess.rename_absolute(path, path + ".bak")
 	var ui := Controller.new(saves, 42)
-	if ui.journeys.size() != 1 or ui.journeys[0].seed != 42:
-		errors.append("Discover the original journey after an interrupted rename")
+	if ui.journeys.size() != 1 or ui.journeys[0].seed != 42 or ui.journeys[0].map_size != Rules.SMALL_MAP:
+		errors.append("Discover the Small journey after an interrupted rename")
 		return
 	ui.start_fresh("ember", 42)
 	var second := ui.slot
@@ -370,13 +373,18 @@ static func _journeys(saves: Saves, errors: Array[String]) -> void:
 	var games := saves.list_games()
 	if games.size() != 2 or games[0].slot != second or saves.load_game(second).stock.wood != 51:
 		errors.append("A new journey should autosave separately and appear first")
+	elif games[0].map_size != Rules.LARGE_MAP or games[1].map_size != Rules.SMALL_MAP:
+		errors.append("The journey list lost the size of one of two maps with the same seed")
 	ui.load_journey(1)
 	ui.game.stock.wood = 92
 	ui.to_title()
 	var relaunched := Controller.new(Saves.new(saves.directory))
 	relaunched.action("accept")
-	if relaunched.game.get("stock", {}).get("wood") != 92 or saves.load_game(second).stock.wood != 51:
+	var other := saves.load_game(second)
+	if relaunched.game.get("stock", {}).get("wood") != 92 or other.get("stock", {}).get("wood") != 51:
 		errors.append("Continue should resume the last saved journey after relaunch")
+	elif Rules.map_size(relaunched.game.map) != Rules.SMALL_MAP or Rules.map_size(other.map) != Rules.LARGE_MAP:
+		errors.append("Continue or Load Journey resumed the wrong map size")
 	_store(path + ".bak", Saves.read_file(path))
 	_store(path + ".tmp", "partial")
 	if not saves.delete_game(1) or saves.load_game() or FileAccess.file_exists(path + ".tmp"):

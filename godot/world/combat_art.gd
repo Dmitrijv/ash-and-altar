@@ -9,37 +9,166 @@ const ICE := Color("9cecff")
 const FIRE := Color("ff7936")
 const HAND := Vector2(0, 10)
 
-static var _rims: Dictionary[int, ArrayMesh] = {}
+static var _warnings: Dictionary[Vector3i, ArrayMesh] = {}
+static var _bursts: Dictionary[Vector3i, ArrayMesh] = {}
+static var _disc: ArrayMesh
+static var _haste: ArrayMesh
+static var _rally: ArrayMesh
+static var _snare: ArrayMesh
+static var _assignments: Dictionary[Vector2i, ArrayMesh] = {}
+static var _slashes: Dictionary[int, ArrayMesh] = {}
 
 
-# Windups share four fixed radii. Tessellate their two concentric strokes once.
-static func _rim(radius: int) -> ArrayMesh:
-	if _rims.has(radius):
-		return _rims[radius]
+# These effects advance in fixed ticks. Share the geometry of each phase across
+# attackers, leaving only translation and the moving tether to draw per enemy.
+class Shapes:
 	var vertices := PackedVector2Array()
 	var colors := PackedColorArray()
 	var indices := PackedInt32Array()
-	for outer in [true, false]:
-		var half := 1.25 if outer else 0.6
-		var color := Color("451521b0") if outer else Color("ff6552e0")
-		for i in 52:
-			var dir := Vector2.from_angle(TAU * i / 51.0)
-			var n := vertices.size()
-			vertices.append(dir * (radius - half))
-			vertices.append(dir * (radius + half))
-			colors.append(color)
-			colors.append(color)
-			if i:
-				indices.append_array(PackedInt32Array([n - 2, n - 1, n, n, n - 1, n + 1]))
-	var arrays := []
-	arrays.resize(Mesh.ARRAY_MAX)
-	arrays[Mesh.ARRAY_VERTEX] = vertices
-	arrays[Mesh.ARRAY_COLOR] = colors
-	arrays[Mesh.ARRAY_INDEX] = indices
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_rims[radius] = mesh
-	return mesh
+
+	func ring(radius: float, width: float, color: Color, segments: int) -> void:
+		_strip(radius - width * 0.5, radius + width * 0.5, color, color, segments, 0, TAU)
+
+	func arc(radius: float, width: float, color: Color, segments: int, start: float, angle: float) -> void:
+		var half := (width - 1) * 0.5
+		var inner := radius - half
+		var outer := radius + half
+		var clear := Color(color, 0.0)
+		_strip(inner, outer, color, color, segments, start, angle)
+		_strip(inner - 1.25, inner, clear, color, segments, start, angle)
+		_strip(outer, outer + 1.25, color, clear, segments, start, angle)
+
+	func _strip(inner: float, outer: float, a: Color, b: Color, segments: int, start: float, angle: float) -> void:
+		for i in segments + 1:
+			var dir := Vector2.from_angle(start + angle * i / segments)
+			_pair(dir * inner, dir * outer, a, b, i)
+
+	func _pair(inner: Vector2, outer: Vector2, a: Color, b: Color, i: int) -> void:
+		var n := vertices.size()
+		vertices.append(inner)
+		vertices.append(outer)
+		colors.append(a)
+		colors.append(b)
+		if i:
+			indices.append_array(PackedInt32Array([n - 2, n - 1, n, n, n - 1, n + 1]))
+
+	func ellipse(radius: float, aspect: float, color: Color) -> void:
+		for side: int in [-1, 1]:
+			for i in 41:
+				var dir := Vector2.from_angle(TAU * i / 40)
+				var p := dir * radius * Vector2(1, aspect)
+				var normal := (dir * Vector2(aspect, 1)).normalized()
+				_pair(p, p + normal * side * 1.25, color, Color(color, 0), i)
+
+	func quad(a: Vector2, b: Vector2, c: Vector2, d: Vector2, color: Color) -> void:
+		var n := vertices.size()
+		vertices.append_array(PackedVector2Array([a, b, c, d]))
+		colors.append_array(PackedColorArray([color, color, color, color]))
+		indices.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+
+	func triangle(a: Vector2, b: Vector2, c: Vector2, color: Color) -> void:
+		var n := vertices.size()
+		vertices.append_array(PackedVector2Array([a, b, c]))
+		colors.append_array(PackedColorArray([color, color, color]))
+		indices.append_array(PackedInt32Array([n, n + 1, n + 2]))
+
+	func mesh() -> ArrayMesh:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		arrays[Mesh.ARRAY_COLOR] = colors
+		arrays[Mesh.ARRAY_INDEX] = indices
+		var result := ArrayMesh.new()
+		result.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		return result
+
+
+static func disc(c: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+	if not _disc:
+		var shapes := Shapes.new()
+		for i in 64:
+			shapes.triangle(Vector2.ZERO, Vector2.from_angle(TAU * i / 64), Vector2.from_angle(TAU * (i + 1) / 64), Color.WHITE)
+		_disc = shapes.mesh()
+	c.draw_mesh(_disc, null, Transform2D(0.0, Vector2.ONE * radius, 0.0, at), color)
+
+
+static func assignment(radius: int, foreground: bool) -> ArrayMesh:
+	var key := Vector2i(radius, int(foreground))
+	if not _assignments.has(key):
+		var shapes := Shapes.new()
+		var color := Color("9dffdc", 0.42 if foreground else 1.0)
+		for i in 3:
+			var start := i * TAU / 3
+			if not foreground:
+				shapes.arc(radius, 4, Color("122c2a"), 11, start, PI / 2)
+			shapes.arc(radius, 2, color, 11, start, PI / 2)
+		_assignments[key] = shapes.mesh()
+	return _assignments[key]
+
+
+static func rally(c: CanvasItem, feet: Vector2) -> void:
+	if not _rally:
+		var shapes := Shapes.new()
+		shapes.ellipse(10, 0.45, Color("23140f"))
+		shapes.ellipse(9, 0.4, Color("ffda80"))
+		_rally = shapes.mesh()
+	c.draw_mesh(_rally, null, Transform2D(0.0, feet))
+
+
+static func _snare_ring() -> ArrayMesh:
+	if not _snare:
+		var shapes := Shapes.new()
+		shapes.ring(10, 1.5, MINT, 21)
+		for i in 6:
+			var dir := Vector2.from_angle(i * TAU / 6)
+			var edge := dir.orthogonal() * 2
+			shapes.triangle(dir * 10 - edge, dir * 10 + edge, dir * 15, MINT)
+		_snare = shapes.mesh()
+	return _snare
+
+
+static func haste(c: CanvasItem, wolf: Dictionary) -> void:
+	if not _haste:
+		var shapes := Shapes.new()
+		var tip := Vector2.ZERO
+		for color: Color in [Color("ffbb75"), Color("f0533b")]:
+			for width: int in [2, 1]:
+				var join := Vector2.RIGHT * width * sqrt(2)
+				for direction: int in [-1, 1]:
+					var tail := tip + Vector2(-3, direction * 3)
+					var edge := Vector2(1, direction).normalized() * width
+					shapes.quad(tail - edge, tail + edge, tip + join, tip - join, Color("1d1018") if width == 2 else color)
+			tip.x -= 5
+		_haste = shapes.mesh()
+	var at := Vector2(roundi(wolf.x) - wolf.facing * 15, roundi(wolf.y) - 23)
+	c.draw_mesh(_haste, null, Transform2D(0.0, Vector2(wolf.facing, 1), 0.0, at))
+
+
+static func slash(c: CanvasItem, start: Vector2, end: Vector2, f: float, color: Color) -> void:
+	var key := roundi(f * 1000)
+	if not _slashes.has(key):
+		var shapes := Shapes.new()
+		shapes.arc(9 + f * 4, 3 - f * 2, Color.WHITE, 17, -1.8, 3.0)
+		_slashes[key] = shapes.mesh()
+	c.draw_mesh(_slashes[key], null, Transform2D((end - start).angle() + f, end - Vector2(0, 7)), color)
+
+
+static func _warning(area: Dictionary, progress: float) -> ArrayMesh:
+	var radius: float = area.radius
+	var key := Vector3i(int(radius), roundi(area.duration / Rules.STEP), roundi(area.left / Rules.STEP))
+	if _warnings.has(key):
+		return _warnings[key]
+	var shapes := Shapes.new()
+	var danger := Color("ff5550").lerp(Color("ffd195"), progress * progress)
+	shapes.ring(radius, 2.5, Color("451521b0"), 51)
+	shapes.ring(radius, 1.2, Color("ff6552e0"), 51)
+	shapes.ring(maxf(1, radius * progress), 1.5, Color(danger, 0.8), 51)
+	for dir: Vector2 in [Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2.UP]:
+		var base := dir * (radius + 7)
+		var side := dir.orthogonal() * 4
+		shapes.triangle(base - side, base + side, base - dir * 6, danger)
+	_warnings[key] = shapes.mesh()
+	return _warnings[key]
 
 
 static func _star(c: CanvasItem, at: Vector2, size: float, color: Color) -> void:
@@ -58,10 +187,7 @@ static func threats(c: CanvasItem, enemies: Array, t: float) -> void:
 	for e: Dictionary in enemies:
 		var feet := Vector2(e.x, e.y)
 		if e.has("snare"):
-			c.draw_arc(feet, 10, 0, TAU, 22, MINT, 1.5)
-			for i in 6:
-				var dir := Vector2.from_angle(i * TAU / 6)
-				_spike(c, feet + dir * 10, dir, 5, 2, MINT)
+			c.draw_mesh(_snare_ring(), null, Transform2D(0.0, feet))
 		if e.get("stun", 0) > 0 and e.kind != "boar":
 			for i in 3:
 				var a := t * 7 + TAU * i / 3
@@ -70,19 +196,13 @@ static func threats(c: CanvasItem, enemies: Array, t: float) -> void:
 			continue
 		var area: Dictionary = e.windup
 		var center := Vector2(area.x, area.y)
-		var radius: float = area.radius
 		var progress: float = 1 - area.left / area.duration
-		var danger := Color("ff5550").lerp(Color("ffd195"), progress * progress)
-		c.draw_mesh(_rim(int(radius)), null, Transform2D(0.0, center))
-		c.draw_arc(center, maxf(1, radius * progress), 0, TAU, 52, Color(danger, 0.8), 1.5)
-		for i in 4:
-			var dir := Vector2.from_angle(i * PI / 2)
-			_spike(c, center + dir * (radius + 7), -dir, 6, 4, danger)
+		c.draw_mesh(_warning(area, progress), null, Transform2D(0.0, center))
 		if e.kind == "wraith":
 			c.draw_dashed_line(feet - Vector2(0, 12), center, Color("ff956fbb"), 1, 4)
 			var orb := center - Vector2(0, 82 * (1 - progress))
 			c.draw_line(orb, orb - Vector2(0, 18), Color("ff526199"), 4)
-			c.draw_circle(orb, 5, Color("c82748"))
+			disc(c, orb, 5, Color("c82748"))
 			_star(c, orb, 5, Color("ffe6ae"))
 
 
@@ -246,14 +366,24 @@ static func _briar_cut(c: CanvasItem, start: Vector2, end: Vector2, f: float, co
 static func _burst(c: CanvasItem, center: Vector2, radius: float, f: float, color: Color, glow: Texture2D) -> void:
 	var r := maxf(1, radius * (1 - pow(1 - f, 3)))
 	c.draw_texture_rect(glow, Rect2(center, Vector2.ZERO).grow(r), false, Color(color, color.a * 0.58))
-	c.draw_arc(center, r, 0, TAU, 64, color, 3 - f * 2)
+	var key := Vector3i(int(radius), roundi(f * 1000), color.to_rgba32())
+	if not _bursts.has(key):
+		_bursts[key] = _burst_mesh(r, f, color)
+	c.draw_mesh(_bursts[key], null, Transform2D(0.0, center))
+
+
+static func _burst_mesh(r: float, f: float, color: Color) -> ArrayMesh:
+	var shapes := Shapes.new()
+	shapes.ring(r, 3 - f * 2, color, 63)
 	for i in 18:
 		var dir := Vector2.from_angle(i * TAU / 18 + sin(i) * 0.12)
-		var tip := center + dir * r * (0.8 + 0.28 * sin(i * 48))
-		var tail := dir * ((5 + i % 5 * 2) * (1 - f))
-		c.draw_line(tip, tip + tail, Color(color, color.a * 0.72), 2)
-		var mote := tip + tail - Vector2(0, f * (i % 7) * 6)
-		c.draw_rect(Rect2(mote.round(), Vector2(2, 2)), Color("fff5c3", color.a))
+		var tip := dir * r * (0.8 + 0.28 * sin(i * 48))
+		var tail := tip + dir * ((5 + i % 5 * 2) * (1 - f))
+		var side := dir.orthogonal()
+		shapes.quad(tip - side, tip + side, tail + side, tail - side, Color(color, color.a * 0.72))
+		var mote := (tail - Vector2(0, f * (i % 7) * 6)).round()
+		shapes.quad(mote, mote + Vector2(2, 0), mote + Vector2(2, 2), mote + Vector2(0, 2), Color("fff5c3", color.a))
+	return shapes.mesh()
 
 
 static func spell(c: CanvasItem, fx: Dictionary, start: Vector2, end: Vector2, f: float, color: Color, glow: Texture2D) -> void:

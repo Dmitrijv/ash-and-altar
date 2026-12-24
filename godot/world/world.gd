@@ -1,6 +1,7 @@
 extends Node2D
 
 const Rules = preload("res://sim/rules.gd")
+const CombatArt = preload("combat_art.gd")
 const Terrain = preload("terrain.gd")
 const Carts = preload("carts.gd")
 const Sprites = preload("sprites.gd")
@@ -13,6 +14,7 @@ const Placement = preload("placement.gd")
 const FADE_HEIGHT := 45
 const HUT_FADE_HEIGHT := FADE_HEIGHT + Rules.TILE
 const WIDE_BUILDING_REACH := 38
+const FADE_CELL := 64.0
 
 var _terrain := Terrain.new()
 var _ground := Node2D.new()
@@ -134,17 +136,20 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	position = scale * Sprites.sampling_offset(pixels)
 	view = Rect2(camera(run, ui, size, pixels), size)
 	_time = ui.time
+	var previous_mask := _terrain.water_mask
 	_terrain.prepare(run.map, view)
+	if previous_mask != _terrain.water_mask:
+		_magma.texture = _terrain.water_mask if Rules.is_ashlands(run.map) else null
+		_surf.texture = _terrain.water_mask if Rules.is_coast(run.map) else null
+		_lights.set_magma(_magma.texture)
+		_school_shader.set_shader_parameter("water_mask", _terrain.water_mask)
+
 	run = _gathering_poses(run)
 	_run = run
-	_magma.visible = Rules.is_ashlands(run.map)
-	if _magma.visible:
-		_magma.texture = _terrain.water_mask
+	if _magma.texture:
 		_magma.position = -view.position
 		_magma.material.set_shader_parameter("seconds", _time)
-	_surf.visible = Rules.is_coast(run.map)
-	if _surf.visible:
-		_surf.texture = _terrain.water_mask
+	if _surf.texture:
 		_surf.position = -view.position
 		_surf.material.set_shader_parameter("seconds", _time)
 		var gale := lerpf(float(run.previousWeather == "gale"), float(run.weather == "gale"), Rules.weather_blend(run))
@@ -152,7 +157,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary) -> void:
 	var dusk: float = (run.clock - Rules.DUSK + 12) / 13.0
 	var dawn: float = (Rules.CYCLE - run.clock) / 8.0
 	var dark := clampf(minf(dusk, dawn), 0, 1)
-	_lights.illuminate(run, view, _time, dark, _magma.texture if _magma.visible else null)
+	_lights.illuminate(run, view, _time, dark)
 	_rain.update_view(run, view, _time)
 	_snow.update_view(run, view, _time)
 	_placement.update_view(run, ui, view)
@@ -188,13 +193,34 @@ func _range() -> void:
 			angle += 9 * step
 
 
-static func _obscures(object: Dictionary, targets: Array) -> bool:
-	var x: float = Rules.site_rect(object).get_center().x if object.kind == "mill" else object.x
+static func _fade_x(object: Dictionary) -> float:
+	return Rules.site_rect(object).get_center().x if object.kind == "mill" else object.x
+
+
+# Index the small area in front of each target. Only visible scenery queries it.
+static func _fade_cells(targets: Array) -> Dictionary[Vector2i, Array]:
+	var cells: Dictionary[Vector2i, Array] = {}
+	for target: Dictionary in targets:
+		var x := _fade_x(target)
+		var height := HUT_FADE_HEIGHT if target.kind == "woodcutter_hut" else FADE_HEIGHT
+		var left := floori((x - WIDE_BUILDING_REACH) / FADE_CELL)
+		var right := floori((x + WIDE_BUILDING_REACH) / FADE_CELL)
+		for row in range(floori(target.y / FADE_CELL), floori((target.y + height) / FADE_CELL) + 1):
+			for col in range(left, right + 1):
+				cells.get_or_add(Vector2i(col, row), []).append(target)
+	return cells
+
+
+static func _obscures(object: Dictionary, cells: Dictionary[Vector2i, Array]) -> bool:
+	var x := _fade_x(object)
+	var cell := Vector2i(floori(x / FADE_CELL), floori(object.y / FADE_CELL))
+	if not cells.has(cell):
+		return false
 	var reach := 31 if object.kind == "mill" else 20
 	var height := FADE_HEIGHT
 	if object.kind in Rules.FORTIFICATIONS:
 		height = 27 if object.kind in Rules.GATES else 20
-	for p in targets:
+	for p: Dictionary in cells[cell]:
 		if object.y < p.y or object.y - p.y >= (HUT_FADE_HEIGHT if p.kind == "woodcutter_hut" else height):
 			continue
 		if object.kind == "cart" and p.get("job") == object.id:
@@ -202,26 +228,12 @@ static func _obscures(object: Dictionary, targets: Array) -> bool:
 			var clearance := 22 if object.get("pusher") == p.id else 34
 			if object.y - p.y >= clearance:
 				continue
-		var target_x: float = Rules.site_rect(p).get_center().x if p.kind == "mill" else p.x
 		var width := 28 if p.kind == "quarry" else reach
 		if p.kind in ["mill", "woodcutter_hut"]:
 			width = WIDE_BUILDING_REACH
-		if absf(x - target_x) < width:
+		if absf(x - _fade_x(p)) < width and not is_same(object, p):
 			return true
 	return false
-
-
-static func _faded_trees(map: Dictionary, targets: Array) -> Dictionary:
-	var faded := {}
-	for target: Dictionary in targets:
-		var x: float = Rules.site_rect(target).get_center().x if target.kind == "mill" else target.x
-		# The fenced yard extends below the hut's pivot.
-		var height := HUT_FADE_HEIGHT if target.kind == "woodcutter_hut" else FADE_HEIGHT
-		var area := Rect2(x - WIDE_BUILDING_REACH, target.y, 2 * WIDE_BUILDING_REACH, height).grow(1)
-		for node in Rules.resources_in(map, area):
-			if node.kind == "wood" and not node.has("felledAt") and not is_same(node, target) and _obscures(node, [target]):
-				faded[node.id] = true
-	return faded
 
 
 func _in_view(a: Dictionary) -> bool:
@@ -242,7 +254,6 @@ func _draw_ground() -> void:
 
 func _draw_schools() -> void:
 	if _run:
-		_school_shader.set_shader_parameter("water_mask", _terrain.water_mask)
 		_school_shader.set_shader_parameter("origin", view.position)
 		_school_shader.set_shader_parameter("view_size", view.size)
 		Fishing.schools(_schools, _run, view, _time)
@@ -270,9 +281,18 @@ func _draw() -> void:
 		if e.has("windup"):
 			var area: Dictionary = e.windup
 			var alpha: float = 0.14 + 0.18 * (1 - area.left / area.duration)
-			draw_circle(Vector2(area.x, area.y), area.radius, Color("ff2638", alpha))
+			CombatArt.disc(self, Vector2(area.x, area.y), area.radius, Color("ff2638", alpha))
 	if Rules.Boar.active(_run) and _run.enemies[0].attack > 0:
 		Overlay.charge_path(self, _run.enemies[0])
+
+
+static func _depth_order(objects: Array) -> PackedInt32Array:
+	# Subpixel positions matter. The original index breaks exact ties in layer order.
+	var depths := PackedFloat64Array()
+	depths.resize(objects.size())
+	for i in objects.size():
+		depths[i] = objects[i].y
+	return AshKernels.depth_order(depths)
 
 
 func _draw_objects() -> void:
@@ -295,7 +315,6 @@ func _draw_objects() -> void:
 			priority_actors.append(person)
 		if person.has("chopping"):
 			visible_through_trees.append(person.chopping)
-	visible_through_trees.append_array(priority_actors)
 	visible_through_trees.append_array(_run.sites.values())
 	var preview := _overlay.structure_preview
 	var draw_run := _run
@@ -323,25 +342,30 @@ func _draw_objects() -> void:
 			visible_through_trees.append(cart)
 		if cart.has("trail"):
 			Carts.shafts(_objects, cart, Rules.worker(_run, cart), _run.elapsed)
-	var faded := _faded_trees(_run.map, visible_through_trees)
+	var actors := _fade_cells(priority_actors)
+	var jobs := _fade_cells(visible_through_trees)
 	objects.append_array(_run.visitors)
+	var dynamic_count := objects.size()
 	for node in _terrain.nodes:
 		if Rules.node_present(node) and _in_view(node):
 			objects.append(node)
-	# Sort native pairs once per frame. The index breaks ties in layer order.
-	var order: Array[Array] = []
-	for i in objects.size():
-		order.append([objects[i].y, i])
-	order.sort()
-	for entry in order:
-		var object: Dictionary = objects[entry[1]]
-		if not _in_view(object):
+	for i in _depth_order(objects):
+		var object: Dictionary = objects[i]
+		if i < dynamic_count and not _in_view(object):
+			continue
+		if object.has("moving"):
+			if Rules.rallied(_run, object) and not object.has("prayerSlot"):
+				CombatArt.rally(_objects, Sprites.actor_position(_objects, object))
+			_sprites.draw_actor(_objects, object, view.position, _time, _run)
+			if object.has("spot") and object.work > 0:
+				Fishing.cast(_objects, _run.map, object, _time)
 			continue
 		var opacity := 1.0
-		if object.kind == "wood" and faded.has(object.id):
-			opacity = 0.47
+		if object.kind == "wood" and not object.has("felledAt"):
+			if _obscures(object, actors) or _obscures(object, jobs):
+				opacity = 0.47
 		elif object.kind in ["cart", "planks"] or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
-			if _obscures(object, priority_actors):
+			if _obscures(object, actors):
 				opacity = 0.47
 		if is_same(object, preview):
 			Sprites.draw_building(_objects, object, _time, 0.8, draw_run, _structures)
@@ -356,15 +380,7 @@ func _draw_objects() -> void:
 			var foot := _terrain.node_position(object)
 			var facing := Sprites.gathering_facing(_run, object, foot)
 			_terrain.draw_felled(_objects, object, view.position, facing, _run.elapsed - object.felledAt)
-		elif object.has("amount"):
-			_terrain.draw_node(_objects, object, _time, opacity)
 		else:
-			if Rules.rallied(_run, object) and not object.has("prayerSlot"):
-				var feet := Sprites.actor_position(_objects, object)
-				Overlay.ellipse(_objects, feet, 10, Color("23140f"), 0.45)
-				Overlay.ellipse(_objects, feet, 9, Color("ffda80"), 0.4)
-			_sprites.draw_actor(_objects, object, view.position, _time, _run)
-			if object.has("spot") and object.work > 0:
-				Fishing.cast(_objects, _run.map, object, _time)
+			_terrain.draw_node(_objects, object, _time, opacity)
 	if Rules.gale_soon(_run):
 		_terrain.draw_gulls(_objects, _time)

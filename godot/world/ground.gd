@@ -1,10 +1,8 @@
 extends RefCounted
 
-const STRIP_HEIGHT := 120
 # Signed shore depth fits in one byte per pixel on either side of this value.
 const WATERLINE := 128
 const Data = preload("res://sim/data.gd")
-const Kernels = preload("res://sim/kernels.gd")
 const Mountains = preload("mountains.gd")
 
 # Cosmetic fields and details share their own stream, independent of simulation.
@@ -105,56 +103,6 @@ func _roll(n: int) -> int:
 	return floori(_random() * n)
 
 
-# Expand horizontal interpolation at lattice rows. The hot pixel loop then
-# only needs to interpolate between two rows per field.
-func _field(scale: int, stretch := 1, tiles: Array = [], kind := "") -> PackedFloat64Array:
-	var spacing := scale * stretch
-	var stride := 2 + ceili(float(_width) / spacing)
-	var rows := 2 + ceili(float(_height) / scale)
-	var grid := PackedFloat32Array()
-	grid.resize(stride)
-	var values := PackedFloat64Array()
-	values.resize(_width * rows)
-	for y in rows:
-		for x in stride:
-			if tiles.is_empty():
-				grid[x] = _random()
-			elif (_coast or _riverlands) and kind == "water":
-				# Extend open water past the map edge so it doesn't end in a false bank.
-				var col := clampi(x - 1, 0, stride - 3)
-				var row := clampi(y - 1, 0, rows - 3)
-				grid[x] = float(tiles[row * (stride - 2) + col] == kind)
-			else:
-				var i := (y - 1) * (stride - 2) + x - 1
-				grid[x] = 1.0 if x > 0 and x < stride - 1 and i >= 0 and i < tiles.size() and tiles[i] == kind else 0.0
-		for x in _width:
-			var u := float(x) / spacing + (0.0 if tiles.is_empty() else 0.5)
-			var ix := floori(u)
-			values[y * _width + x] = lerpf(grid[ix], grid[ix + 1], u - ix)
-	return values
-
-
-func _native_base(map: Dictionary, palette: PackedColorArray) -> bool:
-	var tiles: Array = map.tiles
-	var kinds := {"magma": 1, "scoria": 2} if _ashlands else {"water": 1, "meadow": 2}
-	if _coast:
-		kinds.sand = 3
-	var cells := PackedByteArray()
-	cells.resize(tiles.size())
-	for i in tiles.size():
-		cells[i] = kinds.get(tiles[i], 0)
-	var pixels: Dictionary = Kernels.native.paint_ground(Vector2i(_width, _height), _rng,
-		map.get("biome", "valley"), cells, palette)
-	if pixels.is_empty():
-		return false
-	image = Image.create_from_data(_width, _height, false, Image.FORMAT_RGBA8, pixels.rgba)
-	water_mask = Image.create_from_data(_width, _height, false, Image.FORMAT_R8, pixels.mask)
-	_depth = pixels.depth
-	_indices = pixels.indices
-	_rng = pixels.rng
-	return true
-
-
 func _base(map: Dictionary) -> void:
 	var land := ASHLANDS if _ashlands else GRASS + EARTH + MEADOW
 	var bank := LIP if _ashlands else BANK
@@ -170,136 +118,21 @@ func _base(map: Dictionary) -> void:
 		land = PASTURE + EARTH + FLOODPLAIN
 		lake = RIVER
 
-	if Kernels.native and _native_base(map, PackedColorArray(land + bank + lake)):
-		return
-
 	var tiles: Array = map.tiles
-	# Wind stretches ash into low drifts across the underlying tile boundaries.
-	var broad := _field(119)
-	var medium := _field(39, 2 if _ashlands or _frostmere else 1)
-	var fine := _field(8, 3 if _ashlands or _frostmere else 1)
-	var shore := _field(Data.TILE, 1, tiles, "magma" if _ashlands else "water")
-	var cover := _field(Data.TILE, 1, tiles, "scoria" if _ashlands else "meadow")
-	var beach := _field(Data.TILE, 1, tiles, "sand") if _coast else PackedFloat64Array()
-	# Resolve random draws in order, then shade independent row strips.
-	var noise := PackedFloat64Array()
-	noise.resize(ceili(_width / 3.0) * _height)
-	for i in noise.size():
-		noise[i] = _random() - 0.5
-	var strips: Array[Dictionary] = []
-	strips.resize(ceili(_height / float(STRIP_HEIGHT)))
-	var paint_strip := _paint_strip.bind(strips, broad, medium, fine, shore, cover, beach, noise, land, bank, lake)
-	var task := WorkerThreadPool.add_group_task(paint_strip, strips.size())
-	WorkerThreadPool.wait_for_group_task_completion(task)
-	image = Image.create_empty(_width, _height, false, Image.FORMAT_RGBA8)
-	water_mask = Image.create_empty(_width, _height, false, Image.FORMAT_R8)
-	for part in strips:
-		var rect := Rect2i(Vector2i.ZERO, part.image.get_size())
-		image.blit_rect(part.image, rect, Vector2i(0, part.top))
-		water_mask.blit_rect(part.water, rect, Vector2i(0, part.top))
-		_depth.append_array(part.depth)
-		_indices.append_array(part.indices)
-
-
-func _paint_strip(index: int, strips: Array[Dictionary], broad: PackedFloat64Array,
-		medium: PackedFloat64Array, fine: PackedFloat64Array, shore: PackedFloat64Array,
-		cover: PackedFloat64Array, beach: PackedFloat64Array, noise: PackedFloat64Array,
-		land: Array, bank: Array, lake: Array) -> void:
-	var width := _width
-	var top := index * STRIP_HEIGHT
-	var end := mini(top + STRIP_HEIGHT, _height)
-	# Bank shading looks up to seven rows north. Recompute just that overlap.
-	var first := maxi(0, top - 7)
-	var strip := Image.create_empty(width, end - top, false, Image.FORMAT_RGBA8)
-	var mask := Image.create_empty(width, end - top, false, Image.FORMAT_R8)
-	var depth := PackedByteArray()
-	var indices := PackedByteArray()
-	depth.resize(width * (end - first))
-	indices.resize(depth.size())
-	var sample_index := first * ceili(width / 3.0)
-	var jitter := 0.0
-	for y in range(first, end):
-		var b := y / 119.0
-		var m := y / 39.0
-		var f := y / 8.0
-		var s := float(y) / Data.TILE + 0.5
-		var ib := floori(b) * width
-		var im := floori(m) * width
-		var ifine := floori(f) * width
-		var ishore := floori(s) * width
-		b -= floorf(b)
-		m -= floorf(m)
-		f -= floorf(f)
-		s -= floorf(s)
-		for x in width:
-			if x % 3 == 0:
-				jitter = noise[sample_index]
-				sample_index += 1
-			var i := (y - first) * width + x
-			var light := lerpf(broad[ib + x], broad[ib + x + width], b)
-			var patch := lerpf(medium[im + x], medium[im + x + width], m)
-			var edge := lerpf(fine[ifine + x], fine[ifine + x + width], f)
-			var water := lerpf(shore[ishore + x], shore[ishore + x + width], s)
-			var d := floori(Data.TILE * (water - 0.5) + 4 * (patch - 0.5) + 3 * (edge - 0.5) + jitter + 0.5)
-			depth[i] = d + WATERLINE
-			if y < top:
-				continue
-			var color: Color
-			if d < -2:
-				var amount := lerpf(cover[ishore + x], cover[ishore + x + width], s)
-				var shade: int
-				var palette: int
-				if _ashlands:
-					var drift := patch * 0.43 + edge * 0.57 + jitter * 0.12 - amount * 0.46
-					shade = floori(light * 4 + patch * 3 + edge * 2 + jitter * 0.75 - amount * 0.95)
-					palette = 9 if drift < 0.38 else 0
-					if drift < 0.14:
-						palette = SCORIA_OFFSET
-				else:
-					shade = floori(light * 5 + patch * 2.5 + edge * 2 + jitter)
-					var dirt := patch * 0.6 + edge * 0.4 + jitter * 0.16 < 0.42
-					palette = GRASS.size() if dirt else 0
-					if amount + patch * 0.35 + edge * 0.3 + jitter * 0.13 > 0.85:
-						palette = MEADOW_OFFSET
-					if _coast:
-						var sand := lerpf(beach[ishore + x], beach[ishore + x + width], s)
-						if sand + water + 0.36 * edge + 0.25 * patch + jitter * 0.14 > 0.72:
-							palette = SAND_OFFSET
-							shade = floori(light * 2 + patch * 3 + edge * 2 + jitter + 1.0 - 6 * water)
-				indices[i] = clampi(shade, 0, 8) + palette
-				color = land[indices[i]]
-			elif _coast:
-				if d <= 0:
-					color = SAND[1 if d < 0 else 0]
-				else:
-					var shade := floori(light * 2 + patch * 1.6 + edge + jitter * 0.35)
-					color = lake[clampi(maxi(shade, 8 - d), 0, lake.size() - 1)]
-					# Encode the shallows in the upper half so fishing silhouettes stay visible.
-					mask.set_pixel(x, y - top, Color(0.5 + minf(d, 12) / 24, 0, 0))
-			elif d <= 0:
-				color = bank[d + 2]
-			elif y >= 4 and depth[i - width * 4] <= WATERLINE:
-				color = bank[3] if depth[i - width * 2] <= WATERLINE else bank[4]
-			elif y >= 7 and depth[i - width * 7] <= WATERLINE:
-				color = bank[5]
-				if _ashlands:
-					mask.set_pixel(x, y - top, Color(0.6, 0, 0))
-			elif _ashlands:
-				# Reserve the bright end of the mask for liquid, the rest for reflected heat.
-				mask.set_pixel(x, y - top, Color(0.75 + minf(d, 12) / 48, 0, 0))
-				color = lake[0]
-			else:
-				mask.set_pixel(x, y - top, Color.WHITE)
-				var shade := floori(2.2 * light + 1.4 * patch + edge + jitter * 0.3 + 0.5)
-				color = lake[7 - d if d < 4 else shade]
-			if _ashlands and water > 0.0 and d > -11 and d <= 0:
-				mask.set_pixel(x, y - top, Color((d + 11) * 0.045, 0, 0))
-			strip.set_pixel(x, y - top, color)
-	var skip := (top - first) * width
-	strips[index] = {
-		"image": strip, "water": mask, "top": top,
-		"depth": depth.slice(skip), "indices": indices.slice(skip),
-	}
+	var kinds := {"magma": 1, "scoria": 2} if _ashlands else {"water": 1, "meadow": 2}
+	if _coast:
+		kinds.sand = 3
+	var cells := PackedByteArray()
+	cells.resize(tiles.size())
+	for i in tiles.size():
+		cells[i] = kinds.get(tiles[i], 0)
+	var pixels: Dictionary = AshKernels.paint_ground(Vector2i(_width, _height), _rng,
+		map.get("biome", "valley"), cells, PackedColorArray(land + bank + lake))
+	image = Image.create_from_data(_width, _height, false, Image.FORMAT_RGBA8, pixels.rgba)
+	water_mask = Image.create_from_data(_width, _height, false, Image.FORMAT_R8, pixels.mask)
+	_depth = pixels.depth
+	_indices = pixels.indices
+	_rng = pixels.rng
 
 
 func _rect(c: Color, x: int, y: int, w := 1, h := 1) -> void:
@@ -565,10 +398,9 @@ func paint(map: Dictionary) -> void:
 	_riverlands = Data.is_riverlands(map)
 	motes.clear()
 	_base(map)
-	if map.cols == Data.VALLEY_SIZE.x:
-		Mountains.paint(image, _indices, map, water_mask if _ashlands else null)
-		if map.has("altar"):
-			_altar_base(map.altar)
+	Mountains.paint(image, _indices, map, water_mask if _ashlands else null)
+	if map.has("altar"):
+		_altar_base(map.altar)
 	if _ashlands:
 		water_mask.generate_mipmaps()
 	_details()

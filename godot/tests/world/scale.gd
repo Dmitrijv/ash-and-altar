@@ -9,8 +9,9 @@ const World = preload("res://world/world.gd")
 
 func _initialize() -> void:
 	quit(1)
-	print("World ", Rules.VALLEY_SIZE, " native=", ClassDB.class_exists(&"AshKernels"))
 	var battle := Battle.new()
+	var size := battle.map_size
+	print("World ", size)
 	var s := battle._camp(true)
 	battle._battle(s)
 	var failed := battle.failed
@@ -45,7 +46,7 @@ func _initialize() -> void:
 
 	if "--survey" in OS.get_cmdline_user_args():
 		for region: String in Rules.REGIONS:
-			var issue := _survey(region)
+			var issue := _survey(region, size)
 			if issue:
 				printerr(region, " ", issue)
 				return
@@ -58,12 +59,12 @@ static func _report(label: String, samples: PackedInt64Array) -> void:
 		samples[floori(samples.size() * 0.95)], samples[-1]])
 
 
-static func _survey(region: String) -> String:
+static func _survey(region: String, size: Vector2i) -> String:
 	var stats := {"waves": 0, "side": 0, "delivery": {}}
 	var largest := 0
 	for i in 16:
 		var seed := 100000 + (371064 + i * 104729) % 900000
-		var s := Rules.create_game(seed, "ember", region)
+		var s := Rules.create_game(seed, "ember", region, size)
 		var map: Dictionary = s.map
 		if map.get("sites", []).size() != 2 or map.get("biome", "valley") != region:
 			return "%d missing clearings" % seed
