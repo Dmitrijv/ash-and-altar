@@ -26,7 +26,13 @@ The [bard's lute](../godot/audio/tracks/lute.ogg) is an original eight-bar tune 
 
 The [Great Boar](../godot/art/boar.png) was drawn in JavaScript. Its [grunt](../godot/audio/tracks/boar.ogg) and [impact](../godot/audio/tracks/crash.ogg) use synthesized tones and filtered noise. FFmpeg encoded the sprite strip and both cues.
 
-The [gathering poses](../godot/art/gathering.png) were drawn in JavaScript using the settler palettes. The three [axe](../godot/audio/tracks/chop.wav) strikes, three [pickaxe](../godot/audio/tracks/mine.wav) strikes and [falling tree](../godot/audio/tracks/tree-fall.ogg) were synthesized in Python with damped tones and filtered noise.
+The [gathering poses](../godot/art/gathering.png) were drawn in JavaScript using the settler palettes.
+
+The [menu sounds](../godot/audio/tracks/move.ogg) use the [Zen pack from UI SFX](https://github.com/romainsimon/uisfx/tree/9950fe66f993a6660dab9c2651dcbcd899ffd83b/packages/uisfx/sounds/zen) by Romain Simon ([CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)). The `hover`, `select`, `back` and `blocked` effects were trimmed, levelled and converted to Ogg Vorbis for movement, confirmation, back and error respectively.
+
+The five [axe](../godot/audio/tracks/chop.wav) strikes come from [Hitting tree stump with Axe](https://freesound.org/people/MioMeg/sounds/708273/) by MioMeg. The five [pickaxe](../godot/audio/tracks/mine.wav) strikes come from [Garden pickaxe hitting rock](https://freesound.org/people/Sadiquecat/sounds/855629/) by Sadiquecat. Both recordings are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each impact was trimmed to start at contact, levelled and faded out.
+
+The settlement, training, research, construction, delivery and [falling tree](../godot/audio/tracks/tree-fall.ogg) cues use original foley generated for Ash & Altar with OpenAI Sound. Python and FFmpeg handled trimming, filtering, mixing and encoding. These cues use no third-party samples.
 
 The [Woodcutter's Hut](../godot/art/woodcutters-hut.png) and [timber stack](../godot/art/timber-stack.png) are original pixel art drawn in JavaScript. The [Banished woodcutter yard](https://banished-wiki.com/wiki/File:Woodcutter_img_400.jpg) informed the arrangement of the shed, stacked timber and chopping blocks.
 

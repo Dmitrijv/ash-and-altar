@@ -14,13 +14,14 @@ const WEATHER = {
 	"gale": {"wind": 0.17, "gusts": 0.32, "rain": 0.18},
 }
 const COOLDOWN = {
+	"move": 0.09, "error": 0.28,
 	"gather": 0.28, "chop": 0.22, "mine": 0.22, "hit": 0.14, "shoot": 0.21,
 	"bow": 0.0, "hurt": 0.34, "thunder": 1.6,
 }
 const TAKES = {
 	"bow": ["bow", "bow-warm", "bow-bright"],
-	"chop": ["chop", "chop-low", "chop-high"],
-	"mine": ["mine", "mine-low", "mine-high"],
+	"chop": ["chop", "chop-low", "chop-high", "chop-soft", "chop-hard"],
+	"mine": ["mine", "mine-low", "mine-high", "mine-dull", "mine-bright"],
 }
 const CUES = [
 	"move", "confirm", "back", "error", "settle", "arrival", "dawn", "power",

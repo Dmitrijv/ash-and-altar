@@ -11,18 +11,23 @@ static func run() -> Array[String]:
 		var track := Sound.load_stream(name)
 		if name in ["bow", "chop", "mine"]:
 			var variations := track as AudioStreamRandomizer
-			if not variations or variations.streams_count != 3 \
+			var expected := 3 if name == "bow" else 5
+			if not variations or variations.streams_count != expected \
 					or variations.playback_mode != AudioStreamRandomizer.PLAYBACK_RANDOM_NO_REPEATS:
-				errors.append("Expected three non-repeating sounds for " + name)
+				errors.append("Expected %d non-repeating sounds for %s" % [expected, name])
 				continue
 			var takes: Array[AudioStream] = []
 			for i in variations.streams_count:
-				var take := variations.get_stream(i)
+				var take := variations.get_stream(i) as AudioStreamWAV
 				if not take or take.get_length() <= 0 or take in takes:
 					errors.append("Missing or repeated sound for " + name)
+				elif take.stereo or take.format != AudioStreamWAV.FORMAT_16_BITS:
+					errors.append("Expected uncompressed mono PCM for " + name)
 				takes.append(take)
 		elif not track or track.get_length() <= 0:
 			errors.append("Missing audio for " + name)
+		elif name == "move" and track.get_length() > Sound.COOLDOWN.move:
+			errors.append("Menu taps should finish before the next tap can play")
 
 	var s := Rules.create_game(471064)
 	var day := Sound.ambience(s)

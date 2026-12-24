@@ -76,6 +76,7 @@ static func run() -> Array:
 	journeys(errors)
 	placement(errors)
 	resource_targets(errors)
+	menu_sounds(errors)
 	choices(errors)
 	hud(errors)
 	food_news(errors)
@@ -954,6 +955,13 @@ static func resource_targets(errors: Array) -> void:
 		errors.append("Replanting shifted a worker to the wrong bush")
 
 
+static func menu_sounds(errors: Array) -> void:
+	var ui := Controller.new(Memory.new())
+	actions(ui, ["down", "down", "accept", "accept", "up", "accept"])
+	if ui.cues != ["move", "move", "confirm", "move", "move", "back"]:
+		errors.append("Opening settings, adjusting sound and leaving should each play one cue")
+
+
 static func choices(errors: Array) -> void:
 	var ui := Controller.new(Memory.new())
 	ui.start_fresh("warden", 42)
@@ -967,9 +975,13 @@ static func choices(errors: Array) -> void:
 	ui.action("accept")
 	if s.people.size() != 4:
 		errors.append("Altar refusal took a settler")
+	ui.cues.clear()
+	s.sounds.clear()
 	actions(ui, ["accept", "down", "down", "accept", "accept"])
 	if s.people.size() != 3 or not s.sacrificed or ui.panel != "altar" or ui.rows.size() != 2 or ui.rows[1].action != "travel":
 		errors.append("A single offering must leave travel available")
+	if "confirm" in ui.cues or s.sounds != ["altar"]:
+		errors.append("An offering should play the altar sound without a menu confirmation")
 	ui.action("back")
 	s.stock.wood = 0
 	actions(ui, ["build", "down", "accept"])

@@ -772,7 +772,9 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 	if row.issue:
 		error(row.issue)
 		return
-	cues.append("confirm")
+
+	var ui_count := cues.size()
+	var game_count: int = game.sounds.size() if game else 0
 	match row.action:
 		"load": load_journey(row.slot)
 		"delete": delete_journey()
@@ -850,3 +852,6 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"barter": resolve(Rules.barter(game, guests[tab]))
 		"sacrifice": resolve(Rules.sacrifice(game))
 		_: open(row.action)
+
+	if cues.size() == ui_count and (not game or game.sounds.size() == game_count):
+		cues.append("confirm")
