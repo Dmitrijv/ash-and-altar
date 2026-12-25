@@ -86,6 +86,12 @@ From Day 3, stay within building range of the hearth after the first minute of d
 
 If the hunter survives, meet them with **V / LT**. Enlisting takes a bed and three food. Try staying home on a fresh run. Even if the hunter falls, approach the carcass and send two idle settlers. Watch the load turn on the way home and check that 24 food arrives only at the hearth.
 
+For **A watch owed**, rescue Moss with `hunter` in a fresh Warden settlement on Large **471064**. Choose **Turn away** or let the first visit expire. Save and resume. Three days after departure, leave the hearth or Tavern approach clear during quiet daylight. Finish any other visit. Look for the bow wrapped in the old leg binding. Open the notice with **V / LT** or a click. **Decide later** and Back resume the one-day countdown.
+
+Compare three towns. With two free beds and too few workers, spend six food to take Moss and an idle sibling. With full beds, use **B / X / Square** or click **Next** to choose an idle settler by trade. Spend four timber to teach that settler, then post the archer at a Watchtower. With little food and timber reserved for a Cottage, release the debt or wait a day. Check that nobody joins and nothing is spent. Ask who came back, why, and which job or beds the next watch cost.
+
+Run `& $godot --headless --path godot --script res://tests/sim/boar.gd` for the accelerated clock and save checks. Run `& $godot --minimized --path godot --script res://tests/ui/watch.gd` for the scripted console rescue, reload and controls. Compare `return-wide`, `return-close`, `offer`, `full`, `timber`, `letter` and `posted` at both resolutions under `output/godot-captures/ui/watch/`.
+
 Start a **New Journey** at 1×. After settlement, check the first worker sets out at 2:00 and rain begins at 4:00. Defer that worker through the next dawn and check that no new group arrives. Try a farm and a fishing start. Record when you first have a dependable food supply, when you first change your plan, and any stretches spent waiting for dusk. Check that the clock pauses in menus and runs twice as fast at 2×.
 
 Check that **Leaving in 8:00** starts at the hearth. Open the traveler menu with **V** or **LT**, choose **Decide later**, save and continue. The countdown should resume where it stopped. Keep playing without answering. Check that the countdown turns coral for the last 30 seconds, the traveler moves on and another group sets out one to two days later when conditions allow.

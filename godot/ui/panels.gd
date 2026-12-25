@@ -188,6 +188,37 @@ static func beacon(c: Paint) -> void:
 		c.hint("choose", "Select", 992 - c.hint_width("choose", "Select"), 590, true)
 
 
+static func _watch(c: Paint, visitor: Dictionary) -> void:
+	var ui := c.ui
+	var s: Dictionary = ui.game
+	var name := Rules.settler_name(visitor.id)
+	var brother := Rules.settler_name(visitor.brotherId)
+	var trade := Rules.trade_name({"id": visitor.brotherId})
+	c.frame(280, 60, 720, 600)
+	c.text("A watch owed  ·  " + name, 640, 96, Paint.HEADING, Paint.CREAM, CENTER)
+	c.rule(304, 128, 672)
+	c.preview("archer", 348, 216)
+	Paint.Sprites.bound_bow(c, Vector2(396, 252), 3)
+	c.text("The old leg binding wraps a second bow.", 440, 158, Paint.BODY, Paint.MUTED)
+	c.paragraph("“Your folk stood between me and those tusks. My brother’s at the treeline. Take us both, or give me a stave. I’ll leave my bow and train one of yours.”", 440, 192, 532, Paint.BODY)
+	c.text("%s  ·  Veteran archer      +      %s  ·  %s" % [name, brother, trade], 640, 290, Paint.LABEL, Paint.CREAM, CENTER)
+	var stock := "%d food  ·  %d timber" % [floori(s.stock.food), s.stock.wood]
+	var beds := "%d/%d beds used  ·  %d free" % [Rules.occupied_beds(s), Rules.capacity(s), Rules.free_beds(s)]
+	c.text("%s      ·      %s" % [stock, beds], 640, 326, Paint.BODY, Paint.MUTED, CENTER)
+	for i in ui.rows.size():
+		var y := 358 + 60 * i
+		var cycle: bool = ui.rows[i].action == "teach" and Rules.idle(s).size() > 1
+		c.ribbon(i, 304, y, 560 if cycle else 672, 54)
+		if cycle:
+			c.hint("build", "Next", 884, y + 27, true)
+	c.hint("back", "Back", 304, 624, true)
+	var issue: String = ui.rows[ui.index].issue
+	if issue:
+		c.text(issue, 640, 624, Paint.BODY, Paint.CORAL, CENTER, 432)
+	else:
+		c.hint("choose", "Select", 976 - c.hint_width("choose", "Select"), 624, true)
+
+
 static func modal(c: Paint) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
@@ -375,6 +406,9 @@ static func modal(c: Paint) -> void:
 		"tavern": kind = "tavern"
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
+			if visitor.has("brotherId"):
+				_watch(c, visitor)
+				return
 			var name := Rules.settler_name(visitor.id)
 			kind = visitor.role if visitor.role else "visitor"
 			var spot: Vector2i = Rules.VISITOR_SPOTS[visitor.variant]
@@ -653,7 +687,7 @@ static func guide(c: Paint) -> void:
 			["Feed the camp", food],
 			hunt,
 			["Assign work", "Tap %s at a resource to send or recall a worker. Hold for options. %s opens Council. In Work or training, %s cycles settlers. Match trades for double loads or faster relic runs." % [c.key_name("accept"), c.key_name("council"), c.key_name("build")]],
-			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans need 3 food, a bed and no training slot. Tavern merchants trade once." % [c.key_name("visitor"), c.key_name("build")]],
+			["Welcome travelers", "Guests wait a day. %s to meet, %s to cycle. Auto-accept workers in Work. Veterans need 3 food, a bed and no training slot. Merchants trade once. A rescued hunter who leaves returns after three days." % [c.key_name("visitor"), c.key_name("build")]],
 			["Build altars", "Your third ability triggers Mercy and Wrath. Your hero's first upgrade unlocks an altar that echoes that ability. Overlapping echoes never stack."]
 		],
 		[

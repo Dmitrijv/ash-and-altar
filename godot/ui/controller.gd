@@ -286,12 +286,16 @@ func focus(next: int) -> void:
 
 
 func candidate() -> Dictionary:
+	if rows and rows[index].action == "teach":
+		return rows[index].pupil
 	if not rows or rows[index].action not in ["assign", "recruit"]:
 		return {}
 	return Rules.idle_person(game, candidate_id)
 
 
 func cycle_candidate() -> void:
+	if panel == "visitor" and guests[tab].has("brotherId"):
+		focus(rows.find_custom(func(row): return row.action == "teach"))
 	if panel == "cart" and rows[index].action == "dispatch" and not rows[index].issue:
 		var count := Rules.idle(game).size()
 		tab = (tab + 1) % (count * (count - 1))
@@ -312,6 +316,8 @@ func cycle_candidate() -> void:
 	if available.size() > 1:
 		var next := (available.find(current) + 1) % available.size()
 		candidate_id = available[next].id
+		if rows[index].action == "teach":
+			rows = Menus.menu(self)
 		error_time = 0
 		cues.append("move")
 
@@ -895,6 +901,8 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 			rows = Menus.menu(self)
 		"welcome", "refuse": resolve(Rules.welcome(game, guests[tab], row.action == "welcome"))
 		"enlist": resolve(Rules.enlist(game, guests[tab]))
+		"take_both", "teach", "release_debt":
+			resolve(Rules.settle_watch(game, row.visitor, row.action, row.get("pupil", {})))
 		"crop":
 			var issue := Rules.select_crop(game, farm, row.crop)
 			if issue:

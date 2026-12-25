@@ -80,7 +80,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 	elif target.kind in Rules.FORTIFICATIONS:
 		label = "%s  ·  %d / %d" % [Rules.BUILDINGS[target.kind].name, target.hp, Rules.BUILDINGS[target.kind].health]
 	elif target.kind == "visitor":
-		label = "Speak to " + (target.role if target.role in ["bard", "merchant"] else "traveler")
+		if target.has("hunter") or target.has("brotherId"):
+			label = "Speak to " + Rules.settler_name(target.id)
+		else:
+			label = "Speak to " + (target.role if target.role in ["bard", "merchant"] else "traveler")
 	elif target.kind == "lighthouse":
 		label = Rules.beacon_name(s)
 	elif target.kind == "forge":
@@ -750,6 +753,21 @@ static func menu(ui: RefCounted) -> Array:
 		"farm": return farm_choices(s, ui.farm)
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
+			if visitor.has("brotherId"):
+				var pupil := Rules.idle_person(s, ui.candidate_id)
+				var lesson := "Teach %s  ·  %s" % [pupil.name, Rules.trade_name(pupil)] if pupil else "Teach an idle settler"
+				return [
+					row("Decide later", "", {"value": departure(s)}),
+					row("Take them both", "take_both", {
+						"value": "%d food  ·  2 beds" % Rules.HOUSEHOLD_COST.food,
+						"visitor": visitor, "issue": Rules.watch_error(s, visitor, "take_both")
+					}),
+					row(lesson, "teach", {
+						"value": "%d timber" % Rules.TEACH_COST.wood, "pupil": pupil,
+						"visitor": visitor, "issue": Rules.watch_error(s, visitor, "teach", pupil)
+					}),
+					row("Release the debt", "release_debt", {"value": "Free", "visitor": visitor})
+				]
 			if visitor.role == "merchant":
 				var give := Rules.Tavern.lot(visitor.give)
 				var receive := Rules.Tavern.lot(visitor.receive)

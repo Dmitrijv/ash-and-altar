@@ -193,6 +193,19 @@ static func _schedule(s: Dictionary) -> void:
 		spawn_raid(s, wave.count, wave.get("boss", false), wave.get("positions", []), wave.get("landing", false))
 
 
+static func _visitor_origin(s: Dictionary, start: Dictionary, count: int, toward: Vector2) -> Dictionary:
+	var view := _spawn_view(s)
+	var accepts := func(x: float, y: float) -> bool:
+		if _length(x - s.hearth.x, y - s.hearth.y) < 18 * TILE:
+			return false
+		for i in count:
+			var px: float = x - i * TILE
+			if view.has_point(Vector2(px, y)) or not land(s.map, px, y):
+				return false
+		return true
+	return landmark_site(s.map, start, accepts, 0, toward)
+
+
 static func _arrive(s: Dictionary, migrants := 0) -> void:
 	# Only the approach direction draws from the shared raid and weather stream.
 	var draw := random_stream(s.rng ^ s.seed)
@@ -220,17 +233,7 @@ static func _arrive(s: Dictionary, migrants := 0) -> void:
 				roles.append("merchant")
 	var count := roles.size()
 	var toward := Vector2.from_angle(random(s) * TAU)
-	var view := _spawn_view(s)
-	# Search outward from the hearth so the entire group has a route home.
-	var accepts := func(x: float, y: float) -> bool:
-		if _length(x - s.hearth.x, y - s.hearth.y) < 18 * TILE:
-			return false
-		for i in count:
-			var px: float = x - i * TILE
-			if view.has_point(Vector2(px, y)) or not land(s.map, px, y):
-				return false
-		return true
-	var origin := landmark_site(s.map, s.hearth, accepts, 0, toward)
+	var origin := _visitor_origin(s, s.hearth, count, toward)
 	s.quietUntil = s.elapsed + QUIET_TIME
 	if not origin:
 		return
@@ -291,31 +294,60 @@ static func trigger_hunter(s: Dictionary) -> String:
 	return ""
 
 
+static func _visitor_goal(destination: Dictionary, variant: int) -> Dictionary:
+	var spot: Vector2i = VISITOR_SPOTS[variant]
+	return {"x": destination.x + spot.x, "y": destination.y + spot.y}
+
+
+static func _return_hunter(s: Dictionary, destination: Dictionary) -> void:
+	var goal := _visitor_goal(destination, 0)
+	if not land(s.map, goal.x, goal.y):
+		return
+	var origin := _visitor_origin(s, goal, 1, Vector2.ZERO)
+	if not origin:
+		return
+	var hunter := actor("visitor", origin, UNITS.archer.health)
+	hunter.id = s.watchOwed.id
+	hunter.brotherId = s.nextId
+	s.nextId += 1
+	hunter.role = "archer"
+	hunter.waiting = false
+	s.visitors.append(hunter)
+	s.erase("watchOwed")
+	s.quietUntil = s.elapsed + QUIET_TIME
+
+
 static func _travelers(s: Dictionary) -> void:
 	var inn := Tavern.find(s)
 	if inn and inn.has("song") and inn.cooldown <= 0.000001:
 		Tavern.finish_song(s, inn)
 	var earlier := Tavern.appeal(inn) * Tavern.EARLIER if s.visitorsResolved else 0
+	var destination: Dictionary = inn if inn else s.hearth
 	if s.visitors.is_empty() and not night(s) and s.clock >= 5:
 		var deadline: float = minf(DUSK, s.waves[0].time) if s.waves else DUSK
-		if s.day >= 3 and s.clock >= 60 and deadline - s.clock >= 75 and not s.map.carts.has("boar") \
+		var clear_window: bool = deadline - s.clock >= 75
+		if s.has("watchOwed") and clear_window and not crossing_tonight(s) and _event_due(s, s.watchOwed.due):
+			_return_hunter(s, destination)
+			if not s.visitors:
+				return
+		elif s.day >= 3 and s.clock >= 60 and clear_window and not s.map.carts.has("boar") \
 				and _event_due(s, 0) and distance(s.hero, s.hearth) <= BUILD_RADIUS:
 			trigger_hunter(s)
-		if _event_due(s, s.nextVisitor - earlier):
+		if not s.visitors and _event_due(s, s.nextVisitor - earlier):
 			_arrive(s)
 	if Boar.active(s):
 		return
-	var destination: Dictionary = inn if inn else s.hearth
 	for visitor in s.visitors:
 		if visitor.waiting:
 			if visitor.role == "merchant":
 				visitor.cooldown = maxf(0, visitor.cooldown - STEP)
 			continue
-		var spot: Vector2i = VISITOR_SPOTS[visitor.variant]
-		var goal := {"x": destination.x + spot.x, "y": destination.y + spot.y}
+		var goal := _visitor_goal(destination, visitor.variant)
 		visitor.waiting = walk(s.map, visitor, goal, 60 * STEP, 0)
 		if visitor.waiting and not s.has("visitorsLeaveAt"):
 			s.visitorsLeaveAt = s.elapsed + CYCLE
+			if visitor.has("brotherId"):
+				announce(s, "%s is back. The boar scar still shows." % settler_name(visitor.id), "arrival", 5)
 
 	if s.autoWelcome and s.visitors and free_beds(s) > 0:
 		for visitor in waiting(s):
@@ -326,6 +358,12 @@ static func _travelers(s: Dictionary) -> void:
 		var who := "The travelers"
 		if s.visitors.size() == 1:
 			var last: Dictionary = s.visitors[0]
+			if last.has("hunter"):
+				welcome(s, last, false)
+				return
+			if last.has("brotherId"):
+				settle_watch(s, last, "release_debt")
+				return
 			who = "The " + last.role if last.role in ["bard", "merchant"] else settler_name(last.id)
 		announce(s, who + (" moved on" if inn else " moved on after waiting a day"), "back")
 		while s.visitors:

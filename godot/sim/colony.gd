@@ -5,6 +5,9 @@ const Fishing = preload("res://sim/fishing.gd")
 const Hunting = preload("res://sim/hunting.gd")
 const Tavern = preload("res://sim/tavern.gd")
 const ENLIST_COST = {"food": 3}
+const HOUSEHOLD_COST = {"food": 6}
+const TEACH_COST = {"wood": 4}
+const WATCH_DELAY = 3 * CYCLE
 const HAUL_REACH = 12
 const AXE_INTERVAL := 1.15
 const LOCAL_WORK_RADIUS = 24 * TILE
@@ -994,7 +997,7 @@ static func repair(s: Dictionary) -> String:
 
 static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
 	s.visitors.erase(visitor)
-	if visitor.has("hunter"):
+	if visitor.has("hunter") or visitor.has("brotherId"):
 		s.erase("visitorsLeaveAt")
 		return
 	s.visitorsResolved += 1
@@ -1004,11 +1007,16 @@ static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
 
 
 static func enlist_error(s: Dictionary, visitor: Dictionary) -> String:
-	if visitor not in s.visitors or not visitor.waiting or visitor.role not in ["guard", "archer"]:
+	if visitor.has("brotherId") or visitor not in s.visitors or not visitor.waiting or visitor.role not in ["guard", "archer"]:
 		return "No veteran waiting"
 	if free_beds(s) <= 0:
 		return "Build a cottage first"
 	return missing(s, ENLIST_COST)
+
+
+static func _veteran(p: Dictionary, role: String) -> void:
+	_equip(p, role)
+	p.veteran = true
 
 
 static func enlist(s: Dictionary, visitor: Dictionary) -> String:
@@ -1017,15 +1025,14 @@ static func enlist(s: Dictionary, visitor: Dictionary) -> String:
 		return issue
 	_pay(s, ENLIST_COST)
 	var p := add_settler(s, visitor, visitor.id)
-	_equip(p, visitor.role)
-	p.veteran = true
+	_veteran(p, visitor.role)
 	announce(s, p.name + " enlisted  ·  " + UNITS[p.kind].name, "train")
 	_resolve_visit(s, visitor)
 	return ""
 
 
 static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
-	if visitor not in s.visitors or not visitor.waiting:
+	if visitor.has("brotherId") or visitor not in s.visitors or not visitor.waiting:
 		return "No traveler waiting"
 	if visitor.role in ["bard", "merchant"] and accept:
 		return "The %s is only visiting" % visitor.role
@@ -1034,10 +1041,55 @@ static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 			return "Build a cottage first"
 		var p := add_settler(s, visitor, visitor.id)
 		announce(s, p.name + " joined", "arrival")
+	elif visitor.has("hunter"):
+		s.watchOwed = {"id": visitor.id, "due": s.elapsed + WATCH_DELAY}
+		announce(s, "%s tests the binding. “I’ll come back with a sound bow.”" % settler_name(visitor.id), "back", 5)
 	elif visitor.role == "merchant":
 		announce(s, "The merchant folds the awning", "back")
 	else:
 		announce(s, "The bard packs up the lute" if visitor.role == "bard" else "The traveler heads into the wilds", "back")
+	_resolve_visit(s, visitor)
+	return ""
+
+
+static func watch_error(s: Dictionary, visitor: Dictionary, choice: String, pupil := {}) -> String:
+	if not visitor.has("brotherId") or s.visitors.size() != 1 or not is_same(s.visitors[0], visitor) or not visitor.waiting:
+		return "No watch owed"
+	match choice:
+		"take_both":
+			if free_beds(s) < 2:
+				return "Need 2 free beds · %d free" % free_beds(s)
+			return missing(s, HOUSEHOLD_COST)
+		"teach":
+			if not pupil:
+				return "Need an idle settler"
+			if not is_same(idle_person(s, pupil.get("id", -1)), pupil) or not pupil.hp:
+				return "Settler unavailable"
+			return missing(s, TEACH_COST)
+		"release_debt":
+			return ""
+	return "Unknown offer"
+
+
+static func settle_watch(s: Dictionary, visitor: Dictionary, choice: String, pupil := {}) -> String:
+	var issue := watch_error(s, visitor, choice, pupil)
+	if issue:
+		return issue
+	var name := settler_name(visitor.id)
+	match choice:
+		"take_both":
+			_pay(s, HOUSEHOLD_COST)
+			var hunter := add_settler(s, visitor, visitor.id)
+			_veteran(hunter, "archer")
+			var brother := add_settler(s, visitor, visitor.brotherId)
+			announce(s, "%s takes the watch · %s joins as a %s" % [name, brother.name, trade_name(brother).to_lower()], "train", 5)
+		"teach":
+			_pay(s, TEACH_COST)
+			_veteran(pupil, "archer")
+			effect(s, "ring", pupil, pupil, "#ffda80")
+			announce(s, "%s leaves the bow · %s is a veteran archer" % [name, pupil.name], "train", 5)
+		"release_debt":
+			announce(s, "%s shoulders both bows. “May your watch be quiet.”" % name, "back", 5)
 	_resolve_visit(s, visitor)
 	return ""
 

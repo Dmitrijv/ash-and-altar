@@ -632,6 +632,21 @@ static func _confidence_chevron(canvas: CanvasItem, feet: Vector2) -> void:
 			canvas.draw_rect(pixel.grow(border), Color("101520") if border else COLORS[step])
 
 
+static func bound_bow(canvas: CanvasItem, base: Vector2, scale_by := 1) -> void:
+	const CURVE := [0, 1, 2, 3, 3, 4, 4, 5, 5, 5, 5]
+	var ink := Color("191522")
+	canvas.draw_rect(Rect2(base + Vector2(-1, -22) * scale_by, Vector2(3, 23) * scale_by), ink)
+	canvas.draw_rect(Rect2(base + Vector2(0, -21) * scale_by, Vector2(1, 21) * scale_by), Color("dfcda0"))
+	for border: int in [1, 0]:
+		for i in 22:
+			var offset := Vector2(CURVE[mini(i, 21 - i)], i - 21)
+			var stave := Rect2(base + offset * scale_by, Vector2(2, 1) * scale_by)
+			canvas.draw_rect(stave.grow(border * scale_by), ink if border else Color("de904b"))
+	canvas.draw_rect(Rect2(base + Vector2(4, -14) * scale_by, Vector2(4, 7) * scale_by), Color("fff3cf"))
+	canvas.draw_rect(Rect2(base + Vector2(4, -11) * scale_by, Vector2(4, 2) * scale_by), Color("b45743"))
+	canvas.draw_rect(Rect2(base + Vector2(7, -9) * scale_by, Vector2(2, 5) * scale_by), Color("e6c694"))
+
+
 func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: float, run: Dictionary) -> void:
 	var kind: String = actor.kind
 	if kind == "visitor" and actor.role:
@@ -671,6 +686,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		return
 
 	var frame := actor_frame(actor, time)
+	if actor.has("brotherId"):
+		bound_bow(canvas, pos + Vector2(14, 0))
 	if actor.kind == "visitor" and actor.waiting and Tavern.guest(canvas, actor, run, pos - origin, sheet, sheet_region(row, frame)):
 		canvas.draw_set_transform(-origin)
 		return

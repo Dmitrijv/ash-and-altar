@@ -127,7 +127,9 @@ func _travelers(s: Dictionary) -> void:
 		return
 	var role: String = guests[0].role
 	var title := "1 traveler" if guests.size() == 1 else "%d travelers" % guests.size()
-	if guests[0].has("hunter"):
+	if guests[0].has("brotherId"):
+		title = Rules.settler_name(guests[0].id) + "  ·  A watch owed"
+	elif guests[0].has("hunter"):
 		title = "Hunter"
 	elif role:
 		title += "  ·  " + role.capitalize()

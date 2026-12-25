@@ -815,6 +815,16 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			if chase or not is_same(e, s.enemies[0]) or carts.has("boar") or not _boar(e):
 				return false
 			chase = true
+	if s.has("watchOwed"):
+		var watch: Variant = s.watchOwed
+		if not s.hearth or not carts.has("boar") or not _fields(watch, ["id"], ["due"]):
+			return false
+		if watch.id < 1 or watch.id >= s.nextId or ids.has(watch.id):
+			return false
+		# A blocked approach or a busy hearth can postpone a return indefinitely.
+		if watch.due < Rules.WATCH_DELAY or watch.due > s.elapsed + Rules.WATCH_DELAY + 0.000001:
+			return false
+		ids[watch.id] = true
 	var spots := {}
 	var performer_or_trader := false
 	var inn := Rules.Tavern.find(s)
@@ -824,9 +834,18 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 		if ids.has(v.id) or v.id < 1 or v.id >= s.nextId or v.get("role") not in ["", "guard", "archer", "bard", "merchant"]:
 			return false
 		if v.has("hunter"):
-			if v.hunter != true or v.role != "archer" or s.visitors.size() != 1:
+			if v.hunter != true or v.role != "archer" or s.visitors.size() != 1 or s.has("watchOwed"):
 				return false
 			if not chase and not carts.has("boar"):
+				return false
+		if v.has("brotherId"):
+			if not s.hearth or not carts.has("boar") or v.has("hunter") or s.has("watchOwed"):
+				return false
+			if s.visitors.size() != 1 or v.role != "archer" or v.variant != 0 or v.hp <= 0 or s.elapsed < Rules.WATCH_DELAY:
+				return false
+			if not _fields(v, ["brotherId"]) or v.brotherId <= v.id or v.brotherId >= s.nextId or ids.has(v.brotherId):
+				return false
+			if v.waiting != s.has("visitorsLeaveAt"):
 				return false
 		if chase and (not v.has("hunter") or v.waiting or s.has("visitorsLeaveAt")):
 			return false
@@ -849,7 +868,7 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 	if s.has("visitorsLeaveAt"):
 		if not s.visitors or not _number(s.visitorsLeaveAt):
 			return false
-		var extra := Rules.Tavern.EXTRA_STAY if inn and not spots.has(Rules.BARD_SPOT) else 0
+		var extra := Rules.Tavern.EXTRA_STAY if inn and not spots.has(Rules.BARD_SPOT) and not s.visitors[0].has("brotherId") else 0
 		if s.visitorsLeaveAt <= s.elapsed or s.visitorsLeaveAt > s.elapsed + Rules.CYCLE + extra:
 			return false
 	elif Rules.waiting(s):

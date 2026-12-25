@@ -203,7 +203,7 @@ static func lookout_report(s: Dictionary) -> Dictionary:
 	var offset := Vector2(front.x - s.hearth.x, front.y - s.hearth.y)
 	var direction: String = BEARINGS[roundi(offset.angle() / (TAU / BEARINGS.size()))]
 	var subject := "Raider" if raid else "Migrant"
-	if front.has("hunter"):
+	if front.has("hunter") or front.has("brotherId"):
 		subject = "Hunter"
 	if group.size() > 1:
 		subject += "s"
