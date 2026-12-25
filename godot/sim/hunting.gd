@@ -164,11 +164,14 @@ static func yield_food(s: Dictionary, kind := "") -> int:
 
 static func drop_kill(s: Dictionary, hunter: Dictionary, hut: Dictionary = {}) -> void:
 	var animal: Dictionary = s.wildlife[hunter.job]
-	var spot := hut if hut else hunter
-	animal.x = spot.x
-	animal.y = spot.y
-	if hut:
-		animal.food = hunter.load
+	# Interrupted deliveries stay on the rack. Only unprocessed kills drop in the field.
+	if not animal.has("food"):
+		var spot := hut if hut else hunter
+		animal.x = spot.x
+		animal.y = spot.y
+		if hut:
+			animal.food = hunter.load
+	hunter.erase("dropoff")
 	hunter.job = null
 	hunter.carrying = null
 	hunter.load = 0
@@ -194,7 +197,7 @@ static func retrieve(s: Dictionary, hunter: Dictionary, hut: Dictionary, dt: flo
 		if gap <= nearest_crab:
 			catch_site = animal
 			nearest_crab = gap
-	if not catch_site or hut_loads(s, hut).size() >= storage_capacity(s):
+	if not catch_site:
 		return false
 	catch_site.hut = hut.id
 	if catch_site.hit <= HIT_FLASH:

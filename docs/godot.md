@@ -67,7 +67,7 @@ The Ashlands have Ashroot and Cinder blooms near both starting clearings. **Fora
 
 Cinder blooms open for the first 90 seconds of each fall of cinders. Each yields four food once. Work favors open blooms within 12 tiles of the hearth. The clock and map show the time left. At closing, workers keep picked flowers and abandon unfinished trips. Transplanted blooms wait for the next fall.
 
-At 1:30, 3:30 and 5:30 each day, a magma crab can emerge in safe daylight. It needs ripe, unclaimed Ashroot within three tiles of a magma bank and within 12 tiles of the hero, hearth, campfire or Hunter's Hut. It takes ten seconds to eat the shoots. Approach to fight it before it returns to the rift. A posted hunter collects a fallen crab within the hut's daytime radius, even if the hero killed it. Each crab fills one basket with 12 food, or 16 with Smoke curing. A settler delivers the meat as usual.
+At 1:30, 3:30 and 5:30 each day, a magma crab can emerge in safe daylight. It needs ripe, unclaimed Ashroot within three tiles of a magma bank and within 12 tiles of the hero, hearth, campfire or Hunter's Hut. It takes ten seconds to eat the shoots. Approach to fight it before it returns to the rift. A posted hunter collects a fallen crab within the hut's daytime radius, even if the hero killed it. Each crab takes one slot on the meat rack and yields 12 food, or 16 with Smoke curing.
 
 ## Forward Campfire
 
@@ -143,9 +143,11 @@ At night, during raid warnings and in combat, hunters leave their kills in the f
 
 ## Hut storage
 
-Hunters and fishermen return to their own huts. Each hut has two baskets. Each holds one kill or catch, including any driftwood. After Sustainable living, research **Storekeeping** for four timber over 150 seconds to give every hut four baskets. The boat upgrade stays separate.
+Hunters and fishers return to their own huts. Each hut has two storage slots. Each holds one kill or catch, including any driftwood. After Sustainable living, research **Storekeeping** for four timber over 150 seconds to give every hut four slots. The boat upgrade stays separate.
 
-A basket at the entrance means food is waiting. Idle settlers collect it in safe daylight. They finish deliveries even after dark. Food, timber and Tavern fare count on arrival at the hearth or a Forward Campfire. A full hut pauses work until a basket comes back or storage expands.
+Each fish or cut of meat hanging on the rack represents one load awaiting pickup. Idle settlers collect food in safe daylight. If the hut fills and no settler is free or already hauling from it, the hunter or fisher delivers one load and resumes work. Loads in transit still reserve their slots. Food, timber and Tavern fare count on arrival at the hearth or a Forward Campfire.
+
+Settlers and fishers finish deliveries after dark. If a hunter must defend, rallies with the troops or is recalled, the meat returns to the rack. Watchtower kills still need a free settler.
 
 ## Developer console
 
@@ -228,7 +230,7 @@ A Small Valley starts with up to 12 deer and a Large Valley with up to 48. Two l
 
 A downed animal stays in `wildlife` until delivery. Its `hut` ID reserves the kill for the posted hunter. Adding `food` records the yield when the hunter unloads.
 
-Fishing huts keep catches and any driftwood in `fish`, keyed by basket ID. The fisherman keeps the hut ID as their job. Idle settlers can take other orders until pickup, when the animal or basket ID becomes their job. A basket stays reserved until delivery. If a hauler falls, the load becomes available at its pickup point again.
+Fishing huts keep catches and any driftwood in `fish`, keyed by catch ID. Idle settlers can take other orders until pickup. The carrier's job is the animal or catch ID until delivery. During a delivery the fisher keeps the hut ID in `fishery` and the hunter keeps their `post`. If a carrier falls, the load becomes available at its pickup point again.
 
 ## Maintaining the native game
 

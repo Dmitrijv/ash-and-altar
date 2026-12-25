@@ -87,6 +87,9 @@ static func run() -> Array[String]:
 		errors.append("Harvesting needs eight poses per settler and crop")
 	if Sprites.TIMBER_STACK.get_size() != Vector2(24 * Rules.TIMBER_BUNDLE, 26):
 		errors.append("The wood rack needs one frame per timber in a bundle")
+	var slots := Rules.storage_capacity({"tech": [Rules.Tech.STOREKEEPING]})
+	if Sprites.HUT_STORES.get_size() != Vector2(16 * slots, 28):
+		errors.append("Fish and meat racks each need one frame per load")
 	if Sprites.Fishing.BOAT.get_size() != Vector2(512, 144):
 		errors.append("Rowboat must use two layers of eight frames")
 	if Sprites.Fishing.BOAT_ENDS.get_size() != Vector2(128, 72):

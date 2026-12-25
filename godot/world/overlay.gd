@@ -452,7 +452,7 @@ func _markers() -> void:
 		var carrier: Variant = Rules.worker(_run, animal)
 		if carrier:
 			var top := 36 if carrier.hp < carrier.maxHp else 25
-			if carrier.kind == "archer":
+			if carrier.kind == "archer" and not animal.has("food"):
 				top = 41 if carrier.hp < carrier.maxHp else 35
 			_tip(carrier, top, Color("ffae85"), 4)
 		elif not animal.has("food"):
@@ -510,17 +510,15 @@ func _markers() -> void:
 			vacant = not Rules.posted_troop(_run, building, "hunter")
 		elif building.kind in ["farm", "fishery", "quarry"]:
 			vacant = building.get("amount", 1) and not Rules.worker(_run, building)
-		if building.kind in ["hunting_hut", "fishery"] and Rules.stored_food(_run, building):
-			var roof := 50 if building.kind == "hunting_hut" else (43 if building.level == 1 else 65)
-			_tip(building, roof + (8 if vacant else 0), Color("ffae85"), 4)
+		var marker_height := 28
+		if building.kind in ["hunting_hut", "fishery"]:
+			marker_height = 65 if building.kind == "fishery" and building.level == 2 else 50
+			if Rules.stored_food(_run, building):
+				_tip(building, marker_height + (8 if vacant else 0), Color("ffae85"), 4)
+		elif building.kind == "quarry":
+			marker_height = 58
 		if vacant:
-			var top: float = building.y - 28
-			if building.kind == "hunting_hut":
-				top = building.y - 50
-			elif building.kind == "fishery":
-				top = building.y - (43 if building.level == 1 else 65)
-			elif building.kind == "quarry":
-				top = building.y - 58
+			var top: float = building.y - marker_height
 			draw_rect(Rect2(building.x - 4, top, 8, 12), Color("402132"))
 			draw_rect(Rect2(building.x - 1, top + 2, 2, 5), Color("ffdd6d"))
 			draw_rect(Rect2(building.x - 1, top + 8, 2, 2), Color("ffdd6d"))

@@ -1073,7 +1073,7 @@ func _fishing() -> void:
 			stored = true
 			await _capture("fishing-stored")
 			_key(KEY_E)
-			await _capture("fishing-basket")
+			await _capture("fishing-rack")
 			_key(KEY_ESCAPE)
 	_expect(stored, "a catch waits at the hut")
 	s.hero.x = hut.x

@@ -1095,7 +1095,7 @@ static func work_targets(s: Dictionary, kinds: Array, origin: Dictionary = {}) -
 	var assigned := {}
 	for person: Dictionary in s.people:
 		if person.job:
-			assigned[person.job] = true
+			assigned[person.get("fishery", person.job)] = true
 	var start: Dictionary = origin if origin else s.hearth
 	var targets := {}
 	var gather: Array[String] = []
@@ -1365,6 +1365,27 @@ static func _choose_dropoff(s: Dictionary, p: Dictionary) -> void:
 		p.dropoff = s.buildings.find(destination)
 
 
+static func _handle_full_hut(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> bool:
+	var loads := hut_loads(s, hut)
+	if loads.size() < storage_capacity(s):
+		return false
+
+	# Settlers walking to a pickup are still idle. A load in transit will free a slot on arrival.
+	if not hunting_safe(s) or idle_person(s) or loads.any(func(cargo: Dictionary) -> bool: return worker(s, cargo) != null):
+		fall_back(s, p, dt, hut)
+		return true
+
+	var cargo: Dictionary = loads[0]
+	var pickup := {"id": cargo.id, "x": hut.x, "y": hut.y}
+	fetch_cargo(s, p, pickup, "food", cargo.food, dt)
+	if p.carrying:
+		if hut.kind == "fishery":
+			p.fishery = hut.id
+			p.erase("bank")
+		_choose_dropoff(s, p)
+	return true
+
+
 # Whole numbers mark contact after the initial windup.
 static func tool_swing(resource: String, work: float) -> float:
 	return work / (AXE_INTERVAL if resource == "wood" else 1.5) - 0.6
@@ -1492,9 +1513,7 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 	elif target.kind == "farm":
 		_farm(s, p, target, dt)
 	elif target.kind == "fishery" and p.job == target.id:
-		if target.has("fish") and target.fish.size() >= storage_capacity(s):
-			fall_back(s, p, dt, target)
-		else:
+		if not _handle_full_hut(s, p, target, dt):
 			Fishing.work(s, p, target, dt)
 	elif target.kind != "cart":
 		_haul(s, p, target, dt)

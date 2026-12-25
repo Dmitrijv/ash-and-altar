@@ -17,7 +17,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_margin, _expansion, _deliveries, _basket, _defenders]:
+	for check in [_margin, _expansion, _deliveries, _fish, _defenders]:
 		var issue: Variant = check.call()
 		if issue == null or issue:
 			errors.append("Campfire %s: %s" % [check.get_method(), issue])
@@ -123,7 +123,7 @@ static func _deliveries() -> String:
 	return ""
 
 
-static func _basket() -> String:
+static func _fish() -> String:
 	var s := _settlement()
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FISHING]
 	Fixtures.build(s, "campfire", _east(s, 8))
@@ -140,7 +140,7 @@ static func _basket() -> String:
 	var stock: Dictionary = s.stock.duplicate()
 	Rules.step(s)
 	if p.get("dropoff") != 1 or s.stock != stock or not Saves.decode_run(Saves.encode_run(s)):
-		return "basket pickup or save"
+		return "fish pickup or save"
 	for tick in 150:
 		Rules.step(s)
 		if not p.carrying:

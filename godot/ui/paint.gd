@@ -288,12 +288,10 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		if kind == "campfire":
 			frame = floori(time * 10) % 8
 			dst = Rect2(x - 96, y - 126, 192, 216)
-		elif kind == "hunting_hut":
+		elif kind in ["hunting_hut", "fishery"]:
 			dst = Rect2(x - 96, y - 111, 192, 216)
 		elif kind == "woodcutter_hut":
 			dst.position.y -= 12
-		elif kind == "fishery":
-			dst = Rect2(x - 96, y - 126, 192, 216)
 		elif kind in Rules.CROPS:
 			dst.position.y = y - 84
 		elif kind == "quarry":

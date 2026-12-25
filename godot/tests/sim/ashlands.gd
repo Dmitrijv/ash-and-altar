@@ -211,11 +211,11 @@ static func _crab() -> String:
 		if s.wildlife[id].has("food"):
 			break
 	if Rules.stored_food(s, s.buildings[1]) != Rules.Hunting.CRAB_FOOD or s.stock.food != food:
-		return "crab meat must wait in a hut basket"
+		return "crab meat must wait on the rack"
 	s.tech.append(Tech.SMOKING)
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or Rules.Hunting.yield_food(s, "crab") != 16:
-		return "lost a basket or wrong cured yield"
+		return "lost crab meat or wrong cured yield"
 	for tick in 240:
 		Rules.step(s)
 		if not s.wildlife.has(id):

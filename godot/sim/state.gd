@@ -363,6 +363,23 @@ static func night(s: Dictionary) -> bool:
 	return s.clock >= DUSK
 
 
+static func raid_imminent(s: Dictionary) -> bool:
+	if not s.waves or not s.waves[0].count:
+		return false
+	var wave: Dictionary = s.waves[0]
+	var seconds := DUSK_WARNING if wave.time == DUSK else RAID_WARNING
+	return wave.time - s.clock <= seconds
+
+
+static func raiding(s: Dictionary) -> bool:
+	# A lone crab on the bank should not halt work or delay travelers across the map.
+	return s.enemies and (s.enemies.size() > 1 or s.enemies[0].kind != "crab")
+
+
+static func hunting_safe(s: Dictionary) -> bool:
+	return not night(s) and not raiding(s) and not raid_imminent(s)
+
+
 static func weather_blend(s: Dictionary) -> float:
 	if s.weather == s.previousWeather:
 		return 1.0
@@ -479,7 +496,7 @@ static func idle(s: Dictionary) -> Array:
 
 static func worker(s: Dictionary, target: Dictionary) -> Variant:
 	for p in s.people:
-		if p.job == target.id and p.id != target.get("pusher"):
+		if (p.job == target.id and p.id != target.get("pusher")) or p.get("fishery") == target.id:
 			return p
 	return null
 
@@ -489,17 +506,24 @@ static func storage_capacity(s: Dictionary) -> int:
 
 
 static func hut_loads(s: Dictionary, hut: Dictionary) -> Array:
-	# Reserve a basket through delivery so a fallen hauler's load can be collected again.
+	# Reserve a slot through delivery so a fallen hauler's load can be collected again.
 	if hut.kind == "fishery":
 		return hut.get("fish", {}).values()
 	return s.wildlife.values().filter(func(a: Dictionary) -> bool: return a.get("hut") == hut.id and a.has("food"))
 
 
+static func waiting_loads(s: Dictionary, hut: Dictionary) -> Array:
+	var loads := hut_loads(s, hut)
+	for i in range(loads.size() - 1, -1, -1):
+		if worker(s, loads[i]):
+			loads.remove_at(i)
+	return loads
+
+
 static func stored_food(s: Dictionary, hut: Dictionary) -> int:
 	var total := 0
-	for cargo: Dictionary in hut_loads(s, hut):
-		if not worker(s, cargo):
-			total += cargo.food
+	for cargo: Dictionary in waiting_loads(s, hut):
+		total += cargo.food
 	return total
 
 

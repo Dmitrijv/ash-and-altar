@@ -589,10 +589,14 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			return false
 		if p.has("dig") and (p.dig != true or jobs.get(p.job) != "ashroot"):
 			return false
+		if p.has("fishery") and jobs.get(p.job) != "fish":
+			return false
 		if p.has("dropoff"):
 			if not _fields(p, ["dropoff"]) or p.dropoff < 0 or p.dropoff >= s.buildings.size():
 				return false
-			if p.kind != "settler" or p.carrying not in ["wood", "stone", "food", "relic"] or jobs.get(p.job) in ["fishery", "woodcutter_hut"]:
+			if p.kind != "settler" and not s.wildlife.get(p.job, {}).has("food"):
+				return false
+			if p.carrying not in ["wood", "stone", "food", "relic"] or jobs.get(p.job) in ["fishery", "woodcutter_hut"]:
 				return false
 			if not Rules.accepts_delivery(s.buildings[p.dropoff].kind, p.carrying):
 				return false
@@ -630,15 +634,17 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 				var animal: Dictionary = s.wildlife[p.job]
 				if p.carrying != "food" or not _meat(s, kind, p.load) or p.load != animal.get("food", p.load):
 					return false
-				if Rules.Hunting.needs_hunter(animal):
+				if Rules.Hunting.needs_hunter(animal) or p.kind != "settler":
 					if p.kind != "archer" or not animal.has("hut") or p.get("post") != animal.hut:
 						return false
-				elif p.kind != "settler":
-					return false
 			elif kind == "fish":
 				var hut: Dictionary = Rules.employed_at(s, p)
 				if p.carrying != "food" or p.load != hut.fish[p.job].food:
 					return false
+				if p.has("fishery"):
+					if p.fishery != hut.id or not jobs.has(hut.id):
+						return false
+					jobs.erase(hut.id)
 			elif kind == "fishery":
 				if not _fisherman(s, p):
 					return false

@@ -459,7 +459,7 @@ static func _storage() -> String:
 	s.people.resize(1)
 	s.stock.food = 100
 	if Rules.idle(s) or Rules.storage_capacity(s) != 2:
-		return "expected two baskets and no free haulers"
+		return "expected two rack slots and no free haulers"
 	for limit in [2, 4]:
 		for tick in 4800:
 			Rules.step(s)
@@ -467,13 +467,12 @@ static func _storage() -> String:
 				break
 		if Rules.hut_loads(s, hut).size() != limit or not Rules.stored_food(s, hut):
 			return "hut never filled"
-		for tick in 600:
-			Rules.step(s)
-		if fisher.has("spot") or fisher.carrying or hut.fish.size() != limit or hut.has("catches"):
-			return "full hut kept fishing or paid for a catch"
 		var saved := Saves.decode_run(Saves.encode_run(s))
 		if not saved:
 			return "could not save a full hut"
+		var error := _self_delivery(saved)
+		if error:
+			return error
 		if limit == 2:
 			s.stock.wood = 4
 			if Rules.research(s, Tech.STOREKEEPING) or s.stock.wood or Rules.storage_capacity(s) != 2:
@@ -483,8 +482,9 @@ static func _storage() -> String:
 			if Rules.storage_capacity(s) != 4 or not Rules.research(s, Tech.STOREKEEPING):
 				return "storekeeping should double storage once"
 		else:
-			saved.tech.erase(Tech.STOREKEEPING)
-			if Saves.decode_run(Saves.encode_run(saved)):
+			var invalid := s.duplicate(true)
+			invalid.tech.erase(Tech.STOREKEEPING)
+			if Saves.decode_run(Saves.encode_run(invalid)):
 				return "accepted four loads without Storekeeping"
 
 	s.people.append_array(haulers)
@@ -492,13 +492,48 @@ static func _storage() -> String:
 		p.x = hut.x
 		p.y = hut.y
 	Rules.step(s)
-	if Rules.idle(s) or not Saves.decode_run(Saves.encode_run(s)) or not Rules.stored_food(s, hut):
-		return "three haulers should claim different baskets and leave one at the hut"
+	if Rules.idle(s) or not Saves.decode_run(Saves.encode_run(s)) or Rules.waiting_loads(s, hut).size() != 1:
+		return "three haulers should leave one catch on the rack"
 	for tick in 600:
 		Rules.step(s)
 		if fisher.has("spot"):
 			return ""
-	return "the fisherman stayed idle after delivery freed a basket"
+	return "the fisherman stayed idle after delivery freed a rack slot"
+
+
+static func _self_delivery(s: Dictionary) -> String:
+	var hut: Dictionary = s.buildings[1]
+	var fisher: Dictionary = s.people[0]
+	var catch_with_timber: Dictionary = hut.fish.values()[0]
+	catch_with_timber.food = Rules.SCHOOL_FOOD
+	catch_with_timber.driftwood = true
+	var waiting := Rules.stored_food(s, hut)
+	var stock: Dictionary = s.stock.duplicate()
+	Rules.step(s)
+	if not fisher.carrying or not hut.fish.has(fisher.job) or Rules.worker(s, hut) != fisher or Rules.find_work(s, "fishery"):
+		return "the lone fisherman should take a catch and keep the hut staffed"
+	if Rules.stored_food(s, hut) != waiting - fisher.load or s.stock != stock or hut.has("catches"):
+		return "pickup duplicated or credited the catch"
+	var amount: int = fisher.load
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed:
+		return "could not save a fisherman delivering fish"
+	fisher.fishery = "wrong hut"
+	if Saves.decode_run(Saves.encode_run(s)):
+		return "accepted a fisherman returning to the wrong hut"
+	var person: Dictionary = resumed.people[0]
+	var home: Dictionary = resumed.buildings[1]
+	for tick in 600:
+		Rules.step(resumed)
+		if person.has("spot"):
+			break
+	if person.job != home.id or not person.has("spot") or person.has("fishery"):
+		return "the fisherman did not resume casting after delivery"
+	if resumed.stock.food != stock.food + amount or resumed.stock.wood != stock.wood + 2:
+		return "the fisherman should deliver fish and driftwood together"
+	if home.catches.size() != 1 or home.fish.size() != Rules.storage_capacity(s) - 1:
+		return "expected one catch delivered after reloading"
+	return ""
 
 
 static func _saved_farm() -> String:

@@ -145,14 +145,6 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 	return best
 
 
-static func raid_imminent(s: Dictionary) -> bool:
-	if not s.waves or not s.waves[0].count:
-		return false
-	var wave: Dictionary = s.waves[0]
-	var seconds := DUSK_WARNING if wave.time == DUSK else RAID_WARNING
-	return wave.time - s.clock <= seconds
-
-
 static func raid_positions(s: Dictionary) -> Array:
 	var wave: Dictionary = s.waves[0]
 	var positions: Array = wave.get("positions", [])
@@ -597,15 +589,6 @@ static func _cast_healing(s: Dictionary, priest: Dictionary, allies: Array, reac
 	return true
 
 
-static func raiding(s: Dictionary) -> bool:
-	# A lone crab on the bank should not halt work or delay travelers across the map.
-	return s.enemies and (s.enemies.size() > 1 or s.enemies[0].kind != "crab")
-
-
-static func hunting_safe(s: Dictionary) -> bool:
-	return not night(s) and not raiding(s) and not raid_imminent(s)
-
-
 static func prey_in_range(s: Dictionary, site: Dictionary) -> Array:
 	var reach := Hunting.hut_radius(s) if site.kind == "hunting_hut" else post_radius(s, "archer")
 	return s.wildlife.values().filter(func(d): return d.hp and distance(site, d) <= reach)
@@ -615,13 +598,14 @@ static func _hunt(s: Dictionary, p: Dictionary, post: Dictionary, dt: float) -> 
 	if p.attack > 0:
 		return
 	var roaming: bool = post.kind == "hunting_hut"
-	if roaming and Hunting.retrieve(s, p, post, dt):
-		return
+	if roaming:
+		if p.carrying and s.wildlife[p.job].has("food"):
+			_haul(s, p, s.wildlife[p.job], dt)
+			return
+		if _handle_full_hut(s, p, post, dt) or Hunting.retrieve(s, p, post, dt):
+			return
 	var animal: Variant = nearest(p, prey_in_range(s, post), Hunting.SPOT_RADIUS if roaming else INF)
 	if roaming:
-		if hut_loads(s, post).size() >= storage_capacity(s):
-			fall_back(s, p, dt, post)
-			return
 		if not animal:
 			Hunting.search(s, p, post, dt)
 			return

@@ -330,8 +330,8 @@ static func _hut_delivery() -> String:
 	invalid.wildlife[deer.id].food += 1
 	if Saves.decode_run(Saves.encode_run(invalid)):
 		return "accepted extra food stored at the hut"
-	if "hut" not in Menus.objective(s) or Rules.release(s, s.people[1]):
-		return "missing prompt or could not free a hauler"
+	if "haul meat" in Menus.objective(s) or Rules.release(s, s.people[1]):
+		return "a staffed hut should not require a separate hauler"
 	var loaded := Saves.decode_run(Saves.encode_run(s))
 	if not loaded:
 		return "could not resume meat stored at the hut"
@@ -356,6 +356,10 @@ static func _hut_delivery() -> String:
 static func _storage() -> String:
 	var s := _camp("hunting_hut")
 	var hut: Dictionary = s.buildings[1]
+	s.stock.stone += 1
+	var issue := Fixtures.build(s, "campfire", {"x": s.hearth.x + 8 * Rules.TILE, "y": s.hearth.y})
+	if issue:
+		return issue
 	s.people.resize(1)
 	s.people[0].x = hut.x
 	s.people[0].y = hut.y
@@ -366,13 +370,51 @@ static func _storage() -> String:
 		deer.rest = deer.graze
 	for tick in 180:
 		Rules.step(s)
+		if Rules.hut_loads(s, hut).size() == 2:
+			break
 	if Rules.stored_food(s, hut) != 2 * Rules.Hunting.FOOD or Rules.prey_in_range(s, hut).size() != 1:
-		return "the hunter should stop when both baskets are full"
+		return "the hunter should fill the rack before hauling"
+	var error := _self_delivery(s.duplicate(true))
+	if error:
+		return error
 	s.tech.append(Rules.Tech.STOREKEEPING)
 	for tick in 90:
 		Rules.step(s)
 	if Rules.stored_food(s, hut) != 3 * Rules.Hunting.FOOD or not Saves.decode_run(Saves.encode_run(s)):
 		return "the hunter did not resume after Storekeeping or the extra meat failed to save"
+	return ""
+
+
+static func _self_delivery(s: Dictionary) -> String:
+	var hut: Dictionary = s.buildings[1]
+	var hunter: Dictionary = s.people[0]
+	var food: int = s.stock.food
+	Rules.step(s)
+	if not hunter.carrying or hunter.post != hut.id or Rules.stored_food(s, hut) != Rules.Hunting.FOOD or s.stock.food != food:
+		return "the lone hunter should take one load without crediting it"
+	if Rules.waiting_loads(s, hut).size() != 1 or Rules.hut_loads(s, hut).size() != 2:
+		return "the load in transit should reserve a slot without appearing on the rack"
+	if hunter.get("dropoff") != 3:
+		return "the hunter should deliver to the closer campfire"
+	var resumed := Saves.decode_run(Saves.encode_run(s))
+	if not resumed:
+		return "could not save a hunter delivering meat"
+	for tick in 30:
+		Rules.step(s)
+	s.rallyAll = true
+	Rules.step(s)
+	if hunter.carrying or hunter.job or hunter.has("dropoff") or Rules.stored_food(s, hut) != 2 * Rules.Hunting.FOOD or s.stock.food != food:
+		return "a rally should leave both loads on the rack"
+	if not Saves.decode_run(Saves.encode_run(s)):
+		return "could not save an interrupted delivery"
+
+	var home: Dictionary = resumed.buildings[1]
+	for tick in 480:
+		Rules.step(resumed)
+		if resumed.stock.food > food and Rules.stored_food(resumed, home) == 2 * Rules.Hunting.FOOD:
+			break
+	if resumed.stock.food != food + Rules.Hunting.FOOD or Rules.stored_food(resumed, home) != 2 * Rules.Hunting.FOOD:
+		return "the hunter should deliver once and hunt the remaining deer"
 	return ""
 
 

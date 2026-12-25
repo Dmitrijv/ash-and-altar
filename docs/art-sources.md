@@ -80,13 +80,9 @@ Arrange four major landmarks at these approximate positions, connected organical
 Natural geography only. No lettering, no icons, no markers, no signs, no paths drawn on top, no structures, no characters, no frame, no divisions, no vignette, no paper.
 ```
 
-## Fishing net prompt
+## Fishing huts
 
-OpenAI's built-in image generation tool used the original [fishing hut strip](../godot/art/fishing-hut.png) as a style reference. The generated net was sampled onto a 9 × 10 grid in the hut's palette and packed into each frame at (26, 42).
-
-```text
-Make a tiny replacement detail for this game's pixel-art fishing hut. The uploaded sprite strip is for palette and style reference only. I will insert your square tile in place of the two little cyan fish at the doorway. Output ONLY the replacement detail at full bleed, an opaque 8 by 8 pixel sprite tile enlarged by nearest neighbor to fill the whole square image. Use exactly 8 columns and 8 rows of large square blocks. Each block contains a single flat color. It must read as a small rustic fishing net suspended between two top corners. Against a solid near-black brown doorway #1e141a, show a chunky woven net of warm pale flax rope with a sagging hem, a few pale golden rope highlights, and dark diamond-shaped holes. Clear simple diagonal crisscross pattern, about two diamond holes across and two down. Anchor at both upper corners; the lowest point is the middle bottom, with the bottom corners dark. Entire tile should be a simple mosaic of individual big square pixels filling the image, no gridlines or thin details. Only the net against the dark brown shadow. No building, no fish, no frame, no text, no canvas margin.
-```
+The [Fisherman's Hut](../godot/art/fishing-hut.png) and [boathouse](../godot/art/boathouse.png) were drawn in GDScript on a pixel grid, including the woven net and pennant frames. Both use the original [drying rack sheet](../godot/art/hut-stores.svg) shared with the Hunter's Hut.
 
 ## Research icons prompt
 

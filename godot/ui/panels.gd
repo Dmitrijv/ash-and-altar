@@ -98,8 +98,12 @@ static func _tavern(c: Paint, y: int) -> void:
 static func _storage(s: Dictionary, hut: Dictionary) -> String:
 	var loads := Rules.hut_loads(s, hut).size()
 	var food := Rules.stored_food(s, hut)
-	var status := "%d food waiting" % food if food or not loads else "In transit"
-	return "%d/%d baskets  ·  %s" % [loads, Rules.storage_capacity(s), status]
+	var waiting := Rules.waiting_loads(s, hut).size()
+	var kind := "Fish" if hut.kind == "fishery" else "Meat"
+	var rack := "%s rack %d/%d  ·  %d food" % [kind, waiting, Rules.storage_capacity(s), food]
+	if waiting < loads:
+		rack += "  ·  %d in transit" % (loads - waiting)
+	return rack
 
 
 static func modal(c: Paint) -> void:
@@ -209,6 +213,8 @@ static func modal(c: Paint) -> void:
 				body = "Level 2 lets you build a boat here."
 			elif choice.action == "boat":
 				body = "Fish offshore. Big fish can snap the rod."
+			elif choice.action == "release" and Rules.stored_food(s, hut):
+				body = "If no one is free, the fisher delivers once the hut fills."
 			elif Rules.is_frostmere(s.map):
 				body = "Fish bite twice as fast during snowfall."
 			elif Rules.is_riverlands(s.map):
@@ -236,6 +242,8 @@ static func modal(c: Paint) -> void:
 			body = "An archer roams for %s by day." % Menus.prey_name(s.map)
 			if Rules.is_ashlands(s.map):
 				body = "Hunts lizards and butchers fallen crabs."
+			if Rules.stored_food(s, ui.post) and Rules.posted_troop(s, ui.post, "hunter"):
+				body = "If no one is free, the hunter delivers once the hut fills."
 			totals = "Radius %d  ·  %s" % [Rules.Hunting.hut_radius(s), _storage(s, ui.post)]
 		"campfire":
 			kind = "campfire"
@@ -526,25 +534,27 @@ static func guide(c: Paint) -> void:
 	var ashlands: bool = c.ui.game and Rules.is_ashlands(c.ui.game.map)
 	var coast: bool = c.ui.game and Rules.is_coast(c.ui.game.map)
 	var explore := "Explore the valley"
-	var food := "Research Farming or Fishing. Idle settlers fetch fish from huts."
-	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, hold %s at a bush to choose Uproot. Green thumb guarantees a sapling. Replant in Build. Idle settlers haul %d food per deer from huts." % [c.key_name("accept"), Rules.Hunting.FOOD]]
+	var food := "Research Farming or Fishing."
+	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, hold %s at a bush to choose Uproot. Green thumb guarantees a sapling. Replant in Build. Each deer yields %d food." % [c.key_name("accept"), Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles fish and meat storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		explore = "Explore the rift"
 		food = "Pick Ashroot for %d food every %ds or dig it up once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
-		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. Fight one, then let a posted hunter butcher it for %d food. Leave a settler free to haul." % Rules.Hunting.CRAB_FOOD]
+		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. A posted hunter butchers each fallen crab for %d food. Hunters deliver from full huts if nobody is free." % Rules.Hunting.CRAB_FOOD]
 		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
 	elif coast:
 		explore = "Explore the coast"
-		hunt = ["Hunt the shore", "Post an archer at a tower or Hunter's Hut. Hunt seals on the beach and deer inland. Idle settlers bring home %d food per catch." % Rules.Hunting.FOOD]
+		hunt = ["Hunt the shore", "Post an archer at a tower or Hunter's Hut. Hunt seals on the beach and deer inland for %d food each. Tower kills need a free settler." % Rules.Hunting.FOOD]
 		research = ["Wreck Strand", "Gulls circle before a gale. Find planks and mussels on the map. Send a woodcutter or forager in Work. A Forward Campfire shortens the haul."]
 	elif c.ui.game and Rules.is_frostmere(c.ui.game.map):
 		explore = "Explore Frostmere"
-		food = "Research Fishing. Fish bite twice as fast in snow. Keep a settler free to haul."
+		food = "Research Fishing. Fish bite twice as fast in snow."
 	elif c.ui.game and Rules.is_riverlands(c.ui.game.map):
 		explore = "Explore the rivers"
-		food = "Research Fishing. Staff a hut on each fork. Leave a settler free to haul."
+		food = "Research Fishing. Staff a hut on each fork."
 		research = ["Three Fords", "One tower can cover the twin fords. Watch for leaping salmon or check the map. A cloudburst brings %d food per cast on the marked fork." % Rules.SALMON_FOOD]
+	if not ashlands:
+		food += " If nobody is free, hunters and fishers deliver from full huts."
 	food += " Windmill wheat grows +%d%% on two opposite sides, +%d%% on four. Eat every %ds. Two missed meals kill." % [Rules.WINDMILL_BONUS, Rules.FULL_WINDMILL_BONUS, Rules.MEAL]
 	var mouse_research := "" if c.ui.pad else " Drag the tree or scroll to pan. Shift + scroll moves sideways."
 	var sections := [

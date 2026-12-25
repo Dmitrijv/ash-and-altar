@@ -263,7 +263,8 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 static func delivered(s: Dictionary, p: Dictionary, hut: Dictionary) -> void:
 	var cargo: Dictionary = hut.fish[p.job]
 	hut.fish.erase(p.job)
-	p.job = null
+	p.job = p.get("fishery")
+	p.erase("fishery")
 	# The food trend counts actual deliveries over the last meal interval.
 	var recent: Array = hut.get("catches", [])
 	hut.catches = recent.filter(func(item): return s.elapsed - item.time < MEAL)

@@ -212,12 +212,17 @@ static func draw_site(canvas: CanvasItem, site: Dictionary, opacity: float) -> v
 
 
 static func draw_stores(canvas: CanvasItem, run: Dictionary, hut: Dictionary, dst: Rect2, opacity := 1.0) -> void:
-	if not Rules.stored_food(run, hut):
+	var waiting := Rules.waiting_loads(run, hut).size()
+	if not waiting:
 		return
-	var source := Rect2(16 if hut.kind == "hunting_hut" else 0, 0, 16, 14)
-	var scale_by := dst.size.x / CELL.x
-	var basket := Rect2(dst.position + Vector2(29, 44) * scale_by, source.size * scale_by)
-	canvas.draw_texture_rect_region(HUT_STORES, basket, source, Color(Color.WHITE, opacity))
+	var fish: bool = hut.kind == "fishery"
+	var source := Rect2(16 * (waiting - 1), 0 if fish else 14, 16, 14)
+	var offset := Vector2(35, 45 if fish else 43)
+	if dst.size.x < 0:
+		offset.x = CELL.x - offset.x - source.size.x
+	var scale_by := dst.size.y / CELL.y
+	var stores := Rect2(dst.position + offset * scale_by, source.size * scale_by)
+	canvas.draw_texture_rect_region(HUT_STORES, stores, source, Color(Color.WHITE, opacity))
 
 
 static func draw_timber(canvas: CanvasItem, dst: Rect2, amount: int, opacity := 1.0) -> void:
@@ -474,6 +479,9 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	var dst := Rect2(pos - PIVOT, CELL)
 	if kind == "shrine":
 		_spire_walls(canvas, map, building, dst, tiles, Color(Color.WHITE, opacity))
+	# Keep the rack off the slipway on east-facing banks.
+	if building.kind == "fishery" and Rules.Fishing.berth(map, building) == Rules._index(map, building.x, building.y) + 1:
+		dst.size.x = -CELL.x
 	canvas.draw_texture_rect_region(sheet, dst, sheet_region(kind, frame), Color(Color.WHITE, opacity))
 	if kind == "woodcutter_hut":
 		draw_timber(canvas, dst, building.get("amount", 0), opacity)
@@ -670,7 +678,8 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		source.position += _offsets[sheet]
 		canvas.draw_texture_rect_region(_atlas, dest, source)
 		return
-	if actor.carrying and kind == "archer":
+	var carrying_kill: bool = actor.carrying and kind == "archer" and Rules.Hunting.needs_hunter(run.wildlife[actor.job])
+	if carrying_kill:
 		var prey: String = run.wildlife[actor.job].kind
 		var shoulders := Rect2(-PIVOT + Vector2(2, -15 - frame % 2), CELL)
 		canvas.draw_set_transform(pos - origin, 0, Vector2(-facing, 1))
@@ -682,6 +691,6 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		for i in 3:
 			var chip := Vector2(16 + (i * 8 - 7) * t, -10 - (24 + i * 6) * t * (1 - t) + 6 * t)
 			canvas.draw_rect(Rect2(chip.round(), Vector2(2, 1)), Color(Color("ffcf83"), 1 - t))
-	if actor.carrying and kind != "archer":
+	if actor.carrying and not carrying_kill:
 		canvas.draw_texture_rect_region(SHEET, dest, sheet_region(actor.carrying, frame))
 	canvas.draw_set_transform(-origin)
