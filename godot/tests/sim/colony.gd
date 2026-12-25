@@ -492,7 +492,7 @@ static func _research(hero: String) -> String:
 	s.enemies.append(Rules.actor("wolf", s.hero, 43))
 	if Rules.cast(s) or not Rules.cast(s) or s.people[0].hp != (51 if hero == "ember" else 55):
 		return "power healing or cooldown"
-	if hero == "ember" and (s.enemies[0].hp != 3 or not s.buildings[1].boost):
+	if hero == "ember" and (s.enemies[0].hp != 3 or not s.hearth.boost or s.buildings[1].boost):
 		return "Overfire"
 	if hero == "warden" and s.hearth.hp != 160:
 		return "Evergreen"

@@ -9,6 +9,7 @@ const MID := Vector2(640, 360)
 const STOCK := ["wood", "stone", "food", "relic"]
 const EDGE := 16
 const BAR_HEIGHT := 48
+const GATHER_BAR_DELAY := 0.15
 const HOTBAR_GAP := 2
 const SKILL_WIDTH := 58
 const SKILL_PITCH := SKILL_WIDTH + HOTBAR_GAP
@@ -70,8 +71,33 @@ static func side_items(s: Dictionary) -> Dictionary:
 
 static func workforce(s: Dictionary) -> Dictionary:
 	var working: int = s.people.filter(func(p): return p.kind == "settler" and p.job).size()
-	var beds := "%d/%d" % [s.people.size(), Rules.capacity(s)]
+	var beds := "%d/%d" % [Rules.occupied_beds(s), Rules.capacity(s)]
 	return {"idle": str(Rules.idle(s).size()), "working": str(working), "beds": beds}
+
+
+static func bed_summary(s: Dictionary) -> String:
+	var guests := Rules.guest_beds(s)
+	return "%d settlers  ·  %d guests  ·  %d/%d beds" % [s.people.size(), guests, Rules.occupied_beds(s), Rules.capacity(s)]
+
+
+static func _crossing(c: Paint, s: Dictionary) -> void:
+	if not s.has("beacon") or s.endless:
+		return
+	var pending: Dictionary = s.beacon.pending
+	var decision: bool = s.day == Rules.NIGHTS and Rules.beacon_action(s) == "prepare"
+	if not pending and not decision and not Rules.crossing_tonight(s) and not Rules.Cart.outbound(s):
+		return
+
+	var title := Rules.beacon_objective(s)
+	if Rules.crossing_tonight(s):
+		title += "   ·   Hearth %d/%d" % [ceili(s.hearth.hp), s.hearth.maxHp]
+	var width := mini(660, ceili(c.width(title, Paint.BODY, c.pixel_font)) + 36)
+	var left := 640 - (width >> 1)
+	c.frame(left, EDGE, width, BAR_HEIGHT)
+	c.text(title, 640, EDGE + 24, Paint.BODY, Paint.GOLD, CENTER, width - 32, 0, c.pixel_font)
+	var progress: float = pending.progress / Rules.RESCUE_SECONDS if pending else s.beacon.boarding / Rules.BOARD_SECONDS
+	if progress > 0:
+		c.box(left, EDGE + BAR_HEIGHT - 3, roundf(width * progress), 3, Paint.MINT)
 
 
 static func food_trend(s: Dictionary) -> Dictionary:
@@ -283,7 +309,7 @@ static func placement(c: Paint, s: Dictionary) -> void:
 			elif not issue:
 				issue = Rules.missing(s, Rules.build_cost(kind, c.ui.free_build))
 		elif kind == "campfire":
-			label += "  ·  Up to %d tiles past the mint line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
+			label += "  ·  Up to %d tiles past the green line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
 		elif kind == "rune_tower":
 			label += "  ·  Night sight  %d  ·  Spell range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "priest", kind)]
 		elif kind in Rules.ARCHER_TOWERS or kind == "hunting_hut":
@@ -297,9 +323,9 @@ static func placement(c: Paint, s: Dictionary) -> void:
 			label += "  ·  Lures magma crabs" if Rules.Crab.shore(s.map, c.ui.cursor) else "  ·  Beyond the crabs' reach"
 		elif kind == "forge" and Rules.is_ashlands(s.map):
 			if Rules.magma_forge(s.map, c.ui.cursor):
-				label += "  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
+				label += "  ·  Magma  ·  Tools and carts +%d%%" % Rules.MAGMA_BONUS
 			else:
-				label += "  ·  Place beside magma for faster fire"
+				label += "  ·  Place beside magma for faster tools and carts"
 		elif kind == "windmill" or (kind == "farm" and Rules.windmill_for(s, c.ui.cursor)):
 			var pairs := Rules.windmill_preview(s, c.ui.cursor)
 			if pairs:
@@ -505,8 +531,8 @@ static func _interaction(c: Paint, s: Dictionary) -> Rect2:
 	var bounds := Rect2(x, y - 20, w, 40)
 	c.frame(x, y - 20, w, 40)
 	c.hint("accept", label, x + 12, y)
-	if c.ui.gather_time and is_same(c.ui.gather_target, c.ui.context.get("target")):
-		var progress := c.ui.gather_time / c.ui.GATHER_HOLD
+	if c.ui.gather_time > GATHER_BAR_DELAY and is_same(c.ui.gather_target, c.ui.context.get("target")):
+		var progress := inverse_lerp(GATHER_BAR_DELAY, c.ui.GATHER_HOLD, c.ui.gather_time)
 		c.box(x, y + 17, roundf(w * progress), 3, Paint.GOLD)
 	c.action_target(bounds, "accept")
 	return bounds
@@ -525,6 +551,7 @@ func draw(c: Paint, enemies: Array, feed: Feed) -> void:
 	c.scale_around(Vector2.ZERO, 1)
 	population(c, s)
 	clock(c, s)
+	_crossing(c, s)
 	c.scale_around(Vector2(0, 360), SIDE_SCALE)
 	var left := resources(c, s)
 	c.scale_around(Vector2.ZERO, 1)

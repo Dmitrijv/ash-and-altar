@@ -27,6 +27,8 @@ var failed := false
 var rendered := DisplayServer.get_name() != "headless"
 var region := "valley"
 var phase := "all"
+var baseline := false
+var evacuate := false
 
 @onready var tree := get_tree()
 @onready var root := tree.root
@@ -141,12 +143,16 @@ func _run() -> void:
 		region = "ashlands"
 	elif "--salt-coast" in OS.get_cmdline_user_args():
 		region = "salt_coast"
+		baseline = "--baseline" in OS.get_cmdline_user_args()
+		evacuate = "--evacuate" in OS.get_cmdline_user_args()
 	elif "--frostmere" in OS.get_cmdline_user_args():
 		region = "frostmere"
 	elif "--riverlands" in OS.get_cmdline_user_args():
 		region = "riverlands"
 	if region != "valley":
 		captures = captures.path_join(region)
+	if evacuate or baseline:
+		captures = captures.path_join("evacuation" if evacuate else "baseline")
 	if rendered:
 		DirAccess.make_dir_recursive_absolute(captures)
 		AudioServer.set_bus_mute(0, true)
@@ -282,8 +288,145 @@ func _survive() -> void:
 	_expect(ui.game.map.get("biome", "valley") == region, "resume in the selected region")
 	_expect(ui.speed == 1 and app.overlay.key_name("council") == "L1", "1x with shape prompts")
 	await _campaign()
-	if not failed:
+	if not failed and not baseline:
 		await _finish()
+
+
+func _walk_to(target: Dictionary) -> void:
+	var s: Dictionary = ui.game
+	var hero: Dictionary = s.hero
+	var path := Rules._route(s.map, Rules._index(s.map, hero.x, hero.y), Rules._index(s.map, target.x, target.y))
+	path.reverse()
+	path.append(target)
+	for point: Dictionary in path:
+		for i in 12:
+			if Rules.distance(hero, point) < 5:
+				break
+			var direction := Vector2(point.x - hero.x, point.y - hero.y).normalized()
+			_axis(JOY_AXIS_LEFT_X, direction.x)
+			_axis(JOY_AXIS_LEFT_Y, direction.y)
+			_tick(1, 0.04)
+		_expect(Rules.distance(hero, point) < 5, "walk to %s" % [point])
+		if failed:
+			return
+	_axis(JOY_AXIS_LEFT_X, 0)
+	_axis(JOY_AXIS_LEFT_Y, 0)
+
+
+func _move_cursor(pos: Dictionary) -> void:
+	_expect(ui.panel == "place", "start placing")
+	if failed:
+		return
+	for i in roundi(absf(pos.x - ui.cursor.x) / Rules.TILE):
+		_pad([RIGHT if pos.x > ui.cursor.x else JOY_BUTTON_DPAD_LEFT])
+	for i in roundi(absf(pos.y - ui.cursor.y) / Rules.TILE):
+		_pad([DOWN if pos.y > ui.cursor.y else UP])
+	_expect(ui.cursor.x == pos.x and ui.cursor.y == pos.y, "select campfire site")
+
+
+func _wait_for_cart() -> void:
+	_expect(not ui.panel and not Rules.Cart.outbound(ui.game).is_empty(), "dispatch lighthouse cart")
+	for i in 900:
+		if failed or not Rules.Cart.outbound(ui.game):
+			return
+		_tick()
+	_expect(false, "deliver lighthouse cart")
+
+
+func _prepare_coast(day: int) -> void:
+	var s: Dictionary = ui.game
+	if day in [5, 8]:
+		_pad([X, DOWN, DOWN, A, A])
+		_wait_for_building("house")
+	if day == 8:
+		_pad([X, DOWN, DOWN, A, A])
+		_wait_for_building("house")
+		_pad([LB, UP])
+		if Rules.waiting(s):
+			_pad([UP])
+		_pad([A, B])
+		_expect(s.autoWelcome, "welcome reinforcements")
+	if day == 5:
+		for pos: Dictionary in Rules.SaltCoast.campfire_chain(s.map, s.hearth, s.beacon.cell):
+			_pad([X, DOWN, DOWN, RIGHT, A])
+			_move_cursor(pos)
+			_pad([A])
+			_wait_for_building("campfire")
+			print("Campfire ", pos)
+	if day == 15:
+		_walk_to(s.buildings[3])
+		_pad([A, A, A, A])
+		_expect(Rules.free_troops(s, "archer").size() == 2, "leave two more archers guarding the hearth")
+		_walk_to(s.buildings[5])
+		for i in mini(3, Rules.idle(s).size()):
+			_pad([A, A])
+		_expect(Rules.free_troops(s, "guard").size() >= 2, "leave guards at the hearth")
+
+	if day in [5, 6, 11, 15]:
+		_walk_to(Rules.beacon_position(s))
+		if day == 5:
+			_pad([A])
+			await _shot("restore", "beacon")
+			_pad([A])
+			_wait_for_cart()
+			_wait_for_building("lighthouse")
+			_expect(not Rules.beacon_lit(s), "restored tower needs a relic")
+			_pad([A])
+			await _shot("relic", "beacon")
+			_pad([A])
+			_wait_for_cart()
+			_expect(Rules.beacon_lit(s), "light the beacon on delivery")
+		_pad([A])
+		await _shot("lighthouse-%d" % day, "beacon")
+		_pad([A])
+		if day == 15:
+			await _shot("decision", "evacuation")
+			_expect(ui.index == 0, "decide later by default")
+			var stock: Dictionary = s.stock.duplicate()
+			_pad([B])
+			_expect(ui.panel == "beacon" and not s.beacon.committed and s.stock == stock, "cancel evacuation")
+			_pad([A, DOWN, A])
+			_expect(s.beacon.committed and not ui.panel, "confirm evacuation")
+			print("Committed at ", snappedf(s.clock, 0.1), "s, stock ", s.stock)
+			return
+		_expect(not ui.panel and s.beacon.pending.get("wood") == 6, "guide without gale discount")
+		if failed:
+			return
+		var before: int = s.beacon.rescued
+		_tick(101)
+		_expect(s.beacon.rescued == before + 1 and not s.beacon.pending, "finish rescue")
+		print(Rules.FAMILIES[before], " on Day ", day, " at ", snappedf(s.clock, 0.1),
+				"s, stock ", s.stock, " beds ", Rules.capacity(s) - Rules.free_beds(s), "/", Rules.capacity(s))
+		await _shot("family-%d" % s.beacon.rescued)
+		_walk_to(s.hearth)
+
+	if day in [4, 5, 6, 7]:
+		_pad([LB, DOWN, A])
+		if day <= 5:
+			_pad([LB, DOWN, DOWN, A])
+		if day == 4:
+			_pad([LB, DOWN, A])
+		_expect(not ui.panel, "send workers for the crossing")
+
+
+func _defend(s: Dictionary) -> void:
+	if not s.enemies or not Rules.nearest(s.hero, s.enemies, 130):
+		return
+	if not s.hero.cooldown and Rules.nearest(s.hero, s.enemies, Rules.hero_data(s).range):
+		_pad([RT])
+	var skills := []
+	if s.hero.charge == Rules.ULTIMATE_KILLS:
+		skills.append(Y)
+	if not s.hero.skillTwo:
+		skills.append(A)
+	if not s.hero.skillOne:
+		skills.append(X)
+	if skills:
+		_axis(JOY_AXIS_TRIGGER_LEFT, 1)
+		_pad(skills)
+		_axis(JOY_AXIS_TRIGGER_LEFT, 0)
+	if not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
+		_pad([Y])
 
 
 func _campaign() -> void:
@@ -326,13 +469,27 @@ func _campaign() -> void:
 	var dawn := 1
 	var leaving := false
 	var departed := false
-	for i in 3700:
+	var boats := 0
+	var coast := region == "salt_coast" and not baseline
+	if coast:
+		_expect(Rules.distance(s.hearth, s.map.sites[0]) == 0, "settle the first clearing")
+		_walk_to(s.buildings[2])
+		_pad([A, DOWN, DOWN, A])
+		_expect(not ui.panel and not Rules.posted_troop(s, s.buildings[2], "deck").is_empty(), "staff the Watchtower")
+		_walk_to(s.hearth)
+	for i in 5600:
 		# Keep every 30 Hz step and autosave, drawing only the last frame of each interval.
-		for frame in 9:
+		for frame in (1 if not baseline and s.enemies else 9):
 			app.clock.advance(ui, 0.1)
 		_tick()
 		if s.status != "playing" or failed:
 			break
+		if evacuate and s.beacon.departed > boats:
+			boats = s.beacon.departed
+			print(boats, " away at dusk +", snappedf(s.clock - Rules.DUSK, 0.1), "s")
+			await _shot("boat-%d" % boats)
+			if boats == 3:
+				_walk_to(s.hearth)
 		if not leaving and s.has("visitorsLeaveAt") and s.visitorsLeaveAt - s.elapsed <= 30:
 			leaving = true
 			await _shot("last-call")
@@ -341,18 +498,31 @@ func _campaign() -> void:
 			await _shot("departure")
 		if s.day != dawn:
 			dawn = s.day
-			print("Day ", dawn, " hearth ", s.hearth.hp, " settlers ", s.people.size())
+			print("Day ", dawn, " hearth ", s.hearth.hp, " settlers ", s.people.size(), " stock ", s.stock)
 			if dawn == 2:
 				await _shot("dawn")
 			if region == "salt_coast" and not Rules.worker(s, s.buildings[1]) and Rules.idle_person(s):
 				_pad([LB, A])
-			if dawn in [2, 3, 5]:
+			if dawn == 2:
 				_pad([X, UP, UP, A, A])
 				_wait_for_building("forge")
-				if dawn == 2:
-					await _shot("forge")
-				if dawn < 5:
-					_pad([LB, DOWN, DOWN, A, LB, DOWN, A])
+				await _shot("forge")
+				if evacuate:
+					_pad([LB, DOWN, DOWN, DOWN, DOWN, A])
+			if dawn == 3:
+				_pad([X, DOWN, RIGHT, A, A])
+				_wait_for_building("barracks")
+			if dawn in [2, 3]:
+				_pad([LB, DOWN, DOWN, A, LB, DOWN, A])
+			if not evacuate and not baseline and dawn == 4:
+				_walk_to(s.buildings[5])
+				_pad([A, A, A, A])
+				_expect(Rules.free_troops(s, "guard").size() == 2, "train two guards")
+				_walk_to(s.hearth)
+			if evacuate:
+				await _prepare_coast(dawn)
+				if failed:
+					return
 		if Rules.raid_imminent(s):
 			var label := "day-raid" if s.waves[0].time < Rules.DUSK else "night-raid"
 			if not encounters.has(label):
@@ -366,32 +536,35 @@ func _campaign() -> void:
 				_expect(s.day == (15 if kind == "brute" else 3), "first " + kind)
 				encounters[kind] = true
 				await _shot("king" if kind == "brute" else kind)
-		if s.enemies and Rules.nearest(s.hero, s.enemies, 130):
-			if not s.hero.cooldown and Rules.nearest(s.hero, s.enemies, Rules.hero_data(s).range):
-				_pad([RT])
-			var skills := []
-			if s.hero.charge == Rules.ULTIMATE_KILLS:
-				skills.append(Y)
-			if not s.hero.skillTwo:
-				skills.append(A)
-			if not s.hero.skillOne:
-				skills.append(X)
-			if skills:
-				_axis(JOY_AXIS_TRIGGER_LEFT, 1)
-				_pad(skills)
-				_axis(JOY_AXIS_TRIGGER_LEFT, 0)
-			if not s.hero.power and Rules.nearest(s.hero, s.enemies, 110):
-				_pad([Y])
+		_defend(s)
 		if s.weather != first and not weather.has(s.weather) and Rules.weather_blend(s) == 1:
 			weather[s.weather] = true
 			await _shot(s.weather)
 		if i % 40 == 0:
 			await tree.process_frame
+	if baseline:
+		await _shot("outcome", "lost")
+		_expect(s.day == 6 and absf(s.elapsed - 2847.133333) < 0.001 and s.rng == 418755060, "undefended coast loss")
+		_pad([A])
+		await _wait_for_journey()
+		_expect(not ui.game.hearth and ui.game.seed == s.seed and ui.game.hero.kind == s.hero.kind
+				and ui.game.beacon.cell == s.beacon.cell and not ui.game.beacon.rescued
+				and Rules.is_coast(ui.game.map) and Rules.map_size(ui.game.map) == Rules.LARGE_MAP, "retry the coast")
+		if not failed:
+			print("Coast defeat and Retry checked.")
+		tree.quit(int(failed))
+		return
 	await _shot("outcome", "won")
+	if coast:
+		print("Day 16 hearth ", s.hearth.hp, " settlers ", s.people.size(), " losses ", s.losses, " stock ", s.stock)
 	_expect(departed and s.visitorsResolved >= 4, "unanswered travelers leave and later groups arrive")
 	var expected := Rules.forecasts(s.map).size() - 1
-	_expect(encounters.size() == 5 and weather.size() == expected and s.day == 16,
-			"see every forecast, survive 15 nights and defeat the King")
+	_expect(weather.size() == expected and s.day == 16, "see every forecast and survive 15 nights")
+	if evacuate:
+		_expect(encounters.size() == 4 and not encounters.has("brute") and s.beacon.departed == 3,
+				"three boats away and no Hollow King")
+	else:
+		_expect(encounters.size() == 5 and encounters.has("brute"), "defeat the King")
 
 
 func _finish() -> void:
@@ -399,6 +572,20 @@ func _finish() -> void:
 	_pad([A, MENU])
 	var endless: Dictionary = app.platform.load_game()
 	_expect(endless.endless and endless.status == "playing" and endless.day == day, "endless save")
+	if evacuate:
+		_expect(Rules.beacon_lit(endless) and endless.beacon.departed == 3 and not Rules.guest_beds(endless),
+				"keep the light and release all beds")
+		_pad([MENU])
+		for i in 2500:
+			app.clock.advance(ui, 0.1)
+			if ui.game.day > day or ui.panel:
+				break
+			_defend(ui.game)
+		_expect(ui.game.day == 17 and not ui.panel and ui.game.beacon == endless.beacon,
+				"next endless raid without another crossing or prompt")
+		if failed:
+			return
+		_pad([MENU])
 	_keys([KEY_DOWN, KEY_ENTER])
 	await _shot("guide", "guide")
 	_keys([KEY_ESCAPE, KEY_UP, KEY_UP, KEY_ENTER])

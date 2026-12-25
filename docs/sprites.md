@@ -65,6 +65,10 @@ The [fish school sheet](../godot/art/fish-schools.svg) uses 14 × 8 cells with p
 
 Minnows dart along Valley and Riverlands banks. Shiners leap in open Valley water and trout in the river. Perch and grayling use both depths in their respective regions. On Salt Coast look for sand lance along the beach, mackerel offshore and herring in both. Frostmere has sticklebacks at the bank, cisco offshore and char throughout. The big fin has a pale ridged back inland and a tall pointed silhouette at sea.
 
+## Beacon Point
+
+[crossing.svg](../godot/art/crossing.svg) uses three rows of six 64 × 72 cells with pivot (32, 54). The first row contains the ruin, tower, jetty, hull, front rail and map marker. The second holds the sails, two pennant frames, adult front and back and a tintable coat. The third holds the child front and back, cloak, satchel and two boots. [Crossing](../godot/world/crossing.gd) seats passengers between hull and rail, tints their clothes by household and moves each walker along the pier using the rescue or boarding clock.
+
 ## Woodcutter's Hut, Lumber Mill and Quarry
 
 The [Woodcutter's Hut](../godot/art/woodcutters-hut.png) uses eight 64 × 72 frames at five per second. Its world pivot is (32, 46), placing the fence at the front of the Cottage-sized site. Keep the empty rack and yard inside the middle 48 pixels. The [timber stack](../godot/art/timber-stack.png) overlays the rack at (32, 29). Its six 24 × 26 frames show one through six logs.

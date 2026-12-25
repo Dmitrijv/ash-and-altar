@@ -933,8 +933,9 @@ func _gather() -> void:
 	await _capture("gather-close")
 	var prompt := _target("action", "accept")
 	_mouse_button(prompt, true)
-	for tick in 2:
-		app.frame(0.1)
+	app.frame(0.1)
+	await _capture("gather-tap")
+	app.frame(0.1)
 	await _capture("gather-hold")
 	for tick in 2:
 		app.frame(0.1)

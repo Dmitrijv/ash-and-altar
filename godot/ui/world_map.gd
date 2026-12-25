@@ -17,7 +17,7 @@ const POSITIONS := {
 const FEATURES := {
 	"valley": "Hunt deer in the woods and sow wheat before the rains.",
 	"frostmere": "Guard three crossings. Fish bite twice as fast during snowfall.",
-	"salt_coast": "Hunt seals along the beach. Gales wash fresh supplies ashore.",
+	"salt_coast": "Wreck Strand  ·  Fight the King or evacuate three families.",
 	"ashlands": "Cross the magma rift and gather blooms in a shower of cinders.",
 	"riverlands": "Hold the twin fords or fish the salmon run from the meadow.",
 }
@@ -109,6 +109,8 @@ static func _footer(c: Paint, next: String, travel: bool) -> void:
 		return
 
 	var warning := "You lose this settlement and its stock." if s.hearth else "You cannot return to this map."
+	if Rules.guest_beds(s):
+		warning = "Leave your settlement, stock and guests behind."
 	c.text("One-way trip  ·  %s Start Day 1 with four new settlers." % warning, 640, 580, Paint.BODY, Paint.CORAL, CENTER)
 	var carry := "Keep your hero and completed research."
 	if s.sacrificed:

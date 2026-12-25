@@ -103,7 +103,7 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 		return not has_perch
 	if not s.hearth or not map.carts is Dictionary:
 		return false
-	if not map.carts.has("cart") and not map.carts.has("provisions") and not map.carts.has("boar"):
+	if not map.carts.has("cart") and not map.carts.has("provisions") and not map.carts.has("boar") and not Rules.Cart.outbound(s):
 		return false
 	for id: String in map.carts:
 		var cart: Variant = map.carts[id]
@@ -115,6 +115,11 @@ static func _carts(s: Dictionary, jobs: Dictionary, has_perch: bool) -> bool:
 			return false
 		if cart.has("pusher") and (not _fields(cart, ["pusher"]) or cart.pusher < 1):
 			return false
+		if id in Rules.Cart.OUTBOUND:
+			if not s.has("beacon") or not cart.has("pusher") or not cart.has("rolled"):
+				return false
+			if not cart.has("trail") and Rules.distance(cart, s.hearth) > 0:
+				return false
 		if id == "boar" and not cart.has("rolled"):
 			return false
 		if cart.has("rolled"):
@@ -245,6 +250,9 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 	if valley.has("altar") and (not _position(valley.altar, valley) or Rules.distance(valley.altar, s.altar) != 0):
 		return false
 	if Rules.center(s.altar.x) != s.altar.x or Rules.center(s.altar.y) != s.altar.y or not Rules.land(valley, s.altar.x, s.altar.y):
+		return false
+	# Footprint checks below also run for walls and unfinished construction.
+	if s.has("beacon") and (not coast or not _fields(s.beacon, ["cell"]) or not Rules.SaltCoast.valid_beacon(valley, s.beacon.cell)):
 		return false
 	for wave: Dictionary in s.waves:
 		if not wave.has("positions"):
@@ -431,6 +439,97 @@ static func _construction(s: Dictionary, jobs: Dictionary) -> bool:
 			jobs[id] = "construction"
 		s.sites[id] = site
 	return true
+
+
+static func _lighthouse(s: Dictionary) -> bool:
+	var pos := Rules.beacon_position(s)
+	var base := Rules.site_rect(pos)
+	if base.intersects(Rules.site_rect(s.altar)) or s.map.nodeByCell[s.beacon.cell] != -1:
+		return false
+	for cart in s.map.get("carts", {}).values():
+		if not cart.has("rolled") and Rules.distance(cart, pos) < Rules.TILE:
+			return false
+	var found := false
+	for b in s.buildings + s.sites.values():
+		if b.kind != "lighthouse":
+			if base.intersects(Rules.site_rect(b)):
+				return false
+			continue
+		if found or Rules.distance(pos, b) != 0 or b.get("level", 1) != 1 or not Rules.in_build_range(s.buildings, pos):
+			return false
+		found = true
+	return true
+
+
+static func _crossing_waves(s: Dictionary) -> bool:
+	var expected := Rules.crossing_waves().filter(func(w): return w.time > s.clock + 0.000001)
+	for wave: Dictionary in s.waves:
+		if wave.has("consoleSize") and not wave.has("landing"):
+			continue
+		if not expected or wave.get("boss", false):
+			return false
+		var next: Dictionary = expected.pop_front()
+		if wave.time != next.time or wave.count != next.count or wave.get("landing") != next.get("landing"):
+			return false
+	for enemy: Dictionary in s.enemies:
+		if enemy.kind == "brute":
+			return false
+		if enemy.has("landing") and (s.clock < Rules.DUSK or enemy.landing != true or enemy.kind == "boar"):
+			return false
+	return not expected
+
+
+static func _crossing(s: Dictionary) -> bool:
+	if not s.has("beacon") or not s.beacon.get("committed", false) or s.day != Rules.NIGHTS:
+		for item in s.waves + s.enemies:
+			if item.has("landing"):
+				return false
+	if not s.has("beacon"):
+		# Existing v2 coasts remain classic journeys, even if they have built on the point.
+		return not (s.buildings + s.sites.values()).any(func(b): return b.kind == "lighthouse")
+	var light: Dictionary = s.beacon
+	if not _fields(light, ["rescued", "departed"], ["boarding"]) or not light.get("committed") is bool:
+		return false
+	if not light.get("pending") is Dictionary or not _lighthouse(s):
+		return false
+	var built := Rules.beacon_built(s)
+	if not light.get_or_add("lit", built) is bool or (light.lit and not built):
+		return false
+	var cart := Rules.Cart.outbound(s)
+	if cart:
+		if light.lit or Rules.beacon_site(s) or Rules._orders_closed(s):
+			return false
+		if (cart.id == "beacon_relic") != built or (s.map.carts.has("supplies") and s.map.carts.has("beacon_relic")):
+			return false
+		if not Rules.in_build_range(s.buildings, Rules.beacon_position(s)):
+			return false
+	if light.rescued < 0 or light.rescued + int(not light.pending.is_empty()) > Rules.beacon_signals(s):
+		return false
+	if (light.rescued or light.pending) and not Rules.beacon_lit(s):
+		return false
+	if light.departed < 0 or light.departed > light.rescued or Rules.free_beds(s) < 0:
+		return false
+	if light.pending:
+		var boat: Dictionary = light.pending
+		if Rules._orders_closed(s) or not _fields(boat, ["wood"], ["progress"]):
+			return false
+		if boat.wood not in [Rules.GALE_FUEL, Rules.PILOT_FUEL] or boat.progress < 0 or boat.progress >= Rules.RESCUE_SECONDS:
+			return false
+	if not light.committed:
+		return not light.boarding and not light.departed
+	if s.day < Rules.NIGHTS or light.rescued != Rules.FAMILIES.size() or light.boarding < 0 or light.boarding >= Rules.BOARD_SECONDS:
+		return false
+	if light.departed == light.rescued and light.boarding:
+		return false
+	if s.day > Rules.NIGHTS:
+		return light.departed == light.rescued and (s.endless or s.status == "won")
+	if s.endless or s.status == "won" or s.clock < 0 or s.clock > Rules.CYCLE or not _crossing_waves(s):
+		return false
+	if light.departed and s.clock + 0.000001 < Rules._boarding_start(light.departed - 1) + Rules.BOARD_SECONDS:
+		return false
+	if s.clock >= Rules.CYCLE and light.departed < light.rescued:
+		return false
+	return light.boarding <= maxf(0, s.clock - Rules._boarding_start(light.departed)) + 0.000001
 
 
 static func _water_cells(map: Dictionary, cells: Array) -> bool:
@@ -886,7 +985,7 @@ static func _restore(s: Variant) -> bool:
 	s.sounds = []
 	s.news = []
 	var jobs := {}
-	return _research(s) and _valley(s, jobs) and _construction(s, jobs) and _wildlife(s, jobs) and _population(s, jobs)
+	return _research(s) and _valley(s, jobs) and _construction(s, jobs) and _wildlife(s, jobs) and _population(s, jobs) and _crossing(s)
 
 
 static func _parse(text: String) -> Variant:

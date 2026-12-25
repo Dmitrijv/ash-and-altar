@@ -19,7 +19,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_unlocks, _ponds, _big_fish, _schools, _bank, _boat, _storage, _saved_farm]:
+	for check in [_unlocks, _placement, _ponds, _big_fish, _schools, _bank, _boat, _storage, _saved_farm]:
 		var error: String = check.call()
 		if error:
 			errors.append("Fishing " + check.get_method() + "  " + error)
@@ -58,7 +58,7 @@ static func _unlocks() -> String:
 	for i in 180:
 		Rules.step(s)
 	var dry := Rules.suggested_site(s, "tower")
-	if Rules.build(s, "fishery", dry) != "Build beside water" or s.stock.wood != stock.wood:
+	if Rules.build(s, "fishery", dry) != "Build within 2 tiles of water" or s.stock.wood != stock.wood:
 		return "inland placement or charge"
 	var water := Rules.cell_center(s.map, Fish.berth(s.map, site))
 	if Rules.build(s, "fishery", water) != "Find dry land" or not Rules.locked(s, "farm"):
@@ -75,6 +75,30 @@ static func _unlocks() -> String:
 	s.stock.wood = Rules.BOAT_COST.wood * 2
 	if Rules.improve_hut(s, hut, true) or not Rules.improve_hut(s, hut, true) or s.stock.wood != Rules.BOAT_COST.wood:
 		return "duplicate boat charge"
+	return ""
+
+
+static func _placement() -> String:
+	var map := {"cols": 7, "rows": 3, "tiles": []}
+	map.tiles.resize(map.cols * map.rows)
+	map.tiles.fill("grass")
+	var hut := Rules.cell_center(map, 10)
+	map.tiles[7] = "water"
+	if Fish.berth(map, hut) >= 0:
+		return "allowed a hut three tiles from water"
+	map.tiles[8] = "water"
+	if Fish.landing(map, hut) != {"bank": 9, "spot": 8}:
+		return "missing bank one tile beyond the hut"
+	map.tiles[11] = "water"
+	if Fish.berth(map, hut) != 11:
+		return "a farther dock displaced adjacent water"
+	map.tiles[11] = "grass"
+	map.tiles[9] = "mountain"
+	if Fish.berth(map, hut) >= 0:
+		return "reached water through a mountain"
+	map.tiles[2] = "water"
+	if Fish.landing(map, hut) != {"bank": 3, "spot": 2}:
+		return "missing bank around a corner"
 	return ""
 
 

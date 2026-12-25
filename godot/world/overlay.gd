@@ -4,6 +4,7 @@ const Rules = preload("res://sim/rules.gd")
 const CombatArt = preload("combat_art.gd")
 const Sprites = preload("sprites.gd")
 const Carts = preload("carts.gd")
+const Crossing = preload("crossing.gd")
 const Terrain = preload("terrain.gd")
 const ARROW := preload("res://art/arrow.svg")
 const ARROW_GRAVITY := 600.0
@@ -300,6 +301,8 @@ func _effects() -> void:
 		var start := Vector2(fx.x, fx.y)
 		var end := Vector2(fx.endX, fx.endY)
 		match fx.kind:
+			"ashore", "departure":
+				Crossing.voyage(self, _run, fx.kind, start, f, _time)
 			"salvage":
 				Carts.unload(self, start, end, f, c)
 			"catch":
@@ -587,6 +590,8 @@ func _draw() -> void:
 	draw_set_transform(-_origin)
 	if _run.hero.kind == "cantor":
 		_toll()
+	if _run.has("beacon"):
+		Crossing.traffic(self, _run, Rect2(_origin, _screen.size), _time)
 	CombatArt.fields(self, _run.hero, _run.elapsed, _glow, _run.get("remainder", 0.0))
 	_effects()
 	if not _ui.panel:

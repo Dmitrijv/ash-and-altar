@@ -2,7 +2,7 @@ extends Node2D
 
 const Rules = preload("res://sim/rules.gd")
 const TILE = Rules.TILE
-const MINT := Color("a1ffda")
+const GREEN := Color("93ed88")
 const GOLD := Color("ffcd69")
 
 var _kind := ""
@@ -74,23 +74,23 @@ func _boundary(area: Dictionary, color: Color) -> void:
 	for point: Vector2i in area:
 		if not _coverage.has_point(point):
 			continue
-		draw_rect(Rect2(Vector2(point) - Vector2.ONE * half, Vector2.ONE * TILE), Color(color, 0.1))
+		draw_rect(Rect2(Vector2(point) - Vector2.ONE * half, Vector2.ONE * TILE), Color(color, 0.03))
 		for side: Vector2i in [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]:
 			var neighbor := point + side * TILE
 			if neighbor in area or neighbor in _area:
 				continue
 			var edge := Vector2(point + side * half)
 			var tangent := Vector2(-side.y, side.x) * half
-			draw_line(edge - tangent, edge + tangent, Color("122124bb"), 4)
+			draw_line(edge - tangent, edge + tangent, Color("12212440"), 4)
 			draw_line(edge - tangent, edge + tangent, color, 2)
 
 
 func _draw() -> void:
-	_boundary(_extra, GOLD)
-	_boundary(_area, MINT)
+	_boundary(_extra, Color(GOLD, 0.55))
+	_boundary(_area, Color(GREEN, 0.55))
 	for point: Vector2i in _valid:
 		if not _valid[point] or not _coverage.has_point(point):
 			continue
 		var center := Vector2(point)
-		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), Color("0d302bc0"))
-		draw_rect(Rect2(center - Vector2.ONE, Vector2(2, 2)), MINT)
+		draw_rect(Rect2(center - Vector2(2, 2), Vector2(4, 4)), Color("0d302b33"))
+		draw_rect(Rect2(center - Vector2.ONE, Vector2(2, 2)), Color(GREEN, 0.35))

@@ -15,9 +15,9 @@ const CONSOLE_COMMANDS = {
 }
 
 
-static func tabs(panel: String) -> Array:
+static func tabs(panel: String, game: Dictionary = {}) -> Array:
 	if panel == "guide":
-		return GUIDE_TABS
+		return GUIDE_TABS + ["Crossing"] if game.has("beacon") else GUIDE_TABS
 	return BUILD_TABS if panel == "build" else TABS
 
 
@@ -30,12 +30,14 @@ static func nearby(s: Dictionary) -> Dictionary:
 	var cart_reach: float = Rules.Cart.REACH
 	for cart in s.map.get("carts", {}).values():
 		var distance := Rules.distance(s.hero, cart)
-		if cart.amount and distance <= cart_reach:
+		if cart.id not in Rules.Cart.OUTBOUND and cart.amount and distance <= cart_reach:
 			target = cart
 			cart_reach = distance
 	if not target:
 		var buildings: Array = s.buildings + s.sites.values()
 		var sites: Array = [s.altar] + buildings
+		if Rules.beacon_near(s) and not Rules.beacon_built(s) and not Rules.beacon_site(s):
+			sites.append(Rules.beacon_position(s))
 		for b in buildings:
 			if b.kind == "mill":
 				sites.append({"x": b.x + Rules.TILE, "y": b.y, "building": b})
@@ -79,8 +81,10 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = "%s  ·  %d / %d" % [Rules.BUILDINGS[target.kind].name, target.hp, Rules.BUILDINGS[target.kind].health]
 	elif target.kind == "visitor":
 		label = "Speak to " + (target.role if target.role in ["bard", "merchant"] else "traveler")
-	elif target.kind == "forge" and Rules.magma_forge(s.map, target):
-		label = "Sun Forge  ·  Magma  ·  Fires %d%% faster" % Rules.MAGMA_HASTE
+	elif target.kind == "lighthouse":
+		label = Rules.beacon_name(s)
+	elif target.kind == "forge":
+		label = "Sun Forge  ·  Tools and carts +%d%%" % Rules.forge_bonus(s.map, target)
 	elif target.kind == "cart":
 		label = Rules.Cart.LOADS[target.id].name
 	elif target.kind in ["mill", "woodcutter_hut"]:
@@ -199,7 +203,7 @@ static func objective(s: Dictionary) -> String:
 				return "Research Farming or Hunting"
 			return "Research Sustainable living  ·  Open Council to farm or hunt"
 		if Rules.Tech.FISHING in s.tech:
-			return "Build a Fisherman's Hut beside water"
+			return "Build a Fisherman's Hut within 2 tiles of water"
 		if Rules.Tech.SUSTAINABLE_LIVING in s.tech:
 			return "Research Farming or Fishing"
 		return "Research Sustainable living  ·  Open Council to farm or fish"
@@ -211,6 +215,8 @@ static func objective(s: Dictionary) -> String:
 				return "Build an Archery Range to train a hunter"
 			return "Train or recall an archer for the Hunter's Hut"
 		return "Assign a farmer in Work" if ashlands else "Assign a farmer or fisherman in Work"
+	if s.has("beacon") and s.day < Rules.NIGHTS and not s.beacon.pending and Rules.beacon_signals(s) > s.beacon.rescued:
+		return Rules.beacon_objective(s)
 	if not s.buildings.any(func(b): return b.kind in Rules.TOWERS):
 		return "Build a Watchtower to see farther at night"
 	if not s.tech and not s.hearth.has("research"):
@@ -270,8 +276,9 @@ static func _building(s: Dictionary, kind: String, section: String, prey: String
 		"hunting_hut": detail = detail % ("lizards, rams and fallen crabs" if Rules.is_ashlands(s.map) else prey)
 		"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
 		"forge":
+			detail = detail % Rules.FORGE_BONUS
 			if Rules.is_ashlands(s.map):
-				detail += " Build beside magma to fire %d%% faster." % Rules.MAGMA_HASTE
+				detail += " Beside magma, +%d%%." % Rules.MAGMA_BONUS
 		"chapel": detail = detail % Rules.troop_limit(s, "priest")
 		"house": detail = detail % Rules.cottage_beds(s)
 		"mill": detail = detail % Rules.Tech.NODES[Rules.Tech.MILLING].bonus
@@ -459,7 +466,9 @@ static func roster(s: Dictionary) -> Array:
 						role = "Timber to hut"
 				_: role = Rules.RESOURCES[job.kind].name
 		var issue := ""
-		if job and job.kind == "cart" and job.has("trail"):
+		if job and job.kind == "cart" and job.id in Rules.Cart.OUTBOUND:
+			role += " · To lighthouse" if job.has("trail") else " · Loading"
+		elif job and job.kind == "cart" and job.has("trail"):
 			issue = "Pushing cart home" if person.id == job.pusher else "Pulling cart home"
 		elif dropoff == "campfire":
 			issue = "Delivering to the campfire"
@@ -759,7 +768,7 @@ static func menu(ui: RefCounted) -> Array:
 			var automatic: bool = s.autoWelcome and not visitor.role
 			var choices := [
 				row("Welcome as a " + Rules.trade_name(visitor).to_lower(), "welcome", {
-					"issue": "No beds. Build a cottage." if s.people.size() >= Rules.capacity(s) else ""
+					"issue": "No beds. Build a cottage." if Rules.free_beds(s) < 1 else ""
 				}),
 				row("Turn away", "refuse"), row("Resume" if automatic else "Decide later", "", {"value": departure(s)})
 			]
@@ -783,6 +792,19 @@ static func menu(ui: RefCounted) -> Array:
 				send.name = "Send %s & %s" % [send.puller.name, send.pusher.name]
 			return [row("Leave the boar" if ui.cart.id == "boar" else "Leave the cart", ""), send]
 		"tower", "hunting_hut", "campfire": return post_choices(s, ui.post)
+		"beacon":
+			var command := Rules.beacon_action(s)
+			var choices := []
+			if command:
+				var labels := {"restore": "Send supply cart", "light": "Send relic cart", "guide": "Guide boat in", "prepare": "Prepare evacuation"}
+				var action := "evacuation" if command == "prepare" else "beacon_order"
+				choices.append(row(labels[command], action, {"order": command, "issue": Rules.beacon_issue(s)}))
+			choices.append(row("Leave the lighthouse", ""))
+			return choices
+		"evacuation":
+			return [row("Decide later", ""), row("Commit to evacuation", "beacon_order", {
+				"order": "prepare", "issue": Rules.beacon_issue(s)
+			})]
 		"altar":
 			var choices := [row("Leave in peace", ""), row("World map", "travel")]
 			if not s.hearth or s.sacrificed:

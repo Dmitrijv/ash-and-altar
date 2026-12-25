@@ -241,9 +241,15 @@ static func _route(map: Dictionary, start: int, end: int, mode := Travel.ALLY) -
 
 
 static func _hearth_paths(s: Dictionary) -> Dictionary:
-	if s.has("raidPaths"):
-		return s.raidPaths
-	var home := _index(s.map, s.hearth.x, s.hearth.y)
+	return _raid_paths(s, false)
+
+
+static func _raid_paths(s: Dictionary, landing: bool) -> Dictionary:
+	if not s.has("raidPaths"):
+		s.raidPaths = {}
+	var home: int = s.beacon.cell if landing else _index(s.map, s.hearth.x, s.hearth.y)
+	if s.raidPaths.has(home):
+		return s.raidPaths[home]
 	# BREACH plans through every structure. Keep the terrain mask intact
 	# so a destroyed bridge closes its crossing on the next search.
 	var open: PackedByteArray = s.map.routeMask
@@ -251,14 +257,14 @@ static func _hearth_paths(s: Dictionary) -> Dictionary:
 		open = open.duplicate()
 		for cell: int in s.map.structures:
 			open[cell] = 1
-	s.raidPaths = AshKernels.hearth_paths(open, s.map.cols, home)
-	return s.raidPaths
+	s.raidPaths[home] = AshKernels.hearth_paths(open, s.map.cols, home)
+	return s.raidPaths[home]
 
 
-static func _prepare_march(s: Dictionary, positions: Array) -> void:
+static func _prepare_march(s: Dictionary, positions: Array, landing := false) -> void:
 	# Check one line per warning tick. Walking still decides the actual target
 	# and handles any unchecked ranks after a late reroute or reload.
-	var paths := _hearth_paths(s)
+	var paths := _raid_paths(s, landing)
 	if not is_same(paths.get("formation"), positions):
 		paths.formation = positions
 		paths.checked = 0
@@ -266,20 +272,21 @@ static func _prepare_march(s: Dictionary, positions: Array) -> void:
 	if paths.checked < positions.size():
 		var p: Dictionary = positions[paths.checked]
 		var cell := _index(s.map, p.x, p.y)
-		paths.lines[cell] = {"x": p.x, "y": p.y, "direct": _clear(s.map, p, s.hearth, Travel.BREACH)}
+		var goal: Dictionary = cell_center(s.map, s.beacon.cell) if landing else s.hearth
+		paths.lines[cell] = {"x": p.x, "y": p.y, "direct": _clear(s.map, p, goal, Travel.BREACH)}
 		paths.checked += 1
 
 
-static func _direct(map: Dictionary, a: Dictionary, goal: Dictionary, raid: Dictionary, mode: Travel) -> bool:
-	if raid.has("raidPaths") and is_same(goal, raid.hearth) and raid.raidPaths.has("lines"):
-		var line: Variant = raid.raidPaths.lines.get(_index(map, a.x, a.y))
+static func _direct(map: Dictionary, a: Dictionary, goal: Dictionary, paths: Dictionary, mode: Travel) -> bool:
+	if paths.has("lines"):
+		var line: Variant = paths.lines.get(_index(map, a.x, a.y))
 		if line and line.x == a.x and line.y == a.y:
 			return line.direct
 	return _clear(map, a, goal, mode)
 
 
-static func _hearth_route(map: Dictionary, cell: int, distances: PackedInt32Array) -> Array:
-	# Walk downhill in the attacker's search order. Reversing the hearth's
+static func _raid_route(map: Dictionary, cell: int, distances: PackedInt32Array) -> Array:
+	# Walk downhill in the attacker's search order. Reversing the target's
 	# parent chain would choose different paths on equal-length detours.
 	if cell < 0 or distances[cell] < 0:
 		return []
@@ -321,10 +328,13 @@ static func walk(map: Dictionary, a: Dictionary, goal: Dictionary, stride: float
 	if a.get("dest", -1) != end or stuck:
 		a.dest = end
 		a.erase("blocked")
-		if not stuck and _direct(map, a, goal, raid, mode):
+		var landing: bool = raid and goal.get("kind") == "lighthouse"
+		var objective: bool = raid and (landing or is_same(goal, raid.hearth)) and map.has("generator")
+		var paths: Dictionary = raid.raidPaths.get(end, {}) if objective and raid.has("raidPaths") else {}
+		if not stuck and _direct(map, a, goal, paths, mode):
 			a.path = []
-		elif raid and is_same(goal, raid.hearth) and map.has("generator"):
-			a.path = _hearth_route(map, _index(map, a.x, a.y), _hearth_paths(raid).distances)
+		elif objective:
+			a.path = _raid_route(map, _index(map, a.x, a.y), _raid_paths(raid, landing).distances)
 		else:
 			var start := _index(map, a.x, a.y)
 			a.path = _route(map, start, end, mode)

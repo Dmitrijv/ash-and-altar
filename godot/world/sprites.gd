@@ -490,8 +490,10 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	if kind == "shrine":
 		_spire_walls(canvas, map, building, dst, tiles, Color(Color.WHITE, opacity))
 	# Keep the rack off the slipway on east-facing banks.
-	if building.kind == "fishery" and Rules.Fishing.berth(map, building) == Rules._index(map, building.x, building.y) + 1:
-		dst.size.x = -CELL.x
+	if building.kind == "fishery":
+		var dock := Rules.Fishing.landing(map, building)
+		if dock and dock.spot == dock.bank + 1:
+			dst.size.x = -CELL.x
 	canvas.draw_texture_rect_region(sheet, dst, sheet_region(kind, frame), Color(Color.WHITE, opacity))
 	if kind == "woodcutter_hut":
 		draw_timber(canvas, dst, building.get("amount", 0), opacity)

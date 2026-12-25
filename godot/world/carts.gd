@@ -159,6 +159,7 @@ static func _end_view(c: CanvasItem, id: String, dir: Vector2, rolled: float, ti
 static func draw(c: CanvasItem, cart: Dictionary, worker: Variant, origin: Vector2, time: float, opacity: float) -> void:
 	var pos := Vector2(cart.x, cart.y).round() - origin
 	var dir := Vector2.LEFT
+	var cargo: String = "cart" if cart.id == "supplies" else cart.id
 	var tint := Color(Color.WHITE, opacity)
 	if worker:
 		dir = heading(cart, worker)
@@ -167,10 +168,10 @@ static func draw(c: CanvasItem, cart: Dictionary, worker: Variant, origin: Vecto
 		pos.y += _bounce(cart)
 	if dir.y:
 		c.draw_set_transform(pos)
-		_end_view(c, cart.id, dir, cart.rolled, tint)
+		_end_view(c, cargo, dir, cart.rolled, tint)
 	else:
 		c.draw_set_transform(pos, 0, Vector2(-dir.x, 1))
-		_body(c, cart.id, worker != null, tint)
+		_body(c, cargo, worker != null, tint)
 		if worker:
 			_wheel(c, -cart.rolled / 9.0, opacity)
 	var glint := Color("f5ffc2", opacity * (0.5 + 0.5 * sin(time * 4)))

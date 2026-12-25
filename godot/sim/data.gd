@@ -33,7 +33,8 @@ const TOWER_RANGE_BONUS = 60
 const RUNE_TOWER_RANGE_BONUS = 4 * TILE
 const RUNE_TOWER_MANA_DISCOUNT = 40
 const TOWER_SIGHT = 216
-const MAGMA_HASTE = 50
+const FORGE_BONUS = 25
+const MAGMA_BONUS = 50
 const POST_RADIUS = 60
 const CONFIDENCE = 25
 const DECK_HEIGHT = 26
@@ -117,6 +118,7 @@ const TIMBER_BUNDLE := 6
 
 const BUILDINGS = {
 	"fire": {"name": "Hearth", "cost": {}},
+	"lighthouse": {"name": "Lighthouse", "cost": {"wood": 8, "stone": 4}},
 	"farm": {
 		"name": "Plantation", "cost": {"wood": 5},
 		"text": "One farmer grows %s food every %ds. Choose wheat, rye or cabbage on the plot.",
@@ -127,7 +129,7 @@ const BUILDINGS = {
 	},
 	"fishery": {
 		"name": "Fisherman's Hut", "cost": {"wood": 5},
-		"text": "Build on a dry bank. Fishers unload here. Idle settlers collect the catch.",
+		"text": "Build within 2 tiles of water. Idle settlers collect the catch here.",
 	},
 	"hunting_hut": {
 		"name": "Hunter's Hut", "cost": {"wood": 5},
@@ -212,8 +214,7 @@ const BUILDINGS = {
 	},
 	"forge": {
 		"name": "Sun Forge", "cost": {"wood": 6, "stone": 5},
-		"text": "Launches bursts of flame that scorch groups.",
-		"range": 98, "damage": 20, "delay": 1.6,
+		"text": "Better tools speed building, chopping, mining and carts by %d%% town-wide.",
 	},
 	"briar_altar": {
 		"name": "Briar Altar", "cost": {"wood": 6, "stone": 4},

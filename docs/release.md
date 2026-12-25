@@ -4,7 +4,11 @@ Follow the [Windows export and install checks](godot.md#verification-and-release
 
 ## Journey compatibility
 
-**All players with pre-update journeys must start a new journey, including players in endless mode.** The game ignores previous journey files and leaves them on disk. Settings carry over.
+**The Last Crossing keeps v2 journeys and settings.** Existing Salt Coast maps without a lighthouse keep the Hollow King campaign. Start a fresh Salt Coast map or travel there through the Old Altar to play the optional evacuation. Leaving a region ends its local rescue effort. Retrying creates a fresh map from the arrival seed and unlocks.
+
+Completed lighthouses from earlier v2 saves stay lit. Repairs already underway can finish, then need a relic cart. New repairs start when the supply cart arrives. Existing Sun Forges switch from attacks to tool production. Their bonuses do not stack, and new settlements may build one.
+
+The earlier map-size update retired v1 journeys, including endless settlements. Those files remain on disk. Players with only v1 saves must start a new journey.
 
 On **New Journey**, choose **Large** (240 × 160 tiles, the default) or **Small** (120 × 80) before confirming a hero. Each journey keeps its size through saves, retries and altar travel. Both sizes use `ash-altar.run.<slot>.v2.json` in the same profile.
 

@@ -5,11 +5,24 @@ const ROW_SPEED = 56.0
 const SNAP_PAUSE = 0.75
 
 
+static func landing(map: Dictionary, hut: Dictionary) -> Dictionary:
+	var origin := _index(map, hut.x, hut.y)
+	if origin < 0:
+		return {}
+	var banks := neighbors(map, origin)
+	# Check the hut first so existing boats keep their original berth on reload.
+	banks.push_front(origin)
+	for bank in banks:
+		if not walkable(map.tiles[bank]):
+			continue
+		for spot in neighbors(map, bank):
+			if map.tiles[spot] == "water":
+				return {"bank": bank, "spot": spot}
+	return {}
+
+
 static func berth(map: Dictionary, hut: Dictionary) -> int:
-	for cell in neighbors(map, _index(map, hut.x, hut.y)):
-		if map.tiles[cell] == "water":
-			return cell
-	return -1
+	return landing(map, hut).get("spot", -1)
 
 
 static func update_schools(s: Dictionary) -> void:
@@ -49,7 +62,7 @@ static func school_reserved(s: Dictionary, spot: int) -> bool:
 	return false
 
 
-static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, dock: int, lake: PackedInt32Array) -> void:
+static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, dock: Dictionary, lake: PackedInt32Array) -> void:
 	var banks := []
 	var schools := []
 	var salmon := []
@@ -82,16 +95,14 @@ static func _shore(s: Dictionary, p: Dictionary, hut: Dictionary, dock: int, lak
 					schools.append(choice)
 				else:
 					banks.append(choice)
-	if not salmon and dock in run and not school_reserved(s, dock):
-		p.bank = _index(s.map, hut.x, hut.y)
-		p.spot = dock
+	if not salmon and dock.spot in run and not school_reserved(s, dock.spot):
+		p.merge(dock, true)
 		return
 	var choices: Array = schools if schools else banks
 	if salmon:
 		choices = salmon
 	if not choices:
-		# On a single usable bank, the hut's own waterline is always reachable.
-		choices.append({"bank": _index(s.map, hut.x, hut.y), "spot": dock})
+		choices.append(dock)
 	p.merge(choices[floori(random(s) * choices.size())], true)
 
 
@@ -211,10 +222,10 @@ static func work(s: Dictionary, p: Dictionary, hut: Dictionary, dt: float) -> vo
 		var boat: bool = hut.get("boat", false)
 		if boat and not walk(s.map, p, hut, speed * dt):
 			return
-		var dock := berth(s.map, hut)
-		var lake := _paths(s.map, dock, -1, true)
+		var dock := landing(s.map, hut)
+		var lake := _paths(s.map, dock.spot, -1, true)
 		if boat:
-			_launch(s, p, dock, lake)
+			_launch(s, p, dock.spot, lake)
 		else:
 			_shore(s, p, hut, dock, lake)
 	if p.has("voyage"):

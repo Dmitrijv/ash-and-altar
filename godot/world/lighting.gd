@@ -2,6 +2,7 @@ extends ColorRect
 
 const Rules = preload("res://sim/rules.gd")
 const Wind = preload("wind.gd")
+const Crossing = preload("crossing.gd")
 const Streets = preload("streets.gd")
 const LIGHTING := preload("lighting.gdshader")
 # Noise threshold, shadow opacity and firelight boost under each sky.
@@ -80,6 +81,11 @@ func illuminate(s: Dictionary, view: Rect2, time: float, dark: float) -> void:
 	var flicker := sin(time * 8) * 2 + sin(time * 19) * 1.2
 	var glow := Rect2()
 	for b in s.buildings + [s.altar]:
+		if b.kind == "lighthouse":
+			# The lens illuminates the pier without granting combat sight.
+			if Rules.beacon_lit(s) and halos.size() < 96 and view.grow(145).has_point(Vector2(b.x, b.y)):
+				halos.append(Vector4(b.x - origin.x, b.y - origin.y - Crossing.LAMP_HEIGHT, 64 + flicker, 0.18 + dark * 0.7))
+			continue
 		var fire: bool = b.kind == "fire"
 		var magic: bool = b.kind in ["shrine", "altar"]
 		var x: float = b.x - origin.x

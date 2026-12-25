@@ -51,6 +51,18 @@ The first wreck starts with six timber and the mussel bed beside it holds eight 
 
 The first gale is due four minutes after settlement. Gulls circle the wrecks and the map shows all three pairs of sites 30 seconds before a gale is due. Raids and other events can delay it. A gale refills unclaimed sites and leaves active jobs alone. Supplies stay until gathered.
 
+### The Last Crossing
+
+On a new coast, find the lighthouse on the local map. Extend building reach with completed Forward Campfires. In daylight, use **E / A / Cross** at the ruin to send two idle settlers from the hearth with 8 timber and 4 stone. On delivery, a builder starts 30 seconds of restoration work. The tower occupies one walkable tile and gives no extra building reach or sight.
+
+Use the finished tower to send a second cart with one relic and two idle settlers. The beacon lights on delivery. Use **Work → Haul relic** to stock the hearth. You can follow either cart on the map or release either hauler in People to recall the cart and recover its cargo.
+
+The net makers signal in the first gale or by Day 2, the shipwrights on Day 6 and the pilots on Day 11. Guide them in order through Day 14. Each boat reserves two beds and costs 12 food and 6 timber, reduced to 2 timber during a gale. Keep the hero, a guard or an archer within four tiles for 20 safe daylight seconds. Guests do no work and eat no more meals.
+
+With all three families ashore, confirm **Prepare evacuation** before the Day 15 dusk warning, six minutes after dawn at 1×. It costs 8 timber, 4 stone and 24 food. Leaving the decision open keeps the Hollow King fight. At the warning, an unfinished rescue returns its stock and beds. Sheltered families release their beds on victory.
+
+If you commit, 14 raiders march on the landing at dusk and 14 on the hearth 35 seconds later. Each skiff needs 12 seconds of escort with no living raider within three tiles. Boarding opens at 0, 30 and 60 seconds. Interrupted boarding keeps its progress. Get all three away within 90 seconds and finish the fight. Either victory lets you continue the same settlement in endless play.
+
 ## Riverlands
 
 On Three Fords, a posted archer in a Watchtower between the twin crossings can cover both approaches. The wider meadow by the third ford has room for a Fisherman's Hut on each fork. Research Fishing and leave a settler free to collect the catch.
@@ -59,7 +71,7 @@ The first cloudburst is due four minutes after settlement. Leaping salmon and or
 
 ## The Ashlands
 
-In the Ashlands, basalt crossings link the banks of the Ember Rift. The Ember's Sun Forge fires 50% faster when any side of its base touches magma. This stacks with Overfire.
+Fire craft unlocks one Sun Forge for the Ember. Its tools speed up construction, woodcutting, stone mining and cart travel by 25% across the settlement. In the Ashlands, basalt crossings link the banks of the Ember Rift. The forge bonus rises to 50% if a side of its base touches magma.
 
 Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting marks ash lizards and rams on the map. Both yield five food, or eight with Smoke curing at pickup. Rams favor scoria. When cinders start falling and every minute they continue, one missing lizard can emerge near the hero in safe daylight.
 
@@ -73,9 +85,9 @@ At 1:30, 3:30 and 5:30 each day, a magma crab can emerge in safe daylight. It ne
 
 Open **Build** after lighting the hearth. Move up or down between sections and left or right between icons. Use **C / M**, the shoulder buttons or the tab names to switch between Buildings and Fortifications. An exclamation mark means the building is unavailable. Focus it to see why.
 
-Choose a site to see the mint outline of the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.
+Choose a site to see the green outline of the current building area. Dots mark valid sites for the selected building. The Quarry can still go beside any mountain.
 
-Place a Forward Campfire on one open tile inside the mint outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot.
+Place a Forward Campfire on one open tile inside the green outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot.
 
 Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Woodcutter's Hut or a Lumber Mill. Only deliveries to the mill earn extra timber. Cart crews still return to the hearth.
 
@@ -199,6 +211,8 @@ The game saves each journey separately in `%APPDATA%\Godot\app_userdata\Ash and 
 **Continue** resumes the most recently saved playable journey. **Load Journey** lists saves newest first. Deletion defaults to Cancel. Defeat closes only the active journey. Pre-update journeys, including endless runs, require a fresh start. The game ignores those files and preserves settings.
 
 [Saves](../godot/platform/saves.gd) validates the version and the pair of dimensions in `map.cols` and `map.rows`. Loading restores the selected terrain, announced raid positions, next arrival and weather deadlines, the optional `quietUntil` deadline after events or combat, and partial mill bonuses in `offcuts` (hundredths of a timber). The map's `biome` is `ashlands`, `salt_coast`, `frostmere` or `riverlands`. Maps without this field use the Valley.
+
+Fresh Salt Coast journeys include a `beacon` record with the base cell, light status, families rescued, pending boat and paid fuel, commitment, departures and boarding progress. The two outbound carts use the same crew, position and trail records as other carts. Construction uses ordinary site and building records. Landing waves and their raiders carry `landing: true`. Earlier v2 maps without the record retain their existing campaign and footprints. A completed lighthouse in a v2 journey that predates relic deliveries stays lit.
 
 The `arrival` record stores the map number, the number of completed projects carried over at arrival and whether the Night Spire was already unlocked. Keep completed projects in learning order for retries.
 

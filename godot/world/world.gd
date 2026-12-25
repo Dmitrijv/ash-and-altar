@@ -4,6 +4,7 @@ const Rules = preload("res://sim/rules.gd")
 const CombatArt = preload("combat_art.gd")
 const Terrain = preload("terrain.gd")
 const Carts = preload("carts.gd")
+const Crossing = preload("crossing.gd")
 const Sprites = preload("sprites.gd")
 const Streets = preload("streets.gd")
 const Fishing = preload("fishing.gd")
@@ -223,7 +224,7 @@ static func _obscures(object: Dictionary, cells: Dictionary[Vector2i, Array]) ->
 	var cell := Vector2i(floori(x / FADE_CELL), floori(object.y / FADE_CELL))
 	if not cells.has(cell):
 		return false
-	var reach := 31 if object.kind == "mill" else 20
+	var reach := 31 if object.kind in ["mill", "lighthouse"] else 20
 	var height := FADE_HEIGHT
 	if object.kind in Rules.FORTIFICATIONS:
 		height = 27 if object.kind in Rules.GATES else 20
@@ -245,8 +246,9 @@ static func _obscures(object: Dictionary, cells: Dictionary[Vector2i, Array]) ->
 
 func _in_view(a: Dictionary) -> bool:
 	var left := 44 if a.kind == "mill" else 36
+	var bottom := Crossing.TOWER_HEIGHT if a.kind == "lighthouse" else 71.0
 	return a.x > view.position.x - left and a.x < view.end.x + 36 \
-		and a.y > view.position.y - Rules.TILE and a.y < view.end.y + 71
+		and a.y > view.position.y - Rules.TILE and a.y < view.end.y + bottom
 
 
 func _draw_ground() -> void:
@@ -282,8 +284,14 @@ func _draw() -> void:
 		if target.kind == "mill":
 			Overlay.ellipse(self, Rules.site_rect(target).get_center(), 29, Color("ffeda9"), 0.4)
 		else:
-			Overlay.ellipse(self, Vector2(target.x, target.y), 17, Color("ffeda9"), 0.6)
+			var radius := 27 if target.kind == "lighthouse" else 17
+			Overlay.ellipse(self, Vector2(target.x, target.y), radius, Color("ffeda9"), 0.6)
 	Fishing.docks(self, _run, _time)
+	if _run.has("beacon"):
+		var light := Rules.beacon_position(_run)
+		var base := Vector2(light.x, light.y)
+		if view.grow(220).has_point(base) and Rules.beacon_lit(_run):
+			Crossing.landing(self, _run, base, _time)
 	for e: Dictionary in _run.enemies:
 		if e.has("windup"):
 			var area: Dictionary = e.windup
@@ -308,6 +316,8 @@ func _draw_objects() -> void:
 	_objects.draw_set_transform(-view.position)
 	var priority_actors: Array = [_run.hero] + _run.enemies
 	var objects: Array = _run.buildings + _run.sites.values() + [_run.altar] + _run.people + priority_actors
+	if _run.has("beacon") and not Rules.beacon_built(_run) and not Rules.beacon_site(_run):
+		objects.append(Rules.beacon_position(_run))
 	# A fatal shot removes the raider from combat before its death ring starts.
 	for fx: Dictionary in _run.effects:
 		if fx.has("fallen") and fx.life > fx.duration:
@@ -371,10 +381,14 @@ func _draw_objects() -> void:
 		if object.kind == "wood" and not object.has("felledAt"):
 			if _obscures(object, actors) or _obscures(object, jobs):
 				opacity = 0.47
-		elif object.kind in ["cart", "planks"] or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
+		elif object.kind in ["cart", "planks", "lighthouse"] or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
 			if _obscures(object, actors):
 				opacity = 0.47
-		if is_same(object, preview):
+		if object.kind == "lighthouse":
+			Crossing.tower(_objects, _run, Vector2(object.x, object.y), opacity)
+			if object.has("remaining"):
+				Sprites.draw_site(_objects, object, opacity)
+		elif is_same(object, preview):
 			Sprites.draw_building(_objects, object, _time, 0.8, draw_run, _structures)
 		elif object.kind == "cart":
 			var worker: Variant = Rules.worker(_run, object) if object.has("trail") else null

@@ -6,6 +6,14 @@ const Fixtures = preload("res://tests/fixtures.gd")
 const Valleys = preload("res://tests/sim/valleys.gd")
 
 
+class FailedOpenings extends "res://sim/salt_coast.gd":
+	var attempts := 0
+
+	func _choose_sites() -> bool:
+		attempts += 1
+		return attempts > 6 and super._choose_sites()
+
+
 func _initialize() -> void:
 	quit(1)
 	var errors := run(1256 if "--survey" in OS.get_cmdline_user_args() else 16)
@@ -17,17 +25,62 @@ func _initialize() -> void:
 
 
 static func run(count := 16) -> Array[String]:
-	var stats := {"waves": 0, "side": 0, "delivery": {}}
-	for i in count:
+	for size: Vector2i in [Rules.SMALL_MAP, Rules.LARGE_MAP]:
+		var map := FailedOpenings.new(size).generate(726430)
+		Rules.index_resources(map)
+		Rules.index_terrain(map, true)
+		if map.seed != 726430 or Rules.SaltCoast.beacon_cell(map) < 0:
+			return ["Missing headland after six failed openings on %s" % size]
+		var errors := _survey(size, count)
+		if errors:
+			return errors
+	for check in [_salvage, _hunt, _contest]:
+		var issue: Variant = check.call()
+		if issue == null or issue:
+			return ["%s: %s" % [check.get_method(), issue]]
+	return []
+
+
+static func _survey(size: Vector2i, count: int) -> Array[String]:
+	var batches: Array[Dictionary] = []
+	for i in mini(8, ceili(count / 16.0)):
+		batches.append({"waves": 0, "side": 0, "delivery": {}, "landing": 0})
+	var check := func(index: int) -> void:
+		batches[index].issues = _batch(size, count, index, batches.size(), batches[index])
+	if batches.size() == 1:
+		check.call(0)
+	else:
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(check, batches.size()))
+	var waves := 0
+	var landing := 0
+	var delivery := {}
+	for stats in batches:
+		if not stats.get("issues") is Array:
+			return ["Salt Coast survey aborted"]
+		if stats.issues:
+			return stats.issues
+		waves += stats.waves
+		landing += stats.landing
+		for kind in stats.delivery:
+			delivery[kind] = maxf(delivery.get(kind, 0), stats.delivery[kind])
+	print("Salt Coast ", size, " seeds ", count, ", waves ", waves, ", landing waves ", landing,
+		", longest first deliveries ", delivery)
+	return []
+
+
+static func _batch(size: Vector2i, count: int, first_seed: int, stride: int, stats: Dictionary) -> Array[String]:
+	for i in range(first_seed, count, stride):
 		var seed := 100000 + (371064 + i * 104729) % 900000
-		var s := Rules.create_game(seed, "ember", "salt_coast")
+		var s := Rules.create_game(seed, "ember", "salt_coast", size)
 		var map: Dictionary = s.map
 		if not Rules.is_coast(map) or map.get("layout") != "Wreck Strand" or not map.schools:
 			return ["Missing fishing inlet on %d" % seed]
 		if not s.wildlife.values().any(func(a): return a.kind == "seal"):
 			return ["No seals on %d" % seed]
-		if i < 2 and (map != Rules.generate_map(seed, "salt_coast") or s.rng != seed):
+		if i < 2 and (map != Rules.generate_map(seed, "salt_coast", size) or s.rng != seed):
 			return ["Changed seed or gameplay stream on %d" % seed]
+		if not s.has("beacon") or not Rules.SaltCoast.valid_beacon(map, s.beacon.cell) or map.nodeByCell[s.beacon.cell] != -1:
+			return ["Missing or obstructed lighthouse on %d %s" % [seed, size]]
 		var paths := Rules._paths(map, Rules._index(map, s.hero.x, s.hero.y))
 		if paths.count(-1) != map.tiles.count("mountain") + map.tiles.count("water"):
 			return ["Unreachable coast on %d" % seed]
@@ -45,21 +98,70 @@ static func run(count := 16) -> Array[String]:
 			if Rules.distance(site, s.altar) < 34 * Rules.TILE or not Rules.land(map, s.altar.x, s.altar.y):
 				return ["Blocked or nearby altar on %d" % seed]
 			var issue := Valleys._settle(s.duplicate(true), site, stats)
+			if not issue:
+				issue = _landing(s.duplicate(true), site, stats)
 			if issue:
-				return ["Salt Coast %d at %s: %s" % [seed, site, issue]]
+				return ["Salt Coast %d %s at %s: %s" % [seed, size, site, issue]]
 		Rules.build(s, "fire", s.hero)
 		if Rules.site_error(s, Rules.suggested_site(s, "fishery"), "fishery"):
 			return ["No fishing bank by the inlet on %d" % seed]
-		if (i + 1) % 250 == 0:
-			print("Checked ", i + 1, " coasts")
-	print("Salt Coast ", count, ", waves ", stats.waves, ", longest first deliveries ", stats.delivery)
-	var issue := _salvage()
-	if issue:
-		return [issue]
-	issue = _hunt()
-	if issue:
-		return [issue]
 	return []
+
+
+static func _landing(s: Dictionary, site: Dictionary, stats: Dictionary) -> String:
+	var light := Rules.beacon_position(s)
+	if Rules.build(s, "fire", site) or Rules.distance(site, light) <= Rules.BUILD_RADIUS:
+		return "blocked opening or light too close"
+	var chain := Rules.SaltCoast.campfire_chain(s.map, site, s.beacon.cell)
+	if chain.size() not in [1, 2]:
+		return "no dry campfire chain"
+	for pos in chain:
+		if Rules.build(s, "campfire", pos, true):
+			return "illegal campfire connection"
+	if not Rules.in_build_range(s.buildings, light):
+		return "unreachable repair"
+	s.day = Rules.NIGHTS
+	Rules.Cart.reveal(s)
+	if Rules.nearest(light, s.map.carts.values(), Rules.TILE):
+		return "cart blocking the light"
+	s.waves = [{"time": Rules.DUSK, "count": 14, "landing": true}]
+	var paths: PackedInt32Array = Rules._raid_paths(s, true).parents
+	for focus: Dictionary in [site, light]:
+		s.hero.x = focus.x
+		s.hero.y = focus.y
+		var view := Rules._spawn_view(s)
+		var positions := Rules.raid_positions(s)
+		if positions.size() != 14:
+			return "incomplete landing attack"
+		for p: Dictionary in positions:
+			if view.has_point(Vector2(p.x, p.y)) or not Rules.land(s.map, p.x, p.y) or paths[Rules._index(s.map, p.x, p.y)] < 0:
+				return "landing attack visible or unable to reach the shore"
+		stats.landing += 1
+	return ""
+
+
+static func _contest() -> String:
+	var s := Rules.create_game(471064, "warden", "salt_coast", Rules.SMALL_MAP)
+	Rules.build(s, "fire", s.hero)
+	var light := Rules.beacon_position(s)
+	s.beacon.committed = true
+	s.beacon.rescued = 3
+	s.day = Rules.NIGHTS
+	s.clock = Rules.DUSK
+	Rules.spawn_raid(s, 14, false, [], true)
+	if s.enemies.size() != 14:
+		return "missing landing contingent"
+	for tick in 1200:
+		Rules.fight(s, Rules.STEP)
+	for enemy: Dictionary in s.enemies:
+		if not enemy.get("landing") or Rules.distance(enemy, light) > Rules.CONTEST_RANGE:
+			return "unopposed raider failed to contest the landing"
+	s.beacon.departed = 3
+	Rules.fight(s, Rules.STEP)
+	for enemy: Dictionary in s.enemies:
+		if enemy.dest != Rules._index(s.map, s.hearth.x, s.hearth.y):
+			return "raider stayed behind after the last boat"
+	return ""
 
 
 static func _on_beach(map: Dictionary, node: Dictionary) -> bool:

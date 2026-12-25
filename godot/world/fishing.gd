@@ -302,9 +302,11 @@ static func docks(c: CanvasItem, s: Dictionary, time: float) -> void:
 	for hut: Dictionary in s.buildings:
 		if hut.kind != "fishery" or hut.level < 2:
 			continue
-		var berth := Rules.cell_center(s.map, Rules.Fishing.berth(s.map, hut))
+		var dock := Rules.Fishing.landing(s.map, hut)
+		var bank := Rules.cell_center(s.map, dock.bank)
+		var berth := Rules.cell_center(s.map, dock.spot)
 		var pos := Vector2(berth.x, berth.y)
-		var side := (pos - Vector2(Rules.center(hut.x), Rules.center(hut.y))) / Rules.TILE
+		var side := (pos - Vector2(bank.x, bank.y)) / Rules.TILE
 		slipway(c, pos, side)
 		if not hut.get("boat", false):
 			continue

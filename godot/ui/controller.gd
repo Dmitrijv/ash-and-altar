@@ -435,6 +435,7 @@ func back() -> void:
 		"place": return_to_build()
 		"world": open("map")
 		"travel": open("altar")
+		"evacuation": open("beacon")
 		"delete":
 			open("journeys")
 			index = mini(delete_index, maxi(0, journeys.size() - 1))
@@ -504,6 +505,7 @@ func interact(source := "") -> void:
 		open("tower", target)
 		return
 	match target.kind:
+		"lighthouse": open("beacon")
 		"visitor": open("visitor", target)
 		"tavern": open("tavern")
 		"farm": open("farm", target)
@@ -805,7 +807,7 @@ func action(name: String, pointer := Vector2.INF) -> void:
 	elif panel in ["council", "guide", "build"] and (direction.x or name in ["council", "map"]):
 		if not delta:
 			delta = 1 if name == "map" else -1
-		select_tab(posmod(tab + delta, Menus.tabs(panel).size()))
+		select_tab(posmod(tab + delta, Menus.tabs(panel, game).size()))
 	elif panel == "settings" and direction.x:
 		adjust(delta)
 	elif delta and rows:
@@ -904,6 +906,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"song": resolve(Rules.hire_bard(game, guests[tab]))
 		"barter": resolve(Rules.barter(game, guests[tab]))
 		"sacrifice": resolve(Rules.sacrifice(game))
+		"beacon_order": resolve(Rules.beacon_order(game, row.order))
 		_: open(row.action)
 
 	if cues.size() == ui_count and (not game or game.sounds.size() == game_count):

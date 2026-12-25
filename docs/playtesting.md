@@ -38,7 +38,33 @@ Run `& $godot --headless --path godot --script res://tests/journey.gd -- --river
 
 ## Salt Coast
 
-Run `& $godot --headless --path godot --script res://tests/journey.gd -- --salt-coast` for the Ember's 15 nights on Wreck Strand. Run `& $godot --headless --path godot --script res://tests/sim/salt_coast.gd -- --survey` to check both clearings, dry routes, starter deliveries, fishing and raid formations on 1,256 seeds.
+These routes use the Ember at the first Wreck Strand clearing on Large seed 471064. Run each separately. The first fights the Hollow King. The second sends all three families to the relief ship. The third leaves the tower unstaffed, loses on Night 6 at 2,847.13 seconds (RNG 418755060) and checks Retry.
+
+```powershell
+& $godot --headless --path godot --script res://tests/journey.gd -- --salt-coast
+& $godot --headless --path godot --script res://tests/journey.gd -- --salt-coast --evacuate
+& $godot --headless --path godot --script res://tests/journey.gd -- --salt-coast --baseline
+```
+
+Both winning routes put an archer on the Watchtower, build a Sun Forge on Day 2 and a Barracks on Day 3, and use the Ember's attacks between casts. The King route trains two guards on Day 4 and keeps the hero at home.
+
+For the crossing, haul a relic on Day 2. Cut extra timber and mine stone on Days 4–7. On Day 5 build a Cottage and two Forward Campfires toward the point. From the hearth the first fire is 12 tiles west and 7 north. Put the second 11 tiles north of that. At the ruin, send the supply cart and wait for reconstruction. Send the relic cart from the dark tower. Check that the beam starts only on delivery. Guide the net makers on Day 5 and the shipwrights on Day 6. With five settlers and four guests, all nine beds are full. Add two Cottages on Day 8, turn on automatic welcomes and bring in the pilots on Day 11. At full pilot-skiff prices the lighthouse orders together cost 34 timber, 8 stone, 60 food and one relic. The three Cottages and two campfires cost another 23 timber and 8 stone.
+
+On Day 15 train two more archers and up to three guards. At the lighthouse, back out of confirmation once, then commit. Hold the landing with the Ember while the troops guard the hearth. Check the boat count at dusk, when the second front opens and when the tide turns. Return home after the third departure. Keep playing and defend through Day 17 dawn. To capture these routes, replace `--headless` with `--minimized` and look under `output/godot-captures/salt_coast/` and its `evacuation/` and `baseline/` subfolders.
+
+Run `& $godot --headless --path godot --script res://tests/sim/salt_coast.gd -- --survey` to check both sizes and both clearings on 1,256 seeds, including dry routes, campfire connections, the open coast, starter deliveries, fishing and both raid destinations.
+
+Run the focused clock, economy and save checks separately from the rendered input checks. The latter stage scenarios at 1280 × 720 and 1920 × 1080 in [the lighthouse test](../godot/tests/ui/crossing.gd). Inspect both cart loads, the dark tower, missing relic prompt, arrival, full beds, boarding, departure and endings under `output/godot-captures/ui/crossing/`.
+
+```powershell
+& $godot --headless --path godot --script res://tests/sim/crossing.gd
+& $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/crossing.gd
+& $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/pointer.gd
+```
+
+In the runs above, the King route reached dawn with three settlers and 330 hearth health. The evacuation route recorded arrivals around 174 seconds into Day 5 (7/9 beds), 31 seconds into Day 6 (9/9) and 32 seconds into Day 11 (12/15). The player never waited for a gale. After paying for the crossing the town had 17 timber, 15 stone and 102 food. Committing 13 seconds after dawn left about 377 seconds until dusk at 1×.
+
+The three boats escaped about 13, 42 and 72 seconds after dusk. Two settlers survived with 8 hearth health and 86 food. An earlier attempt with only three archers at home lost the settlement after the second boat. These scripted runs establish feasibility on one seed. They don't measure typical difficulty.
 
 On seed 471064 press **M** or **RB / R1** twice on hero selection. Light the hearth at spawn. Follow the shore west to the wrecks. In Work, send the woodcutter for planks and the forager for mussels. Try a Forward Campfire on the bend and check that stock rises only on delivery. Watch for gulls and **Gale soon**, open the map, then revisit the empty beds after the gale. Compare the `ui/coast-*` pointer captures and the `salt_coast/` journey captures.
 

@@ -105,7 +105,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 		return "Only stone can span magma"
 	if kind == "shrine" and not s.sacrificed:
 		return "Make an offering at the Old Altar"
-	if kind in ALTARS or kind in ["barracks", "archery", "chapel", "tavern"]:
+	if kind in ALTARS or kind in ["barracks", "archery", "chapel", "tavern", "forge"]:
 		if s.buildings.any(func(b): return b.kind == kind):
 			return BUILDINGS[kind].name + " already built"
 		for site in s.sites.values():
@@ -117,7 +117,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 static func site_half_size(kind: String) -> int:
 	if kind in POST_SLOTS or kind in ALTARS or kind in PLANTS or kind in FORTIFICATIONS:
 		return TILE >> 1
-	return TILE >> 1 if kind in ["fishery", "mill", "quarry"] else TILE
+	return TILE >> 1 if kind in ["fishery", "mill", "quarry", "lighthouse"] else TILE
 
 
 static func site_rect(pos: Dictionary, kind: String = "") -> Rect2:
@@ -143,6 +143,19 @@ static func quarry_face(map: Dictionary, pos: Dictionary) -> int:
 
 static func magma_forge(map: Dictionary, pos: Dictionary) -> bool:
 	return magma_bank(map, pos) >= 0
+
+
+static func forge_bonus(map: Dictionary, pos: Dictionary) -> int:
+	return MAGMA_BONUS if magma_forge(map, pos) else FORGE_BONUS
+
+
+static func tool_speed(s: Dictionary) -> float:
+	if s.hero.kind != "ember":
+		return 1.0
+	for b: Dictionary in s.buildings:
+		if b.kind == "forge":
+			return 1.0 + forge_bonus(s.map, b) / 100.0
+	return 1.0
 
 
 static func magma_bank(map: Dictionary, pos: Dictionary) -> int:
@@ -227,6 +240,8 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String, plan: Sit
 	if not centered and (kind in FORTIFICATIONS or kind in ["mill", "quarry", "campfire"]):
 		return "Choose a tile"
 	var base := site_rect(pos, kind)
+	if s.has("beacon") and kind != "lighthouse" and base.intersects(site_rect(beacon_position(s))):
+		return "Leave the lighthouse clear"
 	if plan:
 		if point in plan.occupied:
 			return "Site occupied"
@@ -265,7 +280,7 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String, plan: Sit
 				return "Find level ground" if tile == "mountain" else "Find dry land"
 
 	if kind == "fishery" and Fishing.berth(s.map, pos) < 0:
-		return "Build beside water"
+		return "Build within 2 tiles of water"
 	if kind == "quarry":
 		var face := quarry_face(s.map, pos)
 		if face < 0:
@@ -475,6 +490,8 @@ static func ripen_plants(s: Dictionary) -> void:
 
 
 static func build_seconds(kind: String) -> int:
+	if kind == "lighthouse":
+		return 30
 	if kind in FORTIFICATIONS:
 		return 3 if kind in GATES else 2
 	return 6 if kind == "farm" or (site_half_size(kind) < TILE and kind != "mill") else 10
@@ -485,6 +502,8 @@ static func build_cost(kind: String, free_build: bool) -> Dictionary:
 
 
 static func build(s: Dictionary, kind: String, pos: Dictionary, free_build := false) -> String:
+	if kind == "lighthouse":
+		return "Restore the lighthouse at Beacon Point"
 	if kind in PLANTS:
 		return plant(s, kind, pos, free_build)
 	if s.hearth and kind == "fire":
@@ -503,6 +522,10 @@ static func build(s: Dictionary, kind: String, pos: Dictionary, free_build := fa
 	if kind == "fire":
 		_finish_building(s, kind, pos)
 		return ""
+	return _start_site(s, kind, pos, free_build)
+
+
+static func _start_site(s: Dictionary, kind: String, pos: Dictionary, free_build := false) -> String:
 	var id := "site" + str(_index(s.map, pos.x, pos.y))
 	var site := {"id": id, "kind": kind, "x": pos.x, "y": pos.y, "remaining": float(build_seconds(kind))}
 	s.sites[id] = site
@@ -571,8 +594,9 @@ static func _construct(s: Dictionary, p: Dictionary, site: Dictionary, dt: float
 	elif not p.work or site.kind in BRIDGES:
 		return
 	# Steps between joints count towards the build time, travel to the site does not.
-	p.work += dt
-	site.remaining -= dt
+	var work := dt * tool_speed(s)
+	p.work += work
+	site.remaining -= work
 	if site.remaining <= 0.000001:
 		_finish_building(s, site.kind, site)
 
@@ -793,6 +817,9 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		return ""
 	if p.job in Cart.LOADS:
 		var cart: Dictionary = s.map.carts[p.job]
+		if cart.id in Cart.OUTBOUND:
+			Cart.disband(s, cart)
+			return ""
 		if cart.has("trail"):
 			return "Wait for delivery"
 		Cart.disband(s, cart)
@@ -979,7 +1006,7 @@ static func _resolve_visit(s: Dictionary, visitor: Dictionary) -> void:
 static func enlist_error(s: Dictionary, visitor: Dictionary) -> String:
 	if visitor not in s.visitors or not visitor.waiting or visitor.role not in ["guard", "archer"]:
 		return "No veteran waiting"
-	if s.people.size() >= capacity(s):
+	if free_beds(s) <= 0:
 		return "Build a cottage first"
 	return missing(s, ENLIST_COST)
 
@@ -1003,7 +1030,7 @@ static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 	if visitor.role in ["bard", "merchant"] and accept:
 		return "The %s is only visiting" % visitor.role
 	if accept:
-		if s.people.size() >= capacity(s):
+		if free_beds(s) <= 0:
 			return "Build a cottage first"
 		var p := add_settler(s, visitor, visitor.id)
 		announce(s, p.name + " joined", "arrival")
@@ -1453,7 +1480,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 	var resource: String = "stone" if node.kind == "quarry" else node.kind
 	var previous: float = p.work
 	var uses_tool := resource in ["wood", "stone"]
-	var rate := multiplier(s, Tech.TOOLCRAFT) if uses_tool else 1.0
+	var rate := multiplier(s, Tech.TOOLCRAFT) * tool_speed(s) if uses_tool else 1.0
 	if resource == "wood":
 		rate *= 1.0 + woodcutter_bonus(s, node) / 100.0
 	p.work += dt * rate

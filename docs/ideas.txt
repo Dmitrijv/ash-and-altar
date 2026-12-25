@@ -5,6 +5,9 @@ in no particular order or priority.
 - goblins everywhere
 - 
 
+-- new map idea: tundra where two factions occupy a lot of the map and are having it out with each other
+
+
 -- build a notification feed, port my Echo addon from warhammer
 
 -- visiting merchants, a way to trade excess goods for what your are missing, strong items for hero

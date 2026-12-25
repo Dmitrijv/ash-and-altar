@@ -164,7 +164,7 @@ static func _world(c: Paint) -> void:
 		"ashlands":
 			features = "Magma rifts, ash lizards and cinders"
 		"salt_coast":
-			features = "Fish the inlet or salvage wrecks after a gale"
+			features = "Wreck Strand  ·  Face the King or evacuate"
 		"frostmere":
 			features = "Three crossings. Fish bite twice as fast in snow."
 		"riverlands":

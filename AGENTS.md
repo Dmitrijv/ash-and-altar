@@ -17,7 +17,7 @@ From the repo root, `rg -n -t gdscript '\bplant\(' godot` finds definitions and 
 | Area | Entry points under [godot/](godot/project.godot) |
 |---|---|
 | Scene, clock, saves | `main.tscn`, `app/main.gd`, `app/clock.gd`, `platform/saves.gd` |
-| `Rules` inheritance in `sim/` | `rules.gd` → `combat.gd` → `abilities.gd` → `colony.gd` → `state.gd` → `movement.gd` → `data.gd` |
+| `Rules` inheritance in `sim/` | `rules.gd` → `crossing.gd` → `combat.gd` → `abilities.gd` → `colony.gd` → `state.gd` → `movement.gd` → `data.gd` |
 | Balance, RNG, jobs, building | `sim/data.gd`, `sim/colony.gd`, [research catalog and layout](docs/godot.md#research) |
 | Valley generation | `sim/state.gd` calls `sim/valley.gd` with `sim/map.gd` as the fallback |
 | Landmarks and fishing | `sim/map.gd`, `sim/cart.gd`, `sim/fishing.gd` |

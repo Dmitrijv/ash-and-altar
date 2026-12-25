@@ -46,7 +46,7 @@ const NODES = {
 	},
 	FISHING: {
 		"name": "Fishing", "needs": [SUSTAINABLE_LIVING], "seconds": 6, "cost": {"food": 2},
-		"text": "Build a Fisherman's Hut on dry land beside water.",
+		"text": "Build a Fisherman's Hut on land within 2 tiles of water.",
 	},
 	BOATBUILDING: {
 		"name": "Boatbuilding", "needs": [FISHING], "seconds": 180, "cost": {"wood": 4, "stone": 2},

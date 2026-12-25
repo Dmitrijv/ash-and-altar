@@ -1,5 +1,7 @@
 extends "res://sim/valley.gd"
 
+const Movement = preload("res://sim/movement.gd")
+
 var _salvage: Array[Vector2i] = []
 
 
@@ -109,3 +111,93 @@ func generate(seed: int) -> Dictionary:
 	if map.sites[0] != _position(_shelter):
 		map.sites.reverse()
 	return map
+
+
+static func valid_beacon(map: Dictionary, cell: int) -> bool:
+	var cols: int = map.cols
+	if cell < 8 * cols or cell >= map.tiles.size() - 2 * cols:
+		return false
+	if not walkable(map.tiles[cell]) or not walkable(map.tiles[cell + cols]):
+		return false
+	# All skiffs leave due north, along an uninterrupted lane to open sea.
+	for i in range(cell - cols, -1, -cols):
+		if map.tiles[i] != "water":
+			return false
+	return true
+
+
+static func campfire_chain(map: Dictionary, site: Dictionary, cell: int, parents := PackedInt32Array()) -> Array[Dictionary]:
+	if not parents:
+		parents = AshKernels.hearth_paths(map.routeMask, map.cols, cell).parents
+	var home := Movement._index(map, site.x, site.y)
+	if parents[home] < 0:
+		return []
+	var cols: int = map.cols
+	var source := Vector2i(home % cols, floori(home / float(cols)))
+	var light := Vector2i(cell % cols, floori(cell / float(cols)))
+	var chain: Array[Dictionary] = []
+	# Check distance and walking access separately. The shortest path often runs through pines.
+	for radius: int in [BUILD_RADII.fire, BUILD_RADII.campfire]:
+		var reach := radius + CAMPFIRE_MARGIN
+		var extent := floori(reach / float(TILE))
+		var best := source
+		var distance := source.distance_squared_to(light)
+		for y in range(maxi(0, source.y - extent), mini(map.rows, source.y + extent + 1)):
+			for x in range(maxi(0, source.x - extent), mini(cols, source.x + extent + 1)):
+				var i := y * cols + x
+				if parents[i] < 0 or map.nodeByCell[i] != -1:
+					continue
+				var pos := Vector2i(x, y)
+				var d := pos.distance_squared_to(light)
+				if d < 4 or d >= distance:
+					continue
+				var span := pos.distance_squared_to(source)
+				if span >= 4 and span * TILE * TILE <= reach * reach:
+					best = pos
+					distance = d
+		if source == best:
+			return []
+		source = best
+		chain.append(Movement.cell_center(map, best.y * cols + best.x))
+		if distance * TILE * TILE <= BUILD_RADII.campfire * BUILD_RADII.campfire:
+			return chain
+	return []
+
+
+static func beacon_cell(map: Dictionary) -> int:
+	var inlet: Dictionary = map.sites[0]
+	var point: Dictionary = map.sites[1]
+	var along := signi(int(point.x - inlet.x))
+	var cols: int = map.cols
+	var candidates: Array[Dictionary] = []
+	# Scan the seaward edge of the headland, keeping the inlet bank free.
+	for offset in range(-24, 32):
+		var cell := floori(inlet.x / TILE) + along * offset
+		while cell < map.tiles.size() and map.tiles[cell] == "water":
+			cell += cols
+		if not valid_beacon(map, cell) or map.nodeByCell[cell] != -1:
+			continue
+		var pos := Movement.cell_center(map, cell)
+		if Movement.distance(pos, map.altar) < 2 * TILE:
+			continue
+		var value: float = pos.y + absf(pos.x - point.x) * 0.4
+		var penalty: int = map.rows * TILE
+		if offset < 3:
+			value += 4 * penalty
+		if Movement.distance(inlet, pos) <= BUILD_RADIUS or Movement.distance(point, pos) <= BUILD_RADIUS:
+			value += 2 * penalty
+		var clear := true
+		for row: int in [cell, cell + cols, cell + 2 * cols]:
+			for i in range(row - 1, row + 2):
+				if map.nodeByCell[i] != -1:
+					clear = false
+		if not clear:
+			value += penalty
+		candidates.append({"cell": cell, "value": value})
+	candidates.sort_custom(func(a, b): return a.value < b.value if a.value != b.value else a.cell < b.cell)
+	for candidate in candidates:
+		var cell: int = candidate.cell
+		var parents: PackedInt32Array = AshKernels.hearth_paths(map.routeMask, cols, cell).parents
+		if campfire_chain(map, inlet, cell, parents) and campfire_chain(map, point, cell, parents):
+			return cell
+	return -1

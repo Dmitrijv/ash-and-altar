@@ -1,4 +1,4 @@
-extends "res://sim/combat.gd"
+extends "res://sim/crossing.gd"
 
 const FORECASTS = {
 	"clear": "The clouds part", "rain": "Rain quickens the harvest",
@@ -92,6 +92,8 @@ static func _update_weather(s: Dictionary) -> void:
 		s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)
 		s.quietUntil = s.elapsed + QUIET_TIME
 		announce(s, forecasts(s.map)[s.weather], "move")
+		if s.has("beacon") and s.day == 1 and s.front == 1 and s.weather == "gale":
+			announce(s, FIRST_FLARE, "arrival")
 	if s.weather == "cinders":
 		var ticks := roundi((s.elapsed - s.weatherSince) / STEP)
 		if ticks == roundi(BLOOM_SECONDS / STEP):
@@ -124,9 +126,13 @@ static func _start_day(s: Dictionary) -> void:
 		if s.day == cart.day:
 			message += "  ·  " + cart.name + " on map"
 	announce(s, message, "dawn", 4)
+	if s.has("beacon"):
+		beacon_dawn(s)
 
 
 static func _day_waves(s: Dictionary) -> Array:
+	if crossing_tonight(s):
+		return crossing_waves()
 	var total: int = RAID_SIZES[mini(s.day, NIGHTS) - 1] + maxi(0, s.day - NIGHTS)
 	var flank := floori(total * 0.25) if s.day in [5, 10, 14] else 0
 	var first := floori((total - flank) * 0.5)
@@ -164,24 +170,27 @@ static func trigger_raid(s: Dictionary, immediate := false, size := "S") -> Stri
 
 
 static func _schedule(s: Dictionary) -> void:
-	if not s.clock:
+	if not s.clock and (not crossing_tonight(s) or not s.waves):
 		# A console raid can be queued before the first tick of the day.
 		s.waves.append_array(_day_waves(s))
 	s.clock += STEP
 	s.elapsed += STEP
+	if s.day == NIGHTS and s.has("beacon") and not s.beacon.committed:
+		if s.clock + 0.000001 >= TIDE_ORDER_LIMIT and s.clock - STEP + 0.000001 < TIDE_ORDER_LIMIT:
+			close_crossing(s)
 	if s.clock >= CYCLE - 0.000001:
 		# Let the final fight finish before offering the first endless dawn.
-		if s.day == NIGHTS and s.enemies:
+		if s.day == NIGHTS and (s.enemies or crossing_tonight(s)):
 			s.clock = CYCLE
 		else:
 			_start_day(s)
 	# Prepare the march even when no one is on watch.
 	if s.map.has("generator") and raid_imminent(s):
 		s.waves[0].positions = raid_positions(s)
-		_prepare_march(s, s.waves[0].positions)
-	if s.waves and s.clock >= s.waves[0].time:
+		_prepare_march(s, s.waves[0].positions, s.waves[0].get("landing", false))
+	if s.waves and s.clock + (0.000001 if crossing_tonight(s) else 0.0) >= s.waves[0].time:
 		var wave: Dictionary = s.waves.pop_front()
-		spawn_raid(s, wave.count, wave.get("boss", false), wave.get("positions", []))
+		spawn_raid(s, wave.count, wave.get("boss", false), wave.get("positions", []), wave.get("landing", false))
 
 
 static func _arrive(s: Dictionary, migrants := 0) -> void:
@@ -308,7 +317,7 @@ static func _travelers(s: Dictionary) -> void:
 		if visitor.waiting and not s.has("visitorsLeaveAt"):
 			s.visitorsLeaveAt = s.elapsed + CYCLE
 
-	if s.autoWelcome and s.visitors and s.people.size() < capacity(s):
+	if s.autoWelcome and s.visitors and free_beds(s) > 0:
 		for visitor in waiting(s):
 			if not visitor.role:
 				welcome(s, visitor, true)
@@ -327,7 +336,7 @@ static func _check_outcome(s: Dictionary) -> void:
 	for p: Dictionary in s.people:
 		if p.hp:
 			continue
-		var hauling: bool = p.job in Cart.LOADS and s.map.carts[p.job].has("trail")
+		var hauling: bool = p.job in Cart.LOADS and p.job not in Cart.OUTBOUND and s.map.carts[p.job].has("trail")
 		if p.job in Cart.LOADS:
 			Cart.disband(s, s.map.carts[p.job])
 		else:
@@ -339,7 +348,12 @@ static func _check_outcome(s: Dictionary) -> void:
 			message += "  ·  Cart left on the road"
 		announce(s, message, "hurt")
 	s.people = _survivors(s.people)
-	if not s.hearth.hp or not s.hero.hp or not s.people:
+	var lost: bool = not s.hearth.hp or not s.hero.hp or not s.people
+	if not lost and crossing_tonight(s) and s.clock >= CYCLE:
+		lost = s.beacon.departed < FAMILIES.size()
+		if not lost and not s.enemies:
+			_start_day(s)
+	if lost:
 		s.status = "lost"
 		s.sounds.append("lose")
 	elif s.day > NIGHTS and not s.endless and not s.enemies:
@@ -403,8 +417,15 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 		return
 	# Move each crew once, after both settlers have eaten.
 	for cart in s.map.get("carts", {}).values():
-		if cart.has("pusher"):
-			Cart.work(s, cart, STEP)
+		if not cart.has("pusher") or not Cart.work(s, cart, STEP, tool_speed(s)):
+			continue
+		var puller: Dictionary = worker(s, cart)
+		effect(s, "ring", puller, puller, "#ffda80")
+		Cart.disband(s, cart, true)
+		if cart.id in Cart.OUTBOUND:
+			deliver_beacon_cart(s, cart.id)
+		else:
+			Cart.deliver(s, cart)
 	_schedule(s)
 	ripen_plants(s)
 	Fishing.update_schools(s)
@@ -421,4 +442,6 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	if fighting and not raiding(s):
 		s.quietUntil = s.elapsed + QUIET_TIME
 	advance_research(s)
+	if s.has("beacon") and not s.endless:
+		advance_crossing(s)
 	_check_outcome(s)

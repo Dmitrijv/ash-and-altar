@@ -5,6 +5,7 @@ const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
 const Hud = preload("res://ui/hud.gd")
 const WorldMap = preload("res://ui/world_map.gd")
+const Crossing = preload("res://world/crossing.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const TITLES = {
 	"settings": "Settings", "pause": "Journey paused", "delete": "Delete journey?",
@@ -25,6 +26,7 @@ static func draw(c: Paint) -> void:
 		"train", "council", "priest": detail(c)
 		"guide": guide(c)
 		"map": valley(c)
+		"beacon", "evacuation": beacon(c)
 		"world", "travel": WorldMap.draw(c)
 		_: modal(c)
 
@@ -109,6 +111,81 @@ static func _storage(s: Dictionary, hut: Dictionary) -> String:
 	if waiting < loads:
 		rack += "  ·  %d in transit" % (loads - waiting)
 	return rack
+
+
+static func beacon(c: Paint) -> void:
+	var ui := c.ui
+	var s := ui.game
+	var light: Dictionary = s.beacon
+	var confirm := ui.panel == "evacuation"
+	var title := "Send the boats tonight?" if confirm else "Beacon Point"
+	var command := Rules.beacon_action(s)
+	var goal := Rules.beacon_objective(s)
+	var body: String
+	var note: String
+	if confirm or Rules.crossing_tonight(s):
+		goal = "Hold the landing, then defend the hearth"
+		body = "The pilots will draw the King onto a sandbar. His raiders will strike the landing at dusk and the hearth 35 seconds later."
+		note = "Give each boat 12 clear seconds of escort. Get all three away before dawn or lose the settlement."
+	elif Rules.Cart.outbound(s):
+		body = "Two settlers are bringing the cargo from the hearth. Follow their cart on the map."
+		note = "To call them back and recover the cargo, select either settler in People."
+	elif command == "restore":
+		goal = "Three families are stranded beyond the wrecks"
+		body = "Extend campfire reach to the ruin. Two idle settlers bring timber and stone from the hearth. One then rebuilds the tower."
+		note = "Send a second cart with one relic to light the beacon. Guide all three families by Day 14."
+	elif command == "light":
+		goal = "The tower stands dark"
+		body = "Send two idle settlers from the hearth with one relic. The beacon lights when the cart reaches the tower."
+		note = "Choose Haul relic in Work to bring a relic home. Dispatch carts in daylight."
+	elif command == "guide" or light.pending:
+		var family: String = Rules.FAMILIES[light.rescued]
+		goal = "%s   ·   %d of 3 families ashore" % [family, light.rescued]
+		body = "Keep your hero, a guard or an archer within four tiles for 20 safe daylight seconds. Each family needs two beds."
+		note = "Guide boats through Day 14. Fuel costs 2 timber in a gale or 6 for a pilot skiff in other weather."
+		if light.pending:
+			note = "Escort time pauses during raids and at night. Finish before the Day 15 dusk warning."
+	elif command == "prepare" or (s.day < Rules.NIGHTS and light.rescued == Rules.FAMILIES.size()):
+		goal = "Three families ashore"
+		body = "The shipwrights patched the skiffs. The pilots can draw the King onto a sandbar while our families sail to the relief ship."
+		note = "Decide before the Day 15 dusk warning. Otherwise the King comes."
+	elif s.day == Rules.NIGHTS:
+		goal = "No evacuation tonight"
+		body = "The crews cannot put out to sea. Hold the hearth until dawn."
+		if light.rescued:
+			note = "The sheltered families are safe inland."
+	else:
+		goal = "Wreck Strand"
+		body = "The spring tide has passed. The settlement endures."
+
+	c.frame(264, 96, 752, 528)
+	c.text(title, 640, 130, Paint.HEADING, Paint.CREAM, CENTER)
+	c.rule(288, 160, 704)
+	Crossing.tower(c, s, Vector2(349, 331 if Rules.beacon_built(s) else 302), 1.0, 3)
+	c.text(goal, 420, 192, Paint.LABEL, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 570)
+	c.paragraph(body, 420, 230, 564, Paint.BODY)
+	c.paragraph(note, 420, 312, 564, Paint.BODY)
+	c.rule(288, 360, 704)
+	var cost := Rules.beacon_cost(s)
+	if cost:
+		var lines: Array[String] = []
+		for kind: String in cost:
+			var resource := "timber" if kind == "wood" else kind
+			lines.append("%d %s (%d held)" % [cost[kind], resource, floori(s.stock[kind])])
+		c.text("Cost    " + "   ·   ".join(lines), 640, 387, Paint.BODY, Paint.CREAM, CENTER, 696)
+	elif light.pending:
+		c.text("Paid  ·  %d timber and %d food   ·   %s" % [light.pending.wood, Rules.FAMILY_FOOD, Rules.beacon_objective(s)], 640, 387, Paint.BODY, Paint.MINT, CENTER, 696)
+	else:
+		c.text(Rules.beacon_objective(s), 640, 387, Paint.BODY, Paint.MINT, CENTER, 696)
+	c.text("%s  ·  %d free" % [Hud.bed_summary(s), Rules.free_beds(s)], 640, 420, Paint.BODY, Paint.MUTED, CENTER)
+	for i in ui.rows.size():
+		c.ribbon(i, 288, 452 + 56 * i, 704, 52)
+	c.hint("back", "Back", 288, 590, true)
+	var issue: String = ui.rows[ui.index].issue
+	if issue:
+		c.text(issue, 640, 590, Paint.BODY, Paint.CORAL, CENTER, 436)
+	else:
+		c.hint("choose", "Select", 992 - c.hint_width("choose", "Select"), 590, true)
 
 
 static func modal(c: Paint) -> void:
@@ -303,7 +380,8 @@ static func modal(c: Paint) -> void:
 			var spot: Vector2i = Rules.VISITOR_SPOTS[visitor.variant]
 			if visitor.x != s.hearth.x + spot.x or visitor.y != s.hearth.y + spot.y:
 				title = "At the Tavern"
-			totals = "%d / %d beds used   ·   %d food in store" % [s.people.size(), Rules.capacity(s), floori(s.stock.food)]
+			var beds := Hud.bed_summary(s) if Rules.guest_beds(s) else "%d / %d beds used" % [Rules.occupied_beds(s), Rules.capacity(s)]
+			totals = "%s   ·   %d food in store" % [beds, floori(s.stock.food)]
 			if visitor.has("hunter"):
 				title = "The wounded hunter"
 				body = "%s binds a torn leg. “I owe you a watch.”" % name
@@ -332,7 +410,10 @@ static func modal(c: Paint) -> void:
 				body += " Sacrifice one idle settler to unlock the Night Spire."
 		"lost", "won":
 			kind = "fire" if ui.panel == "won" else "brute"
-			if ui.panel == "won":
+			body = Rules.crossing_result(s)
+			if body:
+				kind = "lighthouse"
+			elif ui.panel == "won":
 				body = "You held the hearth for %d nights." % Rules.NIGHTS
 			elif not s.hero.hp:
 				body = "Your hero fell."
@@ -360,7 +441,9 @@ static func modal(c: Paint) -> void:
 	c.frame(352, y, 576, h)
 	c.text(title, 640, y + 32, Paint.HEADING, Paint.CREAM, CENTER)
 	c.rule(376, y + 64, 528)
-	if kind:
+	if kind == "lighthouse":
+		Crossing.tower(c, s, Vector2(640, y + 185), 1.0, 2)
+	elif kind:
 		c.preview(kind, 640, y + (156 if kind in Rules.TROOPS else 136), crew, show_guard)
 	if kind == "tavern":
 		_tavern(c, y)
@@ -407,7 +490,7 @@ static func modal(c: Paint) -> void:
 
 static func tabs(c: Paint, top: int) -> void:
 	var ui := c.ui
-	var labels := Menus.tabs(ui.panel)
+	var labels := Menus.tabs(ui.panel, ui.game)
 	c.rule(160, top + 56, 960)
 	for i in 2:
 		var action := "map" if i else "council"
@@ -415,7 +498,7 @@ static func tabs(c: Paint, top: int) -> void:
 		var x := 1120 - c.key_width(key) if i else 160.0
 		c.hint(key, "", x, top + 28)
 		c.action_target(Rect2(x - 8, top + 8, c.key_width(key) + 16, 40), action)
-	var spacing: int = {2: 332, 3: 244, 4: 180}[labels.size()]
+	var spacing: int = {2: 332, 3: 244, 4: 180, 5: 160}[labels.size()]
 	for i in labels.size():
 		var x := 640 + (i - (labels.size() - 1) * 0.5) * spacing
 		var active: bool = ui.tab == i
@@ -471,7 +554,7 @@ static func construction(c: Paint) -> void:
 			summary = "Saplings in store   ·   %d" % s.hearth.saplings[selected.kind]
 		else:
 			var labor := "1 idle settler" if Rules.idle_person(s) else "Waits for a settler"
-			summary = "%s   ·   %ds" % [labor, Rules.build_seconds(selected.kind)]
+			summary = "%s   ·   %ds" % [labor, ceili(Rules.build_seconds(selected.kind) / Rules.tool_speed(s))]
 			if selected.kind in Rules.ALTARS:
 				summary += "   ·   One per settlement"
 	c.text(summary, 916, mid - 4, Paint.BODY, Paint.MUTED, CENTER)
@@ -529,7 +612,8 @@ static func guide(c: Paint) -> void:
 	tabs(c, 48)
 	c.rule(160, 616, 960)
 	c.hint("back", "Back", 160, 644, true)
-	if Menus.GUIDE_TABS[c.ui.tab] == "Combat":
+	var tab: String = Menus.tabs("guide", c.ui.game)[c.ui.tab]
+	if tab == "Combat":
 		combat_guide(c)
 		return
 	var mouse_build := "" if c.ui.pad else " Hover bottom left for shortcuts. Click to place, right-click to go back."
@@ -547,7 +631,7 @@ static func guide(c: Paint) -> void:
 		explore = "Explore the rift"
 		food = "Pick Ashroot for %d food every %ds or dig it up once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
 		hunt = ["Hunt the rift", "Hunting marks lizards and rams. Ripe Ashroot near magma lures crabs. A posted hunter butchers each crab for %d food and delivers from a full hut if nobody is free." % Rules.Hunting.CRAB_FOOD]
-		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
+		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. Magma raises the Sun Forge tool and cart bonus to %d%%." % [Rules.BLOOM_SECONDS, Rules.MAGMA_BONUS]]
 	elif coast:
 		explore = "Explore the coast"
 		hunt = ["Hunt the shore", "Post an archer at a tower or Hunter's Hut. Hunt seals and puffins on the beach or deer inland for %d food each. Tower kills need a free settler." % Rules.Hunting.FOOD]
@@ -574,7 +658,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
-			["Campfires and Toolcraft", "Dots mark open sites. Campfires take deliveries up to %d tiles past the mint line. Idle settlers haul timber from huts to the hearth. Mills add timber. Quarries run dry." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
+			["Campfires and Toolcraft", "Dots mark open sites. Campfires take deliveries up to %d tiles past the green line. Idle settlers haul timber from huts to the hearth. Mills add timber. Quarries run dry." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
 			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. Rallying everyone leaves posts unguarded." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE]],
 			["Hold the line", "Dodge out of marked circles. Kill the Herald to slow wolves. Block the King with a guard or hero on Night %d. Lure the boar into a tree to stun it." % Rules.NIGHTS],
@@ -591,7 +675,17 @@ static func guide(c: Paint) -> void:
 	if c.ui.console_enabled:
 		var sizes := "%s changes size." % c.key_name("map") if c.ui.pad else "Try raid XXL or migrants 2."
 		sections[2].append(["Developer console", "Press %s after settling. Use build for free, instant construction and hunter for the Great Boar. Call migrants or send raiders with wave (now) or raid (%ds). %s" % [c.key_name("dev_console"), Rules.RAID_WARNING, sizes]])
-	var page: Array = sections[c.ui.tab]
+	var page: Array
+	if tab == "Crossing":
+		page = [
+			["Beacon Point", "Extend campfire reach. At the ruin, send two idle settlers from the hearth with 8 timber and 4 stone. Once rebuilt, send a second cart with 1 relic to light the beacon."],
+			["Read the flares", "Net makers signal in the first gale or on Day 2. Shipwrights follow on Day 6, pilots on Day 11. Guide boats in order through Day 14. Gales cut fuel from 6 timber to 2."],
+			["Shelter the families", "Each family costs 12 food and reserves two beds. Guests do no work and need no further meals. Keep a hero, guard or archer within four tiles for 20 safe daylight seconds."],
+			["Choose the ending", "At the lighthouse, commit before the Day 15 dusk warning. Pay 8 timber, 4 stone and 24 food. Otherwise face the King. Unfinished trips are refunded."],
+			["Defend two fronts", "Raiders strike the landing, then the hearth. Each boat needs 12 seconds of escort with no raider within three tiles. Boats start at 0, 30 and 60 seconds. Miss dawn and lose."]
+		]
+	else:
+		page = sections[c.ui.tab]
 	var compact := page.size() == 6
 	for i in page.size():
 		var item: Array = page[i]
@@ -624,6 +718,8 @@ static func detail(c: Paint) -> void:
 		c.box(624, 176 + 388.0 * ui.index / (ui.rows.size() - 1), 4, 32, Paint.GOLD)
 	c.box(640, 176, 1, 424, Paint.LINE)
 	var summary := "%d idle   /   %d settlers" % [Rules.idle(s).size(), s.people.size()]
+	if ui.panel == "council" and ui.tab == Menus.Tab.PEOPLE and s.has("beacon"):
+		summary = Hud.bed_summary(s)
 	if ui.panel == "priest":
 		var p := ui.priest
 		summary = Menus.priest_status(s, p)
@@ -794,7 +890,30 @@ static func valley(c: Paint) -> void:
 		marker(c, enemy, 7, Color("ec3239"))
 	marker(c, s.hero, 9, Paint.INK)
 	marker(c, s.hero, 6, Paint.CREAM)
+	if s.has("beacon"):
+		var point := Rules.beacon_position(s)
+		var base := (Vector2(point.x, point.y) * cell / Rules.TILE).round()
+		Crossing.sprite(c, Crossing.MARKER, base + Vector2.UP * 5)
 	c.draw_set_transform(Vector2.ZERO)
+	if s.has("beacon"):
+		var status := Rules.beacon_name(s)
+		if Rules.beacon_site(s):
+			status = "Under repair"
+		if Rules.crossing_tonight(s):
+			status = "Boarding point"
+		var deadline := "Guide boats through Day 14   ·   Decide before the Day 15 dusk warning"
+		if s.endless:
+			deadline = "Wreck Strand   ·   Endless journey"
+		elif Rules.crossing_tonight(s):
+			deadline = "Night 15   ·   Defend the landing and the hearth"
+		elif s.day == Rules.NIGHTS:
+			deadline = "Night 15   ·   The Hollow King"
+			if Rules.beacon_action(s) == "prepare" or s.beacon.pending:
+				deadline = "Choose evacuation at the light before the dusk warning"
+		Crossing.sprite(c, Crossing.MARKER, Vector2(148, 48))
+		c.text(status, 172, 40, Paint.LABEL, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 240, 3)
+		c.text(deadline, 1144, 40, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 716, 3)
+		c.text(Rules.beacon_objective(s), 640, 664, Paint.BODY, Paint.GOLD, CENTER, 650, 3)
 	var legend := 640 + (width >> 1)
 	c.text(map.get("layout", Rules.region_name(map)), legend, 120, Paint.LABEL, Paint.GOLD, CENTER, 238)
 	c.text("Gale approaching" if gulls else "Seed   %d" % s.seed, legend, 156, Paint.BODY, Paint.MUTED, CENTER)

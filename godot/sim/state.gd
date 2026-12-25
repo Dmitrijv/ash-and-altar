@@ -333,6 +333,12 @@ static func create_game(seed: int, hero: String = "warden", region := "valley", 
 		"news": [], "message": "", "messageTime": 0.0, "status": "playing", "endless": false, "elapsed": 0.0,
 	}
 	s.hero.merge({"dash": 0.0, "dodge": 0.0, "power": 0.0, "skillOne": 0.0, "skillTwo": 0.0, "charge": 0})
+	var point := SaltCoast.beacon_cell(map) if is_coast(map) else -1
+	if point >= 0:
+		s.beacon = {
+			"cell": point, "lit": false, "rescued": 0, "pending": {},
+			"committed": false, "departed": 0, "boarding": 0.0,
+		}
 	for i in 4:
 		add_settler(s, start)
 	spawn_wildlife(s)
@@ -474,6 +480,8 @@ static func defense_range(s: Dictionary, kind: String) -> int:
 
 
 static func sight_radius(s: Dictionary, source: Dictionary) -> int:
+	if source.kind == "lighthouse":
+		return 0
 	if source.kind in TOWERS:
 		return TOWER_SIGHT + _far_sight(s) + bonus(s, Tech.BEACONS)
 	if source.kind == "fire":
@@ -489,8 +497,15 @@ static func in_sight(s: Dictionary, enemy: Dictionary) -> bool:
 	return not night(s) or within_sight_range(s, enemy)
 
 
+static func _sight_sources(s: Dictionary) -> Array:
+	var sources: Array = [s.hero] + s.buildings + s.people
+	if s.has("beacon"):
+		sources = sources.filter(func(a): return a.kind != "lighthouse")
+	return sources
+
+
 static func within_sight_range(s: Dictionary, enemy: Dictionary) -> bool:
-	for source in [s.hero] + s.buildings + s.people:
+	for source in _sight_sources(s):
 		if distance(source, enemy) <= sight_radius(s, source):
 			return true
 	return false
@@ -514,7 +529,7 @@ static func sighted_enemies(s: Dictionary, include_wildlife := false) -> Array:
 
 static func _sight_mask(s: Dictionary) -> PackedByteArray:
 	# Check buildings before troops so a tower can reveal a group in one pass.
-	var sources: Array = [s.hero] + s.buildings + s.people
+	var sources := _sight_sources(s)
 	var areas := PackedFloat64Array()
 	areas.resize(sources.size() * 3)
 	for i in sources.size():
@@ -523,6 +538,41 @@ static func _sight_mask(s: Dictionary) -> PackedByteArray:
 		areas[i * 3 + 1] = source.y
 		areas[i * 3 + 2] = sight_radius(s, source)
 	return AshKernels.sight_mask(areas, _positions(s.enemies))
+
+
+static func beacon_position(s: Dictionary) -> Dictionary:
+	var pos := cell_center(s.map, s.beacon.cell)
+	pos.kind = "lighthouse"
+	return pos
+
+
+static func beacon_lit(s: Dictionary) -> bool:
+	return s.has("beacon") and s.beacon.lit
+
+
+static func beacon_built(s: Dictionary) -> bool:
+	return s.has("beacon") and s.buildings.any(func(b): return b.kind == "lighthouse")
+
+
+static func beacon_site(s: Dictionary) -> Dictionary:
+	if not s.has("beacon"):
+		return {}
+	return s.sites.get("site" + str(s.beacon.cell), {})
+
+
+static func guest_beds(s: Dictionary) -> int:
+	if not s.has("beacon") or s.day > NIGHTS:
+		return 0
+	var light: Dictionary = s.beacon
+	return 2 * (light.rescued - light.departed + int(not light.pending.is_empty()))
+
+
+static func occupied_beds(s: Dictionary) -> int:
+	return s.people.size() + guest_beds(s)
+
+
+static func free_beds(s: Dictionary) -> int:
+	return capacity(s) - occupied_beds(s)
 
 
 static func cottage_beds(s: Dictionary) -> int:

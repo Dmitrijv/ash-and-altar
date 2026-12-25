@@ -2,7 +2,6 @@ extends "res://sim/abilities.gd"
 
 const Boar = preload("res://sim/boar.gd")
 const Crab = preload("res://sim/crab.gd")
-const DEFENSE_COLORS = {"forge": "#ff8548", "shrine": "#e8a7ff"}
 const HERALD_RADIUS = 110
 const SECOND_WAVE = DUSK + 35
 const FLANK_WAVE = SECOND_WAVE + 12
@@ -64,12 +63,13 @@ static func _spawn_view(s: Dictionary) -> Rect2:
 
 
 # Compare the direction attackers actually enter sight and the length of their march.
-static func _approach_score(s: Dictionary, front: Dictionary, paths: PackedInt32Array, preferred: Vector2) -> float:
-	var offset := Vector2(front.x - s.hearth.x, front.y - s.hearth.y)
+static func _approach_score(map: Dictionary, target: Dictionary, front: Dictionary,
+		paths: PackedInt32Array, preferred: Vector2) -> float:
+	var offset := Vector2(front.x - target.x, front.y - target.y)
 	var march := offset.length()
-	if not _clear(s.map, front, s.hearth):
-		var cell := _index(s.map, front.x, front.y)
-		var cols: int = s.map.cols
+	if not _clear(map, front, target):
+		var cell := _index(map, front.x, front.y)
+		var cols: int = map.cols
 		march = 0.0
 		while paths[cell] != cell:
 			cell = paths[cell]
@@ -77,35 +77,42 @@ static func _approach_score(s: Dictionary, front: Dictionary, paths: PackedInt32
 				return -INF
 			march += TILE
 			if offset.length() > TOWER_SIGHT:
-				offset = Vector2((cell % cols + 0.5) * TILE - s.hearth.x,
-					(floori(cell / float(cols)) + 0.5) * TILE - s.hearth.y)
+				offset = Vector2((cell % cols + 0.5) * TILE - target.x,
+					(floori(cell / float(cols)) + 0.5) * TILE - target.y)
 	return preferred.dot(offset.normalized()) * 520.0 - march * 0.55 - maxf(0, march - 852) * 3.0
 
 
-static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
+static func _approach(s: Dictionary, formation: Array, time: float, landing := false) -> Array:
 	var visible := _spawn_view(s)
-	var hearth := Vector2(s.hearth.x, s.hearth.y)
+	var target: Dictionary = beacon_position(s) if landing else s.hearth
+	var origin := Vector2(target.x, target.y)
 	# Forecasts use a private bearing so weather and travelers cannot shift them.
 	var phase := int(time >= DUSK) + int(time >= SECOND_WAVE)
 	var start := random({"rng": s.seed ^ (20855 * s.day + 873 * phase)}) * TAU
 	if time >= FLANK_WAVE:
 		start += PI
 	var preferred := Vector2.from_angle(start)
+	if landing:
+		# Favor the long side of the headland, away from the inlet and the town.
+		preferred = Vector2(signf(s.map.sites[1].x - s.map.sites[0].x), 0.3).normalized()
 	var paths := PackedInt32Array()
 	if s.map.has("generator"):
-		paths = _hearth_paths(s).parents
+		paths = _raid_paths(s, landing).parents
 	var best := []
 	var best_score := -INF
 	for radius: int in [444, 492, 564, 660, 756, 852]:
 		for i in 16:
 			var outward := Vector2.from_angle(start + i * TAU * 5 / 16)
-			var front := hearth + outward * radius
+			var front := origin + outward * radius
 			if visible.has_point(front):
 				continue
 			var positions := []
 			for rank: Array in formation:
 				var pos: Vector2 = front + outward * rank[2] + outward.orthogonal() * rank[1]
-				if visible.has_point(pos) or not land(s.map, pos.x, pos.y) or s.map.structures.has(_index(s.map, pos.x, pos.y)):
+				if visible.has_point(pos) or not land(s.map, pos.x, pos.y):
+					break
+				var cell := _index(s.map, pos.x, pos.y)
+				if s.map.structures.has(cell) or (landing and paths[cell] < 0):
 					break
 				positions.append({"x": pos.x, "y": pos.y})
 			if positions.size() > best.size():
@@ -113,11 +120,11 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 			if positions.size() != formation.size():
 				continue
 			if paths:
-				var score := _approach_score(s, positions[0], paths, preferred)
+				var score := _approach_score(s.map, target, positions[0], paths, preferred)
 				if score > best_score:
 					best_score = score
 					best = positions
-			elif _clear(s.map, positions[0], s.hearth):
+			elif _clear(s.map, positions[0], target):
 				return positions
 		# Prefer a short detour around water to a distant straight run.
 		if not paths and best.size() == formation.size() and radius >= 492:
@@ -129,7 +136,7 @@ static func _approach(s: Dictionary, formation: Array, time: float) -> Array:
 	# Tight shores can break up a formation. Once the lead site is known,
 	# later ranks only rule out more sites, so one search keeps the same order.
 	if not best:
-		var lead := landmark_site(s.map, s.hearth, func(x: float, y: float) -> bool:
+		var lead := landmark_site(s.map, target, func(x: float, y: float) -> bool:
 			return not visible.has_point(Vector2(x, y))
 		)
 		if not lead:
@@ -151,7 +158,7 @@ static func raid_positions(s: Dictionary) -> Array:
 	var view := _spawn_view(s)
 	if not positions or positions.any(func(p: Dictionary) -> bool: return view.has_point(Vector2(p.x, p.y))):
 		var formation := _formation(s, wave.time, wave.get("boss", false), wave.count)
-		positions = _approach(s, formation, wave.time)
+		positions = _approach(s, formation, wave.time, wave.get("landing", false))
 	return positions
 
 
@@ -203,15 +210,18 @@ static func lookout_report(s: Dictionary) -> Dictionary:
 	return {"lookout": nearest(front, lookouts), "raid": raid, "text": "%s %s!" % [subject, direction]}
 
 
-static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions: Array = []) -> void:
+static func spawn_raid(s: Dictionary, count: int, boss: bool = false, positions: Array = [], landing := false) -> void:
 	if count <= 0:
 		return
 	var formation := _formation(s, s.clock, boss, count)
 	if not positions:
-		positions = _approach(s, formation, s.clock)
+		positions = _approach(s, formation, s.clock, landing)
 	for i in positions.size():
 		var kind: String = formation[i][0]
-		s.enemies.append(actor(kind, positions[i], UNITS[kind].health))
+		var enemy := actor(kind, positions[i], UNITS[kind].health)
+		if landing:
+			enemy.landing = true
+		s.enemies.append(enemy)
 
 	if not boss and positions.size() >= 2 and formation[1][0] == "herald" and _lookouts(s):
 		s.sounds.append("herald")
@@ -312,7 +322,7 @@ static func _overfire(s: Dictionary, altar: Dictionary) -> void:
 			heal(p, 50)
 		p.boost = 10.0
 	for b in s.buildings:
-		if b.kind not in ["farm", "fishery", "mill", "woodcutter_hut", "quarry"] and b.kind not in ALTARS and _in_power(s, altar, b):
+		if b.kind not in ["farm", "fishery", "mill", "woodcutter_hut", "quarry", "forge"] and b.kind not in ALTARS and _in_power(s, altar, b):
 			b.boost = 14.0
 	for e in s.enemies:
 		if _in_power(s, altar, e):
@@ -403,15 +413,7 @@ static func _defend(s: Dictionary, b: Dictionary) -> void:
 	var target: Variant = nearest(b, s.enemies, radius)
 	if not target:
 		return
-	var color: String = DEFENSE_COLORS[b.kind]
-	_strike(s, b, target, stats, stats.damage, color)
-	if b.kind == "forge":
-		if magma_forge(s.map, b):
-			b.cooldown /= 1.0 + MAGMA_HASTE / 100.0
-		for e in s.enemies:
-			if not is_same(e, target) and distance(e, target) < 38:
-				_damage(e, 13)
-		effect(s, "ring", target, target, color)
+	_strike(s, b, target, stats, stats.damage, "#e8a7ff")
 
 
 static func posted_troop(s: Dictionary, post: Dictionary, slot: String) -> Dictionary:
@@ -885,6 +887,9 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 			targets.append(ally)
 	var victims := _positions(targets)
 	var banners := heralds(s.enemies)
+	var landing := {}
+	if s.has("beacon") and s.beacon.committed and s.beacon.departed < s.beacon.rescued:
+		landing = beacon_position(s)
 	for e: Dictionary in s.enemies:
 		if not e.hp:
 			s.kills += 1
@@ -930,9 +935,12 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 			victim = _king_target(s, e, stats.range)
 		else:
 			victim = _combat_target(e, targets, victims, maxi(68, stats.range))
+		var contest: bool = not victim and landing and e.get("landing", false)
 		if not victim:
-			victim = s.hearth
+			victim = landing if contest else s.hearth
 		var reach: int = stats.range + (11 if is_same(victim, s.hearth) else 0)
+		if contest:
+			reach = TILE >> 1
 		var barrier := _barrier_in_reach(s.map, e, victim, stats.range)
 		if barrier:
 			e.moving = false
@@ -947,14 +955,14 @@ static func fight(s: Dictionary, dt: float, input: Dictionary = {}) -> void:
 		else:
 			var speed: float = stats.speed
 			# March together from the outskirts, then slow to combat pace near camp.
-			if is_same(victim, s.hearth):
-				speed = lerpf(speed, 64.0, smoothstep(192, 264, distance(e, s.hearth)))
+			if contest or is_same(victim, s.hearth):
+				speed = lerpf(speed, 64.0, smoothstep(192, 264, distance(e, victim)))
 			if herald_near(banners, e):
 				speed *= 1.35
 			if not walk(s.map, e, victim, dt * speed, reach, s):
 				continue
 
-		if e.cooldown > 0:
+		if contest or e.cooldown > 0:
 			continue
 		var slam: bool = e.kind == "brute" and (e.get("slam", false) or e.hp * 2 <= e.maxHp)
 		if slam or e.kind in ["husk", "wraith"]:

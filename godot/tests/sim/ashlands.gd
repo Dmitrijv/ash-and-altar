@@ -329,21 +329,24 @@ static func _forge() -> String:
 	var forge: Dictionary = s.buildings.back()
 	s.enemies = [Rules.actor("wolf", forge, 100)]
 	Rules._defend(s, forge)
-	if not is_equal_approx(forge.cooldown, Rules.BUILDINGS.forge.delay / 1.5):
-		return "heated forge rate"
-	forge.boost = 2.0
-	forge.cooldown = 0.0
-	Rules._defend(s, forge)
-	if not is_equal_approx(forge.cooldown, Rules.BUILDINGS.forge.delay / 1.75 / 1.5):
-		return "magma lost Overfire"
-	forge.boost = 0.0
+	if s.enemies[0].hp != 100 or Rules.defense_range(s, "forge"):
+		return "the forge still attacks"
+	if Rules.tool_speed(s) != 1.5 or not Rules.locked(s, "forge"):
+		return "heated tool rate or duplicate forge"
+	for kind: String in ["wood", "stone"]:
+		var node: Dictionary = Rules.find_work(s, kind)
+		var worker: Dictionary = s.people[0]
+		worker.x = node.x
+		worker.y = node.y
+		worker.work = 0.0
+		Rules._haul(s, worker, node, Rules.STEP)
+		if not is_equal_approx(worker.work, Rules.STEP * 1.5):
+			return "forge did not speed up " + kind
 	for i in s.map.tiles.size():
 		if s.map.tiles[i] == "magma":
 			s.map.tiles[i] = "ash"
-	forge.cooldown = 0.0
-	Rules._defend(s, forge)
-	if not is_equal_approx(forge.cooldown, Rules.BUILDINGS.forge.delay):
-		return "unheated forge rate"
+	if Rules.tool_speed(s) != 1.25:
+		return "ordinary tool rate"
 	return ""
 
 
