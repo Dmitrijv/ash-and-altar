@@ -23,7 +23,7 @@ Use worn cloth, dark iron and rough timber. Keep bright edges on faces, shoulder
 
 Keep the two side flames above the bowl rims at cell y = 34 on level 2 and y = 21 on level 3. The [hearth renderer](../godot/world/sprites.gd) draws those flames only during research. Level 1 borrows the level 2 pillars at x = 11–19 and 45–53. Check both states at all three levels after changing the sheet.
 
-The [Forward Campfire](../godot/art/campfire.png) has eight frames at ten per second. Keep the stones, flag and shadow within the middle 24 pixels of each cell. The pennant distinguishes it from the hearth.
+The [Forward Campfire](../godot/art/campfire.png) has eight frames at ten per second. Keep the left-facing stone hawk, its gold band and carved wing still while the fire flickers at its base. The whole sprite, including the shadow, fits within the middle 24 pixels of each cell.
 
 Keep the proportions of the [troop reference](art/troops.png). Including equipment and outlines, the idle Guard spans 21 × 28 pixels, the Archer 25 × 27 and the Priest 22 × 30. Leave at least one pixel between the headgear and the bars in both views.
 

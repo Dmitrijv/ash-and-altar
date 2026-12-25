@@ -287,7 +287,7 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		var dst := Rect2(x - 96, y - 120, 192, 216) if kind in Rules.ALTARS else Rect2(x - 64, y - 64, 128, 144)
 		if kind == "campfire":
 			frame = floori(time * 10) % 8
-			dst = Rect2(x - 96, y - 126, 192, 216)
+			dst = Rect2(x - 96, y - 96, 192, 216) if ui.post else Rect2(x - 80, y - 88, 160, 180)
 		elif kind in ["hunting_hut", "fishery"]:
 			dst = Rect2(x - 96, y - 111, 192, 216)
 		elif kind == "woodcutter_hut":
