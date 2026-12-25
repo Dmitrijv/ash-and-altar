@@ -652,7 +652,7 @@ func _ashlands() -> void:
 		app.frame(0.1)
 		if s.people[0].attack:
 			break
-	_expect(s.wildlife.values().any(func(a): return not a.hp), "hunt a lizard without a hero action")
+	_expect(s.wildlife.values().any(func(a): return not a.hp), "hunt game without a hero action")
 	app.frame(0.1)
 	await _capture("ashlands-shot")
 	var hunter: Dictionary = s.people[0]
@@ -661,12 +661,10 @@ func _ashlands() -> void:
 		app.frame(0.1)
 		if hunter.carrying:
 			break
-	_expect(hunter.carrying == "food" and s.stock.food == food, "hunter collected the lizard")
+	_expect(hunter.carrying == "food" and s.stock.food == food, "hunter collected the kill")
 	if failed:
 		return
 	var kill: Dictionary = Rules.employed_at(s, hunter)
-	for tick in 24:
-		app.frame(0.1)
 	await _capture("ashlands-hunter-return")
 	for tick in 600:
 		app.frame(Rules.STEP)
@@ -1114,7 +1112,7 @@ func _hunting() -> void:
 	var point: Vector2 = (site - ui.camera) * ui.world_scale()
 	_hover(point)
 	await _capture("hunting-preview")
-	_expect(ui.cursor.kind == "tower" and Rules.prey_in_range(s, ui.cursor).size() == 2, "hover over two deer in bow range")
+	_expect(ui.cursor.kind == "tower" and Rules.prey_in_range(s, ui.cursor).size() == 2, "hover over a deer and pheasant in bow range")
 	_click(point)
 	Fixtures.finish(s)
 	_expect(not ui.panel and s.buildings.back().kind == "tower", "place hunting tower")
@@ -1157,7 +1155,7 @@ func _hunting() -> void:
 	await _capture("hunting-return")
 	for tick in 60:
 		app.frame(0.1)
-	_expect(s.stock.food == food + 2 * Rules.Hunting.FOOD, "deliver both deer")
+	_expect(s.stock.food == food + 2 * Rules.Hunting.FOOD, "deliver both catches")
 	await _capture("hunting-delivery")
 	ui.to_title()
 

@@ -292,10 +292,7 @@ static func placement(c: Paint, s: Dictionary) -> void:
 			else:
 				label += "  ·  Hunting radius  %d" % Rules.Hunting.hut_radius(s)
 			var count := Rules.prey_in_range(s, c.ui.cursor).size()
-			var prey := "prey" if Rules.is_coast(s.map) else "deer"
-			if Rules.is_ashlands(s.map):
-				prey = "lizard" if count == 1 else "lizards"
-			label += "  ·  %d %s in range" % [count, prey]
+			label += "  ·  %d prey in range" % count
 		elif kind == "ashroot" and not issue:
 			label += "  ·  Lures magma crabs" if Rules.Crab.shore(s.map, c.ui.cursor) else "  ·  Beyond the crabs' reach"
 		elif kind == "forge" and Rules.is_ashlands(s.map):

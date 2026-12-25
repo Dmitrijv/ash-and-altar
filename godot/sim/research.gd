@@ -20,8 +20,8 @@ const HUNTING = FISHING
 const SMOKING = BOATBUILDING
 const ASHLANDS = {
 	SUSTAINABLE_LIVING: {"text": "Opens the Farming and Hunting research paths."},
-	HUNTING: {"name": "Hunting", "text": "Track lizards. Post an archer at a Hunter's Hut to hunt and butcher fallen crabs."},
-	SMOKING: {"name": "Smoke curing", "text": "Bring home {food} food per ash lizard and {crab} per magma crab.", "food": 8, "crab": 16},
+	HUNTING: {"name": "Hunting", "text": "Track lizards and rams. Post an archer at a Hunter's Hut to butcher fallen crabs."},
+	SMOKING: {"name": "Smoke curing", "text": "Bring home {food} food per lizard or ram and {crab} per magma crab.", "food": 8, "crab": 16},
 	STOREKEEPING: {"text": "Each Hunter's Hut holds {bonus} more loads."},
 }
 

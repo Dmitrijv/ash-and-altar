@@ -194,7 +194,7 @@ static func objective(s: Dictionary) -> String:
 			return "Build a plantation"
 		if ashlands:
 			if Rules.Tech.HUNTING in s.tech:
-				return "Build a Hunter's Hut near the lizards on the map"
+				return "Build a Hunter's Hut near lizards or rams on the map"
 			if Rules.Tech.SUSTAINABLE_LIVING in s.tech:
 				return "Research Farming or Hunting"
 			return "Research Sustainable living  ·  Open Council to farm or hunt"
@@ -223,9 +223,12 @@ static func row(label: String, action: String, extra: Dictionary = {}) -> Dictio
 
 
 static func prey_name(map: Dictionary) -> String:
-	if Rules.is_coast(map):
-		return "deer and seals"
-	return "ash lizards" if Rules.is_ashlands(map) else "deer"
+	match map.get("biome"):
+		"salt_coast": return "deer, seals and puffins"
+		"ashlands": return "ash lizards and rams"
+		"frostmere": return "deer and snow hares"
+		"riverlands": return "deer and beavers"
+	return "deer and pheasants"
 
 
 static func construction(s: Dictionary, defenses := false, free_build := false) -> Array:
@@ -264,7 +267,7 @@ static func _building(s: Dictionary, kind: String, section: String, prey: String
 		"archery": detail = detail % Rules.troop_limit(s, "archer")
 		"tower", "stone_tower": detail = detail % prey
 		"rune_tower": detail = detail % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]
-		"hunting_hut": detail = detail % ("lizards and fallen crabs" if Rules.is_ashlands(s.map) else prey)
+		"hunting_hut": detail = detail % ("lizards, rams and fallen crabs" if Rules.is_ashlands(s.map) else prey)
 		"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
 		"forge":
 			if Rules.is_ashlands(s.map):
@@ -438,12 +441,12 @@ static func roster(s: Dictionary) -> Array:
 			role = "Hunter" if Rules.assigned_post(s, person).kind == "hunting_hut" else "Posted " + role.to_lower()
 		elif job and s.sites.has(person.job):
 			role = "Building " + Rules.BUILDINGS[job.kind].name
+		elif job and job.kind in Rules.WILDLIFE:
+			role = "%s  ·  +%d food" % [Rules.Tavern.DISHES[job.kind], person.load]
 		elif job:
 			match job.kind:
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman" if person.job == job.id or person.has("fishery") else "Fish  ·  +%d food" % person.load
-				"deer": role = "Venison  ·  +%d food" % person.load
-				"lizard", "crab", "seal": role = "%s  ·  +%d food" % [String(job.kind).capitalize(), person.load]
 				"ashroot": role = "Digging Ashroot" if person.has("dig") else "Ashroot shoots"
 				"cart": role = Rules.Cart.LOADS[job.id].name
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount

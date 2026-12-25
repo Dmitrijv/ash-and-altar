@@ -119,9 +119,13 @@ The original [roofed tower strip](art/roofed-tower.png) and [matching perch](art
 
 The [Hunter's Hut](../godot/art/hunters-hut.png) uses eight 64 × 72 cells with pivot (32, 54). Keep the antlers, green roof, bow and ground shadow within the middle 24 pixels. Only the window light changes.
 
+## Regional game
+
+The [pheasant](../godot/art/pheasant.png), [snow hare](../godot/art/hare.png), [beaver](../godot/art/beaver.png), [puffin](../godot/art/puffin.png) and [ram](../godot/art/ram.png) each face right in eight 64 × 72 cells with pivot (32, 54). Frames 1–2 show a rest and a brief gesture. Frames 3–6 advance every two pixels of travel for small animals and every four for the ram. Frame 7 shows the fall. Frame 8 doubles as the hunter's shoulder load.
+
 ## Deer
 
-[deer.png](../godot/art/deer.png) and [deer-graze.png](../godot/art/deer-graze.png) each use eight 64 × 72 cells and the actor pivot at (32, 54). The stag faces right. On the main sheet frames 3–6 advance every four pixels of travel. Frames 7 and 8 show the fall and the resting carcass. Hunters carry frame 8 of the deer or ash lizard on their shoulders to the hut. Deliveries from either hut use the food overlay.
+[deer.png](../godot/art/deer.png) and [deer-graze.png](../godot/art/deer-graze.png) each use eight 64 × 72 cells and the actor pivot at (32, 54). The stag faces right. On the main sheet frames 3–6 advance every four pixels of travel. Keep the antlers and back level as the legs step through. Frames 7 and 8 show the fall and the resting carcass. Hunters carry frame 8 on their shoulders to the hut. Deliveries from either hut use the food overlay.
 
 Standing deer use the grazing sheet. Frame 1 keeps the head up at the start and end of a stop and during short pauses. Frames 2–4 lower the head and play in reverse to raise it. In frames 5–8 keep the nose, muzzle outline, eye, antlers and grass roots fixed. Bend the grass through frames 5–7 and reverse to release it. Alternate frames 5 and 8 for a slight change in lip shading as the deer chews.
 

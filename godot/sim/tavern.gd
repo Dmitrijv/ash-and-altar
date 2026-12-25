@@ -1,6 +1,10 @@
 extends "res://sim/state.gd"
 
-const DISHES = {"farm": "Grain", "cabbage": "Greens", "forage": "Forage", "fishery": "Fish", "deer": "Venison", "seal": "Seal", "lizard": "Lizard", "crab": "Crab"}
+const DISHES = {
+	"farm": "Grain", "cabbage": "Greens", "forage": "Forage", "fishery": "Fish",
+	"deer": "Venison", "seal": "Seal", "lizard": "Lizard", "crab": "Crab",
+	"pheasant": "Pheasant", "hare": "Hare", "beaver": "Beaver", "puffin": "Puffin", "ram": "Mutton",
+}
 const EARLIER = 45
 const CHANCE = 0.05
 const SONG_COST = {"food": 3}
@@ -14,12 +18,10 @@ const UNFOLD = 0.8
 
 
 static func dishes(map: Dictionary) -> Array:
-	if is_ashlands(map):
-		return ["farm", "cabbage", "forage", "lizard", "crab"]
-	var menu := ["farm", "cabbage", "forage", "fishery", "deer"]
-	if is_coast(map):
-		menu.append("seal")
-	return menu
+	var menu := ["farm", "cabbage", "forage"]
+	if not is_ashlands(map):
+		menu.append("fishery")
+	return menu + wildlife_kinds(map)
 
 
 static func find(s: Dictionary) -> Dictionary:

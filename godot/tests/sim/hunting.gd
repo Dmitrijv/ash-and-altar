@@ -18,7 +18,7 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_grazing, _watch, _hut, _search, _hut_delivery, _storage, _delivery, _interruption]:
+	for check in [_grazing, _regional_game, _watch, _hut, _search, _hut_delivery, _storage, _delivery, _interruption]:
 		var error: Variant = check.call()
 		if error == null or error:
 			errors.append("Hunting %s: %s" % [check.get_method(), error])
@@ -103,12 +103,48 @@ static func _grazing() -> String:
 	return ""
 
 
+static func _regional_game() -> String:
+	var species := {
+		"valley": "pheasant", "frostmere": "hare", "riverlands": "beaver",
+		"salt_coast": "puffin", "ashlands": "ram",
+	}
+	for region: String in species:
+		var s := Rules.create_game(471064, "warden", region, Rules.SMALL_MAP)
+		var kind: String = species[region]
+		var id := kind + "1"
+		if not s.wildlife.has(id) or kind not in Rules.Tavern.dishes(s.map):
+			return "missing regional game or dish in " + region
+		var animal: Dictionary = s.wildlife[id]
+		var start := animal.duplicate()
+		for tick in 450:
+			Rules.step(s)
+			var cell := Rules._index(s.map, animal.x, animal.y)
+			if not Rules.pasture(s, cell, kind):
+				return kind + " left its habitat"
+		var resumed := Saves.decode_run(Saves.encode_run(s))
+		if Rules.distance(start, animal) < Rules.TILE or not resumed or not _same_herd(s.wildlife, resumed.wildlife):
+			return "could not roam and resume in " + region
+
+		# A journey from before regional game may still have the original animal in this slot.
+		animal.kind = Rules.base_wildlife_kind(s.map, animal.variant)
+		animal.id = animal.kind + str(animal.variant)
+		s.wildlife.erase(id)
+		s.wildlife[animal.id] = animal
+		resumed = Saves.decode_run(Saves.encode_run(s))
+		if not resumed:
+			return "lost an existing herd in " + region
+		Rules.spawn_wildlife(resumed)
+		if resumed.wildlife.has(id):
+			return "doubled an occupied herd slot in " + region
+	return ""
+
+
 static func _watch() -> String:
 	var s := _camp()
 	var tower: Dictionary = s.buildings[1]
 	var archer: Dictionary = s.people[0]
 	if Rules.prey_in_range(s, tower).size() != 2:
-		return "placement preview lost the two eastern deer"
+		return "placement preview lost the deer or pheasant"
 	Rules.fight(s, Rules.STEP)
 	if archer.cooldown:
 		return "shot before reaching the deck"
@@ -426,18 +462,21 @@ static func _delivery() -> String:
 	var carriers: Array = s.people.filter(func(p): return p.carrying == "food")
 	if carriers.size() != 2 or carriers[0].job == carriers[1].job or s.stock.food != food or s.kills:
 		return "expected two distinct loads, no early food and no raid kills"
-	if Rules.release(s, carriers[0]) != "Wait for delivery" or "Venison" not in Menus.roster(s)[carriers[0].id - 1].name:
+	var roster := Menus.roster(s)
+	if Rules.release(s, carriers[0]) != "Wait for delivery":
+		return "released a hauler before delivery"
+	if "Venison" not in roster[carriers[0].id - 1].name or "Pheasant" not in roster[carriers[1].id - 1].name:
 		return "missing delivery in People"
 	var loaded := Saves.decode_run(Saves.encode_run(s))
 	if not loaded:
-		return "failed to reload two venison deliveries"
+		return "failed to reload venison and pheasant deliveries"
 	carriers[0].load += 1
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "accepted extra venison"
 	for tick in 300:
 		Rules.step(loaded)
 	if loaded.stock.food != food + 2 * Rules.Hunting.FOOD or Rules.idle(loaded).size() != 3 or loaded.wildlife.size() != Rules.herd_size(loaded.map) - 2:
-		return "did not pay once per deer and release both workers"
+		return "did not pay once per animal and release both workers"
 	loaded.clock = Rules.CYCLE - Rules.STEP
 	loaded.waves.clear()
 	Rules.step(loaded)
@@ -446,7 +485,7 @@ static func _delivery() -> String:
 	for p: Dictionary in carriers:
 		var deer: Dictionary = loaded.wildlife[p.job]
 		if Rules._spawn_view(loaded).has_point(Vector2(deer.x, deer.y)):
-			return "replacement deer appeared on screen at dawn"
+			return "replacement game appeared on screen at dawn"
 	return ""
 
 

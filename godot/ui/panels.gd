@@ -71,14 +71,19 @@ static func _tavern(c: Paint, y: int) -> void:
 	var s := c.ui.game
 	var inn := Rules.Tavern.find(s)
 	var appeal := Rules.Tavern.appeal(inn)
-	var x := 376 if Rules.is_coast(s.map) else 404
-	for dish: String in Rules.Tavern.dishes(s.map):
+	var dishes := Rules.Tavern.dishes(s.map)
+	var width := 0.0
+	for dish: String in dishes:
+		width += 18 + c.width(Rules.Tavern.DISHES[dish], Paint.BODY)
+	var gap := floori((528 - width) / (dishes.size() - 1))
+	var x := 382
+	for dish: String in dishes:
 		var served: bool = dish in inn.fare
 		c.diamond(x, y + 230, 6, Paint.MINT if served else Color("695b4a"))
 		if not served:
 			c.diamond(x, y + 230, 4, Paint.INK)
 		c.text(Rules.Tavern.DISHES[dish], x + 12, y + 230, Paint.BODY, Paint.MINT if served else Paint.MUTED)
-		x += 97
+		x += 18 + roundi(c.width(Rules.Tavern.DISHES[dish], Paint.BODY)) + gap
 	var chance := appeal * Rules.Tavern.CHANCE
 	var pair := roundi(100 * (Rules.PAIR_CHANCE + chance))
 	var veteran := 100 * (Rules.VETERAN_CHANCE + chance)
@@ -241,7 +246,7 @@ static func modal(c: Paint) -> void:
 			title = Rules.BUILDINGS[kind].name
 			body = "An archer roams for %s by day." % Menus.prey_name(s.map)
 			if Rules.is_ashlands(s.map):
-				body = "Hunts lizards and butchers fallen crabs."
+				body = "Hunts lizards and rams. Butchers fallen crabs."
 			if Rules.stored_food(s, ui.post) and Rules.posted_troop(s, ui.post, "hunter"):
 				body = "If no one is free, the hunter delivers once the hut fills."
 			totals = "Radius %d  ·  %s" % [Rules.Hunting.hut_radius(s), _storage(s, ui.post)]
@@ -535,16 +540,17 @@ static func guide(c: Paint) -> void:
 	var coast: bool = c.ui.game and Rules.is_coast(c.ui.game.map)
 	var explore := "Explore the valley"
 	var food := "Research Farming or Fishing."
-	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, hold %s at a bush to choose Uproot. Green thumb guarantees a sapling. Replant in Build. Each deer yields %d food." % [c.key_name("accept"), Rules.Hunting.FOOD]]
+	var prey := Menus.prey_name(c.ui.game.map if c.ui.game else {})
+	var hunt := ["Forage and hunt", "Forage in Work. Bushes regrow. After Farming, hold %s at a bush and choose Uproot. Green thumb guarantees a sapling. Replant in Build. Hunt %s for %d food each." % [c.key_name("accept"), prey, Rules.Hunting.FOOD]]
 	var research := ["Research", "Learn both parents where paths meet. Drill raises troop limits. Boatbuilding unlocks boats. Storekeeping doubles fish and meat storage. Grow rye to draw bards to the Tavern."]
 	if ashlands:
 		explore = "Explore the rift"
 		food = "Pick Ashroot for %d food every %ds or dig it up once for %d. Farming lets you transplant." % [Rules.PLANTS.ashroot.food, Rules.PLANTS.ashroot.seconds, Rules.ROOT_FOOD]
-		hunt = ["Hunt the rift", "Hunting marks lizards. Ripe Ashroot near magma lures crabs. A posted hunter butchers each fallen crab for %d food. Hunters deliver from full huts if nobody is free." % Rules.Hunting.CRAB_FOOD]
+		hunt = ["Hunt the rift", "Hunting marks lizards and rams. Ripe Ashroot near magma lures crabs. A posted hunter butchers each crab for %d food and delivers from a full hut if nobody is free." % Rules.Hunting.CRAB_FOOD]
 		research = ["Cinder blooms", "Cinders draw out lizards and open blooms for %ds. Forage in Work favors nearby blooms. The Ember's Sun Forges fire %d%% faster beside magma." % [Rules.BLOOM_SECONDS, Rules.MAGMA_HASTE]]
 	elif coast:
 		explore = "Explore the coast"
-		hunt = ["Hunt the shore", "Post an archer at a tower or Hunter's Hut. Hunt seals on the beach and deer inland for %d food each. Tower kills need a free settler." % Rules.Hunting.FOOD]
+		hunt = ["Hunt the shore", "Post an archer at a tower or Hunter's Hut. Hunt seals and puffins on the beach or deer inland for %d food each. Tower kills need a free settler." % Rules.Hunting.FOOD]
 		research = ["Wreck Strand", "Gulls circle before a gale. Find planks and mussels on the map. Send a woodcutter or forager in Work. A Forward Campfire shortens the haul."]
 	elif c.ui.game and Rules.is_frostmere(c.ui.game.map):
 		explore = "Explore Frostmere"
@@ -800,7 +806,7 @@ static func valley(c: Paint) -> void:
 	if Rules.bloom_time(s):
 		labels.append(["Blooms  %ds" % Rules.bloom_time(s), petals])
 	if tracking:
-		labels.append(["Ash lizard", Paint.MINT])
+		labels.append(["Lizards & rams", Paint.MINT])
 	if coast:
 		labels.append_array([["Planks", salvage.planks], ["Mussels", salvage.mussels]])
 	if fork:

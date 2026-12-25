@@ -15,6 +15,10 @@ const NOTES := preload("res://art/music-notes.png")
 const HUSK := preload("res://art/husk.png")
 const DEER := preload("res://art/deer.png")
 const GRAZING := preload("res://art/deer-graze.png")
+const SHADOW_RADII := {
+	"wolf": 10, "deer": 10, "beaver": 10, "brute": 14, "lizard": 14,
+	"crab": 14, "seal": 14, "ram": 14, "boar": 22,
+}
 const HUT_STORES := preload("res://art/hut-stores.svg")
 const TIMBER_STACK := preload("res://art/timber-stack.png")
 const ACTOR_STRIPS := {
@@ -22,6 +26,11 @@ const ACTOR_STRIPS := {
 	"merchant": preload("res://art/merchant.png"),
 	"deer": DEER, "boar": Carts.BOAR, "lizard": preload("res://art/ash-lizard.png"),
 	"seal": preload("res://art/seal.png"),
+	"pheasant": preload("res://art/pheasant.png"),
+	"hare": preload("res://art/hare.png"),
+	"beaver": preload("res://art/beaver.png"),
+	"puffin": preload("res://art/puffin.png"),
+	"ram": preload("res://art/ram.png"),
 	"crab": preload("res://art/magma-crab.png")
 }
 const BUILDING_STRIPS := {
@@ -150,13 +159,14 @@ static func actor_frame(actor: Dictionary, time: float) -> int:
 			return 2 + floori(actor.charge.left / 8.0) % 4
 	if actor.has("fleeing") and actor.hp:
 		return 2 + floori(time * 16 + actor.variant) % 4
-	if actor.kind in ["deer", "seal", "lizard"]:
+	if actor.kind != "crab" and actor.kind in Rules.WILDLIFE:
 		if not actor.hp:
 			if actor.hit > Rules.HIT_FLASH:
 				return 0
 			return 6 if actor.hit > 0 else 7
 		if actor.moving:
-			return 2 + posmod(-ceili(Rules.distance(actor, actor.goal) / 4.0), 4)
+			var stride := 2.0 if actor.kind in ["pheasant", "puffin", "hare", "beaver"] else 4.0
+			return 2 + posmod(-ceili(Rules.distance(actor, actor.goal) / stride), 4)
 		if actor.kind == "deer":
 			return _graze(actor)
 		return int(fmod(time + actor.variant, 2.4) < 0.3)
@@ -639,9 +649,7 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 		canvas.draw_set_transform(-origin)
 		return
 
-	var r := 14 if kind in ["brute", "lizard", "crab", "seal"] else (10 if kind in ["wolf", "deer"] else 7)
-	if kind == "boar":
-		r = 22
+	var r: int = SHADOW_RADII.get(kind, 7)
 	var shadow := _shadows[r]
 	canvas.draw_texture_rect_region(_atlas, Rect2(pos - Vector2(r, 2), shadow.size), shadow)
 	if kind == "guard" and Rules.boosted_confidence(run, actor):

@@ -9,6 +9,7 @@ const CRAB_FOOD = 12
 const SPEED = 16.0
 const STRIDE = SPEED * STEP
 const CLEARANCE = 29
+const HABITAT_BONUS = {"beaver": 8.0, "puffin": 8.0, "lizard": 6.0}
 
 
 static func hut_radius(s: Dictionary) -> int:
@@ -18,6 +19,7 @@ static func hut_radius(s: Dictionary) -> int:
 static func _search_goal(s: Dictionary, hunter: Dictionary, hut: Dictionary) -> Dictionary:
 	var draw := random_stream(hash([s.seed, hut.id, roundi(s.elapsed / STEP)]))
 	var goal := {"x": hut.x, "y": hut.y}
+	var local: String = REGIONAL_GAME[s.map.get("biome", "valley")]
 	for attempt in 12:
 		var direction := Vector2.from_angle(draw.call() * TAU)
 		var offset: Vector2 = direction * (1.0 + draw.call()) * SPOT_RADIUS
@@ -28,7 +30,7 @@ static func _search_goal(s: Dictionary, hunter: Dictionary, hut: Dictionary) -> 
 		if distance(hut, point) > DAY_RADIUS or not _clear(s.map, hunter, point):
 			continue
 		goal = point
-		if preferred_habitat(s.map, cell):
+		if preferred_habitat(s.map, cell) or preferred_habitat(s.map, cell, local):
 			break
 	return goal
 
@@ -86,8 +88,8 @@ static func _route_goal(s: Dictionary, animal: Dictionary) -> Dictionary:
 			if step < 2:
 				continue
 			var value := step + forward
-			if preferred_habitat(s.map, cell):
-				value += 6.0 if animal.kind == "lizard" else 2.5
+			if preferred_habitat(s.map, cell, animal.kind):
+				value += HABITAT_BONUS.get(animal.kind, 2.5)
 			if value > score:
 				score = value
 				best = {"x": point.x, "y": point.y}
@@ -129,7 +131,7 @@ static func _roam(s: Dictionary, animal: Dictionary) -> void:
 	animal.moving = false
 	animal.erase("goal")
 	animal.rest = 5.0 + random(animal) * 6.0
-	if preferred_habitat(s.map, _index(s.map, animal.x, animal.y)):
+	if preferred_habitat(s.map, _index(s.map, animal.x, animal.y), animal.kind):
 		animal.rest += 4.0
 	animal.graze = animal.rest
 

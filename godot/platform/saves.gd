@@ -151,6 +151,12 @@ static func _grazing_animal(s: Dictionary, animal: Dictionary, id: String) -> bo
 	var herd := Rules.herd_size(s.map)
 	if animal.variant >= herd + Rules.Boar.FLEEING_ANIMALS or id != animal.kind + str(animal.variant):
 		return false
+	var original := Rules.base_wildlife_kind(s.map, animal.variant)
+	if animal.kind != original and (animal.kind != Rules.wildlife_kind(s.map, animal.variant) or s.wildlife.has(original + str(animal.variant))):
+		return false
+	# Runners from the boar chase can cross the beach to reach the hearth.
+	if animal.hp and animal.variant < herd and not Rules.wildlife_terrain(s.map, Rules._index(s.map, animal.x, animal.y), animal.kind):
+		return false
 	if (animal.hp != 0 and animal.hp != 1) or animal.rng < 0 or animal.rng > 0xffffffff:
 		return false
 	if animal.graze < 0 or animal.graze > animal.rest or animal.rest > 16:
@@ -165,9 +171,7 @@ static func _grazing_animal(s: Dictionary, animal: Dictionary, id: String) -> bo
 static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 	if not s.get("wildlife") is Dictionary:
 		return false
-	var kinds := ["lizard", "crab"] if Rules.is_ashlands(s.map) else ["deer"]
-	if Rules.is_coast(s.map):
-		kinds.append("seal")
+	var kinds := Rules.wildlife_kinds(s.map)
 	var pending := {}
 	for id: String in s.wildlife:
 		var animal: Variant = s.wildlife[id]
@@ -177,8 +181,6 @@ static func _wildlife(s: Dictionary, jobs: Dictionary) -> bool:
 			if animal.hp or not id.begins_with("crab") or not id.substr(4).is_valid_int():
 				return false
 		elif not _grazing_animal(s, animal, id):
-			return false
-		elif animal.kind == "seal" and animal.hp and s.map.tiles[Rules._index(s.map, animal.x, animal.y)] != "sand":
 			return false
 		if animal.has("food") and (not animal.has("hut") or not _fields(animal, ["food"]) or not _meat(s, animal.kind, animal.food)):
 			return false

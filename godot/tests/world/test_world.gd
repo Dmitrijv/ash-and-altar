@@ -145,6 +145,15 @@ static func run() -> Array[String]:
 	deer.graze = 1.0
 	if Sprites.actor_frame(deer, 0) != 0:
 		errors.append("A short pause between routes should keep the head up")
+	var stag := Sprites.DEER.get_image()
+	var standing := stag.get_region(Rect2i(0, 0, 64, 72)).get_used_rect()
+	for frame in range(2, 6):
+		var pose := stag.get_region(Rect2i(64 * frame, 0, 64, 72)).get_used_rect()
+		if pose.position.y != standing.position.y or pose.end.y != standing.end.y:
+			errors.append("Walking deer should keep the antlers level and a hoof on the ground")
+	for kind: String in Rules.WILDLIFE:
+		if kind not in Sprites.ACTOR_STRIPS:
+			errors.append("Missing wildlife strip for " + kind)
 
 	# Check sprite offsets and decoration against the seeded valley.
 	var variants := {

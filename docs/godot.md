@@ -45,7 +45,7 @@ Three narrow land bridges connect the island to the outer forest. Build a Fisher
 
 ## Salt Coast
 
-On Wreck Strand, settle beside the fishing inlet or follow the beach toward the wrecks. A [Forward Campfire](#forward-campfire) at the bend shortens the return trip. A posted archer in a Watchtower can hunt seals along the beach or deer inland. Each yields four food and counts as a separate dish at the Tavern.
+On Wreck Strand, settle beside the fishing inlet or follow the beach toward the wrecks. A [Forward Campfire](#forward-campfire) at the bend shortens the return trip. A posted archer in a Watchtower can hunt seals and puffins along the beach or deer inland.
 
 The first wreck starts with six timber and the mussel bed beside it holds eight food. **Salvage planks** and **Gather mussels** in Work choose the shortest walk from the hearth. Interact at a site to pick it yourself. A woodcutter or forager can bring home the matching load in one trip. Other workers need two.
 
@@ -61,7 +61,7 @@ The first cloudburst is due four minutes after settlement. Leaping salmon and or
 
 In the Ashlands, basalt crossings link the banks of the Ember Rift. The Ember's Sun Forge fires 50% faster when any side of its base touches magma. This stacks with Overfire.
 
-Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting marks ash lizards on the map. Each lizard yields five food, or eight with Smoke curing at pickup. When cinders start falling and every minute they continue, one missing lizard can emerge near the hero in safe daylight.
+Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting marks ash lizards and rams on the map. Both yield five food, or eight with Smoke curing at pickup. Rams favor scoria. When cinders start falling and every minute they continue, one missing lizard can emerge near the hero in safe daylight.
 
 The Ashlands have Ashroot and Cinder blooms near both starting clearings. **Forage** gathers Ashroot shoots for two food. The shoots regrow in 120 seconds. At a ripe plant, **Dig up root** sends a worker for six food and destroys the plant. **Transplant** uses the usual Farming and Green thumb rules and gives no food.
 
@@ -133,7 +133,9 @@ Hold again to restore previous orders. Troops return to their posts and hunters 
 
 ## Hunting
 
-Research Sustainable living in the Valley or on the Salt Coast. In the Ashlands, follow it with Hunting. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer.
+Research Sustainable living. In the Ashlands, follow it with Hunting. Build a Hunter's Hut for five timber. Interact with it to post one trained or enlisted archer.
+
+Deer share the Valley with pheasants, Frostmere with snow hares and the Riverlands with beavers. Look within three tiles of water for beavers. On the Salt Coast, look for seals and puffins on sand. Outside the Ashlands each catch yields four food. Each species adds a distinct Tavern dish, including mutton from Ashlands rams.
 
 By day the hunter searches within 39 tiles of the hut, favoring meadows for deer and the edges of magma for ash lizards. The hunter spots game within 10 tiles of their own position and closes to normal bow range. At night the hut radius returns to 13 tiles and hunting stops.
 
@@ -226,7 +228,7 @@ Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second pe
 
 Training limits come from the living roster, completed research and Chapel level. Enlisted guards and archers carry `veteran: true` until they return to work. They stay in service even above the limit. Training new archers requires an Archery Range.
 
-A Small Valley starts with up to 12 deer and a Large Valley with up to 48. Two look for open ground near the starting party and the others spread across the valley. They roam during scouting without advancing the colony clock. They favor open meadows and graze longer there. Dawn fills vacant spots outside the camera view. Each deer saves its own random stream, heading, destination and grazing timers.
+Small maps start with up to 12 roaming animals and Large maps with up to 48. Two look for open ground near the starting party. Animals roam during scouting without advancing the colony clock and rest longer in their preferred habitat. Each saves its own random stream, heading, destination and rest timers. Existing journeys keep their animals and pending deliveries. Dawn fills vacant spots outside the camera view with the regional mix.
 
 A downed animal stays in `wildlife` until delivery. Its `hut` ID reserves the kill for the posted hunter. Adding `food` records the yield when the hunter unloads.
 

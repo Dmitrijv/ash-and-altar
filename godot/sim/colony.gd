@@ -1438,8 +1438,7 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		elif node.kind in WILDLIFE:
 			s.wildlife.erase(node.id)
 			p.job = null
-			var meat := "Venison" if node.kind == "deer" else String(node.kind).capitalize()
-			post_news(s, meat, "food", p.load)
+			post_news(s, Tavern.DISHES[node.kind], "food", p.load)
 		elif node.kind == "woodcutter_hut" or not node.amount:
 			p.job = null
 			p.erase("dig")

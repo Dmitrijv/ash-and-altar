@@ -350,7 +350,8 @@ static func _forge() -> String:
 static func _weather() -> String:
 	var s := _camp()
 	s.wildlife.erase("lizard0")
-	s.wildlife.erase("lizard1")
+	s.wildlife.erase("ram1")
+	s.wildlife.erase("lizard2")
 	for i in 12:
 		s.elapsed = s.nextWeather
 		Rules._update_weather(s)
@@ -360,11 +361,11 @@ static func _weather() -> String:
 			for tick in roundi(60.0 / Rules.STEP) - 1:
 				s.elapsed += Rules.STEP
 				Rules._update_weather(s)
-				if s.wildlife.has("lizard1"):
+				if s.wildlife.has("lizard2"):
 					return "cinders drew a second lizard before a full minute"
 			s.elapsed += Rules.STEP
 			Rules._update_weather(s)
-			if not s.wildlife.has("lizard1"):
+			if not s.wildlife.has("lizard2") or s.wildlife.has("ram1"):
 				return "cinders skipped the next minute"
 		if s.weather == s.previousWeather or s.weather not in Rules.ASH_FORECASTS:
 			return "invalid weather front"
