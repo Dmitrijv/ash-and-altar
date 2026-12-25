@@ -500,7 +500,7 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	if building.kind in ["fishery", "hunting_hut"] and building.has("id"):
 		draw_stores(canvas, run, building, dst, opacity)
 	if kind == "forge" and Rules.magma_forge(map, building):
-		Streets.firebox(canvas, pos, building.get("attack", 0), opacity)
+		Streets.firebox(canvas, pos, time, opacity)
 		for i in 6:
 			var t := fposmod(time * 0.85 + i / 6.0, 1)
 			var spark := Vector2(11 + sin(t * 7 + i) * 3 + 8 * t, -52 - 22 * t)

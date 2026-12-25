@@ -270,7 +270,7 @@ func _draw() -> void:
 	if not _run:
 		return
 	draw_set_transform(-view.position)
-	Streets.draw(self, _run, view)
+	Streets.draw(self, _run, view, _time)
 	# Decks stay above water and magma, underneath every crossing actor.
 	for piece: Dictionary in _run.map.structures.values():
 		if piece.kind in Rules.BRIDGES and _in_view(piece):
