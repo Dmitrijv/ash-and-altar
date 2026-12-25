@@ -187,6 +187,7 @@ static func run() -> Array[String]:
 			errors.append("The magma shader must leave basalt crossings clear")
 
 	_ground_pixels(errors)
+	_fish_schools(errors)
 	var objects := [{"y": 120.000001}, {"y": 120.0}, {"y": 120}, {"y": -0.5}]
 	if World._depth_order(objects) != PackedInt32Array([3, 1, 2, 0]) or World._depth_order([]):
 		errors.append("Subpixel depth and original layer order must survive sorting")
@@ -205,6 +206,35 @@ static func run() -> Array[String]:
 	_firelight(errors)
 	_streets(errors)
 	return errors
+
+
+static func _fish_schools(errors: Array[String]) -> void:
+	const Fish = World.Fishing
+	const Species = Fish.Species
+	# Each row runs from bank only, through both habitats, to open water only.
+	const EXPECTED := {
+		"valley": [Species.MINNOW, Species.PERCH, Species.SHINER],
+		"salt_coast": [Species.SAND_LANCE, Species.HERRING, Species.MACKEREL],
+		"frostmere": [Species.STICKLEBACK, Species.CHAR, Species.CISCO],
+		"riverlands": [Species.MINNOW, Species.GRAYLING, Species.TROUT],
+	}
+	if Fish.SCHOOL_FISH.get_size() != Fish.FISH_FRAME * Vector2(Species.size(), 2):
+		errors.append("Fish schools need two tail poses per species")
+
+	for region: String in EXPECTED:
+		var map := Rules.generate_map(471064, region, Rules.SMALL_MAP)
+		var local: Array = EXPECTED[region]
+		var seen := {}
+		for cell: int in map.schools:
+			if cell in map.finCells:
+				continue
+			var species := Fish.school_species(map, cell)
+			var excluded: int = local.back() if Rules.near_shore(map, cell) else local.front()
+			if species not in local or species == excluded:
+				errors.append("Fish outside its habitat in " + region)
+			seen[species] = true
+		if seen.size() != local.size():
+			errors.append("Missing local fish on seed 471064 in " + region)
 
 
 static func _ground_pixels(errors: Array[String]) -> void:

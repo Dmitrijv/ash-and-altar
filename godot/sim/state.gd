@@ -8,6 +8,8 @@ const Riverlands = preload("res://sim/riverlands.gd")
 const WILDLIFE = ["deer", "seal", "lizard", "crab"]
 const HIT_FLASH = 0.2
 
+enum Water { NONE, POND, SCHOOL, BIG_FISH }
+
 
 static func generate_map(seed: int, region := "valley", size: Vector2i = LARGE_MAP) -> Dictionary:
 	var map: Dictionary
@@ -65,19 +67,23 @@ static func resources_in(map: Dictionary, area: Rect2) -> Array[Dictionary]:
 	return nodes
 
 
-static func _water_areas(map: Dictionary, fill_puddles: bool) -> PackedInt32Array:
-	var areas := PackedInt32Array()
-	areas.resize(map.tiles.size())
+static func _fishing_water(map: Dictionary, fill_puddles: bool) -> PackedByteArray:
+	var water := PackedByteArray()
+	water.resize(map.tiles.size())
 	for first in map.tiles.size():
-		if areas[first] or map.tiles[first] != "water":
+		if water[first] or map.tiles[first] != "water":
 			continue
 		var pond: Array[int] = [first]
-		areas[first] = -1
+		water[first] = Water.POND
+		var reaches_edge := false
 		var head := 0
 		while head < pond.size():
-			for next in neighbors(map, pond[head]):
-				if not areas[next] and map.tiles[next] == "water":
-					areas[next] = -1
+			var adjacent := neighbors(map, pond[head])
+			if adjacent.size() < 4:
+				reaches_edge = true
+			for next in adjacent:
+				if not water[next] and map.tiles[next] == "water":
+					water[next] = Water.POND
 					pond.append(next)
 			head += 1
 
@@ -87,14 +93,18 @@ static func _water_areas(map: Dictionary, fill_puddles: bool) -> PackedInt32Arra
 			var bank := pond.any(func(cell: int) -> bool: return near_shore(map, cell))
 			for cell in pond:
 				map.tiles[cell] = "grass" if bank else "mountain"
-			area = 0
+				water[cell] = Water.NONE
+		if area < MIN_SCHOOL_TILES:
+			continue
+
+		var big_fish := is_coast(map) or (reaches_edge and area >= MIN_BIG_FISH_TILES)
 		for cell in pond:
-			areas[cell] = area
-	return areas
+			water[cell] = Water.BIG_FISH if big_fish else Water.SCHOOL
+	return water
 
 
 static func index_terrain(map: Dictionary, fill_puddles := false) -> void:
-	var areas := _water_areas(map, fill_puddles)
+	var water := _fishing_water(map, fill_puddles)
 	var mask := PackedByteArray()
 	mask.resize(map.tiles.size())
 	for cell in mask.size():
@@ -110,13 +120,13 @@ static func index_terrain(map: Dictionary, fill_puddles := false) -> void:
 	var draw_fin := random_stream(map.seed ^ 0x46494e)
 	map.finCells = PackedInt32Array()
 	for cell in map.tiles.size():
-		if areas[cell] < MIN_SCHOOL_TILES:
+		if water[cell] < Water.SCHOOL:
 			continue
 		if near_shore(map, cell):
 			shallows.append(cell)
 		else:
 			deep.append(cell)
-			if draw_fin.call() < BIG_FISH_CHANCE and _open_water(map, cell):
+			if draw_fin.call() < BIG_FISH_CHANCE and water[cell] == Water.BIG_FISH and _open_water(map, cell):
 				map.finCells.append(cell)
 	map.schoolChange = {}
 	map.schoolPools = []

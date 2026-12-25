@@ -13,6 +13,26 @@ const FIN_ORBIT = Vector2(12, 6)
 const STRUGGLE_START = Rules.CAST_TIME - 3.0
 const BOBBER_LEAD = 12.0
 
+const SCHOOL_FISH = preload("res://art/fish-schools.svg")
+const FISH_FRAME := Vector2(14, 8)
+enum Species { MINNOW, SHINER, PERCH, MACKEREL, CHAR, GRAYLING, SAND_LANCE, HERRING, STICKLEBACK, CISCO, TROUT }
+const HABITATS := {
+	"valley": {
+		"bank": [Species.MINNOW, Species.PERCH], "open": [Species.SHINER, Species.PERCH],
+	},
+	"salt_coast": {
+		"bank": [Species.SAND_LANCE, Species.HERRING], "open": [Species.HERRING, Species.MACKEREL],
+	},
+	"frostmere": {
+		"bank": [Species.STICKLEBACK, Species.CHAR], "open": [Species.CISCO, Species.CHAR],
+	},
+	"riverlands": {
+		"bank": [Species.MINNOW, Species.GRAYLING], "open": [Species.TROUT, Species.GRAYLING],
+	},
+}
+const MINNOW_OFFSETS := [Vector2(-6, -5), Vector2(5, -5), Vector2.ZERO, Vector2(-7, 5), Vector2(4, 5)]
+const HERRING_OFFSETS := [Vector2(-2, -6), Vector2(-7, 0), Vector2(6, 0), Vector2(2, 6)]
+
 static var _fin_shape := PackedVector2Array([
 	Vector2(-8, 0), Vector2(-5, -4), Vector2(-4, -8), Vector2(-5, -14),
 	Vector2(0, -12), Vector2(4, -9), Vector2(7, -5), Vector2(9, 0),
@@ -20,6 +40,14 @@ static var _fin_shape := PackedVector2Array([
 static var _fin_edge := _fin_shape.slice(3)
 static var _fin_highlight := PackedVector2Array([
 	Vector2(-2, -11), Vector2(3, -8), Vector2(7, -1), Vector2(1, -3),
+])
+static var _sturgeon := PackedVector2Array([
+	Vector2(-12, 0), Vector2(-8, -4), Vector2(-11, -11), Vector2(-6, -10),
+	Vector2(0, -6), Vector2(8, -5), Vector2(13, -2), Vector2(13, 0),
+])
+static var _ridge := PackedVector2Array([
+	Vector2(-10, -10), Vector2(-6, -9), Vector2(-1, -5), Vector2(1, -7),
+	Vector2(3, -5), Vector2(5, -6), Vector2(7, -4), Vector2(9, -5), Vector2(12, -2),
 ])
 
 
@@ -80,6 +108,12 @@ static func _salmon(c: CanvasItem, map: Dictionary, fork: PackedInt32Array, boun
 	c.draw_set_transform(-origin)
 
 
+static func school_species(map: Dictionary, cell: int) -> Species:
+	var habitat: Dictionary = HABITATS[map.get("biome", "valley")]
+	var choices: Array = habitat.bank if Rules.near_shore(map, cell) else habitat.open
+	return choices[absi(hash(Vector2i(map.seed, cell))) % choices.size()]
+
+
 static func _school(c: CanvasItem, run: Dictionary, cell: int, bounds: Rect2,
 		origin: Vector2, time: float, alpha: float) -> void:
 	var map: Dictionary = run.map
@@ -92,7 +126,7 @@ static func _school(c: CanvasItem, run: Dictionary, cell: int, bounds: Rect2,
 			if p.get("spot") == cell and p.work > STRUGGLE_START:
 				center = _hooked_center(center, p)
 				break
-		_fin(c, center - origin, _fin_angle(time, cell), alpha)
+		_fin(c, center - origin, _fin_angle(time, cell), alpha, Rules.is_coast(map))
 		return
 
 	# Bias the animation toward open water without moving the fishing spot.
@@ -101,24 +135,48 @@ static func _school(c: CanvasItem, run: Dictionary, cell: int, bounds: Rect2,
 		if map.tiles[next] == "water":
 			var water := Rules.cell_center(map, next)
 			offset += Vector2(water.x, water.y) - center
-	center += offset * 0.25
 
-	var t := time * 1.65 + cell
-	var tint := Color(1, 1, 1, alpha)
-	c.draw_set_transform(center - origin, 0, Vector2(1, 0.53))
-	for i in 3:
-		var start := t * 0.65 + i * TAU / 3
-		var radius := 13.0 + 1.5 * sin(t * 2 + i)
-		c.draw_arc(Vector2.ZERO, radius, start, start + 1.4, 12, Color("9ae6e2b9") * tint, 1.6, true)
-		c.draw_arc(Vector2.ZERO, radius + 3, start + 0.4, start + 1.2, 8, Color("d0fff695") * tint, 1, true)
-	c.draw_set_transform(-origin)
-	for i in 3:
-		var angle := t + i * TAU / 3
-		var leap := maxf(0.0, sin(t * 1.7 + i * 4) - 0.75) * 24
-		var at := center + Vector2(8 * cos(angle), 5 * sin(angle) - leap)
-		_fish(c, at, -1 if sin(angle) > 0 else 1, Color("ffe198") if leap else SILVER, alpha)
-		var bubble := center + Vector2(10 * sin(angle * 2), 5 * cos(angle * 2))
-		c.draw_rect(Rect2(bubble.round(), Vector2.ONE * (2 if leap else 1)), Color(FOAM, alpha))
+	var species := school_species(map, cell)
+	var speed := 1.0 + (cell % 7) * 0.05
+	var t := time * speed + cell % 97
+	var direction := -1 if cell & 1 else 1
+	_shoal(c, center + offset * 0.25 - origin, species, t, direction, Color(Color.WHITE, alpha))
+
+
+static func _shoal(c: CanvasItem, center: Vector2, species: Species, t: float, direction: int, tint: Color) -> void:
+	var leaping := species in [Species.SHINER, Species.TROUT]
+	var count := 3 if leaping or species == Species.CISCO else 2
+	c.draw_set_transform(center, 0, Vector2(1, 0.55))
+	for i in count:
+		var start := direction * t * 0.8 + i * TAU / count
+		var radius := 14.0 + 1.5 * sin(t * 2 + i)
+		c.draw_arc(Vector2.ZERO, radius, start, start + 1.4, 12, Color("9ae6e29c") * tint, 1.6, true)
+		c.draw_arc(Vector2.ZERO, radius + 3, start + 0.4, start + 1.2, 8, Color("d0fff681") * tint, 1, true)
+
+	if species in [Species.MINNOW, Species.STICKLEBACK, Species.HERRING, Species.SAND_LANCE]:
+		var offsets := HERRING_OFFSETS if species in [Species.HERRING, Species.SAND_LANCE] else MINNOW_OFFSETS
+		for i in offsets.size():
+			var phase := t * 1.9 - i * 0.12
+			var drift := Vector2(5 * sin(phase), 1.2 * sin(phase * 2 + i * 0.6))
+			_swim(c, species, center + offsets[i] + drift, cos(phase), phase, tint)
+		return
+
+	for i in count:
+		var angle := t * (1.45 if leaping else 1.0) + i * TAU / count
+		var orbit := Vector2.from_angle(angle)
+		var pos := center + Vector2(9 * direction, 5) * orbit
+		if leaping and orbit.y < -0.8:
+			c.draw_set_transform(pos.round(), 0)
+			c.draw_rect(Rect2(-2, 1, 4, 1), FOAM * tint)
+			pos.y -= (-orbit.y - 0.8) * 30
+		_swim(c, species, pos, -orbit.y * direction, angle, tint)
+
+
+static func _swim(c: CanvasItem, species: Species, pos: Vector2, heading: float, phase: float, tint: Color) -> void:
+	var tail := floori(phase * 5) & 1
+	var source := Rect2(Vector2(species, tail) * FISH_FRAME, FISH_FRAME)
+	c.draw_set_transform(pos.round(), 0, Vector2(-1 if heading < 0 else 1, 1))
+	c.draw_texture_rect_region(SCHOOL_FISH, Rect2(-FISH_FRAME / 2, FISH_FRAME), source, tint)
 
 
 static func _fin_angle(time: float, cell: int) -> float:
@@ -131,7 +189,7 @@ static func _hooked_center(center: Vector2, p: Dictionary) -> Vector2:
 	return center + away * 8 * smoothstep(0, 0.4, p.work - STRUGGLE_START)
 
 
-static func _fin(c: CanvasItem, center: Vector2, angle: float, alpha: float) -> void:
+static func _fin(c: CanvasItem, center: Vector2, angle: float, alpha: float, coastal: bool) -> void:
 	var tint := Color(1, 1, 1, alpha)
 	var radius := FIN_ORBIT.x
 	c.draw_set_transform(center, 0, Vector2(1, FIN_ORBIT.y / radius))
@@ -144,9 +202,13 @@ static func _fin(c: CanvasItem, center: Vector2, angle: float, alpha: float) -> 
 	var width := lerpf(0.35, 1.0, absf(heading))
 	var pos := center + FIN_ORBIT * Vector2.from_angle(angle)
 	c.draw_set_transform(pos.round(), 0, Vector2(-width if heading < 0 else width, 1) * 0.8)
-	c.draw_colored_polygon(_fin_shape, Color("0d1928") * tint)
-	c.draw_colored_polygon(_fin_highlight, Color("487791") * tint)
-	c.draw_polyline(_fin_edge, Color("bdeae6") * tint, 1.5)
+	if coastal:
+		c.draw_colored_polygon(_fin_shape, Color("0d1928") * tint)
+		c.draw_colored_polygon(_fin_highlight, Color("487791") * tint)
+		c.draw_polyline(_fin_edge, Color("bdeae6") * tint, 1.5)
+	else:
+		c.draw_colored_polygon(_sturgeon, Color("16232a") * tint)
+		c.draw_polyline(_ridge, Color("e4d7a6") * tint, 2)
 	c.draw_rect(Rect2(-10, -1, 21, 2), SILVER * tint)
 	c.draw_rect(Rect2(3, -2, 7, 2), FOAM * tint)
 	c.draw_rect(Rect2(-7, 1, 10, 1), FOAM * tint)

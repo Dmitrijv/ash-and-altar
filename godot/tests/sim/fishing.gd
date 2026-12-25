@@ -19,15 +19,15 @@ func _initialize() -> void:
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_unlocks, _ponds, _schools, _bank, _boat, _storage, _saved_farm]:
+	for check in [_unlocks, _ponds, _big_fish, _schools, _bank, _boat, _storage, _saved_farm]:
 		var error: String = check.call()
 		if error:
 			errors.append("Fishing " + check.get_method() + "  " + error)
 	return errors
 
 
-static func _camp() -> Dictionary:
-	var s := Rules.create_game(42, "warden", "valley", Rules.SMALL_MAP)
+static func _camp(region := "valley") -> Dictionary:
+	var s := Rules.create_game(42, "warden", region, Rules.SMALL_MAP)
 	Rules.build(s, "fire", s.hero)
 	s.tech = [Tech.SUSTAINABLE_LIVING, Tech.FISHING]
 	return s
@@ -106,6 +106,38 @@ static func _ponds() -> String:
 	s.map.schools.append(puddle)
 	if Saves.decode_run(Saves.encode_run(s)):
 		return "accepted a school in a puddle"
+	return ""
+
+
+static func _big_fish() -> String:
+	var map := {"seed": 42, "cols": 18, "rows": 18, "tiles": []}
+	map.tiles.resize(map.cols * map.rows)
+	map.tiles.fill("grass")
+	for y in range(1, 17):
+		for x in range(1, 17):
+			map.tiles[y * map.cols + x] = "water"
+	map.tiles[0] = "water"
+	Rules.index_terrain(map)
+	if map.finCells or not map.schoolPools:
+		return "a diagonal outlet should leave the lake to ordinary schools"
+
+	# Move one tile to open a channel at exactly 256 connected tiles.
+	map.tiles[0] = "grass"
+	map.tiles[1] = "water"
+	map.tiles[16 * map.cols + 16] = "grass"
+	Rules.index_terrain(map)
+	if not map.finCells:
+		return "no fins in a large lake with an outlet"
+	map.tiles[16 * map.cols + 15] = "grass"
+	Rules.index_terrain(map)
+	if map.finCells or not map.schoolPools:
+		return "a 255-tile inlet should have only ordinary schools"
+
+	map.tiles[1] = "grass"
+	map.biome = "salt_coast"
+	Rules.index_terrain(map)
+	if not map.finCells:
+		return "missing Salt Coast exception for sheltered water"
 	return ""
 
 
@@ -269,7 +301,7 @@ static func _bank() -> String:
 
 
 static func _boat() -> String:
-	var s := _camp()
+	var s := _camp("salt_coast")
 	s.stock.wood += Rules.BOAT_COST.wood
 	var hut := _hut(s)
 	s.tech.append(Tech.BOATBUILDING)
@@ -280,7 +312,9 @@ static func _boat() -> String:
 	var lake := Rules._paths(s.map, dock, -1, true)
 	var pool := -1
 	for cell: int in s.map.finCells:
-		if lake[cell] >= 0 and Rules.distance(hut, Rules.cell_center(s.map, cell)) > 96:
+		# Leave room for a recall and finish the round trip before the first meal.
+		var distance := Rules.distance(hut, Rules.cell_center(s.map, cell))
+		if lake[cell] >= 0 and distance > 96 and distance < 240:
 			pool = cell
 			break
 	if pool < 0:

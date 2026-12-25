@@ -59,6 +59,10 @@ The [rowboat](../godot/art/rowboat.png) uses two rows of eight frames. Draw the 
 
 The [end views](../godot/art/rowboat-ends.svg) face north then south. Use the same 64 × 72 cells and pivot. Keep the oarlocks nine pixels either side of center and five pixels above the pivot. The renderer draws both oars.
 
+The [fish school sheet](../godot/art/fish-schools.svg) uses 14 × 8 cells with pivot (7, 4). Keep two rows for the extended and folded tails. Draw each fish facing right in [Species order](../godot/world/fishing.gd). The columns are minnow, shiner, perch, mackerel, char, grayling, sand lance, herring, stickleback, cisco and trout.
+
+Minnows dart along Valley and Riverlands banks. Shiners leap in open Valley water and trout in the river. Perch and grayling use both depths in their respective regions. On Salt Coast look for sand lance along the beach, mackerel offshore and herring in both. Frostmere has sticklebacks at the bank, cisco offshore and char throughout. The big fin has a pale ridged back inland and a tall pointed silhouette at sea.
+
 ## Woodcutter's Hut, Lumber Mill and Quarry
 
 The [Woodcutter's Hut](../godot/art/woodcutters-hut.png) uses eight 64 × 72 frames at five per second. Its world pivot is (32, 46), placing the fence at the front of the Cottage-sized site. Keep the empty rack and yard inside the middle 48 pixels. The [timber stack](../godot/art/timber-stack.png) overlays the rack at (32, 29). Its six 24 × 26 frames show one through six logs.

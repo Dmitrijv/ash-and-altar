@@ -14,7 +14,9 @@ The generator scores sheltered positions and open plots within one scouting view
 
 The [Old Altar](../godot/sim/map.gd) goes on a reachable, empty 3 × 3 plot. The seeded search looks for a plot at least 34 tiles from both clearings and falls back to the farthest available plot. There is no trail from camp. Approaching within six tiles adds the altar to the map.
 
-New valleys keep ponds of at least nine water tiles connected along their edges. [Fish schools](../godot/sim/state.gd) need at least 25 connected tiles. Smaller ponds still allow ordinary catches. Loading a journey preserves the shoreline and removes schools from undersized ponds.
+New valleys keep ponds of at least nine water tiles connected along their edges. [Fish schools](../godot/sim/state.gd) need at least 25 connected tiles. Smaller ponds still allow ordinary catches.
+
+Outside Salt Coast, a big fin needs at least 256 connected water tiles with a path through water to the map edge. Diagonal contact doesn't count. In every region the fin needs three tiles of clear water around it. Loading a journey preserves the shoreline and rechecks which schools can have fins.
 
 [Raids](../godot/sim/combat.gd) consider offscreen formations around the chosen hearth. A path search estimates the lead raider’s march and direction on entering a circle the size of Watchtower sight. A ten-second warning keeps its positions through a save. Moving into the spawn area forces a new forecast. The [three carts](../godot/sim/cart.gd) favor directions 120° apart from a seeded bearing, subject to walking distance and clearance.
 
