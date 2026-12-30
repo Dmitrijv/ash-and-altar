@@ -1,6 +1,6 @@
 # Playtesting
 
-Follow the [Godot setup and test commands](godot.md#verification-and-release). Run the rules and asset suite first. For a focused replay check, use `& $godot --headless --path godot --script res://tests/sim/replay.gd`.
+Start with the [focused checks](godot.md#focused-checks) for the changed behavior. Use the [verification policy](../AGENTS.md#verification) to decide when to run the full suite or journey.
 
 ## Map size
 
@@ -59,7 +59,7 @@ Run the focused clock, economy and save checks separately from the rendered inpu
 ```powershell
 & $godot --headless --path godot --script res://tests/sim/crossing.gd
 & $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/crossing.gd
-& $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/pointer.gd
+& $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/pointer.gd -- salt_coast
 ```
 
 In the runs above, the King route reached dawn with three settlers and 330 hearth health. The evacuation route recorded arrivals around 174 seconds into Day 5 (7/9 beds), 31 seconds into Day 6 (9/9) and 32 seconds into Day 11 (12/15). The player never waited for a gale. After paying for the crossing the town had 17 timber, 15 stone and 102 food. Committing 13 seconds after dawn left about 377 seconds until dusk at 1×.

@@ -46,11 +46,22 @@ Use [sprite](docs/sprites.md) and [terrain](docs/terrain.md) sheets for artist c
 
 ## Verification
 
-If you have to run the game to test something, do it minimised if at all possible to minimise getting in the way of using the computer for other purposes.
+Inspect the diff and run the [smallest checks](docs/godot.md#verification-and-release) that cover the changed behavior and its likely regressions. Choose by risk. Expand coverage when changes cross systems, dependencies are unclear or results are unexpected.
 
-Follow the [Godot commands](docs/godot.md#verification-and-release). Run the nearest suite first. Only `SceneTree` suites run directly with `--script`. Use `res://tests/sim/replay.gd` for colony checks and `res://tests/run.gd` for other `RefCounted` suites and shared rules.
+| Change | Local checks before commit |
+|---|---|
+| Docs or comments only | Check the diff, links and any new commands. |
+| Cosmetic changes or animation timing | Inspect representative rendered states at game scale. Follow the label checks above for text. |
+| UI, camera or controls | Run the affected interaction checks, including keyboard and gamepad where applicable. Use the relevant pointer route for mouse input. Inspect affected captures. |
+| Isolated gameplay | Run the nearest simulation suite and check the changed case. |
+| Saves, shared rules, economy or combat | Test affected systems and their interactions. Check round trips for persisted changes and replays for colony determinism. |
+| Core architecture, campaign progression or release | Run the full headless suite and journey. Include affected rendered checks and the release steps when shipping. |
 
-Use `res://tests/journey.gd` for the full loop and `res://tests/ui/pointer.gd` for mouse input. After input or presentation changes, inspect the relevant [playtest captures](docs/playtesting.md) in `output/godot-captures/`.
+Use `run.gd -- controller` for controller checks or `run.gd -- zoom` and `ui/pointer.gd -- zoom` for zoom. Both runners accept `-- --list`. Use headless runs when possible and minimise rendered runs. See the [playtest guide](docs/playtesting.md) for captures.
+
+Aim for under 30 seconds of checks for cosmetic changes and under a minute for isolated features. Never skip needed coverage to meet a time target. Reuse passing checks for unchanged code, inputs and environment at commit time, including `c&p`. Rerun affected checks after edits. CI runs the full headless suite and journey on pushes and pull requests. Rendered checks remain local.
+
+Keep reads, logs and captures focused. Check exit status and scan for errors even on success. Summarize passes, expand failure details as needed.
 
 For performance work, follow the [profiling notes](docs/godot.md#performance-checks). Compare the same seeded workload before and after a change.
 

@@ -183,16 +183,40 @@ The console is available in the editor and debug builds. To enable it in a relea
 
 ## Verification and release
 
-Run each check separately and stop on failure. The [campaign replays](../godot/tests/sim/replay.gd) use [Small map fixtures](../godot/tests/sim/fixtures) with terrain recorded on `e06e3b5` and a relic pickup saved at tick 237. They check terrain and resources on 54 seeds and compare a saved relic delivery with uninterrupted play. The Warden and Ember each defend a stocked settlement for 15 nights, including the Great Boar on Day 3. Each dawn records day, status, RNG, kills, losses, food, hearth health, weather and a digest of sound cues with their tick numbers.
+Choose checks using the [verification policy](../AGENTS.md#verification). Run the closest check first and investigate failures before expanding coverage. Use the editor path in `$godot` from the setup above.
 
-The [scripted journey](playtesting.md) also tests selecting and deleting saves. Add `--headless` to run it without captures. The pointer and profiling scripts require a display.
+### Focused checks
+
+Pass names after `--`. The [headless runner](../godot/tests/run.gd) accepts one or more names, including `RefCounted` suites that cannot run directly with `--script`. Use `colony` to check colony rules alone, `replay` to include campaign replays, `zoom` for the zoom input checks or `controller` for all controller checks. Pick the relevant commands below.
+
+```powershell
+& $godot --headless --path godot --script res://tests/run.gd -- --list
+& $godot --headless --path godot --script res://tests/run.gd -- controller storage
+& $godot --headless --path godot --script res://tests/run.gd -- zoom
+```
+
+The [pointer runner](../godot/tests/ui/pointer.gd) accepts one name. `zoom` covers scouting, placement and aiming. `core` runs the common route through settings, menus, saves and reloads. Both run at 1280 × 720, 1920 × 1080 and 1280 × 960. Individual scenarios such as `hud` and `fishing` use their original 1280 × 720 coordinates. For changed text, also inspect the affected view at 1920 × 1080. Captures go to `output/godot-captures/ui/`.
+
+```powershell
+& $godot --headless --path godot --script res://tests/ui/pointer.gd -- --list
+& $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/pointer.gd -- zoom
+& $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/pointer.gd -- hud
+```
+
+### Full checks and release
+
+Omit selectors to run each runner in full. [CI](../.github/workflows/test.yml) runs the full headless suite, journey, Windows export, license and install checks on pushes and pull requests. Run relevant rendered checks locally.
+
+The [campaign replays](../godot/tests/sim/replay.gd) use [Small map fixtures](../godot/tests/sim/fixtures) with terrain recorded on `e06e3b5` and a relic pickup saved at tick 237. They check terrain and resources on 54 seeds and compare a saved relic delivery with uninterrupted play. The Warden and Ember each defend a stocked settlement for 15 nights, including the Great Boar on Day 3. Each dawn records day, status, RNG, kills, losses, food, hearth health, weather and a digest of sound cues with their tick numbers.
+
+The [scripted journey](playtesting.md) also tests selecting and deleting saves. For captures, replace `--headless` with `--minimized` in the journey command below. The pointer and profiling scripts require a display.
 
 The suite checks both clearings on 16 seeds. For the [full valley survey](valley-plan.md#checks-and-playtesting), run `& $godot --headless --path godot --script res://tests/sim/valleys.gd -- --survey`. It covers 1,256 seeds, times the first deliveries and checks night raid formations.
 
 ```powershell
 & $godot --headless --path godot --script res://tests/run.gd
-& $godot --path godot --script res://tests/journey.gd
-& $godot --path godot --script res://tests/ui/pointer.gd
+& $godot --headless --path godot --script res://tests/journey.gd
+& $godot --minimized --audio-driver Dummy --path godot --script res://tests/ui/pointer.gd
 & $godot --path godot --disable-vsync --script res://tests/world/profile.gd
 New-Item -ItemType Directory -Force -Path output/godot
 & $godot --headless --path godot --export-release "Windows Desktop" ../output/godot/Ash-and-Altar.exe
@@ -304,4 +328,4 @@ Set the column, row, branch and icon in [ui/research_map.gd](../godot/ui/researc
 
 Keep the sky free of grid lines. In each column, use one row between closely related upgrades and at least 1.5 rows between distinct branches. With the current cards, that leaves 18 and 54 pixels of clear space respectively. Expand `EXTENT` as needed to preserve those gaps. Keep all starting projects fully visible when the tree first opens and route links through empty space.
 
-Up and down stay in the column. Left and right favor connected nodes. The view follows the selection. Drag to pan, scroll vertically or hold Shift to scroll horizontally. Check `res://tests/sim/research.gd`, `res://tests/sim/plants.gd`, the full suite and the pointer captures.
+Up and down stay in the column. Left and right favor connected nodes. The view follows the selection. Drag to pan, scroll vertically or hold Shift to scroll horizontally. For layout and navigation, check the `core` pointer captures. For research rules and prerequisites, run `run.gd -- research plants` and check dependent systems.
