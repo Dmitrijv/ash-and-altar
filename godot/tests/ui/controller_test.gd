@@ -64,7 +64,7 @@ class Memory:
 static func run() -> Array:
 	var errors := []
 	input_test(errors)
-	zoom_input(errors)
+	errors.append_array(zoom_input())
 	attack_input(errors)
 	rally_input(errors)
 	console_test(errors)
@@ -256,7 +256,8 @@ static func _tap(input: Controls, code: Key, unicode := 0) -> void:
 		input.handle(key)
 
 
-static func zoom_input(errors: Array) -> void:
+static func zoom_input() -> Array:
+	var errors := []
 	var memory := Memory.new()
 	var ui := Controller.new(memory)
 	var input := Controls.new(ui)
@@ -318,6 +319,7 @@ static func zoom_input(errors: Array) -> void:
 	_tap(input, KEY_MINUS)
 	if ui.panel != "pause" or ui.options.zoom != 150:
 		errors.append("Zoom shortcuts leaked through pause")
+	return errors
 
 
 static func attack_input(errors: Array) -> void:

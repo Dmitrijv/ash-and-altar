@@ -116,6 +116,25 @@ func _key(code: int, frames := 0) -> void:
 
 
 func _run() -> void:
+	var scenarios := {
+		"hud": _hud, "primary": _primary, "clearings": _clearings, "plants": _plants,
+		"fishing": _fishing, "hunting": _hunting, "industry": _industry, "campfire": _campfire,
+		"fortifications": _fortifications, "travelers": _travelers, "tavern": _tavern,
+		"chapel": _chapel, "altars": _altars, "cantor": _cantor, "ashlands": _ashlands,
+		"ash_food": _ash_food, "salt_coast": _salt_coast, "riverlands": _riverlands,
+		"expedition": _expedition,
+	}
+	var args := OS.get_cmdline_user_args()
+	var available := ["core", "zoom"] + scenarios.keys()
+	if args == PackedStringArray(["--list"]):
+		print("Available pointer checks: ", ", ".join(available))
+		quit(0)
+		return
+	if args.size() > 1 or (args.size() == 1 and args[0] not in available):
+		printerr("Select one pointer check: ", ", ".join(available))
+		quit(1)
+		return
+	var focus := "" if args.is_empty() else args[0]
 	if DisplayServer.get_name() == "headless":
 		printerr("Pointer tests need a display.")
 		quit(1)
@@ -132,22 +151,30 @@ func _run() -> void:
 	_key(KEY_F)
 	_expect(root.mode == Window.MODE_WINDOWED and not app.platform.load_settings().fullscreen, "F saves windowed mode")
 	_expect(root.size == Vector2i(1280, 720), "first windowed size should exclude the frame")
-	for dimensions: Vector2i in [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 960)]:
+	var sizes := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 960)]
+	if scenarios.has(focus):
+		sizes.resize(1)
+	for dimensions: Vector2i in sizes:
 		root.size = dimensions
 		await process_frame
 		_key(KEY_F)
 		_key(KEY_F)
 		await process_frame
 		_expect(root.size == dimensions, "fullscreen toggle should preserve " + str(dimensions))
-		await _route()
+		if scenarios.has(focus):
+			await scenarios[focus].call()
+		else:
+			await _route(focus == "zoom")
+			if not focus and not failed and dimensions == Vector2i(1280, 720):
+				await _scenarios(scenarios)
 		if failed:
 			quit(1)
 			return
-		print("Pointer checks passed at ", root.size)
+		print("Pointer checks passed at ", root.size, " (" + focus + ")" if focus else "")
 	app.platform.quit()
 
 
-func _route() -> void:
+func _route(zoom_only: bool) -> void:
 	var ui: RefCounted = app.ui
 	var ratio := root.size.x / 1280.0
 	var offset := Vector2(0, (root.size.y - 720 * ratio) * 0.5)
@@ -237,6 +264,12 @@ func _route() -> void:
 	var farm: Dictionary = ui.game.sites.values()[0]
 	_expect(farm.x == ui.game.hearth.x + 72 and farm.y == ui.game.hearth.y + 24, "reserve the clicked tile")
 	_expect(ui.game.stock.wood == stock.wood - Rules.BUILDINGS.farm.cost.wood, "charge for one plantation")
+	if zoom_only:
+		app.frame(0)
+		_aim_after_zoom(ratio, offset)
+		_expect(app.platform.delete_game(ui.slot), "clear the zoom test journey")
+		ui.leave()
+		return
 	for tick in 35:
 		app.frame(0.1)
 	await _capture("building-wide")
@@ -390,16 +423,7 @@ func _route() -> void:
 	_expect(ui.game and ui.game.hero.kind == "ember" and ui.game.hearth, "click to load the settlement")
 	if failed:
 		return
-	var h: Dictionary = ui.game.hero
-	_click(center, MOUSE_BUTTON_WHEEL_UP)
-	_expect(ui.options.zoom == 125, "zoom before aiming")
-	var hand: Vector2 = (Vector2(h.x, h.y - 10) - ui.camera) * ui.world_scale()
-	_click((hand + Vector2(-130, -65)) * ratio + offset)
-	app.frame(0.04)
-	_expect(h.has("bolt") and Vector2(h.bolt.dx, h.bolt.dy).distance_to(Vector2(-2, -1).normalized()) < 0.02,
-			"world click aims immediately after zoom through the window stretch")
-	_click(center, MOUSE_BUTTON_WHEEL_DOWN)
-	_finish_zoom()
+	_aim_after_zoom(ratio, offset)
 	await _gather()
 	ui.to_title()
 	await _capture("reloaded")
@@ -413,42 +437,40 @@ func _route() -> void:
 	await _capture("journeys-empty")
 	_click(_target("action", "back"))
 	_expect(ui.panel == "title" and ui.rows[0].name == "New Journey", "back to a title without Continue")
-	if root.size == Vector2i(1280, 720):
-		await _hud()
-		await _primary()
-		await _clearings()
-		await _plants()
-		await _fishing()
-		await _hunting()
-		await _industry()
-		await _campfire()
-		await _fortifications()
-		await _travelers()
-		await _tavern()
-		await _chapel()
-		await _altars()
-		await _cantor()
-		if not failed:
-			await _ashlands()
-		if not failed:
-			await _ash_food()
-		if not failed:
-			await _salt_coast()
-		if not failed:
-			await _riverlands()
-		if not failed:
-			await _expedition()
-		if not failed:
-			ui.open("journeys")
-			await _capture("journeys-full")
-			_click(Vector2(550, 170), MOUSE_BUTTON_WHEEL_UP)
-			_expect(ui.index == ui.rows.size() - 1 and ui.index >= 7, "scroll to older journeys")
-			await _capture("journeys-older")
-			_hover(Vector2(550, 170))
-			_expect(ui.index == ui.rows.size() - 7 and ui.index == ui.first_journey, "hover keeps scrolled rows in place")
-			for journey: Dictionary in ui.journeys:
-				app.platform.delete_game(journey.slot)
-			ui.to_title()
+
+
+func _aim_after_zoom(ratio: float, offset: Vector2) -> void:
+	var ui: RefCounted = app.ui
+	var h: Dictionary = ui.game.hero
+	var center := Vector2(640, 360) * ratio + offset
+	_click(center, MOUSE_BUTTON_WHEEL_UP)
+	_expect(ui.options.zoom == 125, "zoom before aiming")
+	var hand: Vector2 = (Vector2(h.x, h.y - 10) - ui.camera) * ui.world_scale()
+	_click((hand + Vector2(-130, -65)) * ratio + offset)
+	app.frame(0.04)
+	_expect(h.has("bolt") and Vector2(h.bolt.dx, h.bolt.dy).distance_to(Vector2(-2, -1).normalized()) < 0.02,
+			"world click aims immediately after zoom through the window stretch")
+	_click(center, MOUSE_BUTTON_WHEEL_DOWN)
+	_finish_zoom()
+
+
+func _scenarios(scenarios: Dictionary) -> void:
+	for scenario: Callable in scenarios.values():
+		await scenario.call()
+		if failed:
+			return
+
+	var ui: RefCounted = app.ui
+	ui.open("journeys")
+	await _capture("journeys-full")
+	_click(Vector2(550, 170), MOUSE_BUTTON_WHEEL_UP)
+	_expect(ui.index == ui.rows.size() - 1 and ui.index >= 7, "scroll to older journeys")
+	await _capture("journeys-older")
+	_hover(Vector2(550, 170))
+	_expect(ui.index == ui.rows.size() - 7 and ui.index == ui.first_journey, "hover keeps scrolled rows in place")
+	for journey: Dictionary in ui.journeys:
+		app.platform.delete_game(journey.slot)
+	ui.to_title()
 
 
 func _primary() -> void:
