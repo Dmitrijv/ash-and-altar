@@ -266,13 +266,26 @@ static func zoom_input(errors: Array) -> void:
 	ui.start_fresh("warden", 471064)
 	_tap(input, KEY_MINUS)
 	_tap(input, KEY_MINUS)
+	if ui.world_scale() != 1.0 or memory.settings.zoom != 90:
+		errors.append("Zoom should save immediately and start from the displayed scale")
+	ui.advance_zoom(Controller.ZOOM_DURATION / 2)
+	if not is_equal_approx(ui.world_scale(), 0.95):
+		errors.append("Scouting zoom skipped the intermediate view")
+	ui.advance_zoom(Controller.ZOOM_DURATION / 2)
 	if ui.world_scale() != 0.9 or memory.settings.zoom != 90:
 		errors.append("Zoom out must stop at 90% while scouting")
 	for key in [KEY_EQUAL, KEY_PLUS, KEY_KP_ADD, KEY_KP_ADD, KEY_EQUAL]:
 		_tap(input, key)
 	if ui.options.zoom != 200:
 		errors.append("Zoom in must stop at 200%")
+	ui.advance_zoom(Controller.ZOOM_DURATION / 2)
+	var scale := ui.world_scale()
 	_tap(input, KEY_KP_SUBTRACT)
+	if scale <= 0.9 or scale >= 2.0 or ui.world_scale() != scale:
+		errors.append("Changing zoom mid-transition jumped to a preset")
+	ui.advance_zoom(Controller.ZOOM_DURATION)
+	if ui.world_scale() != 1.5:
+		errors.append("Interrupted zoom did not settle on the latest level")
 	if ui.options.zoom != 150 or Controller.new(memory).options.zoom != 150:
 		errors.append("Keyboard zoom did not survive a fresh controller")
 	var minus := InputEventKey.new()

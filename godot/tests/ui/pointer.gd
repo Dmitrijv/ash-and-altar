@@ -66,6 +66,11 @@ func _click(pos: Vector2, button: MouseButton = MOUSE_BUTTON_LEFT, shift := fals
 		_mouse_button(pos, pressed, button, shift)
 
 
+func _finish_zoom() -> void:
+	for tick in ceili(app.ui.ZOOM_DURATION / 0.1):
+		app.frame(0.1)
+
+
 func _target(field: String, value: Variant) -> Vector2:
 	var ratio := root.size.x / 1280.0
 	for hit: Dictionary in app.ui.targets:
@@ -170,11 +175,12 @@ func _route() -> void:
 		_click(Vector2(400, offset.y / 2), MOUSE_BUTTON_WHEEL_UP)
 		_expect(ui.options.zoom == 100, "letterbox must ignore zoom")
 	_click(center, MOUSE_BUTTON_WHEEL_DOWN)
+	_finish_zoom()
 	await _capture("zoom-90")
 	_expect(ui.options.zoom == 90 and app.platform.load_settings().zoom == 90, "wheel zooms out and saves while scouting")
 	_expect(app.world.view.size.is_equal_approx(Vector2(1280, 720) / 0.9), "90% shows the wider world")
 	_click(center, MOUSE_BUTTON_WHEEL_UP)
-	app.frame(0)
+	_finish_zoom()
 	_expect(ui.options.zoom == 100, "one wheel step returns to Wide")
 	_click(_target("action", "accept"))
 	_expect(ui.game.hearth != null, "wide interaction lights the hearth")
@@ -211,11 +217,18 @@ func _route() -> void:
 	_expect(ui.camera == camera and ui.cursor.x == ui.game.hearth.x + 48 and ui.cursor.y == ui.game.hearth.y, "preview follows the mouse after a rejected click")
 	var anchor := Vector2(699, 360) * ratio + offset
 	_click(anchor, MOUSE_BUTTON_WHEEL_UP)
+	app.frame(0.1)
+	await _capture("placement-zoom-moving")
+	_expect(app.world.scale.x > 1.0 and app.world.scale.x < 1.25, "placement zoom eases in")
+	_expect((ui.camera + Vector2(699, 360) / app.world.scale).is_equal_approx(camera + Vector2(699, 360)),
+			"the world stays anchored under the wheel during zoom")
+	_finish_zoom()
 	await _capture("placement-zoom")
 	_expect(ui.options.zoom == 125 and ui.cursor.x == ui.game.hearth.x + 48 and ui.cursor.y == ui.game.hearth.y,
 			"wheel keeps the tile under the cursor")
 	_expect(ui.panel == "place" and not ui.game.sites and ui.game.stock == stock, "zoom never confirms placement")
 	_click(anchor, MOUSE_BUTTON_WHEEL_DOWN)
+	_finish_zoom()
 	_expect(ui.camera.is_equal_approx(camera), "reversing the placement zoom restores the camera")
 	_click(Vector2(730, 378) * ratio + offset)
 	_expect(not ui.panel and ui.game.sites.size() == 1 and ui.game.buildings.size() == 1, "one left-click starts a site and resumes play")
@@ -245,6 +258,7 @@ func _route() -> void:
 		ui.action(action)
 	_expect(Engine.max_fps == 0 and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED, "Auto restores VSync")
 	_expect(ui.options.zoom == 200 and app.platform.load_settings().zoom == 200, "select and save Close")
+	_finish_zoom()
 	await _capture("settings-zoom")
 	for action in ["back", "back"]:
 		ui.action(action)
@@ -294,6 +308,7 @@ func _route() -> void:
 	for action in ["up", "accept", "up", "up", "left", "left", "left", "back", "back"]:
 		ui.action(action)
 	_expect(ui.options.zoom == 100, "return to Wide with left")
+	_finish_zoom()
 	await _capture("arrival-wide")
 	_click(_target("action", "visitor"))
 	_expect(ui.panel == "visitor", "click Wide notice after deferring")
@@ -384,6 +399,7 @@ func _route() -> void:
 	_expect(h.has("bolt") and Vector2(h.bolt.dx, h.bolt.dy).distance_to(Vector2(-2, -1).normalized()) < 0.02,
 			"world click aims immediately after zoom through the window stretch")
 	_click(center, MOUSE_BUTTON_WHEEL_DOWN)
+	_finish_zoom()
 	await _gather()
 	ui.to_title()
 	await _capture("reloaded")

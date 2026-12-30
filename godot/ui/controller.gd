@@ -8,6 +8,7 @@ const World = preload("res://world/world.gd")
 const VISIBLE_JOURNEYS := 7
 const RALLY_HOLD := 0.35
 const GATHER_HOLD := 0.35
+const ZOOM_DURATION := 0.24
 const SKILL_ACTIONS = ["skill_one", "skill_two", "power", "ultimate"]
 const OFFSETS = {"left": Vector2i.LEFT, "right": Vector2i.RIGHT, "up": Vector2i.UP, "down": Vector2i.DOWN}
 
@@ -51,6 +52,10 @@ var research_map := ResearchMap.new()
 var context: Dictionary = {}
 var camera := Vector2.ZERO
 var hand := Vector2.ZERO
+var _zoom_from := 1.0
+var _zoom_elapsed := ZOOM_DURATION
+var _site_pointer := Vector2.ZERO
+var _site_anchor := Vector2.ZERO
 var move := {"x": 0.0, "y": 0.0}
 var aim_stick := Vector2.ZERO
 var attack_source := ""
@@ -93,7 +98,26 @@ func world_state(elapsed: float) -> Dictionary:
 
 
 func world_scale() -> float:
-	return options.zoom / 100.0
+	var target: float = options.zoom / 100.0
+	if _zoom_elapsed >= ZOOM_DURATION:
+		return target
+	return lerpf(_zoom_from, target, smoothstep(0.0, ZOOM_DURATION, _zoom_elapsed))
+
+
+func advance_zoom(dt: float) -> void:
+	if _zoom_elapsed >= ZOOM_DURATION or dt <= 0.0:
+		return
+	_zoom_elapsed += dt
+	if panel != "place" or not cursor.has("mouse_camera"):
+		return
+
+	# Keep the world point under the wheel fixed until the map edge intervenes.
+	var scale := world_scale()
+	cursor.mouse_camera = _site_anchor - _site_pointer / scale
+	var view := {"panel": panel, "cursor": cursor}
+	camera = World.camera(game, view, Vector2(1280, 720) / scale)
+	if camera != cursor.mouse_camera:
+		point(_site_pointer)
 
 
 func change_zoom(delta: int, pointer := Vector2.INF) -> void:
@@ -104,22 +128,14 @@ func change_zoom(delta: int, pointer := Vector2.INF) -> void:
 	elif next < 0 or next >= levels.size():
 		return
 
-	var old_scale := world_scale()
+	_zoom_from = world_scale()
+	_zoom_elapsed = 0.0 if game else ZOOM_DURATION
 	options.zoom = levels[next]
 	if panel == "place":
 		if pointer.is_finite():
-			# Keep the tile under the wheel stationary unless the map edge intervenes.
-			cursor.mouse_camera = camera + pointer * (1.0 / old_scale - 1.0 / world_scale())
+			point(pointer)
 		else:
 			cursor.erase("mouse_camera")
-	if game and panel in ["", "place"]:
-		# An attack release or placement click can arrive before the next draw.
-		var view := {"panel": panel, "cursor": cursor}
-		var pixels := Vector2.ONE * world_scale()
-		camera = World.camera(game, view, Vector2(1280, 720) / world_scale(), pixels)
-		hand = World.Sprites.snap_to_pixel(game.hero.x, game.hero.y, pixels) - camera - World.CombatArt.HAND
-		if panel == "place" and pointer.is_finite():
-			point(pointer)
 	settings_changed()
 
 
@@ -241,6 +257,7 @@ func start(run: Dictionary) -> void:
 
 func _enter_map(run: Dictionary) -> void:
 	game = run
+	_zoom_elapsed = ZOOM_DURATION
 	speed = 1
 	open("")
 	cues.append("settle")
@@ -416,9 +433,10 @@ func move_site(x: float, y: float) -> void:
 
 
 func point(position: Vector2) -> void:
-	var world := camera + position / world_scale()
-	var x := Rules.center(world.x)
-	var y := Rules.center(world.y)
+	_site_pointer = position
+	_site_anchor = camera + position / world_scale()
+	var x := Rules.center(_site_anchor.x)
+	var y := Rules.center(_site_anchor.y)
 	if cursor.get("x") != x or cursor.get("y") != y:
 		cursor.erase("queued")
 	cursor.x = x

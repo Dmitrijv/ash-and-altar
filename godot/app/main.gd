@@ -136,6 +136,7 @@ func frame(delta: float) -> void:
 	var scene := clock.render_state(ui.game)
 	if ui.game:
 		scene = World.visible_state(scene)
+		ui.advance_zoom(dt)
 		world.scale = Vector2.ONE * ui.world_scale()
 		world.update_view(scene, ui.world_state(elapsed), ui.options)
 		ui.camera = world.view.position
