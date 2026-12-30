@@ -80,8 +80,9 @@ static func _merchant() -> String:
 		Rules.step(s)
 	var input := Controls.new(ui)
 	Test._tap(input, KEY_V)
-	if ui.panel != "visitor" or ui.rows[ui.index].action or ui.rows[1].action != "barter":
-		return "merchant must default to deciding later"
+	if ui.panel != "visitor" or ui.rows[ui.index].action != "barter" or ui.rows.back().action:
+		return "merchant must offer trade first and defer last"
+	Test._tap(input, KEY_UP)
 	Test._tap(input, KEY_ENTER)
 	_left_trigger(input, 1)
 	_pad(input, [JOY_BUTTON_Y])
@@ -90,7 +91,7 @@ static func _merchant() -> String:
 		return "an uncharged ultimate opened a visitor or cast the altar power"
 	_left_trigger(input, 1)
 	_left_trigger(input, 0)
-	_pad(input, [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	_pad(input, [JOY_BUTTON_A])
 	if ui.panel or s.stock.wood != 15 or s.stock.stone != 2 or s.visitors.size() != 1:
 		return "gamepad trade changed the other guest or charged the wrong stock"
 	return ""
@@ -323,21 +324,21 @@ static func _rune_tower() -> String:
 		return "could not select the Rune Tower in Fortifications"
 	_pad(input, [JOY_BUTTON_A])
 	_visit_finished(ui)
-	if ui.panel != "tower" or ui.rows.size() != 2 or ui.rows[0].action or ui.rows[1].issue != "Train at the Chapel":
-		return "the Rune Tower should offer only Leave and Post a priest"
+	if ui.panel != "tower" or ui.rows.size() != 2 or ui.rows[0].issue != "Train at the Chapel" or ui.rows.back().action:
+		return "the Rune Tower should offer Post a priest before Leave"
 	var tower := ui.post
 	ui.action("back")
 	Fixtures.build(s, "chapel", Rules.suggested_site(s, "chapel"))
 	Rules.train(s, "priest")
 	Rules.train(s, "priest")
-	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_X, JOY_BUTTON_A])
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A])
 	if ui.panel or Rules.posted_troop(s, tower, "deck") != s.people[1]:
 		return "could not choose the second priest"
 	for tick in 90:
 		Rules.step(s)
 	if Menus.priest_choices(s, s.people[1])[0].mana != 6 or Menus.priest_choices(s, s.people[0])[0].mana != 10:
 		return "only the priest on deck should show a lower mana cost"
-	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_A])
 	return "could not recall the priest" if ui.panel or s.people[1].has("post") else ""
 
 
@@ -557,8 +558,8 @@ static func _fishery() -> String:
 		Rules.step(s)
 	s.hero.x = hut.x
 	s.hero.y = hut.y
-	Test.actions(ui, ["accept", "down", "accept"])
-	if hut.level != 2 or ui.panel != "fishery" or ui.rows[ui.index].action != "boat":
+	Test.actions(ui, ["accept", "accept"])
+	if hut.level != 2 or ui.panel != "fishery" or ui.rows.map(func(row): return row.action) != ["boat", "release", ""]:
 		return "upgrade should offer a separate boat"
 	Test.actions(ui, ["accept", "council", "right", "down"])
 	if not hut.get("boat", false) or "Fisherman" not in ui.rows[ui.index].name:
@@ -597,7 +598,10 @@ static func _people() -> String:
 	Test.actions(ui, ["build", "build"])
 	if ui.panel != "farm" or ui.candidate() != s.people[3]:
 		return "farm must skip busy settlers"
-	Test.actions(ui, ["accept", "council", "right"])
+	Test.actions(ui, ["accept", "accept"])
+	if ui.panel != "farm" or ui.rows.map(func(row): return row.action) != ["crop", "crop", "crop", "release", ""]:
+		return "a staffed plantation should offer crops before Recall and Leave"
+	Test.actions(ui, ["back", "council", "right"])
 	if not s.people[3].job or ui.candidate() or "Courier" not in ui.rows[3].detail:
 		return "roster must show worker trade"
 	Fixtures.build(s, "barracks", Rules.suggested_site(s))
@@ -631,21 +635,21 @@ static func _hunting_hut() -> String:
 	ui.focus(index)
 	Test.actions(ui, ["accept", "accept"])
 	_visit_finished(ui)
-	if ui.panel != "hunting_hut" or ui.index != 0 or ui.rows.size() != 2 or ui.rows[1].issue != "Train at the Archery Range":
-		return "the empty hut must offer only the archer and default to leaving"
+	if ui.panel != "hunting_hut" or ui.index != 0 or ui.rows.size() != 2 or ui.rows[0].issue != "Train at the Archery Range":
+		return "the empty hut must show how to post an archer first"
 	var hut: Dictionary = ui.post
-	ui.action("accept")
+	ui.action("back")
 	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
 	Rules.train(s, "archer")
 	Rules.train(s, "archer")
 	var input := Controls.new(ui)
-	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_X, JOY_BUTTON_A])
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A])
 	if ui.panel or Rules.posted_troop(s, hut, "hunter") != s.people[1] or "Hunter" not in Menus.roster(s)[1].name:
 		return "could not choose the second archer on the controller"
 	Test.actions(ui, ["rally", "accept"])
-	if not s.rally or Rules.troop_counts(s).free != 1 or ui.rows[1].name != "Recall Finn":
+	if not s.rally or Rules.troop_counts(s).free != 1 or ui.rows[0].name != "Recall Finn":
 		return "the hunter should stay assigned through a rally"
-	_pad(input, [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	_pad(input, [JOY_BUTTON_A])
 	return "recall should free the archer" if ui.panel or Rules.free_troops(s, "archer").size() != 2 else ""
 
 
@@ -664,9 +668,9 @@ static func _campfire() -> String:
 		return "gamepad cursor could not reach the campfire limit"
 	_pad(input, [JOY_BUTTON_A])
 	_visit_finished(ui)
-	if ui.panel != "campfire" or ui.rows[0].action or ui.rows[2].issue != "Train at the Archery Range":
-		return "campfire should default to leaving and explain how to post an archer"
-	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_A, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_RIGHT])
+	if ui.panel != "campfire" or ui.rows.back().action or ui.rows[1].issue != "Train at the Archery Range":
+		return "campfire should explain how to post an archer before Leave"
+	_pad(input, [JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_A, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_RIGHT])
 	if ui.panel != "place" or Rules.distance(ui.cursor, s.hearth) <= Rules.BUILD_RADIUS or Rules.site_error(s, ui.cursor):
 		return "gamepad cursor could not move into the new territory"
 	_pad(input, [JOY_BUTTON_A])
@@ -717,23 +721,23 @@ static func _tower() -> String:
 	var tower: Dictionary = s.buildings.back()
 	s.hero.x = tower.x
 	s.hero.y = tower.y
-	Test.actions(ui, ["accept", "down", "accept"])
+	Test.actions(ui, ["accept", "accept"])
 	if ui.panel != "tower" or ui.error_text != "Train at the Barracks":
 		return "unguarded tower must explain how to post"
 	ui.action("back")
 	Fixtures.build(s, "barracks", Rules.suggested_site(s))
 	s.stock.stone = 2
 	Rules.train(s, "guard")
-	Test.actions(ui, ["accept", "accept", "accept"])
-	if ui.panel != "tower" or ui.index != 0 or ui.rows[1].name != "Post Nell" or Rules.posted_troop(s, tower, "guard"):
-		return "tower must default to leaving and name the guard"
-	Test.actions(ui, ["down", "accept", "rally"])
+	Test.actions(ui, ["accept", "up", "accept", "accept"])
+	if ui.panel != "tower" or ui.index != 0 or ui.rows[0].name != "Post Nell" or Rules.posted_troop(s, tower, "guard"):
+		return "tower must open on the guard and leave without posting from the last row"
+	Test.actions(ui, ["accept", "rally"])
 	if s.rally or "posted" not in ui.error_text or "Posted" not in Menus.roster(s)[0].name:
 		return "posted guard incorrectly rallied or missing from roster"
 	ui.action("accept")
-	if ui.rows[1].name != "Recall Nell":
-		return "tower must name posted guard"
-	Test.actions(ui, ["down", "accept", "rally"])
+	if ui.rows[-2].name != "Recall Nell" or ui.rows.back().action:
+		return "tower must put guard recall after posting and before Leave"
+	Test.actions(ui, ["up", "up", "accept", "rally"])
 	if not s.rally or Rules.posted_troop(s, tower, "guard"):
 		return "recalled guard must rejoin rally"
 	return ""
@@ -751,16 +755,16 @@ static func _deck() -> String:
 	var tower: Dictionary = s.buildings[1]
 	s.hero.x = tower.x
 	s.hero.y = tower.y
-	Test.actions(ui, ["accept", "down", "down", "build"])
+	Test.actions(ui, ["accept", "down", "build"])
 	if ui.rows[ui.index].name != "Post Finn" or ui.rows[ui.index].value != "Archer":
 		return "tower must cycle only free archers"
 	Test.actions(ui, ["accept", "rally", "accept"])
-	if not s.rally or ui.rows.size() != 3 or ui.rows[2].name != "Recall Finn":
+	if not s.rally or ui.rows.size() != 3 or ui.rows[1].name != "Recall Finn":
 		return "tower must hold the chosen archer during rally"
-	Test.actions(ui, ["down", "accept", "accept"])
-	if Rules.posted_troop(s, tower, "guard") != s.people[3] or ui.rows[2].name != "Recall Finn":
+	Test.actions(ui, ["accept", "accept"])
+	if Rules.posted_troop(s, tower, "guard") != s.people[3] or ui.rows[1].name != "Recall Finn":
 		return "guard should join the archer at the same tower"
-	Test.actions(ui, ["up", "accept", "accept", "up", "accept"])
+	Test.actions(ui, ["down", "accept", "accept", "down", "accept"])
 	if Rules.posted_troop(s, tower, "deck") != s.people[2] or "Posted priest" not in Menus.roster(s)[2].name:
 		return "tower must allow a priest after recalling the archer"
 	var rows := Menus.training(s)
@@ -779,21 +783,21 @@ static func _cart() -> String:
 	s.hero.x = s.map.carts.cart.x
 	s.hero.y = s.map.carts.cart.y
 	s.clock = Rules.DUSK
-	Test.actions(ui, ["accept", "down", "accept"])
+	Test.actions(ui, ["accept", "accept"])
 	if ui.panel != "cart" or ui.error_text != "Return in daylight":
 		return "cart must explain daylight requirement"
 	s.clock = 0
-	Test.actions(ui, ["back", "accept", "accept", "accept"])
-	if ui.panel != "cart" or ui.index != 0 or ui.rows[1].name != "Send Nell & Finn" or Rules.worker(s, s.map.carts.cart):
-		return "cart must default to leaving and name the pair"
-	Test.actions(ui, ["build", "down"])
-	if ui.rows[1].puller != s.people[0]:
+	Test.actions(ui, ["back", "accept", "down", "accept", "accept"])
+	if ui.panel != "cart" or ui.index != 0 or ui.rows[0].name != "Send Nell & Finn" or Rules.worker(s, s.map.carts.cart):
+		return "cart must open on the crew and leave without dispatch from the last row"
+	Test.actions(ui, ["down", "build", "up"])
+	if ui.rows[0].puller != s.people[0]:
 		return "cycling on Leave must have no effect"
 	ui.action("build")
-	if ui.rows[1].name != "Send Finn & Aster":
+	if ui.rows[0].name != "Send Finn & Aster":
 		return "cart must show the selected pair"
 	s.news.clear()
-	Test.actions(ui, ["accept", "accept", "down", "accept"])
+	Test.actions(ui, ["accept", "accept", "accept"])
 	if s.news:
 		return "assigning a cart crew should not add feed entries"
 	if s.people[1].job != "cart" or s.people[2].job != "cart" or Rules.idle(s).size() != 2 or ui.error_text != "Already staffed":
@@ -802,13 +806,13 @@ static func _cart() -> String:
 	var other: Dictionary = s.map.carts.provisions
 	s.hero.x = other.x
 	s.hero.y = other.y
-	Test.actions(ui, ["accept", "down", "build", "accept"])
+	Test.actions(ui, ["accept", "build", "accept"])
 	if ui.panel or Rules.worker(s, other) != s.people[3] or "Provision Cart" not in Menus.roster(s)[0].name:
 		return "cycling workers at another cart changed the target"
 	s.hero.x = s.map.carts.reliquary.x
 	s.hero.y = s.map.carts.reliquary.y
-	Test.actions(ui, ["accept", "down", "build", "accept"])
-	if ui.panel != "cart" or ui.error_text != "Need two idle settlers":
+	Test.actions(ui, ["accept", "build", "accept"])
+	if ui.panel != "cart" or ui.rows[0].name != "Send two settlers" or ui.error_text != "Need two idle settlers":
 		return "failed to explain the missing crew"
 	return ""
 
@@ -834,7 +838,7 @@ static func _perch() -> String:
 	Rules.Cart.reveal(s)
 	s.hero.x = s.map.carts.cart.x
 	s.hero.y = s.map.carts.cart.y
-	Test.actions(ui, ["accept", "down", "accept"])
+	Test.actions(ui, ["accept", "accept"])
 	s.hero.x = tower.x
 	s.hero.y = tower.y
 	var carrier: Dictionary = s.people[0]
@@ -864,15 +868,15 @@ static func _perch() -> String:
 	s.hero.x = tower.x
 	s.hero.y = tower.y
 	ui.action("accept")
-	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 5 or ui.rows.back().name != "Add second perch":
-		return "delivery should add the upgrade after Leave and Post"
+	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 5 or ui.rows[-2].name != "Add second perch":
+		return "delivery should add the upgrade after posting and before Leave"
 	var stock: Dictionary = s.stock.duplicate()
-	Test.actions(ui, ["up", "accept"])
+	Test.actions(ui, ["up", "up", "accept"])
 	if ui.panel or s.buildings[1].level != 1 or tower.level != 2 or s.stock != stock:
 		return "upgrade should affect the selected tower once at no cost"
 	ui.action("accept")
 	if ui.panel != "tower" or ui.index != 0 or ui.rows.size() != 4 or s.stock != stock:
-		return "double confirm should reopen at Leave without another upgrade"
+		return "double confirm should reopen without another upgrade"
 	s = Saves.decode_run(Saves.encode_run(s))
 	if not s or s.buildings[2].level != 2 or Rules.perch_available(s):
 		return "reloading an upgraded stone tower should keep the plans spent"

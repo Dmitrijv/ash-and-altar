@@ -344,7 +344,7 @@ static func modal(c: Paint) -> void:
 			body = Rules.Cart.cargo_label(ui.cart.id)
 			if ui.cart.id == "cart":
 				body += "  ·  Second perch plans"
-			var send: Dictionary = ui.rows[1]
+			var send: Dictionary = ui.rows.front()
 			var roles := "One pulls, one pushes"
 			if not send.issue:
 				roles = "%s pulls, %s pushes" % [send.puller.name, send.pusher.name]

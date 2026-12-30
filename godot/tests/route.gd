@@ -438,9 +438,9 @@ func _campaign() -> void:
 	_tick(40)
 	await _shot("arrival")
 	_expect(s.visitors.size() == 1 and s.visitors[0].waiting and 0 in s.tech, "first worker after Fire craft")
-	_pad([LT, UP, A])
+	_pad([LT, DOWN, A])
 	await _shot("auto-accept", "visitor")
-	_pad([UP, A])
+	_pad([DOWN, DOWN, A])
 	_tick(580)
 	var first: String = {
 		"valley": "rain", "ashlands": "cinders", "salt_coast": "gale", "frostmere": "snow", "riverlands": "storm",
@@ -474,7 +474,7 @@ func _campaign() -> void:
 	if coast:
 		_expect(Rules.distance(s.hearth, s.map.sites[0]) == 0, "settle the first clearing")
 		_walk_to(s.buildings[2])
-		_pad([A, DOWN, DOWN, A])
+		_pad([A, A])
 		_expect(not ui.panel and not Rules.posted_troop(s, s.buildings[2], "deck").is_empty(), "staff the Watchtower")
 		_walk_to(s.hearth)
 	for i in 5600:

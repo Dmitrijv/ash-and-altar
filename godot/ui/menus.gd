@@ -581,14 +581,16 @@ static func priest_choices(s: Dictionary, p: Dictionary) -> Array:
 
 static func post_choices(s: Dictionary, post: Dictionary) -> Array:
 	var place: String = {"hunting_hut": "hut", "campfire": "campfire"}.get(post.kind, "tower")
-	var choices := [row("Leave the " + place, "")]
+	var choices := []
+	var unavailable := []
+	var recalls := []
 	var slots: Dictionary = Rules.POST_SLOTS[post.kind]
 	for kind: String in slots:
 		var slot: String = slots[kind]
 		var posted := Rules.posted_troop(s, post, slot)
 		if posted:
 			if posted.kind == kind:
-				choices.append(row("Recall " + posted.name, "recall", {
+				recalls.append(row("Recall " + posted.name, "recall", {
 					"kind": kind, "value": Rules.UNITS[kind].name, "slot": slot
 				}))
 			continue
@@ -598,13 +600,16 @@ static func post_choices(s: Dictionary, post: Dictionary) -> Array:
 			var issue := "Need an unposted " + kind
 			if not has_building(s, Rules.UNITS[kind].building):
 				issue = "Train at the " + Rules.BUILDINGS[Rules.UNITS[kind].building].name
-			choices.append(row("Post " + role, "post", {"kind": kind, "issue": issue}))
+			unavailable.append(row("Post " + role, "post", {"kind": kind, "issue": issue}))
 		else:
 			choices.append(row("Post " + troops[0].name, "post", {
 				"kind": kind, "value": Rules.UNITS[kind].name, "target": troops[0], "troops": troops
 			}))
+	choices.append_array(unavailable)
 	if post.kind in Rules.ARCHER_TOWERS and Rules.perch_available(s):
 		choices.append(row("Add second perch", "perch", {"issue": Rules.perch_error(s, post)}))
+	choices.append_array(recalls)
+	choices.append(row("Leave the " + place, ""))
 	return choices
 
 
@@ -633,21 +638,20 @@ static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 	if node.kind not in Rules.PLANTS:
 		choices.append(row("Leave", ""))
 		return choices
-	choices.append(row("Leave it growing", ""))
+	var leave := row("Leave it growing", "")
 	var chance := "%d%% sapling chance" % (Rules.SAPLING_CHANCE * 100)
-	choices.append(row("Transplant" if node.kind in ["ashroot", "bloom"] else "Uproot", "uproot", {
+	var uproot := row("Transplant" if node.kind in ["ashroot", "bloom"] else "Uproot", "uproot", {
 		"value": "Guaranteed sapling" if Rules.Tech.GREEN_THUMB in s.tech else chance,
 		"issue": Rules.uproot_error(s, node)
-	}))
-	return choices
+	})
+	# Never default to destroying a bare plant.
+	return [leave, uproot] if choices.is_empty() else choices + [uproot, leave]
 
 
 static func farm_choices(s: Dictionary, plot: Dictionary) -> Array:
 	var choices := []
 	var person: Variant = Rules.worker(s, plot)
-	if person:
-		choices.append(row("Recall " + person.name, "release", {"target": person}))
-	else:
+	if not person:
 		choices.append(row("Assign a farmer", "assign", {
 			"target": plot, "issue": "" if Rules.idle(s) else "No idle settlers"
 		}))
@@ -655,6 +659,8 @@ static func farm_choices(s: Dictionary, plot: Dictionary) -> Array:
 		choices.append(row("Grow " + crop, "crop", {
 			"crop": crop, "value": "Planted" if crop == plot.crop else ""
 		}))
+	if person:
+		choices.append(row("Recall " + person.name, "release", {"target": person}))
 	choices.append(row("Leave the plantation", ""))
 	return choices
 
@@ -662,12 +668,7 @@ static func farm_choices(s: Dictionary, plot: Dictionary) -> Array:
 static func hut_choices(s: Dictionary, hut: Dictionary) -> Array:
 	var choices := []
 	var person: Variant = Rules.worker(s, hut)
-	if person:
-		var issue := "Wait for delivery" if person.carrying else ""
-		if person.has("recall"):
-			issue = "Rowing back to shore"
-		choices.append(row("Recall " + person.name, "release", {"target": person, "issue": issue}))
-	else:
+	if not person:
 		choices.append(row("Assign a fisherman", "assign", {
 			"target": hut, "issue": "" if Rules.idle(s) else "No idle settlers"
 		}))
@@ -680,6 +681,11 @@ static func hut_choices(s: Dictionary, hut: Dictionary) -> Array:
 		choices.append(row("Build a boat", "boat", {
 			"value": "%d timber" % Rules.BOAT_COST.wood, "issue": Rules.hut_error(s, hut, true)
 		}))
+	if person:
+		var issue := "Wait for delivery" if person.carrying else ""
+		if person.has("recall"):
+			issue = "Rowing back to shore"
+		choices.append(row("Recall " + person.name, "release", {"target": person, "issue": issue}))
 	choices.append(row("Leave the hut", ""))
 	return choices
 
@@ -753,11 +759,12 @@ static func menu(ui: RefCounted) -> Array:
 		"farm": return farm_choices(s, ui.farm)
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]
+			var automatic: bool = s.autoWelcome and not visitor.role
+			var later := row("Resume" if automatic else "Decide later", "", {"value": departure(s)})
 			if visitor.has("brotherId"):
 				var pupil := Rules.idle_person(s, ui.candidate_id)
 				var lesson := "Teach %s  ·  %s" % [pupil.name, Rules.trade_name(pupil)] if pupil else "Teach an idle settler"
 				return [
-					row("Decide later", "", {"value": departure(s)}),
 					row("Take them both", "take_both", {
 						"value": "%d food  ·  2 beds" % Rules.HOUSEHOLD_COST.food,
 						"visitor": visitor, "issue": Rules.watch_error(s, visitor, "take_both")
@@ -766,29 +773,28 @@ static func menu(ui: RefCounted) -> Array:
 						"value": "%d timber" % Rules.TEACH_COST.wood, "pupil": pupil,
 						"visitor": visitor, "issue": Rules.watch_error(s, visitor, "teach", pupil)
 					}),
-					row("Release the debt", "release_debt", {"value": "Free", "visitor": visitor})
+					row("Release the debt", "release_debt", {"value": "Free", "visitor": visitor}),
+					later
 				]
 			if visitor.role == "merchant":
 				var give := Rules.Tavern.lot(visitor.give)
 				var receive := Rules.Tavern.lot(visitor.receive)
 				return [
-					row("Decide later", "", {"value": departure(s)}),
 					row("Trade %s for %s" % [give, receive], "barter", {"issue": Rules.barter_error(s, visitor)}),
-					row("Wave the merchant on", "refuse")
+					row("Wave the merchant on", "refuse"),
+					later
 				]
 			if visitor.role == "bard":
 				var cost := Rules.Tavern.SONG_COST
 				return [
-					row("Decide later", "", {"value": departure(s)}),
 					row("Pay for a song", "song", {"value": "%d food" % cost.food, "issue": Rules.missing(s, cost)}),
-					row("Send the bard away", "refuse")
+					row("Send the bard away", "refuse"),
+					later
 				]
-			var automatic: bool = s.autoWelcome and not visitor.role
 			var choices := [
 				row("Welcome as a " + Rules.trade_name(visitor).to_lower(), "welcome", {
 					"issue": "No beds. Build a cottage." if Rules.free_beds(s) < 1 else ""
-				}),
-				row("Turn away", "refuse"), row("Resume" if automatic else "Decide later", "", {"value": departure(s)})
+				})
 			]
 			if visitor.role:
 				choices.append(row("Enlist " + visitor.role, "enlist", {
@@ -796,7 +802,7 @@ static func menu(ui: RefCounted) -> Array:
 				}))
 			else:
 				choices.append(_auto_welcome(s))
-			return choices
+			return choices + [row("Turn away", "refuse"), later]
 		"cart":
 			var send := row("Send two settlers", "dispatch", {"issue": Rules.Cart.issue(s, ui.cart)})
 			if not send.issue:
@@ -808,7 +814,7 @@ static func menu(ui: RefCounted) -> Array:
 				send.puller = available[lead]
 				send.pusher = available[(lead + offset) % count]
 				send.name = "Send %s & %s" % [send.puller.name, send.pusher.name]
-			return [row("Leave the boar" if ui.cart.id == "boar" else "Leave the cart", ""), send]
+			return [send, row("Leave the boar" if ui.cart.id == "boar" else "Leave the cart", "")]
 		"tower", "hunting_hut", "campfire": return post_choices(s, ui.post)
 		"beacon":
 			var command := Rules.beacon_action(s)

@@ -1092,11 +1092,11 @@ static func traveler(errors: Array) -> void:
 	key.physical_keycode = KEY_V
 	key.pressed = true
 	Controls.new(ui).handle(key)
-	if ui.panel != "visitor" or ui.rows.back().action != "toggle_welcome" or ui.rows.back().value != "Off":
+	if ui.panel != "visitor" or ui.rows.map(func(row): return row.action) != ["welcome", "toggle_welcome", "refuse", ""] or ui.rows[1].value != "Off":
 		errors.append("Ordinary traveler choices")
-	if ui.rows[2].get("value") != "Leaving in 8:00":
+	if ui.rows.back().get("value") != "Leaving in 8:00":
 		errors.append("Show the full wait beside Decide later")
-	actions(ui, ["down", "down", "accept", "speed", "pause"])
+	actions(ui, ["up", "accept", "speed", "pause"])
 	ui = Controller.new(memory)
 	ui.action("accept")
 	if ui.speed != 1 or not Rules.waiting(ui.game):
@@ -1115,7 +1115,7 @@ static func traveler(errors: Array) -> void:
 	actions(ui, ["accept", "accept"])
 	if ui.panel != "visitor" or not ui.error_text.begins_with("No beds"):
 		errors.append("Full beds or Work access to deferred traveler")
-	actions(ui, ["down", "accept"])
+	actions(ui, ["down", "down", "accept"])
 	if ui.panel or ui.game.visitors:
 		errors.append("Refusing visitor")
 	actions(ui, ["council", "up", "accept"])
@@ -1141,23 +1141,23 @@ static func veteran(errors: Array) -> void:
 	if ui.panel != "visitor" or ui.guests[ui.tab] != worker:
 		errors.append("Walk up to the individual traveler")
 		return
-	actions(ui, ["build", "up"])
+	actions(ui, ["build", "down"])
 	if ui.rows[ui.index].action != "enlist" or ui.rows[ui.index].issue:
 		errors.append("Cycle to an eligible veteran without a Barracks")
 		return
 	ui.action("back")
 	s.stock.food = 2
 	ui.action("visitor")
-	actions(ui, ["up", "accept"])
-	if ui.panel != "visitor" or ui.index != 3 or ui.error_text != "Need 1 more food":
-		errors.append("Enlistment must be last and show its requirements")
+	actions(ui, ["down", "accept"])
+	if ui.panel != "visitor" or ui.index != 1 or ui.error_text != "Need 1 more food":
+		errors.append("Enlistment must follow Welcome and show its requirements")
 		return
-	actions(ui, ["up", "accept"])
+	actions(ui, ["down", "down", "accept"])
 	if ui.panel or s.visitors.size() != 2:
 		errors.append("Deferring the veteran")
 		return
 	s.stock.food = 20
-	actions(ui, ["council", "up", "accept", "up", "accept"])
+	actions(ui, ["council", "up", "accept", "down", "accept"])
 	if ui.panel or s.visitors != [worker] or s.people.back().kind != "guard" or s.stock.food != 17:
 		errors.append("Enlist a waiting veteran from Work")
 

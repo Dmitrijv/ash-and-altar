@@ -625,11 +625,10 @@ func _ashlands() -> void:
 		return
 	_click(point)
 	_visit_finished()
-	_expect(ui.panel == "hunting_hut" and ui.rows[1].issue, "empty hut needs an archer")
+	_expect(ui.panel == "hunting_hut" and ui.rows[0].issue, "empty hut needs an archer")
 	if failed:
 		return
 	var hut: Dictionary = ui.post
-	_key(KEY_DOWN)
 	await _capture("ashlands-hut-empty")
 	_key(KEY_ESCAPE)
 	Fixtures.build(s, "archery", Rules.suggested_site(s, "archery"))
@@ -637,9 +636,8 @@ func _ashlands() -> void:
 	ui.options.zoom = 200
 	app.clock.reset()
 	_key(KEY_E)
-	_key(KEY_DOWN)
 	await _capture("ashlands-hut-post")
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	_expect(not ui.panel and Rules.posted_troop(s, hut, "hunter") == s.people[0], "post the archer at the hut")
 	if failed:
 		return
@@ -673,7 +671,6 @@ func _ashlands() -> void:
 	_expect(Rules.stored_food(s, hut) == Rules.Hunting.LIZARD_FOOD and s.stock.food == food, "meat waits at the hut")
 	await _capture("ashlands-hut-delivery")
 	_key(KEY_E)
-	_key(KEY_DOWN)
 	await _capture("ashlands-hut-recall")
 	_key(KEY_ESCAPE)
 	for tick in 60:
@@ -957,7 +954,8 @@ func _plants() -> void:
 	s.hero.y = bush.y
 	_key(KEY_E, 4)
 	await _capture("berry-bush")
-	_click(_target("index", 2))
+	_expect(ui.rows[ui.index].action == "assign" and not ui.rows.back().action, "gather first and leave last")
+	_click(_target("index", 1))
 	_expect(ui.panel == "plant" and ui.error_text == "Research Farming" and bush.amount > 0, "locked uproot")
 	_key(KEY_ESCAPE)
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
@@ -971,10 +969,10 @@ func _plants() -> void:
 	for tick in Rules.Tech.NODES[Rules.Tech.GREEN_THUMB].seconds * 30:
 		Rules.advance_research(s)
 	_key(KEY_E, 4)
-	_key(KEY_UP)
+	_key(KEY_DOWN)
 	await _capture("uproot")
 	_expect(ui.rows[ui.index].value == "Guaranteed sapling", "show Green thumb on Uproot")
-	_click(_target("index", 2))
+	_click(_target("index", 1))
 	_expect(not ui.panel and s.hearth.get("saplings", {}).get("berries") == 1, "recover a berry sapling")
 	if failed:
 		return
@@ -1079,10 +1077,10 @@ func _fishing() -> void:
 	s.hero.y = hut.y
 	_key(KEY_E)
 	await _capture("fishing-upgrade")
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	_expect(hut.level == 2 and not hut.has("boat"), "upgrade the hut without a boat")
 	await _capture("fishing-boat")
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	_expect(hut.get("boat", false) and not ui.panel, "buy a boat")
 	for tick in 140:
 		app.frame(0.1)
@@ -1142,8 +1140,7 @@ func _hunting() -> void:
 	s.hero.x = site.x
 	s.hero.y = site.y + 16
 	_key(KEY_E)
-	_key(KEY_DOWN)
-	_key(KEY_DOWN)
+	_expect(ui.rows[ui.index].kind == "archer", "available archer precedes untrained roles")
 	await _capture("hunting-post")
 	_key(KEY_ENTER)
 	var food: float = s.stock.food
@@ -1341,7 +1338,7 @@ func _campfire() -> void:
 	s.hero.y = camp.y + 12
 	_key(KEY_E)
 	await _capture("campfire-post")
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	_expect(not ui.panel and Rules.posted_troop(s, camp, "guard") == s.people[0], "post a guard at the campfire")
 	if failed:
 		return
@@ -1436,9 +1433,8 @@ func _chapel() -> void:
 	if failed:
 		return
 	_visit_finished()
-	_key(KEY_DOWN)
 	await _capture("rune-tower-post")
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	var tower: Dictionary = s.buildings.back()
 	_expect(not ui.panel and tower.kind == "rune_tower" and p.get("post") == tower.id, "post the priest by click")
 	s.hero.x -= 29
@@ -1478,19 +1474,19 @@ func _travelers() -> void:
 			await _capture("travelers-approach")
 	await _capture("travelers")
 	_click(_target("action", "visitor"))
-	_expect(ui.panel == "visitor" and ui.rows.back().action == "enlist", "notice highlights the veteran")
+	_expect(ui.panel == "visitor" and ui.rows[1].action == "enlist", "notice highlights the veteran")
 	await _capture("guard")
 	_click(_target("action", "build"))
-	_expect(ui.rows.back().action == "toggle_welcome" and ui.tab == 1, "cycle to the worker")
+	_expect(ui.rows[1].action == "toggle_welcome" and ui.tab == 1, "cycle to the worker")
 	await _capture("companion")
 	_click(_target("action", "build"))
 	await _capture("enlist")
-	_click(_target("index", 3))
+	_click(_target("index", 1))
 	_expect(not ui.panel and ui.game.people.back().kind == "guard" and ui.game.visitors.size() == 1, "enlist only the guard")
 	await _capture("enlisted")
 	_key(KEY_V)
 	await _capture("worker")
-	_click(_target("index", 3))
+	_click(_target("index", 1))
 	_expect(ui.game.autoWelcome and ui.game.visitors.size() == 1, "toggle worker auto-accept while paused")
 	_key(KEY_ESCAPE)
 	app.frame(0.1)
@@ -1539,9 +1535,8 @@ func _tavern() -> void:
 	s.hero.y = plot.y + 12
 	_key(KEY_E)
 	_key(KEY_DOWN)
-	_key(KEY_DOWN)
 	await _capture("plantation-rye")
-	_click(_target("index", 2))
+	_click(_target("index", 1))
 	_expect(not ui.panel and plot.crop == "rye" and farmer and Rules.worker(s, plot) == farmer, "change the crop on a staffed plot")
 	if failed:
 		return
@@ -1564,7 +1559,6 @@ func _tavern() -> void:
 		app.frame(0.1)
 	await _capture("tavern-party")
 	_key(KEY_V)
-	_key(KEY_DOWN)
 	await _capture("tavern-bard")
 	_expect(ui.panel == "visitor" and ui.rows[ui.index].action == "song", "bard offer before enlistment")
 	if failed:
@@ -1572,7 +1566,7 @@ func _tavern() -> void:
 	var food: float = s.stock.food
 	var deadline: float = s.visitorsLeaveAt
 	app.frame(0.1)
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	_expect(not ui.panel and inn.has("song") and s.stock.food == food - 3, "pay for the song")
 	_expect(s.visitorsLeaveAt == deadline + Rules.Tavern.EXTRA_STAY, "keep other visitors longer")
 	for tick in 14:
@@ -1631,9 +1625,8 @@ func _expedition() -> void:
 		ui.action(action)
 	_key(KEY_D, 7)
 	_key(KEY_E)
-	_key(KEY_DOWN)
 	await _capture("tower-post")
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	_expect(not ui.panel and Rules.posted_troop(s, tower, "guard") == s.people[1], "post Finn by clicking")
 	if failed:
 		return
@@ -1655,7 +1648,6 @@ func _expedition() -> void:
 	_key(KEY_D, 36)
 	await _capture("wreck")
 	_key(KEY_E)
-	_key(KEY_DOWN)
 	await _capture("dispatch")
 	_expect(ui.panel == "cart" and ui.rows[ui.index].name == "Send Aster & Moss", "walk to cart")
 	if failed:
@@ -1683,7 +1675,8 @@ func _expedition() -> void:
 	_expect(Hud.side_items(s).get("cart") == "1", "show the delivered cart until the perch is built")
 	await _capture("cart-delivered")
 	_key(KEY_E)
-	_key(KEY_UP)
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
 	_expect(ui.panel == "tower" and ui.rows[ui.index].action == "perch", "perch after delivery")
 	if failed:
 		return
@@ -1693,8 +1686,6 @@ func _expedition() -> void:
 	_expect(not Hud.side_items(s).has("cart"), "hide the spent cart")
 	await _capture("posted-tower")
 	_key(KEY_E)
-	_key(KEY_DOWN)
-	_key(KEY_DOWN)
 	await _capture("tower-archer")
 	_click(_target("index", ui.index))
 	_expect(not ui.panel and Rules.posted_troop(s, tower, "deck") == s.people[3], "post Bryn on the upgraded tower")
@@ -1737,9 +1728,8 @@ func _expedition() -> void:
 	ui.options.zoom = 100
 	await _capture("rally-return")
 	_key(KEY_E)
-	_key(KEY_DOWN)
 	await _capture("tower-recall")
-	_click(_target("index", 1))
+	_click(_target("index", 0))
 	_expect(not ui.panel and not Rules.posted_troop(s, tower, "guard") and s.people[1].kind == "guard", "recall Finn without retraining")
 	_expect(Rules.posted_troop(s, tower, "deck") == s.people[3], "guard recall leaves Bryn on deck")
 	_hover(Vector2(72, 694))
