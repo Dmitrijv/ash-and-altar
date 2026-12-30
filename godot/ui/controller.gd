@@ -358,6 +358,7 @@ func adjust(delta: int) -> void:
 			options.fps = Saves.FRAME_RATES[posmod(next, Saves.FRAME_RATES.size())]
 			_apply_frame_rate()
 		7: options.showFps = not options.showFps
+		8: options.showNetFood = not options.showNetFood
 		_: return
 	settings_changed()
 

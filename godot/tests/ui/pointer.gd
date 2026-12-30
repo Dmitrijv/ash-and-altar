@@ -228,7 +228,7 @@ func _route() -> void:
 		app.frame(0.1)
 	await _capture("building-wide")
 	var remaining: float = farm.remaining
-	for action in ["pause", "down", "down", "accept", "up", "up", "up"]:
+	for action in ["pause", "down", "down", "accept", "up", "up", "up", "up"]:
 		ui.action(action)
 	await _capture("frame-rate")
 	_key(KEY_LEFT)
@@ -236,6 +236,9 @@ func _route() -> void:
 	_expect(DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "uncapped disables VSync")
 	_key(KEY_LEFT)
 	_expect(Engine.max_fps == 240 and app.platform.load_settings().fps == 240, "apply and save 240 FPS")
+	_expect(ui.rows[8].name == "Show net food" and ui.rows[8].value == "Off", "net food starts hidden")
+	_click(_target("index", 8))
+	_expect(ui.rows[8].value == "On" and app.platform.load_settings().showNetFood, "click Show net food")
 	_click(_target("index", 7))
 	_expect(ui.options.showFps and app.platform.load_settings().showFps, "click Show FPS")
 	for action in ["up", "right", "right", "up", "accept", "right", "right"]:
@@ -285,7 +288,10 @@ func _route() -> void:
 	_expect(not ui.panel and ui.game.elapsed > Rules.FIRST_VISITOR, "arrival does not stop the clock")
 	_click(_target("action", "visitor"))
 	_expect(ui.panel == "visitor", "click Close traveler in the feed")
-	for action in ["back", "pause", "down", "down", "accept", "up", "up", "accept", "up", "up", "left", "left", "left", "back", "back"]:
+	for action in ["back", "pause", "down", "down", "accept", "up", "up", "left"]:
+		ui.action(action)
+	_expect(not ui.options.showNetFood and not app.platform.load_settings().showNetFood, "hide net food with left")
+	for action in ["up", "accept", "up", "up", "left", "left", "left", "back", "back"]:
 		ui.action(action)
 	_expect(ui.options.zoom == 100, "return to Wide with left")
 	await _capture("arrival-wide")

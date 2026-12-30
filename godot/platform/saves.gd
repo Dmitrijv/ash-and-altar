@@ -8,7 +8,7 @@ const FRAME_RATES := [AUTO_FPS, 30, 60, 90, 120, 144, 165, 240, 0]
 const ZOOM_LEVELS := [90, 100, 125, 150, 200]
 const DEFAULTS = {
 	"volume": 0, "hints": true, "flashes": false, "shapes": true,
-	"fullscreen": true, "zoom": 100, "fps": AUTO_FPS, "showFps": false
+	"fullscreen": true, "zoom": 100, "fps": AUTO_FPS, "showFps": false, "showNetFood": false
 }
 const MAX_BYTES = 4 * 1024 * 1024
 
@@ -1052,8 +1052,8 @@ static func _settings(options: Variant) -> Dictionary:
 		result.zoom = options.zoom
 	elif not options.has("zoom") and options.get("wide") == false:
 		result.zoom = 200
-	for key in ["hints", "flashes", "shapes", "fullscreen", "showFps"]:
-		if key in ["fullscreen", "showFps"] and not options.has(key):
+	for key in ["hints", "flashes", "shapes", "fullscreen", "showFps", "showNetFood"]:
+		if key in ["fullscreen", "showFps", "showNetFood"] and not options.has(key):
 			continue
 		if not options.get(key) is bool:
 			return {}

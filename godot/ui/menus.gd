@@ -731,6 +731,7 @@ static func menu(ui: RefCounted) -> Array:
 				row("World zoom", "adjust", {"value": "%d%%" % o.zoom}),
 				row("Frame rate", "adjust", {"value": ui.frame_rate_label()}),
 				row("Show FPS", "adjust", {"value": "On" if o.showFps else "Off"}),
+				row("Show net food", "adjust", {"value": "On" if o.showNetFood else "Off"}),
 				row("Back", "back")
 			]
 		"build":

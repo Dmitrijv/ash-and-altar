@@ -100,7 +100,10 @@ static func _crossing(c: Paint, s: Dictionary) -> void:
 		c.box(left, EDGE + BAR_HEIGHT - 3, roundf(width * progress), 3, Paint.MINT)
 
 
-static func food_trend(s: Dictionary) -> Dictionary:
+static func food_trend(c: Paint, s: Dictionary) -> Dictionary:
+	if not c.ui.options.showNetFood:
+		return {}
+
 	var balance := Rules.food_balance(s)
 	return {
 		"text": "(%s%s)" % ["+" if balance > 0 else "", String.num(balance).trim_suffix(".0")],
@@ -117,7 +120,7 @@ static func inventory(c: Paint, s: Dictionary, y: int) -> void:
 
 
 static func _counters(c: Paint, s: Dictionary, values: Dictionary, y: int, centered: bool) -> Rect2:
-	var trend := food_trend(s) if values.has("food") else {}
+	var trend := food_trend(c, s) if values.has("food") else {}
 	var width := 8.0
 	for value: String in values.values():
 		width += Paint.HUD_ICON_SIZE + 8 + c.width(value, Paint.BODY) + 16
@@ -135,7 +138,7 @@ static func _counters(c: Paint, s: Dictionary, values: Dictionary, y: int, cente
 		var color := Paint.CORAL if kind == "food" and s.stock.food < s.people.size() else Paint.CREAM
 		c.text(values[kind], x, middle, Paint.BODY, color)
 		x += c.width(values[kind], Paint.BODY) + 16
-		if kind == "food":
+		if kind == "food" and trend:
 			c.text(trend.text, x - 8, middle, Paint.SMALL, trend.color)
 			x += 8 + c.width(trend.text, Paint.SMALL)
 	return Rect2(left, y, width, BAR_HEIGHT)
@@ -152,7 +155,7 @@ static func resources(c: Paint, s: Dictionary) -> Rect2:
 	for value: String in items.values():
 		end = maxf(end, value_x + c.width(value, 32))
 	for kind: String in items:
-		var trend := food_trend(s) if kind == "food" else {}
+		var trend := food_trend(c, s) if kind == "food" else {}
 		var edge := end + Paint.HUD_GAP
 		if trend:
 			edge += c.width(trend.text, 27) + Paint.HUD_GAP

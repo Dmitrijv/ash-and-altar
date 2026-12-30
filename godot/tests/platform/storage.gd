@@ -12,22 +12,23 @@ static func run() -> Array[String]:
 	var saves := Saves.new("user://storage-test-%d" % Time.get_ticks_usec())
 	var defaults := {
 		"volume": 0, "hints": true, "flashes": false, "shapes": true,
-		"fullscreen": true, "zoom": 100, "fps": Saves.AUTO_FPS, "showFps": false
+		"fullscreen": true, "zoom": 100, "fps": Saves.AUTO_FPS, "showFps": false, "showNetFood": false
 	}
 	if saves.load_game() or saves.load_settings() != defaults:
 		errors.append("Fresh profile should have default settings and no journey")
 	var saved := {"volume": 6, "hints": false, "flashes": true, "shapes": false, "fullscreen": false}
 	if not saves.save_settings(saved) or saves.load_settings() != saved.merged(defaults):
-		errors.append("Older profiles should gain Wide and automatic frame pacing without losing preferences")
+		errors.append("Older profiles should keep their preferences and use defaults for missing settings")
 	for wide in [true, false]:
 		if not saves.save_settings(saved.merged({"wide": wide})) or saves.load_settings().zoom != (100 if wide else 200):
 			errors.append("Legacy Wide and Close should keep their world scale")
 	saved.showFps = true
+	saved.showNetFood = true
 	saved.fps = 240
 	for zoom: int in Saves.ZOOM_LEVELS:
 		saved.zoom = zoom
 		if not saves.save_settings(saved) or saves.load_settings() != saved:
-			errors.append("Zoom %d, windowed mode, FPS counter and cap should survive reload" % zoom)
+			errors.append("Zoom %d, windowed mode, HUD toggles and frame cap should survive reload" % zoom)
 	saved.zoom = 100
 	for invalid in [0, 201, 99.5, "high"]:
 		_store(saves.directory.path_join(Saves.SETTINGS), JSON.stringify(saved.merged({"zoom": invalid}, true)))
