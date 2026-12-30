@@ -1,6 +1,10 @@
 this is a collection of ideas I have for the game
 in no particular order or priority.
 
+-- Branching settlement development
+Let a settlement grow in different directions as players make choices.
+Each path should give the town its own character and shape the choices that follow.
+
 -- Enemy factions that inhabit different biomes (some overlap)
 - goblins everywhere
 - 
