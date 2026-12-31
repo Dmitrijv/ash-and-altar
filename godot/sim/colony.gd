@@ -84,7 +84,7 @@ static func make_cart(s: Dictionary) -> String:
 		return issue
 	_pay(s, Cart.COST)
 	s.stock.cart += 1
-	announce(s, "Cart built  ·  +1 cart", "build")
+	s.sounds.append("build")
 	return ""
 
 
@@ -502,7 +502,7 @@ static func plant(s: Dictionary, kind: String, pos: Dictionary, free_build := fa
 	s.map.nodes.append(node)
 	index_resources(s.map)
 	effect(s, "ring", pos, pos, "#c6f684")
-	announce(s, PLANTS[kind].name + " planted", "build")
+	s.sounds.append("build")
 	return ""
 
 
@@ -604,7 +604,10 @@ static func resume_site(s: Dictionary, site: Dictionary) -> String:
 			return issue
 	site.erase("paused")
 	staff_sites(s)
-	announce(s, BUILDINGS[site.kind].name + (" resumed" if worker(s, site) else "  ·  Waiting for an idle settler"))
+	if worker(s, site):
+		s.sounds.append("confirm")
+	else:
+		announce(s, BUILDINGS[site.kind].name + "  ·  Waiting for an idle settler")
 	return ""
 
 
@@ -664,7 +667,7 @@ static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> vo
 		s.map.structures[_index(s.map, pos.x, pos.y)] = piece
 		routes_changed(s)
 		effect(s, "ring", piece, piece, "#ffdc85", 0.6)
-		announce(s, BUILDINGS[kind].name + " built", "build")
+		s.sounds.append("build")
 		return
 	var b := {
 		"id": "b" + str(s.buildings.size()), "kind": kind, "x": pos.x, "y": pos.y,
@@ -692,7 +695,7 @@ static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> vo
 		s.hearth = b
 		b.hp = FIRE_HEALTH
 		b.maxHp = FIRE_HEALTH
-		announce(s, "Hearth lit", "settle", 4)
+		s.sounds.append("settle")
 	else:
 		announce(s, BUILDINGS[kind].name + " built", "build")
 
@@ -883,7 +886,7 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 			s.sites[p.job].paused = true
 			p.job = null
 			p.work = 0.0
-		announce(s, "Construction paused  ·  Resume at the site")
+		s.sounds.append("confirm")
 		return ""
 	if p.job in Cart.LOADS:
 		var cart: Dictionary = s.map.carts[p.job]
@@ -893,7 +896,7 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		if cart.has("trail"):
 			return "Wait for delivery"
 		Cart.disband(s, cart)
-		announce(s, "Cart crew recalled")
+		s.sounds.append("confirm")
 		return ""
 	if p.carrying:
 		return "Wait for delivery"
@@ -905,7 +908,7 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 			p.job = p.storage
 			p.work = 0.0
 			p.erase("dig")
-			announce(s, p.name + " returned to Storage")
+			s.sounds.append("confirm")
 			return ""
 		p.erase("storage")
 	p.erase("dig")
@@ -929,7 +932,7 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		update_rally(s)
 	p.job = null
 	p.work = 0.0
-	announce(s, p.name + " is free")
+	s.sounds.append("confirm")
 	return ""
 
 
@@ -977,7 +980,7 @@ static func train(s: Dictionary, kind: String, person_id: int = 0) -> String:
 	_equip(p, kind)
 	if kind == "priest":
 		prepare_priest(p, chapel(s).level)
-	announce(s, p.name + " trained as " + def.name, "train")
+	s.sounds.append("train")
 	return ""
 
 
@@ -1077,7 +1080,7 @@ static func repair(s: Dictionary) -> String:
 		return issue
 	_pay(s, REPAIR)
 	heal(s.hearth, repair_amount(s))
-	announce(s, "Hearth mended", "build")
+	s.sounds.append("build")
 	return ""
 
 
@@ -1130,10 +1133,8 @@ static func welcome(s: Dictionary, visitor: Dictionary, accept: bool) -> String:
 	elif visitor.has("hunter"):
 		s.watchOwed = {"id": visitor.id, "due": s.elapsed + WATCH_DELAY}
 		announce(s, "%s tests the binding. “I’ll come back with a sound bow.”" % settler_name(visitor.id), "back", 5)
-	elif visitor.role == "merchant":
-		announce(s, "The merchant folds the awning", "back")
 	else:
-		announce(s, "The bard packs up the lute" if visitor.role == "bard" else "The traveler heads into the wilds", "back")
+		s.sounds.append("back")
 	_resolve_visit(s, visitor)
 	return ""
 
@@ -1339,7 +1340,7 @@ static func select_crop(s: Dictionary, plot: Dictionary, crop: String) -> String
 	if crop not in CROPS:
 		return "Unknown crop"
 	plot.crop = crop
-	announce(s, "Plantation  ·  " + crop.capitalize())
+	s.sounds.append("confirm")
 	return ""
 
 

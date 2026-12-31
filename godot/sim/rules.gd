@@ -1,22 +1,19 @@
 extends "res://sim/crossing.gd"
 
 const FORECASTS = {
-	"clear": "The clouds part", "rain": "Rain quickens the harvest",
-	"scattered": "A few clouds drift over the valley",
-	"cloudy": "Clouds gather over the valley",
-	"storm": "Thunder rolls over the valley", "snow": "Snow falls on the pines",
+	"clear": "", "rain": "Rain quickens the harvest",
+	"scattered": "", "cloudy": "", "storm": "", "snow": "",
 }
 const ASH_FORECASTS = {
-	"clear": "Smoke clears over the rift", "scattered": "Smoke rises from the fissures",
-	"cloudy": "Ash clouds hide the sun", "cinders": "Cinder blooms open for %ds  ·  Gather in Work" % BLOOM_SECONDS,
+	"clear": "", "scattered": "", "cloudy": "",
+	"cinders": "Cinder blooms open for %ds  ·  Gather in Work" % BLOOM_SECONDS,
 }
 const COAST_FORECASTS = {
-	"clear": "Sunlight on the strand", "scattered": "Sea clouds drift inland",
+	"clear": "", "scattered": "",
 	"rain": "Rain quickens the harvest", "gale": "Gale  ·  Salvage planks and gather mussels in Work",
 }
 const FROST_FORECASTS = {
-	"clear": "The peaks gleam in the sun", "scattered": "Clouds drift over the ice",
-	"cloudy": "Clouds veil the peaks", "snow": "Snowfall  ·  Fish bite twice as fast",
+	"clear": "", "scattered": "", "cloudy": "", "snow": "Snowfall  ·  Fish bite twice as fast",
 }
 const STILL = {"x": 0.0, "y": 0.0}
 const CONSOLE_RAIDS = {"S": 3, "M": 6, "L": 10, "XL": 16, "XXL": 28}
@@ -91,7 +88,11 @@ static func _update_weather(s: Dictionary) -> void:
 		var span := WEATHER_DURATION.y - WEATHER_DURATION.x + 1
 		s.nextWeather = s.elapsed + WEATHER_DURATION.x + floori(random(s) * span)
 		s.quietUntil = s.elapsed + QUIET_TIME
-		announce(s, forecasts(s.map)[s.weather], "move")
+		var forecast: String = forecasts(s.map)[s.weather]
+		if forecast:
+			announce(s, forecast, "move")
+		else:
+			s.sounds.append("move")
 		if s.has("beacon") and s.day == 1 and s.front == 1 and s.weather == "gale":
 			announce(s, FIRST_FLARE, "arrival")
 	if s.weather == "cinders":
@@ -110,22 +111,23 @@ static func _start_day(s: Dictionary) -> void:
 	s.day += 1
 	s.clock = 0.0
 	var fire: Dictionary = s.hearth
+	var milestones := PackedStringArray()
 	if fire.level < 3 and s.day in HEARTH_UPGRADES:
 		fire.level += 1
 		fire.maxHp += 45
 		heal(fire, 70)
 		effect(s, "ring", fire, fire, "#ffe599", 1)
-	var message := "Dawn  ·  Day %d  ·  Hearth level %d" % [s.day, fire.level]
-	var food := bonus(s, Tech.BOUNTY)
-	if food:
-		s.stock.food += food
-		message += "  ·  +%d food" % food
+		milestones.append("Hearth level %d" % fire.level)
+	s.stock.food += bonus(s, Tech.BOUNTY)
 	spawn_wildlife(s, _spawn_view(s))
 	for id: String in Cart.LANDMARKS:
 		var cart: Dictionary = Cart.LOADS[id]
 		if s.day == cart.day:
-			message += "  ·  " + cart.name + " on map"
-	announce(s, message, "dawn", 4)
+			milestones.append(cart.name + " on map")
+	if milestones:
+		announce(s, "  ·  ".join(milestones), "dawn", 4)
+	else:
+		s.sounds.append("dawn")
 	if s.has("beacon"):
 		beacon_dawn(s)
 

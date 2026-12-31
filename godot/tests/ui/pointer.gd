@@ -153,7 +153,7 @@ func _run() -> void:
 	_expect(root.size == Vector2i(1280, 720), "first windowed size should exclude the frame")
 	var sizes := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 960)]
 	if scenarios.has(focus):
-		sizes.resize(2 if focus == "depot" else 1)
+		sizes.resize(2 if focus in ["depot", "hud"] else 1)
 	for dimensions: Vector2i in sizes:
 		root.size = dimensions
 		await process_frame
@@ -219,11 +219,12 @@ func _route(zoom_only: bool) -> void:
 	_key(KEY_ESCAPE)
 	await _capture("settled")
 	ui.game.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
-	_click(Vector2(1040, 90) * ratio + offset)
-	_expect(ui.speed == 1, "the old clock margin is clear")
 	_click(Vector2(1190, 45) * ratio + offset)
-	_expect(ui.speed == 2, "wide clock toggles speed")
-	_click(Vector2(1190, 45) * ratio + offset)
+	_expect(ui.speed == 1, "the old clock position is clear")
+	_click(Vector2(1140, 650) * ratio + offset)
+	_expect(ui.speed == 2, "click the sky to toggle speed")
+	_click(Vector2(1140, 698) * ratio + offset)
+	_expect(ui.speed == 1, "click the day counter to restore speed")
 	_hover(Vector2(72, 694) * ratio + offset)
 	await _capture("mouse-shortcuts")
 	_click(_target("action", "build"))
@@ -398,9 +399,9 @@ func _route(zoom_only: bool) -> void:
 	for tick in 25:
 		app.frame(0.1)
 	await _capture("research-hearth")
-	_click(Vector2(1190, 45) * ratio + offset)
+	_click(_target("action", "speed"))
 	await _capture("research-double-speed")
-	_click(Vector2(1190, 45) * ratio + offset)
+	_click(_target("action", "speed"))
 	_key(KEY_C)
 	_key(KEY_A)
 	await _capture("research-active")
@@ -531,6 +532,7 @@ func _primary() -> void:
 
 func _hud() -> void:
 	var ui: RefCounted = app.ui
+	var ratio := root.size.x / 1280.0
 	ui.start_fresh("cantor", 42)
 	ui.options.zoom = 200
 	_key(KEY_E)
@@ -539,6 +541,20 @@ func _hud() -> void:
 	s.hero.hp = 83
 	for i in Rules.capacity(s) - s.people.size():
 		Rules.add_settler(s, s.hearth)
+	var net_food: bool = ui.options.showNetFood
+	ui.options.showNetFood = true
+	s.clock = Rules.DUSK * 0.5
+	await _capture("hud-noon")
+	_click(Vector2(72, 694) * ratio)
+	_expect(ui.panel == "council", "click the workforce to open Council")
+	_key(KEY_ESCAPE)
+	_hover(Vector2(640, 360) * ratio)
+	s.clock = Rules.DUSK - 5.0
+	await _capture("hud-sunset")
+	s.clock = (Rules.DUSK + Rules.CYCLE) * 0.5
+	await _capture("hud-night")
+	s.clock = 0.0
+	ui.options.showNetFood = net_food
 	Fixtures.build(s, "tower", {"x": s.hearth.x + 48, "y": s.hearth.y})
 	Fixtures.build(s, "barracks", {"x": s.hearth.x, "y": s.hearth.y - 48})
 	Rules.train(s, "guard")
@@ -559,10 +575,10 @@ func _hud() -> void:
 	_expect(s.hero.charge == Rules.ULTIMATE_KILLS - 1 and not s.hero.has("ultimate"), "partial charge stays banked")
 	for action: String in ["power", "skill_two", "skill_one"]:
 		_click(_target("action", action))
-	_hover(Vector2(72, 694))
+	_hover(Vector2(72, 694) * ratio)
 	await _capture("hud-shortcuts")
 	_click(_target("action", "dodge"))
-	_hover(Vector2(640, 360))
+	_hover(Vector2(640, 360) * ratio)
 	for tick in 8:
 		app.frame(0.1)
 	_expect(s.hero.power > 20 and s.hero.dodge > 0 and s.hero.skillOne > 0 and s.hero.skillTwo > 0,
@@ -593,7 +609,7 @@ func _hud() -> void:
 	await _capture("hud-empty")
 	ui.open("guide")
 	await _capture("hud-guide")
-	_click(Vector2(910, 76))
+	_click(Vector2(910, 76) * ratio)
 	_expect(ui.tab == 3, "click directly from Settling to Combat")
 	ui.pad = true
 	await _capture("combat-guide")

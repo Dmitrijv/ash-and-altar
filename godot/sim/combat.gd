@@ -452,7 +452,7 @@ static func post_troop(s: Dictionary, post: Dictionary, troop: Dictionary) -> St
 		return "Recall the current troop first"
 	troop.post = post.id
 	update_rally(s)
-	announce(s, troop.name + " posted at the " + BUILDINGS[post.kind].name)
+	s.sounds.append("confirm")
 	return ""
 
 
@@ -466,7 +466,7 @@ static func recall_troop(s: Dictionary, post: Dictionary, slot: String) -> Strin
 	if troop.carrying:
 		Hunting.drop_kill(s, troop)
 	troop.erase("post")
-	announce(s, troop.name + " rejoins the troops")
+	s.sounds.append("confirm")
 	return ""
 
 

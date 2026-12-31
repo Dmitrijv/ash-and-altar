@@ -79,7 +79,7 @@ Hunting and Smoke curing take the place of Fishing and Boatbuilding. Hunting mar
 
 The Ashlands have Ashroot and Cinder blooms near both starting clearings. **Forage** gathers Ashroot shoots for two food. The shoots regrow in 120 seconds. At a ripe plant, **Dig up root** sends a worker for six food and destroys the plant. **Transplant** uses the usual Farming and Green thumb rules and gives no food.
 
-Cinder blooms open for the first 90 seconds of each fall of cinders. Each yields four food once. Work favors open blooms within 12 tiles of the hearth. The clock and map show the time left. At closing, workers keep picked flowers and abandon unfinished trips. Transplanted blooms wait for the next fall.
+Cinder blooms open for the first 90 seconds of each fall of cinders. Each yields four food once. Work favors open blooms within 12 tiles of the hearth. The map shows the time left. At closing, workers keep picked flowers and abandon unfinished trips. Transplanted blooms wait for the next fall.
 
 At 1:30, 3:30 and 5:30 each day, a magma crab can emerge in safe daylight. It needs ripe, unclaimed Ashroot within three tiles of a magma bank and within 12 tiles of the hero, hearth, campfire or Hunter's Hut. It takes ten seconds to eat the shoots. Approach to fight it before it returns to the rift. A posted hunter collects a fallen crab within the hut's daytime radius, even if the hero killed it. Each crab takes one slot on the meat rack and yields 12 food, or 16 with Smoke curing.
 
@@ -209,7 +209,7 @@ Pass names after `--`. The [headless runner](../godot/tests/run.gd) accepts one 
 & $godot --headless --path godot --script res://tests/run.gd -- zoom
 ```
 
-The [pointer runner](../godot/tests/ui/pointer.gd) accepts one name. `zoom` covers scouting, placement and aiming. `core` runs the common route through settings, menus, saves and reloads. Both run at 1280 × 720, 1920 × 1080 and 1280 × 960. Individual scenarios such as `hud` and `fishing` use their original 1280 × 720 coordinates. For changed text, also inspect the affected view at 1920 × 1080. Captures go to `output/godot-captures/ui/`.
+The [pointer runner](../godot/tests/ui/pointer.gd) accepts one name. `zoom` covers scouting, placement and aiming. `core` runs the common route through settings, menus, saves and reloads. Both run at 1280 × 720, 1920 × 1080 and 1280 × 960. The `hud` and `depot` scenarios run at both 16:9 sizes. Other individual scenarios use 1280 × 720. For changed text, also inspect the affected view at 1920 × 1080. Captures go to `output/godot-captures/ui/`.
 
 ```powershell
 & $godot --headless --path godot --script res://tests/ui/pointer.gd -- --list

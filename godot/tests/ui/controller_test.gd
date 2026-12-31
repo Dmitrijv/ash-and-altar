@@ -93,6 +93,9 @@ static func actions(ui: Controller, names: Array) -> void:
 
 
 static func hud(errors: Array) -> void:
+	if Hud.sky_frame(0) != 0 or Hud.sky_frame(Rules.DUSK / 2.0) != 64 or Hud.sky_frame(Rules.DUSK) != 128 \
+			or Hud.sky_frame((Rules.DUSK + Rules.CYCLE) / 2.0) != 192 or Hud.sky_frame(Rules.CYCLE - Rules.STEP) != 255:
+		errors.append("The sky clock must rotate through a full arc in each phase")
 	var ui := Controller.new(Memory.new())
 	ui.start_fresh("ember", 471064)
 	ui.action("accept")
@@ -108,6 +111,8 @@ static func hud(errors: Array) -> void:
 	var canvas := Paint.new()
 	canvas.ui = ui
 	var feed := Feed.new()
+	if s.news or s.messageTime or "settle" not in s.sounds:
+		errors.append("Lighting the hearth should play its cue without a notification on screen or reload")
 	if Fixtures.build(s, "tower", Rules.suggested_site(s, "tower")):
 		errors.append("Could not build the HUD test tower")
 	Rules.post_news(s, "Timber", "wood", 2)
@@ -115,18 +120,20 @@ static func hud(errors: Array) -> void:
 	if not saved or saved.news.size() != 1 or saved.news[0].text != "Watchtower built":
 		errors.append("Continue must only restore the last active announcement")
 	feed.update(canvas, 0, false)
-	if s.news or feed.rows.map(func(row): return row.title) != ["Hearth lit", "Watchtower built", "Timber", "Out of food"]:
-		errors.append("Same-frame news and a shortage must coexist with guidance off")
-	elif feed.rows[1].icon != "hammer":
+	if s.news or feed.rows.map(func(row): return row.title) != ["Watchtower built", "Out of food"]:
+		errors.append("Keep construction and shortages without routine settlement or delivery notices")
+	elif feed.rows[0].icon != "hammer":
 		errors.append("Completed construction must show a hammer")
+	Rules.announce(s, "Toolcraft learned", "research")
+	feed.update(canvas, 0, false)
 	feed.update(canvas, Feed.DURATION - 1, false)
-	Rules.post_news(s, "Timber", "wood", 3)
+	Rules.announce(s, "Toolcraft learned", "research")
 	feed.update(canvas, 0, false)
 	feed.update(canvas, 2, false)
-	if feed.rows.size() != 2 or feed.rows[0].accent != "+5":
-		errors.append("A second delivery must renew and total the visible row")
+	if feed.rows.size() != 2 or feed.rows[1].accent != "×2":
+		errors.append("Repeated announcements must refresh a single row")
 	for i in 12:
-		Rules.announce(s, "Arrival %d" % i)
+		Rules.announce(s, "Arrival %d" % i, "arrival")
 	feed.update(canvas, 0, false)
 	if feed.rows.size() != Feed.MAX_ROWS or feed.rows[0].title != "Out of food" or feed.rows.back().title != "Arrival 11":
 		errors.append("A burst of news displaced an active warning or the newest event")
@@ -139,10 +146,30 @@ static func hud(errors: Array) -> void:
 	if not s.hero.power or s.sounds != ["power"] or s.news or ui.error_time:
 		errors.append("Casting twice should play one power sound and leave the feed clear")
 	ui.options.hints = true
+	feed.update(canvas, 0, false)
+	if feed.rows.size() != 1 or feed.rows[0].key != "objective":
+		errors.append("Guidance should offer a first-day goal during quiet play")
+	Rules.announce(s, "Barracks built", "build")
 	feed.update(canvas, 1, true)
 	feed.update(canvas, 1, true)
 	if feed.rows.size() != 1 or feed.rows[0].title != "Raiders in sight":
-		errors.append("Combat should replace guidance with a single raid alert")
+		errors.append("Combat should replace routine confirmations and guidance with a single raid alert")
+	s.hearth.hit = 0.1
+	feed.update(canvas, 0, true)
+	if feed.rows.size() != 1 or feed.rows[0].key != "hearth":
+		errors.append("A hearth attack supersedes the generic raid alert")
+	s.hearth.hit = 0.0
+	feed.update(canvas, Feed.DURATION, false)
+	if feed.rows:
+		errors.append("Combat ending should not repeat the same guidance")
+	Rules._start_day(s)
+	feed.update(canvas, 0, false)
+	if feed.rows.size() != 1 or feed.rows[0].title != "Provision Cart on map":
+		errors.append("Dawn should surface new landmarks without repeating the clock")
+	Rules._start_day(s)
+	feed.update(canvas, Feed.DURATION, false)
+	if feed.rows:
+		errors.append("Routine dawn and first-day guidance should stay quiet on day three")
 	canvas.free()
 
 
@@ -154,7 +181,7 @@ static func food_news(errors: Array) -> void:
 	var s := ui.game
 	s.tech = [Rules.Tech.SUSTAINABLE_LIVING, Rules.Tech.FARMING]
 	var bush: Dictionary = Rules.find_work(s, "berries")
-	var expected: float = bush.amount + Rules.harvest(s)
+	var expected: float = s.stock.food + bush.amount + Rules.harvest(s)
 	if Fixtures.build(s, "farm", Rules.suggested_site(s)):
 		errors.append("Could not build a farm")
 		return
@@ -172,8 +199,11 @@ static func food_news(errors: Array) -> void:
 	for tick in 600:
 		Rules.step(s)
 		feed.update(canvas, Rules.STEP, false)
-	if feed.rows.size() != 1 or feed.rows[0].title != "Food" or feed.rows[0].amount != expected:
-		errors.append("Harvests and foraged food must share one total")
+		if feed.rows:
+			errors.append("Harvests and foraging should update stock silently")
+			break
+	if s.stock.food != expected:
+		errors.append("Harvests and foraged food must still reach stock")
 	canvas.free()
 
 

@@ -1,7 +1,7 @@
 extends "res://sim/valley.gd"
 
 const FORECASTS = {
-	"clear": "Sunlight on the fords", "scattered": "Clouds drift over the willows",
+	"clear": "", "scattered": "",
 	"rain": "Rain quickens the harvest", "storm": "Cloudburst  ·  Fish the marked fork for %d food per cast" % SALMON_FOOD,
 }
 const SITE_OFFSET := 5

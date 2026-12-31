@@ -14,7 +14,9 @@ The [journey](../godot/tests/route.gd) sends keyboard and gamepad events to the 
 
 The [pointer route](../godot/tests/ui/pointer.gd) walks to the second clearing on Lakeside Meadow. On Two Passes it crosses the southern pass to find the Old Altar. Compare `rain-map` and `altar-map` to check that its marker appears only after discovery. The route also sends Aster to mine, posts Finn, walks east to the cart and upgrades a Watchtower. It posts Bryn on deck, checks Finn's Boosted confidence and recalls Finn while Bryn stays on deck. Check rendered captures in `output/godot-captures/` and its `ui/` subfolder for clipping, contrast, prompts and alignment.
 
-Compare `ui/hud-raid-close`, `ui/hud-cooldown` and `ui/hud-raid-wide` for keyboard, letter and shape prompts. Check that the four abilities are centered under the health bar with matching gaps and the lookout warning remains legible. In `ui/hud-shortcuts`, click **Dodge** and check that it lights up when ready. In `ui/hud-empty` the resource column should disappear and both the food shortage and hearth attack should appear in the feed. Hover over the lower left to reveal mouse shortcuts.
+Compare `ui/hud-noon`, `ui/hud-sunset` and `ui/hud-night` at both resolutions. The sun and moon should move from left to right above a fixed shoreline. Click the sky or the day counter to toggle speed. In `ui/research-double-speed`, check that events sit above the active project and the clock. Click the workforce at bottom left for Council. Check the stock above it for a negative food balance. Routine deliveries should change the totals without adding feed entries.
+
+Compare `ui/hud-raid-close`, `ui/hud-cooldown` and `ui/hud-raid-wide` for keyboard, letter and shape prompts. Check that the four abilities are centered under the health bar with matching gaps and the lookout warning remains legible. Hover over the lower left to reveal mouse shortcuts. In `ui/hud-shortcuts`, click **Dodge** and check that it lights up when ready. In `ui/hud-empty` the resource column should disappear and the feed should show the lookout, food shortage and hearth attack without a second generic raid warning.
 
 For a quick [combat check](godot.md#hero-abilities), light the hearth and use the developer console's `wave M` command. Wait for the first group. Walk away while aiming back with the mouse or right stick. Tap **left click / J / RT / R2**, then hold until the bar turns gold and release. Interrupt a husk with the Warden, catch two wolves in the Ember's blast or lure a second foe into the Cantor's echo. Compare the `ui/<hero>-aim`, `-aim-wide` and `-strike` captures. Pause or dodge while charging and check that releasing never fires.
 
@@ -68,7 +70,7 @@ In the runs above, the King route reached dawn with three settlers and 330 heart
 
 The three boats escaped about 13, 42 and 72 seconds after dusk. Two settlers survived with 8 hearth health and 86 food. An earlier attempt with only three archers at home lost the settlement after the second boat. These scripted runs establish feasibility on one seed. They don't measure typical difficulty.
 
-On seed 471064 press **M** or **RB / R1** twice on hero selection. Light the hearth at spawn. Follow the shore west to the wrecks. In Work, send the woodcutter for planks and the forager for mussels. Try a Forward Campfire on the bend and check that stock rises only on delivery. Watch for gulls and **Gale soon**, open the map, then revisit the empty beds after the gale. Compare the `ui/coast-*` pointer captures and the `salt_coast/` journey captures.
+On seed 471064 press **M** or **RB / R1** twice on hero selection. Light the hearth at spawn. Follow the shore west to the wrecks. In Work, send the woodcutter for planks and the forager for mussels. Try a Forward Campfire on the bend and check that stock rises only on delivery. When gulls appear, check the map for **Gale approaching**, then revisit the empty beds after the gale. Compare the `ui/coast-*` pointer captures and the `salt_coast/` journey captures.
 
 ## Ashlands
 
@@ -78,7 +80,7 @@ On seed 471064 press **M** or **RB / R1** on hero selection and choose the Ember
 
 Try the first night without a plantation. Gather stone for Fire craft and leave a settler free to fetch game. Look for another lizard each minute of safe daylight during cinders. Compare the suggested Sun Forge site with one inland. Check the hunt, heat bonus and cinders in the `ui/ashlands-*` pointer captures.
 
-On a fresh **471064** rift, tap **E / A / Cross** at a ripe Ashroot to send a worker for shoots. Check that the assignment stays out of the feed. Tap again before pickup to recall the worker. Hold to open the menu and choose a worker, dig up the root or transplant it after Farming. Leave a ripe plant near the magma for 1:30. Watch a crab feed, then try intercepting it on a retry. Post a hunter to recover the shell. At the first cinders, open Work and send several foragers to the pink blooms. Compare the countdown on the map and clock. Check that the petals close after 90 seconds and that picked flowers still arrive.
+On a fresh **471064** rift, tap **E / A / Cross** at a ripe Ashroot to send a worker for shoots. Check that the assignment stays out of the feed. Tap again before pickup to recall the worker. Hold to open the menu and choose a worker, dig up the root or transplant it after Farming. Leave a ripe plant near the magma for 1:30. Watch a crab feed, then try intercepting it on a retry. Post a hunter to recover the shell. At the first cinders, open Work and send several foragers to the pink blooms. Use the map countdown to verify that the petals close after 90 seconds and that picked flowers still arrive.
 
 ## Campaign pacing
 

@@ -9,6 +9,7 @@ const HEROES = preload("res://art/heroes.png")
 const CANTOR = preload("res://art/cantor.png")
 const RESOURCE_SHEET = preload("res://art/resource-icons.png")
 const HUD_SHEET = preload("res://art/hud-icons.png")
+const WORKFORCE_SHEET = preload("res://art/workforce.png")
 const Sprites = preload("res://world/sprites.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Carts = preload("res://world/carts.gd")
@@ -62,12 +63,13 @@ const RESOURCE_ICONS := [
 	"wood", "stone", "food", "relic", "cart",
 	"berries", "bilberries", "hazel", "ashroot", "bloom"
 ]
+const WORKFORCE_ICONS := ["idle", "working", "beds"]
 const HUD_ICONS := [
-	"idle", "working", "beds", "hammer",
+	"", "", "", "hammer",
 	"sun", "moon", "fire", "warning",
 	"strike", "heal", "hymn", "mercy"
 ] + SKILL_ICONS.warden + SKILL_ICONS.ember + SKILL_ICONS.cantor
-const ICON_BRIGHTNESS := {"working": 1.2, "beds": 1.2, "hammer": 1.2, "snare": 1.4}
+const ICON_BRIGHTNESS := {"hammer": 1.2, "snare": 1.4}
 
 var ui: Controller
 var time := 0.0
@@ -84,6 +86,7 @@ func _init() -> void:
 
 	_register_icons(RESOURCE_SHEET, RESOURCE_ICONS, 5)
 	_register_icons(HUD_SHEET, HUD_ICONS, 4)
+	_register_icons(WORKFORCE_SHEET, WORKFORCE_ICONS, 3, true)
 
 	var tile := Image.create_empty(96, 96, false, Image.FORMAT_RGBA8)
 	var random := RandomNumberGenerator.new()
@@ -94,12 +97,16 @@ func _init() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
-func _register_icons(texture: Texture2D, kinds: Array, columns: int) -> void:
+func _register_icons(texture: Texture2D, kinds: Array, columns: int, pixel_art := false) -> void:
 	var sheet := CanvasTexture.new()
 	sheet.diffuse_texture = texture
 	sheet.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if texture.has_mipmaps() else TEXTURE_FILTER_LINEAR
+	if pixel_art:
+		sheet.texture_filter = TEXTURE_FILTER_NEAREST
 	var cell := Vector2.ONE * (texture.get_width() / columns)
 	for i in kinds.size():
+		if not kinds[i]:
+			continue
 		var sprite := AtlasTexture.new()
 		sprite.atlas = sheet
 		sprite.region = Rect2(Vector2(i % columns, i / columns) * cell, cell)

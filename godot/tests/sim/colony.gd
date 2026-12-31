@@ -44,12 +44,15 @@ static func _weather() -> String:
 	var count := Rules.FORECASTS.size()
 	for front in count * 2:
 		var before: String = s.weather
+		s.news.clear()
 		s.quietUntil = 0.0
 		s.nextWeather = s.elapsed
 		Rules.step(s)
 		var kind: String = s.weather
 		if not front and kind != "rain":
 			return "first rain"
+		if s.news.size() != int(kind == "rain"):
+			return "only weather with a harvest effect should interrupt the valley HUD"
 		if s.previousWeather != before or kind == before or Rules.weather_blend(s) != 0:
 			return "unexpected weather transition"
 		if kind in forecasts.slice(0 if front < count else count):

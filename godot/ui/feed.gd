@@ -3,16 +3,18 @@ extends RefCounted
 const Paint = preload("res://ui/paint.gd")
 const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
-const MAX_ROWS := 8
-const DURATION := 25.0
+const MAX_ROWS := 6
+const DURATION := 7.0
 const FADE_IN := 0.70
 const FADE_OUT := 0.65
 const MOVE := 0.25
-const RIGHT := 1280
-const CONTENT_RIGHT := RIGHT - Paint.HUD_EDGE_PADDING
+const RIGHT := 1280 - Paint.HUD_EDGE_PADDING
+const CONTENT_RIGHT := RIGHT - Paint.HUD_GAP
 const TEXT_WIDTH := 264
 const FONT := 21
 const SMALL := 19
+
+enum Priority { ROUTINE, EVENT, ALERT, STATUS }
 
 
 class Row:
@@ -24,6 +26,7 @@ class Row:
 	var color := Paint.CREAM
 	var amount := 0.0
 	var count := 0
+	var priority := Priority.EVENT
 	var age := 0.0
 	var remaining := DURATION
 	var y := 0.0
@@ -74,6 +77,8 @@ func _format(c: Paint, row: Row, text: String) -> void:
 
 
 func _announce(c: Paint, event: Dictionary) -> void:
+	if event.amount and event.kind not in Rules.PLANTS:
+		return
 	var row := _entry(event.text)
 	row.remaining = DURATION
 	row.count += 1
@@ -89,9 +94,11 @@ func _announce(c: Paint, event: Dictionary) -> void:
 		row.accent = "×%d" % row.count
 	match event.kind:
 		"hurt", "crash", "boar", "spark":
+			row.priority = Priority.ALERT
 			row.color = Paint.CORAL
 			row.icon = "warning"
 		"build", "train":
+			row.priority = Priority.ROUTINE
 			row.color = Paint.GOLD
 			row.icon = "hammer" if event.kind == "build" else "strike"
 		"research":
@@ -99,9 +106,9 @@ func _announce(c: Paint, event: Dictionary) -> void:
 			row.icon = "relic"
 		"arrival", "gather":
 			row.color = Paint.MINT
-		"settle", "dawn":
+		"dawn":
 			row.color = Paint.GOLD
-			row.icon = "fire" if event.kind == "settle" else "sun"
+			row.icon = "fire"
 		"move":
 			row.color = Color("b0daed")
 
@@ -117,6 +124,7 @@ func _status(key: String, title: String, detail := "", icon := "", color := Pain
 	row.detail = detail
 	row.color = color
 	row.icon = icon
+	row.priority = Priority.STATUS
 	row.remaining = INF
 
 
@@ -146,22 +154,50 @@ func _warnings(c: Paint, s: Dictionary, combat: bool) -> void:
 		_status("lookout", report.text, detail, "warning", Paint.CORAL if report.raid else Paint.MINT)
 	else:
 		_status("lookout", "")
-	if combat and not _combat:
-		var raid := _entry("raid")
-		raid.title = "Raiders in sight"
-		if c.ui.options.hints:
-			var attack := c.key_name("attack") if c.ui.pad else "Left click / J"
-			raid.detail = "%s to attack  ·  Hold to charge" % attack
-		raid.color = Paint.CORAL
-		raid.icon = "warning"
-		raid.remaining = 4.0
-	_combat = combat
+
 	if s.hearth.get("hit", 0) > 0:
 		var fire := _entry("hearth")
+		fire.priority = Priority.ALERT
 		fire.title = "Hearth under attack"
 		fire.icon = "fire"
 		fire.color = Paint.CORAL
 		fire.remaining = 5.0
+
+	var warned: bool = report.get("raid", false) or _find("hearth")
+	if warned:
+		_status("raid", "")
+	elif combat and not _combat:
+		var raid := _entry("raid")
+		raid.priority = Priority.ALERT
+		raid.title = "Raiders in sight"
+		if c.ui.options.hints:
+			var button := c.key_name("attack") if c.ui.pad else "Left click / J"
+			raid.detail = "%s to attack  ·  Hold to charge" % button
+		raid.color = Paint.CORAL
+		raid.icon = "warning"
+		raid.remaining = 4.0
+	_combat = combat
+	if combat or warned:
+		for i in range(rows.size() - 1, -1, -1):
+			if rows[i].priority == Priority.ROUTINE:
+				rows.remove_at(i)
+
+
+func _guidance(c: Paint, combat: bool) -> void:
+	if not c.ui.options.hints:
+		_objective = ""
+	if not c.ui.options.hints or combat or rows.any(func(row: Row): return row.key != "objective"):
+		_status("objective", "")
+		return
+	var objective := Menus.objective(c.ui.game)
+	if objective == _objective:
+		return
+	_objective = objective
+	_status("objective", "")
+	if objective:
+		var hint := _entry("objective")
+		_format(c, hint, objective)
+		hint.color = Paint.GOLD
 
 
 func update(c: Paint, dt: float, combat: bool) -> void:
@@ -176,7 +212,6 @@ func update(c: Paint, dt: float, combat: bool) -> void:
 	for event: Dictionary in s.news:
 		_announce(c, event)
 	s.news.clear()
-	var objective := ""
 	if s.hearth:
 		_travelers(s)
 		_warnings(c, s, combat)
@@ -184,31 +219,27 @@ func update(c: Paint, dt: float, combat: bool) -> void:
 		if Menus.hungry(s):
 			warning = "Settlers are starving"
 		_status("hunger", warning, "", "food")
-		var urgent := combat or warning or _find("lookout") or _find("hearth")
-		if ui.options.hints and not urgent:
-			objective = Menus.objective(s)
-	if objective != _objective:
-		_objective = objective
-		_status("objective", "")
-		if objective:
-			var hint := _entry("objective")
-			_format(c, hint, objective)
-			hint.color = Paint.GOLD
 	if ui.error_time > _error_time:
 		var error := _entry("error")
+		error.priority = Priority.ALERT
 		_format(c, error, ui.error_text)
 		error.color = Paint.CORAL
 		error.icon = "warning"
 		error.remaining = ui.error_time
 	_error_time = ui.error_time
+	if s.hearth:
+		_guidance(c, combat)
 	_layout(dt)
 
 
 func _layout(dt: float) -> void:
 	while rows.size() > MAX_ROWS:
-		var oldest := rows.find_custom(func(row: Row): return row.remaining != INF)
+		var oldest := 0
+		for i in range(1, rows.size()):
+			if rows[i].priority < rows[oldest].priority:
+				oldest = i
 		rows.remove_at(oldest)
-	var y := Paint.HUD_BOTTOM
+	var y := 0
 	for i in range(rows.size() - 1, -1, -1):
 		var row := rows[i]
 		y -= row.height()
@@ -221,20 +252,18 @@ func _layout(dt: float) -> void:
 		y -= 2
 
 
-func draw(c: Paint) -> Rect2:
-	var bounds := Rect2(RIGHT, Paint.HUD_BOTTOM, 0, 0)
-	var next_y := 0.0
-	for row in rows:
+func draw(c: Paint, bottom: float) -> Rect2:
+	var bounds := Rect2(RIGHT, bottom, 0, 0)
+	var next_y := roundf(bottom)
+	for i in range(rows.size() - 1, -1, -1):
+		var row := rows[i]
 		var fade := 0.16 if row.color == Paint.CORAL else FADE_IN
 		var alpha := minf(1, minf(row.age / fade, row.remaining / FADE_OUT))
 		var visitor := row.key == "visitor"
 		var x := CONTENT_RIGHT
-		# Let a burst of new rows follow the previous one up without crossing it.
-		var y := maxf(roundf(row.y), next_y)
 		var h := row.height()
-		next_y = y + h + 2
-		if y + h > 720:
-			break
+		var y := minf(roundf(bottom + row.y), next_y - h)
+		next_y = y - 2
 		var middle := y + h / 2.0
 		if not alpha:
 			continue

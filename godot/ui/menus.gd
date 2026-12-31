@@ -188,13 +188,19 @@ static func objective(s: Dictionary) -> String:
 	if hungry(s):
 		return "Hungry settlers! Forage, farm or hunt" if ashlands else "Hungry settlers! Forage, farm or fish"
 	if Rules.night(s):
-		return "Hold until dawn"
+		return ""
 	for site in s.sites.values():
 		if not site.has("paused") and not Rules.worker(s, site) and not Rules.waiting_for_bridge(s, site):
 			return "Free a settler in People to build the " + Rules.BUILDINGS[site.kind].name
 	for site in s.sites.values():
 		if site.has("paused"):
 			return "Return to the " + Rules.BUILDINGS[site.kind].name + " site to resume construction"
+		return ""
+	if s.has("beacon") and s.day < Rules.NIGHTS and Rules.beacon_signals(s) > s.beacon.rescued:
+		if s.beacon.pending or Rules.Cart.outbound(s):
+			return ""
+		return Rules.beacon_objective(s)
+	if s.day > 1 or s.hearth.has("research"):
 		return ""
 	var has_food := false
 	var staffed := false
@@ -232,13 +238,11 @@ static func objective(s: Dictionary) -> String:
 				return "Build an Archery Range to train a hunter"
 			return "Train or recall an archer for the Hunter's Hut"
 		return "Assign a farmer in Work" if ashlands else "Assign a farmer or fisherman in Work"
-	if s.has("beacon") and s.day < Rules.NIGHTS and not s.beacon.pending and Rules.beacon_signals(s) > s.beacon.rescued:
-		return Rules.beacon_objective(s)
 	if not s.buildings.any(func(b): return b.kind in Rules.TOWERS):
 		return "Build a Watchtower to see farther at night"
-	if not s.tech and not s.hearth.has("research"):
+	if not s.tech:
 		return "Explore Research in the council"
-	return "Defend your settlement" if s.endless else "Nights survived  ·  %d / %d" % [s.day - 1, Rules.NIGHTS]
+	return ""
 
 
 static func row(label: String, action: String, extra: Dictionary = {}) -> Dictionary:
