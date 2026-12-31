@@ -1435,6 +1435,10 @@ func _depot() -> void:
 	if failed:
 		return
 	_click(_target("index", 0))
+	_key(KEY_E, 4)
+	await _capture("storage-gatherer")
+	_expect(ui.panel == "resource" and ui.rows[1].action == "dismiss_storage", "offer a direct return to the hearth at the tree")
+	_key(KEY_ESCAPE)
 	var wood: int = s.stock.wood
 	for tick in 4200:
 		Rules.step(s)
@@ -1489,6 +1493,26 @@ func _depot() -> void:
 		if not depot.has("cart"):
 			break
 	_expect(not depot.has("cart") and s.stock.wood == wood + timber, "return the empty cart to Storage")
+	s.hero.x = depot.x + 13
+	s.hero.y = depot.y + 34
+	_key(KEY_E)
+	_key(KEY_DOWN)
+	await _capture("storage-dismiss")
+	_click(_target("index", 1))
+	_expect(not ui.panel and not Rules.Depot.crew(s, depot), "send the whole crew home by pointer")
+	_key(KEY_C)
+	ui.select_tab(Menus.Tab.PEOPLE)
+	var returning: int = ui.rows.find_custom(func(row): return row.target.job == s.hearth.id)
+	_expect(returning >= 0, "show the walk home in People")
+	if failed:
+		return
+	ui.focus(returning)
+	await _capture("storage-home")
+	_key(KEY_ESCAPE)
+	_key(KEY_E)
+	await _capture("storage-restaff")
+	_click(_target("index", 0))
+	_expect(not ui.panel and Rules.Depot.crew(s, depot).size() == 2, "restaff the vacant post by pointer")
 	ui.open("guide")
 	ui.select_tab(1)
 	await _capture("storage-guide")

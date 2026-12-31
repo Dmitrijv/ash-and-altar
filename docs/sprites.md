@@ -73,7 +73,7 @@ Minnows dart along Valley and Riverlands banks. Shiners leap in open Valley wate
 
 The [Woodcutter's Hut](../godot/art/woodcutters-hut.png) uses eight 64 × 72 frames at five per second. Its world pivot is (32, 46), placing the fence at the front of the Cottage-sized site. Keep the empty rack and yard inside the middle 48 pixels. The [timber stack](../godot/art/timber-stack.png) overlays the rack at (32, 29). Its six 24 × 26 frames show one through six logs.
 
-The [Storage waypost](../godot/art/storage.svg) uses one 64 × 72 cell with pivot (32, 54) on a one-tile base. Keep the red pennant, sign and lamp above the timber platform. Center the pile at x = 31 with its bottom edge at y = 47. The last two loads add a darker row behind the first. Once the crew hitches the [cart](../godot/art/cart.png), leave the platform empty.
+The [Storage waypost](../godot/art/storage.svg) uses one 64 × 72 cell with pivot (32, 54) on a one-tile base. In the world, the platform and pile shift down 15 pixels to align the base with the cottage steps. Keep the red pennant, sign and lamp above the timber platform. Center the pile at x = 31 with its bottom edge at y = 47. The last two loads add a darker row behind the first. Once the crew hitches the [cart](../godot/art/cart.png), leave the platform empty.
 
 [Storage](../godot/world/storage.gd) uses the lower rows of the [cart load sheet](../godot/art/cart-loads.svg). Timber and stone start at y = 52, food and relics at y = 66. Each 36 × 12 full load has an 18 × 12 half load immediately to its right. The first bundle on the platform shows the top nine rows. Show the two largest totals, breaking ties by first delivery. Keep the pair in sheet order as quantities change.
 

@@ -525,7 +525,7 @@ func _markers() -> void:
 		elif building.kind == "quarry":
 			marker_height = 58
 		elif building.kind == "storage":
-			marker_height = 60
+			marker_height = 50
 		if vacant:
 			var top: float = building.y - marker_height
 			draw_rect(Rect2(building.x - 4, top, 8, 12), Color("402132"))

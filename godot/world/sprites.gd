@@ -433,6 +433,7 @@ static func building_position(building: Dictionary) -> Vector2:
 	match building.kind:
 		"archery", "tavern": pos.y += 12
 		"chapel": pos.y += 6
+		"storage": pos += Streets.DOORSTEP
 		"woodcutter_hut": pos.y += 8
 	return pos
 

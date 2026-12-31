@@ -706,7 +706,7 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
-			["Campfires and Storage", "Extend campfires %d tiles past the green line. Build Storage anywhere reachable. Assign nearby resources to its two settlers. Escort their cart to the nearest fire." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
+			["Campfires and Storage", "Extend campfires %d tiles past the green line. Build Storage anywhere reachable. Assign nearby resources and escort the cart. Open Storage to send the crew home." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
 			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. Rallying everyone leaves posts unguarded." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE]],
 			["Hold the line", "Dodge out of marked circles. Kill the Herald to slow wolves. Block the King with a guard or hero on Night %d. Lure the boar into a tree to stun it." % Rules.NIGHTS],

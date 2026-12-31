@@ -902,15 +902,15 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		return "Wait for delivery"
 	if p.has("storage"):
 		var depot := Depot.station(s, p)
+		if p.job == p.storage:
+			return Depot.dismiss(s, depot, p)
 		if depot.has("cart") and Depot.crew(s, depot).size() == 2:
 			return "Wait for the cart to return"
-		if p.job != p.storage:
-			p.job = p.storage
-			p.work = 0.0
-			p.erase("dig")
-			s.sounds.append("confirm")
-			return ""
-		p.erase("storage")
+		p.job = p.storage
+		p.work = 0.0
+		p.erase("dig")
+		s.sounds.append("confirm")
+		return ""
 	p.erase("dig")
 	if p.has("voyage"):
 		p.recall = true
@@ -1693,6 +1693,9 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 			return
 	if s.sites.has(p.job):
 		_construct(s, p, target, dt)
+	elif target.kind == "fire":
+		if walk(s.map, p, s.hearth, 55 * dt, INTERACT_REACH):
+			p.job = null
 	elif target.kind == "farm":
 		_farm(s, p, target, dt)
 	elif target.kind == "fishery" and p.job == target.id:

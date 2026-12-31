@@ -42,6 +42,41 @@ static func staff(s: Dictionary, depot: Dictionary) -> String:
 	return ""
 
 
+static func dismiss_error(s: Dictionary, depot: Dictionary, person := {}) -> String:
+	if depot.get("kind") != "storage" or not s.buildings.any(func(b): return is_same(b, depot)):
+		return "Storage unavailable"
+	var team := crew(s, depot)
+	if not team or (person and not team.any(func(p): return is_same(p, person))):
+		return "No crew stationed here"
+	if depot.has("cart") and team.size() == 2:
+		return "Wait for the cart to return"
+	var leaving := [person] if person else team
+	if leaving.any(func(p): return p.carrying != null):
+		return "Wait for delivery"
+	return ""
+
+
+static func dismiss(s: Dictionary, depot: Dictionary, person := {}) -> String:
+	var issue := dismiss_error(s, depot, person)
+	if issue:
+		return issue
+	for p in [person] if person else crew(s, depot):
+		_unpost(p)
+		# Queued construction and automatic pickups must wait until the worker gets home.
+		if distance(p, s.hearth) > INTERACT_REACH:
+			p.job = s.hearth.id
+	depot.wait = 0.0
+	s.sounds.append("confirm")
+	return ""
+
+
+static func _unpost(p: Dictionary) -> void:
+	p.erase("storage")
+	p.erase("dig")
+	p.job = null
+	p.work = 0.0
+
+
 static func cart_at(depot: Dictionary, start: Dictionary) -> Dictionary:
 	return {"kind": "cart", "id": depot.id, "x": start.x, "y": start.y, "rolled": 0.0}
 
@@ -60,9 +95,7 @@ static func pause_site(s: Dictionary, site: Dictionary) -> void:
 	stop(s, site)
 	site.paused = true
 	for p in crew(s, site):
-		p.erase("storage")
-		p.job = null
-		p.work = 0.0
+		_unpost(p)
 
 
 static func stand_by(s: Dictionary, b: Dictionary, p: Dictionary, dt: float) -> void:

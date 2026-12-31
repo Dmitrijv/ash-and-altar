@@ -101,7 +101,9 @@ Choose **Build → Settlement → Storage** with one cart, four timber and two i
 
 Tap a resource within the six-tile ring to send an available local worker first. Hold to choose a settler. The crew can work trees, stone, quarries, plants, salvage and relics. Workers pile bundles on the platform beneath the red pennant. When both settlers hitch up, the pile moves onto the cart. One resource spans the full width. For mixed loads, the two resources with the most units sit side by side. Open Storage for the full inventory and exact quantities.
 
-Six loads fill the cart. After eight idle seconds the crew takes a partial load too. Interact at Storage to inspect the goods, send a partial cart early or fill vacant crew slots. Recall workers in People.
+Six loads fill the cart. After eight idle seconds the crew takes a partial load too. Interact at Storage to inspect the goods, send a partial cart early or fill vacant crew slots.
+
+Choose **Send crew to hearth** at Storage to bring the crew home and leave the goods in place. At an assigned resource, tap to recall the worker to Storage or hold to open the menu and send just that worker home. Wait for carried bundles to be delivered and the cart to return before dismissing the crew. Returning settlers take new jobs once they reach the hearth. Select a returning settler in **People** to make them available sooner.
 
 Only delivery at the hearth or a Forward Campfire adds the goods to stock. The crew chooses the shortest walk, brings the empty cart back and resumes unfinished orders. Beyond hearth range, longer runs and more staffed routes increase the risk of wolves. Watch for the warning and escort the crew. If a hauler falls, restaff Storage to recover the stranded cart and its cargo.
 
@@ -274,7 +276,7 @@ New journeys mark the Old Altar on the map once the hero comes within six tiles,
 
 In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, credits the cargo and one cart and keeps the spent entry.
 
-Journeys without `stock.cart` load with zero spare carts. Earlier frame salvage stays spent. Storage workers keep the site or building ID in `storage` and the current order in `job`. The building holds `loads` until delivery. A moving cart belongs to its site or building. Only the loaded trip to a fire has a `dropoff` index.
+Journeys without `stock.cart` load with zero spare carts. Earlier frame salvage stays spent. Storage workers keep the site or building ID in `storage` and the current order in `job`. Dismissal clears `storage` and sets `job` to the hearth ID until arrival. The building holds `loads` until delivery. A moving cart belongs to its site or building. Only the loaded trip to a fire has a `dropoff` index.
 
 The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. Hauling the carcass brings 24 food to the hearth and leaves the spare cart count unchanged. The spent entry prevents another chase.
 

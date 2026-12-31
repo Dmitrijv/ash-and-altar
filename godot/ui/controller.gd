@@ -907,6 +907,7 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"make_cart": resolve(Rules.make_cart(game))
 		"staff_storage": resolve(Rules.Depot.staff(game, depot))
 		"send_storage": resolve(Rules.send_storage(game, depot))
+		"dismiss_storage": resolve(Rules.Depot.dismiss(game, row.target, row.person))
 		"dismantle":
 			Rules.remove_barrier(game, barrier)
 			open("")

@@ -426,10 +426,11 @@ static func _streets(errors: Array[String]) -> void:
 		errors.append("Cottages need three roofs by day and night in both regions")
 	if Streets.SURFACES.get_size() != Streets.DECAL * Vector2(7, 2):
 		errors.append("Street details need paths, ruts and mill chips for each region")
-	for kind: String in ["archery", "chapel", "tavern"]:
+	for kind: String in ["archery", "chapel", "tavern", "storage"]:
 		var pos := Sprites.building_position({"kind": kind, "x": 0, "y": 0})
 		var step := Vector2i(Sprites.PIVOT + Streets.DOORSTEP - pos)
-		var image: Image = Sprites.BUILDING_STRIPS[kind].get_image()
+		var sheet: Texture2D = World.Carts.Storage.SHEET if kind == "storage" else Sprites.BUILDING_STRIPS[kind]
+		var image := sheet.get_image()
 		# The solid step ends at the path. Only its shadow may extend below it.
 		for y in range(step.y, image.get_height(), int(Sprites.CELL.y)):
 			for x in range(step.x, image.get_width(), int(Sprites.CELL.x)):

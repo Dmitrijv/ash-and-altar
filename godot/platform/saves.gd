@@ -328,6 +328,7 @@ static func _valley(s: Dictionary, jobs: Dictionary) -> bool:
 			if b.has("research") and not _project(s, b.research):
 				return false
 			s.hearth = b
+			jobs[b.id] = b.kind
 		elif b.kind == "tavern":
 			if has_tavern or b.level != 1 or Rules.research_lock(s, b.kind):
 				return false
@@ -778,6 +779,10 @@ static func _population(s: Dictionary, jobs: Dictionary) -> bool:
 			if not jobs.has(p.job) or (p.kind != "settler" and not s.wildlife.has(p.job)):
 				return false
 			var kind: String = jobs[p.job]
+			if kind == "fire":
+				if p.carrying or p.work:
+					return false
+				continue
 			if kind == "storage":
 				if p.get("storage") != p.job or p.carrying:
 					return false

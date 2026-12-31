@@ -864,6 +864,32 @@ static func _depot() -> String:
 	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_A])
 	if ui.panel or Rules.idle(s) or Rules.Depot.crew(s, s.buildings.back()).size() != 2:
 		return "replace a missing crew member at Storage"
+
+	var depot: Dictionary = s.buildings.back()
+	first.x = stone.x
+	first.y = stone.y
+	Rules.assign(s, stone, first.id)
+	ui.open("resource", stone)
+	Test._tap(input, KEY_DOWN)
+	Test._tap(input, KEY_ENTER)
+	if ui.panel or Rules.worker(s, stone) or first.job != s.hearth.id or Rules.Depot.crew(s, depot).size() != 1:
+		return "send just the selected gatherer home from a resource"
+	ui.open("council")
+	ui.select_tab(Menus.Tab.PEOPLE)
+	ui.focus(ui.rows.find_custom(func(row): return is_same(row.target, first)))
+	_pad(input, [JOY_BUTTON_A])
+	if ui.panel or Rules.idle(s) != [first]:
+		return "make a returning worker available early from People"
+
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_B])
+	if ui.panel or Rules.Depot.crew(s, depot).size() != 1:
+		return "back out of dismissing the last worker"
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A])
+	if ui.panel or Rules.idle(s).size() != 2 or Rules.Depot.crew(s, depot):
+		return "send the remaining crew home from Storage"
+	_pad(input, [JOY_BUTTON_A])
+	if ui.rows.size() != 2 or ui.rows[0].action != "staff_storage":
+		return "vacant Storage should only offer staffing and leaving"
 	return ""
 
 

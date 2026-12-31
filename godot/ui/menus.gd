@@ -477,6 +477,7 @@ static func roster(s: Dictionary) -> Array:
 			role = "%s  ·  +%d food" % [Rules.Tavern.DISHES[job.kind], person.load]
 		elif job:
 			match job.kind:
+				"fire": role = "Returning to hearth"
 				"farm": role = "Farmer"
 				"fishery": role = "Fisherman" if person.job == job.id or person.has("fishery") else "Fish  ·  +%d food" % person.load
 				"ashroot": role = "Digging Ashroot" if person.has("dig") else "Ashroot shoots"
@@ -519,6 +520,8 @@ static func roster(s: Dictionary) -> Array:
 		var detail := "%s  ·  %s  ·  %d/%d health." % [Rules.trade_name(person), hunger, ceili(person.hp), person.maxHp]
 		if s.sites.has(person.job):
 			detail += " Select to pause construction. Resume at the site."
+		elif job and job.kind == "fire":
+			detail += " Select to make this worker available now."
 		elif job and not issue:
 			detail += " Select to recall both settlers." if job.kind == "cart" else " Select to recall this worker."
 		if person.kind == "priest":
@@ -646,13 +649,25 @@ static func post_choices(s: Dictionary, post: Dictionary) -> Array:
 	return choices
 
 
+static func _dismiss_row(s: Dictionary, depot: Dictionary, person := {}) -> Dictionary:
+	var label := "Send %s to hearth" % person.name if person else "Send crew to hearth"
+	return row(label, "dismiss_storage", {
+		"target": depot, "person": person, "issue": Rules.Depot.dismiss_error(s, depot, person)
+	})
+
+
 static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 	var choices := []
 	var person: Variant = Rules.worker(s, node)
 	if person:
-		choices.append(row("Recall " + person.name, "release", {
-			"target": person, "issue": "Wait for delivery" if person.carrying else ""
-		}))
+		if person.has("storage"):
+			var dismiss := _dismiss_row(s, Rules.Depot.station(s, person), person)
+			choices.append(row("Recall %s to Storage" % person.name, "release", {"target": person, "issue": dismiss.issue}))
+			choices.append(dismiss)
+		else:
+			choices.append(row("Recall " + person.name, "release", {
+				"target": person, "issue": "Wait for delivery" if person.carrying else ""
+			}))
 	elif node.amount:
 		var action := "Assign a miner" if node.kind == "quarry" else resource_action(node.kind)
 		if node.kind == "ashroot":
@@ -792,10 +807,13 @@ static func menu(ui: RefCounted) -> Array:
 		"quarry": return gather_choices(s, ui.quarry)
 		"storage":
 			var choices := []
-			if Rules.Depot.crew(s, ui.depot).size() < 2:
+			var team := Rules.Depot.crew(s, ui.depot)
+			if team.size() < 2:
 				choices.append(row("Staff Storage", "staff_storage", {"issue": Rules.Depot.staff_error(s, ui.depot)}))
 			else:
 				choices.append(row("Send cart now", "send_storage", {"issue": Rules.send_error(s, ui.depot)}))
+			if team:
+				choices.append(_dismiss_row(s, ui.depot))
 			return choices + [row("Leave", "")]
 		"farm": return farm_choices(s, ui.farm)
 		"visitor":

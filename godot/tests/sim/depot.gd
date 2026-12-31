@@ -8,7 +8,7 @@ const Tech = Rules.Tech
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_supply_lines, _orders, _construction, _route, _ambush]:
+	for check in [_supply_lines, _orders, _construction, _dismiss, _route, _ambush]:
 		var issue: Variant = check.call()
 		if issue == null or issue:
 			errors.append("Storage %s: %s" % [check.get_method(), issue])
@@ -174,6 +174,57 @@ static func _construction() -> String:
 	return ""
 
 
+static func _dismiss() -> String:
+	var s := _settle()
+	s.people.resize(2)
+	Rules.build(s, "campfire", _east(s, 8), true)
+	Rules.build(s, "storage", _east(s, 16), true)
+	var b: Dictionary = s.buildings.back()
+	if not Depot.dismiss(s, b) or Depot.staff(s, b):
+		return "only a staffed post can send its crew home"
+
+	var rock := _resource(s, 19, "stone", 10)
+	Rules.assign(s, rock)
+	var miner: Dictionary = Rules.worker(s, rock)
+	for tick in 900:
+		Rules.step(s)
+		if miner.carrying:
+			break
+	if not miner.carrying:
+		return "the miner never collected a bundle"
+	if not Depot.dismiss(s, b) or Depot.crew(s, b).size() != 2:
+		return "dismissal must wait for a carried bundle without releasing either worker"
+
+	for tick in 180:
+		Rules.step(s)
+		if b.loads:
+			break
+	var goods := Depot.totals(b)
+	var stone: int = s.stock.stone
+	if not goods or miner.job != rock.id or Depot.dismiss(s, b) or Rules.worker(s, rock) or Depot.crew(s, b):
+		return "dismissal should clear the post and unfinished orders"
+	for p in s.people:
+		if p.job != s.hearth.id or p.work or Rules.distance(p, b) > 40:
+			return "dismissed workers must walk back from their current positions"
+
+	for tick in 60:
+		Rules.step(s)
+	s = _reload(s)
+	if not s:
+		return "lost the crew or stored bundles on reload"
+	b = s.buildings.back()
+	if Rules.idle(s) or not Depot.staff(s, b):
+		return "returning workers must finish walking before taking new work"
+	for tick in 360:
+		Rules.step(s)
+	for p in s.people:
+		if p.job or Rules.distance(p, s.hearth) > 40:
+			return "dismissed settlers must return to the hearth past the campfire"
+	if b.has("cart") or s.stock.stone != stone or Depot.totals(b) != goods or Depot.staff(s, b):
+		return "stored goods must wait for a new crew"
+	return ""
+
+
 static func _route() -> String:
 	var s := _settle()
 	Rules.build(s, "campfire", _east(s, 8), true)
@@ -201,6 +252,8 @@ static func _route() -> String:
 			break
 	if not loaded or not b.has("cart") or b.cart.dropoff != 1 or b.loads.size() != Depot.LOADS:
 		return "did not leave full for the closer campfire"
+	if not Depot.dismiss(s, b) or Depot.crew(s, b).size() != 2:
+		return "dismissal must not strand a moving cart"
 	if tree.amount or rock.amount <= 0 or miner.job != rock.id:
 		return "lost an unfinished order when the cart filled"
 	var goods := Depot.totals(b)
