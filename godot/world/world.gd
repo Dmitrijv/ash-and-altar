@@ -15,7 +15,7 @@ const Placement = preload("placement.gd")
 const FADE_HEIGHT := 45
 const HUT_FADE_HEIGHT := FADE_HEIGHT + Rules.TILE
 const WIDE_BUILDING_REACH := 38
-const FADE_CELL := 64.0
+const FADE_CELL := Terrain.FADE_CELL
 
 var _terrain := Terrain.new()
 var _ground := Node2D.new()
@@ -301,12 +301,14 @@ func _draw() -> void:
 		Overlay.charge_path(self, _run.enemies[0])
 
 
-static func _depth_order(objects: Array) -> PackedInt32Array:
+static func _depth_order(objects: Array, scenery: Array[Terrain.Scenery] = []) -> PackedInt32Array:
 	# Subpixel positions matter. The original index breaks exact ties in layer order.
 	var depths := PackedFloat64Array()
-	depths.resize(objects.size())
+	depths.resize(objects.size() + scenery.size())
 	for i in objects.size():
 		depths[i] = objects[i].y
+	for i in scenery.size():
+		depths[objects.size() + i] = scenery[i].center.y
 	return AshKernels.depth_order(depths)
 
 
@@ -362,13 +364,29 @@ func _draw_objects() -> void:
 	var actors := _fade_cells(priority_actors)
 	var jobs := _fade_cells(visible_through_trees)
 	objects.append_array(_run.visitors)
-	var dynamic_count := objects.size()
-	for node in _terrain.nodes:
-		if Rules.node_present(node) and _in_view(node):
-			objects.append(node)
-	for i in _depth_order(objects):
+	var scenery := _terrain.visible_scenery
+	for i in _depth_order(objects, scenery):
+		if i >= objects.size():
+			var sprite := scenery[i - objects.size()]
+			if sprite.felled:
+				var facing := Sprites.gathering_facing(_run, sprite.node, sprite.foot)
+				_terrain.draw_felled(_objects, sprite, view.position, facing, _run.elapsed - sprite.node.felledAt)
+				continue
+			var tint := Color.WHITE
+			if actors.has(sprite.fade_cell) and (sprite.tree or sprite.node.kind == "planks") and _obscures(sprite.node, actors):
+				tint.a = 0.47
+			elif sprite.tree and jobs.has(sprite.fade_cell) and _obscures(sprite.node, jobs):
+				tint.a = 0.47
+			if sprite.stocked:
+				_objects.draw_texture_rect_region(sprite.texture, sprite.dest, sprite.source, tint)
+				if sprite.sparkles:
+					Terrain.draw_sparkles(_objects, sprite, _time)
+			else:
+				_terrain.draw_bare(_objects, sprite, tint.a)
+			continue
+
 		var object: Dictionary = objects[i]
-		if i < dynamic_count and not _in_view(object):
+		if not _in_view(object):
 			continue
 		if object.has("moving"):
 			if Rules.rallied(_run, object) and not object.has("prayerSlot"):
@@ -378,10 +396,7 @@ func _draw_objects() -> void:
 				Fishing.cast(_objects, _run.map, object, _time)
 			continue
 		var opacity := 1.0
-		if object.kind == "wood" and not object.has("felledAt"):
-			if _obscures(object, actors) or _obscures(object, jobs):
-				opacity = 0.47
-		elif object.kind in ["cart", "planks", "lighthouse"] or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
+		if object.kind in ["cart", "lighthouse"] or object.has("level") or object.has("remaining") or object.kind in Rules.FORTIFICATIONS:
 			if _obscures(object, actors):
 				opacity = 0.47
 		if object.kind == "lighthouse":
@@ -397,11 +412,5 @@ func _draw_objects() -> void:
 			Sprites.draw_site(_objects, object, opacity)
 		elif object.has("level") or object.kind in Rules.FORTIFICATIONS:
 			Sprites.draw_building(_objects, object, _time, opacity, draw_run, _structures)
-		elif object.has("felledAt"):
-			var foot := _terrain.node_position(object)
-			var facing := Sprites.gathering_facing(_run, object, foot)
-			_terrain.draw_felled(_objects, object, view.position, facing, _run.elapsed - object.felledAt)
-		else:
-			_terrain.draw_node(_objects, object, _time, opacity)
 	if Rules.gale_soon(_run):
 		_terrain.draw_gulls(_objects, _time)

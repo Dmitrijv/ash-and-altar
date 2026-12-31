@@ -25,6 +25,27 @@ const BARE := {"berries": 34, "bilberries": 35, "hazel": 36, "ashroot": 54, "blo
 const CELL := Vector2(64, 80)
 const PIVOT := Vector2(32, 70)
 const SHADOW := Vector2(96, 40)
+const FADE_CELL := 64.0
+
+
+# Only the map and its resource list determine the geometry. Harvests can
+# change the sprite and shadow in place while the camera stands still.
+class Scenery:
+	var node: Dictionary
+	var center: Vector2
+	var foot: Vector2
+	var fade_cell: Vector2i
+	var tree: bool
+	var sparkles: bool
+	var frame: int
+	var texture: Texture2D
+	var source: Rect2
+	var dest: Rect2
+	var shadow_source: Rect2
+	var shadow_dest: Rect2
+	var stocked: bool
+	var felled: bool
+
 
 var _shadows: ImageTexture
 var _winter_trees: ImageTexture
@@ -34,7 +55,9 @@ var _ground: ImageTexture
 var _motes: PackedVector4Array
 var _mote_cells: Dictionary[Vector2i, PackedInt32Array] = {}
 var _node_cells: Dictionary[Vector2i, PackedInt32Array] = {}
-var _variants: Dictionary
+var _scenery: Array[Scenery] = []
+var _by_id: Dictionary[String, Scenery] = {}
+var _nearby_scenery: Array[Scenery] = []
 var _map: Dictionary
 var _ashlands := false
 var _resources: Array
@@ -42,6 +65,7 @@ var _bounds := Rect2()
 var _near_motes := PackedVector4Array()
 var water_mask: ImageTexture
 var nodes: Array[Dictionary] = []
+var visible_scenery: Array[Scenery] = []
 
 
 static func _cell(frame: int) -> Vector2:
@@ -181,17 +205,34 @@ static func _nearby(cells: Dictionary[Vector2i, PackedInt32Array], area: Rect2) 
 func prepare(map: Dictionary, view: Rect2) -> void:
 	if not is_same(map, _map) or not is_same(map.nodes, _resources):
 		_load_map(map)
-	elif _bounds.encloses(view):
-		return
+		_bounds = Rect2()
+	if not _bounds.encloses(view):
+		_refresh(view)
 
+	# One cull for the crowns and the shadows that extend to their right.
+	var bounds := view.grow_individual(68, 30, 36, 71)
+	visible_scenery.clear()
+	for sprite in _nearby_scenery:
+		if not bounds.has_point(sprite.center):
+			continue
+		sprite.stocked = sprite.node.amount > 0
+		if not sprite.stocked and not Data.node_present(sprite.node):
+			continue
+		sprite.felled = sprite.tree and sprite.node.has("felledAt")
+		visible_scenery.append(sprite)
+
+
+func _refresh(view: Rect2) -> void:
 	# Keep room to pan and include sprites and shadows crossing the view edges.
 	_bounds = view.grow(64)
 	var area := _bounds.grow(72)
 	nodes.clear()
+	_nearby_scenery.clear()
 	for i in _nearby(_node_cells, area):
-		var node: Dictionary = _resources[i]
-		if area.has_point(Vector2(node.x, node.y)):
-			nodes.append(node)
+		var sprite := _scenery[i]
+		if area.has_point(sprite.center):
+			nodes.append(sprite.node)
+			_nearby_scenery.append(sprite)
 	_near_motes.clear()
 	for i in _nearby(_mote_cells, area):
 		var mote := _motes[i]
@@ -213,6 +254,7 @@ func _load_map(map: Dictionary) -> void:
 		if _grass == null:
 			_grass = ImageTexture.create_from_image(painter.grass_sheet())
 			_shadows = _shadows_sheet()
+	var replant := is_same(_map, map)
 	_map = map
 	_ashlands = Data.is_ashlands(map)
 	_trees = SHEET
@@ -221,27 +263,55 @@ func _load_map(map: Dictionary) -> void:
 			_winter_trees = _snowy_pines()
 		_trees = _winter_trees
 	_resources = map.nodes
-	_variants = {}
+	_scenery.clear()
+	var previous := _by_id
+	_by_id = {}
 	_node_cells.clear()
 	for i in _resources.size():
 		var node: Dictionary = _resources[i]
-		_add(_node_cells, Vector2(node.x, node.y), i)
-		_variants[node.id] = variant_for(map.seed, node, map.get("biome", "valley"))
+		var sprite: Scenery = previous.get(node.id) if replant else null
+		if not sprite or not is_same(node, sprite.node):
+			sprite = _make_scenery(node)
+		_scenery.append(sprite)
+		_by_id[node.id] = sprite
+		_add(_node_cells, sprite.center, i)
+
+
+func _make_scenery(node: Dictionary) -> Scenery:
+	var v := variant_for(_map.seed, node, _map.get("biome", "valley"))
+	var sprite := Scenery.new()
+	sprite.node = node
+	sprite.center = Vector2(node.x, node.y)
+	sprite.foot = Vector2(v.x, v.y)
+	sprite.fade_cell = Vector2i((sprite.center / FADE_CELL).floor())
+	sprite.tree = node.kind == "wood"
+	sprite.sparkles = node.kind in ["bloom", "relic"] or node.kind in Data.SALVAGE
+	sprite.frame = v.z
+	sprite.texture = _texture(v.z, _trees)
+	sprite.source = Rect2(_source_cell(v.z), CELL)
+	sprite.dest = Rect2(sprite.foot - PIVOT, CELL)
+	sprite.shadow_source = Rect2(_cell(v.z) * SHADOW, SHADOW)
+	sprite.shadow_dest = Rect2(sprite.foot - Vector2(32, 12), SHADOW)
+	return sprite
+
+
+static func _texture(frame: int, trees: Texture2D) -> Texture2D:
+	if frame >= WILLOW_FIRST:
+		return WILLOWS
+	if frame >= 57:
+		return COAST
+	if frame >= 53:
+		return ASH_PLANTS
+	if frame >= ASH_FIRST:
+		return ASHLANDS
+	if frame >= 32:
+		return PLANTS
+	return trees if frame < LOG_FRAME else SHEET
 
 
 static func _object(canvas: CanvasItem, p: Vector2, frame: int, opacity := 1.0, scale_by := 1, trees: Texture2D = SHEET) -> void:
 	var src := Rect2(_source_cell(frame), CELL)
-	var texture := trees if frame < LOG_FRAME else SHEET
-	if frame >= WILLOW_FIRST:
-		texture = WILLOWS
-	elif frame >= 57:
-		texture = COAST
-	elif frame >= 53:
-		texture = ASH_PLANTS
-	elif frame >= ASH_FIRST:
-		texture = ASHLANDS
-	elif frame >= 32:
-		texture = PLANTS
+	var texture := _texture(frame, trees)
 	canvas.draw_texture_rect_region(texture, Rect2(p - PIVOT * scale_by, CELL * scale_by), src, Color(Color.WHITE, opacity))
 
 
@@ -315,8 +385,8 @@ func _animate(canvas: CanvasItem, view: Rect2, time: float) -> void:
 				canvas.draw_rect(Rect2(bx, by + 1, 2, 1), Color("7d4827"))
 
 
-func _log_frame(v: Vector3i) -> int:
-	return ASH_FIRST + v.z % 2 if _ashlands else LOG_FRAME
+func _log_frame(frame: int) -> int:
+	return ASH_FIRST + frame % 2 if _ashlands else LOG_FRAME
 
 
 func draw_ground(canvas: CanvasItem, view: Rect2, time: float, elapsed: float) -> void:
@@ -325,27 +395,20 @@ func draw_ground(canvas: CanvasItem, view: Rect2, time: float, elapsed: float) -
 		_forest(canvas, view, size)
 	canvas.draw_texture(_ground, Vector2.ZERO)
 	_animate(canvas, view, time)
-	for node in nodes:
-		if not Data.node_present(node) or node.x < view.position.x - 68 or node.x > view.end.x + 36:
-			continue
-		if node.y < view.position.y - 30 or node.y > view.end.y + 14:
-			continue
-		var v: Vector3i = _variants[node.id]
-		var frame: int = v.z if node.amount else BARE[node.kind]
-		var dest := Rect2(Vector2(v.x - 32, v.y - 12), SHADOW)
-		if node.has("felledAt"):
-			var fade := smoothstep(0.0, Data.TREE_FALL_TIME, elapsed - node.felledAt)
+	for sprite in visible_scenery:
+		var src := sprite.shadow_source
+		if sprite.felled:
+			var fade := smoothstep(0.0, Data.TREE_FALL_TIME, elapsed - sprite.node.felledAt)
 			if fade < 1:
-				var crown := Rect2(_cell(frame) * SHADOW, SHADOW)
-				canvas.draw_texture_rect_region(_shadows, dest, crown, Color(Color.WHITE, 1 - fade))
-			frame = _log_frame(v)
-		var src := Rect2(_cell(frame) * SHADOW, SHADOW)
-		canvas.draw_texture_rect_region(_shadows, dest, src)
+				canvas.draw_texture_rect_region(_shadows, sprite.shadow_dest, src, Color(Color.WHITE, 1 - fade))
+			src.position = _cell(_log_frame(sprite.frame)) * SHADOW
+		elif not sprite.stocked:
+			src.position = _cell(BARE[sprite.node.kind]) * SHADOW
+		canvas.draw_texture_rect_region(_shadows, sprite.shadow_dest, src)
 
 
 func node_position(node: Dictionary) -> Vector2:
-	var v: Vector3i = _variants[node.id]
-	return Vector2(v.x, v.y)
+	return _by_id[node.id].foot
 
 
 func draw_gulls(canvas: CanvasItem, time: float) -> void:
@@ -369,25 +432,20 @@ func draw_gulls(canvas: CanvasItem, time: float) -> void:
 			canvas.draw_rect(Rect2(p + Vector2(3 * facing, 0), Vector2(2, 1)), Color("efab4a"))
 
 
-func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: int, age: float) -> void:
-	var v: Vector3i = _variants[node.id]
-	var foot := Vector2(v.x, v.y)
+func draw_felled(canvas: CanvasItem, sprite: Scenery, origin: Vector2, facing: int, age: float) -> void:
+	var foot := sprite.foot
 	var landed := age - Data.TREE_FALL_TIME
 	if landed >= 0:
 		var bounce := roundf(2 * sin(PI * minf(1, landed / 0.17)))
-		_object(canvas, foot - Vector2(0, bounce), _log_frame(v))
+		_object(canvas, foot - Vector2(0, bounce), _log_frame(sprite.frame))
 	if landed < 0.22:
 		var t := minf(1, age / Data.TREE_FALL_TIME)
 		var angle := facing * (0.12 * t + 1.4 * t * t)
 		# Keep the roots planted below the axe cut.
 		var cut := Vector2(0, 5)
 		var pivot := PIVOT - cut
-		var texture := ASHLANDS if _ashlands else _trees
-		if Data.is_coast(_map):
-			texture = COAST
-		elif Data.is_riverlands(_map):
-			texture = WILLOWS
-		var src := _source_cell(v.z)
+		var texture := sprite.texture
+		var src := sprite.source.position
 		var tint := Color(Color.WHITE, 1 - smoothstep(0.0, 0.22, landed))
 		var roots := Vector2(CELL.x, CELL.y - pivot.y)
 		var trunk := Vector2(CELL.x, pivot.y)
@@ -405,17 +463,20 @@ func draw_felled(canvas: CanvasItem, node: Dictionary, origin: Vector2, facing: 
 			canvas.draw_rect(Rect2(foot + Vector2(x * facing, y).round(), Vector2(2, 1 + i % 2)), Color(color, 1 - t))
 
 
-func draw_node(canvas: CanvasItem, node: Dictionary, time: float, opacity: float) -> void:
-	var v: Vector3i = _variants[node.id]
-	_object(canvas, Vector2(v.x, v.y), v.z if node.amount else BARE[node.kind], opacity, 1, _trees)
-	if node.kind == "bloom" and node.amount:
+func draw_bare(canvas: CanvasItem, sprite: Scenery, opacity: float) -> void:
+	_object(canvas, sprite.foot, BARE[sprite.node.kind], opacity, 1, _trees)
+
+
+static func draw_sparkles(canvas: CanvasItem, sprite: Scenery, time: float) -> void:
+	var v := sprite.foot
+	if sprite.node.kind == "bloom":
 		for i in 3:
 			var t := fmod(time * 10 + i * 7 + v.x, 21) / 21.0
 			var x := roundi(v.x + sin(t * 4 + i * 2) * (3 + 6 * t))
 			var y := roundi(v.y - 16 - 21 * t)
 			var tint := Color("fff3ac").lerp(Color("ff89a3"), t)
 			canvas.draw_rect(Rect2(x, y, 1, 1), Color(tint, sin(PI * t)))
-	if node.kind == "relic" or (node.kind in Data.SALVAGE and node.amount):
+	else:
 		for i in 3:
 			var t := fmod(time * 9 + i * 7, 21)
 			var x := roundi(v.x + sin(t * 0.3 + i) * 9)

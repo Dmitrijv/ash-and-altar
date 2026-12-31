@@ -277,7 +277,7 @@ static func _terrain_panning(errors: Array[String]) -> void:
 	map.tiles.resize(map.cols * map.rows)
 	map.tiles.fill("grass")
 	for x in [828, 252, 1092, 12, 276, 492]:
-		map.nodes.append({"id": str(x), "kind": "wood", "x": x, "y": 60})
+		map.nodes.append({"id": str(x), "kind": "wood", "x": x, "y": 60, "amount": 5})
 	var terrain := Terrain.new()
 	for x in [-48, 620, 280, -48]:
 		var view := Rect2(x, -32, 384, 220)
@@ -290,9 +290,36 @@ static func _terrain_panning(errors: Array[String]) -> void:
 				motes.append(mote)
 		if terrain.nodes != expected or terrain._near_motes != motes:
 			errors.append("Terrain panning must preserve draw order across cell edges")
+
+	var opening := Rect2(-48, -32, 384, 220)
+	var tree: Dictionary = map.nodes[1]
+	var sprite := terrain.visible_scenery[0]
+	var actors := [{"y": 60.000001}, {"y": 60.0}]
+	if World._depth_order(actors, terrain.visible_scenery) != PackedInt32Array([1, 2, 3, 4, 0]):
+		errors.append("Scenery must follow tied actors and keep map order")
+	tree.felledAt = 0.0
+	terrain.prepare(map, opening)
+	if not sprite.felled or terrain.visible_scenery[0] != sprite:
+		errors.append("Felling should update the visible tree without moving the camera")
+	tree.amount = 0
+	terrain.prepare(map, opening)
+	if sprite in terrain.visible_scenery:
+		errors.append("Hauling away the last log must remove its shadow and sprite")
+
+	map.nodes = map.nodes.duplicate()
+	map.nodes[1] = {"id": tree.id, "kind": "bloom", "x": tree.x, "y": tree.y, "amount": 0}
+	terrain.prepare(map, opening)
+	var plant := terrain.visible_scenery[0]
+	if not is_same(plant.node, map.nodes[1]) or plant.tree or plant.stocked:
+		errors.append("Reusing a resource ID should replace the cached tree with an empty plant")
+	map.nodes[1].amount = 1
+	terrain.prepare(map, opening)
+	if not plant.stocked or not plant.sparkles:
+		errors.append("A ripening plant should regain its sprite and sparkles in place")
+
 	map.nodes = map.nodes.slice(0, 1)
-	terrain.prepare(map, Rect2(-48, -32, 384, 220))
-	if terrain.nodes:
+	terrain.prepare(map, opening)
+	if terrain.nodes or terrain.visible_scenery:
 		errors.append("Replanting must invalidate the visible resource list")
 
 
