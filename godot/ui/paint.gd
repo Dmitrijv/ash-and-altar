@@ -7,6 +7,8 @@ const JERSEY = preload("res://art/fonts/jersey10.ttf")
 const CINZEL = preload("res://art/fonts/cinzel.ttf")
 const HEROES = preload("res://art/heroes.png")
 const CANTOR = preload("res://art/cantor.png")
+const RESOURCE_SHEET = preload("res://art/resource-icons.png")
+const HUD_SHEET = preload("res://art/hud-icons.png")
 const Sprites = preload("res://world/sprites.gd")
 const Terrain = preload("res://world/terrain.gd")
 const Carts = preload("res://world/carts.gd")
@@ -30,7 +32,9 @@ const HEADING := 32
 const HUD_BOTTOM := 714
 const HUD_EDGE_PADDING := 14
 const HUD_GAP := 9
-const HUD_ICON_SIZE := 9 * 3
+const HUD_ICON_SLOT := 27
+const HUD_ICON_SIZE := 32
+const HOTBAR_ICON_SIZE := 40
 
 const KEYS = {
 	"accept": "E", "back": "Esc", "build": "B", "council": "C", "map": "M",
@@ -54,78 +58,16 @@ const SKILL_ICONS = {
 	"ember": ["sear", "firebreak", "ember", "starfall"],
 	"cantor": ["fork", "vortex", "cantor", "requiem"]
 }
-const ICONS = {
-	"strike": [".......dc","......ddc",".....ddc.","....ddc..",".b.ddc...","..cbc....","..accb...",".ba..c...","dc......."],
-	"warden": ["....c....",".a..bc.a.",".bc.cd.b.",".cdbdbdc.","..bdddba.","bc.bdbc.c","cdb.d.bdb",".bbcdbba.","....b...."],
-	"ember": ["....c....","...cbd...","...bacc..",".b.caacb.","bbbaaaccb","abaacaaba","aabcccbaa",".acdddc..","..bddb..."],
-	"cantor": ["....d....","...cdb...","..bcdcb..","..dcbaa..","..dcbaa..",".cddcbba.","bcccccccb","..ba.a...","...cdc..."],
-	"cut": [".....abdc","....abdca","..aabdda.","...bdca..",".abddaa..",".bdca..a.","bdcaa.ab.","dc..abb..","c.aba...."],
-	"snare": ["..b....cb","..cb..bc.",".bc...c.b","cb.d.bc.c","c..bc..bc","bc...abc.","..bcdcb..",".bd.a.db.","ca..b..ac"],
-	"stampede": ["d.......d","cb.c.c.bc","bdbd.dbdb",".bdc.cdb.",".acdddcba","..dacad..","..bcacb..","...cdc...","...aba..."],
-	"sear": ["....a..cd","..ba..cdc",".....cdc.","..abddc.a",".abddc..b","abddca.b.","bddca.a..","ddca.....","dca..ba.."],
-	"firebreak": ["...ba....","..bda..b.","..aca.bda",".b.a.bdc.","bd..b.ca.","cba..b.dc","acbccbbca",".acdddca.","...aba..."],
-	"starfall": [".....c..d","..c....dc","......dc.","..d.bdc..",".bdbdc..c","cdddda.c.",".bdb....a",".cdc..ca.","b.c......"],
-	"fork": ["....ccdd.","...cddc..","..cddc...","..dd....b",".cdddddcb","..abdcb..","...dcb.c.","..dc..b..",".d......."],
-	"vortex": ["..bcdda..",".dc..bda.","cb.ab..c.","d.bcd..cb","d.cd..b.d","bc...cb.c",".cbddb.b.","..a...dc.","...bddb.."],
-	"requiem": ["..d...d..","b..cdc..b","dc..d..cd","bdc.d.cdb",".bdcdcdb.","..cdddc..",".b..d..b.","...cdc...","....c...."],
-	"warning": ["....c....","...ccc...","...cdc...","..ccdcc..","..cbdbc..",".cbbabbc.",".cbadabc.","cbbbbbabc","aaaaaaaaa"],
-	"heal": ["....a....",".a.bcb.a.","...bdb...",".bbcdcbb.","acdddddca",".bbcdcbb.","...bdb...",".a.bcb.a.","....a...."],
-	"hymn": ["....c....",".b.cdc.b.","bc..d..cb",".bc.d.cb.","..bcdcb..","d..bcb..d",".dc.b.cd.","..dc.cd..","...cdc..."],
-	"mercy": ["....d....",".cc.d.cc.","cddcdcdcc","cddddddbc","bcdddcccb",".bcddccb.","..bcccb..","...bcb...","....a...."],
-	"wood": ["...bbba..","..bccaab.",".bccbaaa.","baaabaab.","bcbbbaa..","badab..b.","badab.bca",".bbb.baba","......bb."],
-	"stone": [".........","...ccd...","..ccdda..",".ccddaab.",".cddaabb.","ddaaabbbd","aaabbbdda",".bbbaaaa.","........."],
-	"food": [".....bb..","..a.bba..","...a.a...",".bcdddaa.","bcdddddaa","bcdddddaa",".bddddaa.",".bdddaaa.","..aa.aa.."],
-	"relic": ["....c....","...cdc...","..cddda..",".cdddaaa.","cdddbaaab",".dddbbaa.","..ddaba..","...dba...","....a...."],
-	"berries": ["..bb...b.","...abba..",".bbaaaab.",".dccaadc.",".cccaccc.","..caabc..","...dcc...","...ccc...","....c...."],
-	"bilberries": ["...bb..b.",".bb.abba.","..aaaab..",".dc..adc.","dcccaccc.",".ccaaca..","...dcc...","...ccc...","....c...."],
-	"hazel": [".bb....b.","..bb.ab..","...aaa...","..ccccc..",".cddcccc.",".cddccca.",".bcccca..","..baaa...","...a....."],
-	"ashroot": ["....d....","...dcd...","...dcc...","b..cc...b","ab..c..ba",".aba..ba.",".aababa..","..baab...","....a...."],
-	"bloom": ["...cc....","...dc..c.","cc..c.dc.",".dccdcc..","..ccddccc",".cc.b..d.","..b.b..a.","...baba..","....a...."],
-	"cart": [".....ddc.","....dd.c.","...bb..c.","..ccccccc","..baaaaab","ccbbcccbb","...ca.ac.","...cacac.","....ccc.."],
-	"idle": [".abbbbba.","..c...c..","..cdddc..","...cdc...","....d....","...c.c...","..c.d.c..","..cdddc..",".abbbbba."],
-	"working": ["..dddd...","....cddd.",".....abd.","....ba.cd","...ba..cd","..ba....d",".ba.....d","ba.......","a........"],
-	"hammer": ["...dd....","..ddcc...",".ddccca..","..ccacca.","...abccdd","..ba.accd",".ba...ac.","ba.......","a........"],
-	"beds": [".........","b........","b.cc.....","bcccd...b","bccdddddb","bdddddddb","baaaaaaab","a.......a","........."],
-	"sun": ["....d....",".d.....d.","...ddd...","..dcccd..","d.dcccd.d","..dcccd..","...ddd...",".d.....d.","....d...."],
-	"moon": ["...ddd...","..dca....",".dca...c.","dcaa.....","dcaa.....","dccaa...a",".dccaaaa.","..dccca..","...ddd..."],
-	"fire": ["....d....","....dd...","...add...",".a.addd..",".addddda.","adddcddd.","addccdda.",".ddccda..","..acca..."]
-}
-const PALETTE = {
-	"strike": ["754536","c28b4f","c5d3e2","fff7de"],
-	"warden": ["246452","48a263","94df74","ebffac"],
-	"ember": ["df4224","9b271c","ff9923","fff0a1"],
-	"cantor": ["364693","4976c6","83c4f6","ecfaff"],
-	"cut": ["286444","55b566","b8f582","f2ffe3"],
-	"snare": ["5f402a","b48543","97df75","ecffbc"],
-	"stampede": ["306149","63c5a0","f7bb64","fff7ce"],
-	"sear": ["a42a16","ee4820","ffac42","fff6b8"],
-	"firebreak": ["8e3219","d74919","ff8a2c","ffdb66"],
-	"starfall": ["ac4226","f55d1d","ffba39","ffffbb"],
-	"fork": ["423884","6372e0","a5d9ff","f6fcff"],
-	"vortex": ["41438e","7868de","b4acff","f2faff"],
-	"requiem": ["59429d","5f83ec","99daff","fff5b4"],
-	"warning": ["932f25","ca4634","ff8252","fff2c3"],
-	"heal": ["467d64","389671","8dffd1","fffad7"],
-	"hymn": ["314572","4d85c1","8edfff","f5faff"],
-	"mercy": ["a44a39","cb7136","ffbc59","fff2ad"],
-	"wood": ["925638","b47949","e4b477","ffdda3"],
-	"stone": ["8c8d8a","555a5c","d7d6c6","aeb6b8"],
-	"food": ["8b2f29","a9ae67","ffcc92","da5440"],
-	"relic": ["9167a4","754965","edd9ec","c998d7"],
-	"berries": ["477141","a4c95c","ed4942","ffb781"],
-	"bilberries": ["477141","a4c95c","6385ef","b7ecff"],
-	"hazel": ["85502e","a9cc5d","e49a42","ffe3a2"],
-	"ashroot": ["615985","aca3dc","ffa340","ffefbd"],
-	"bloom": ["65538e","ac94d6","ec3973","ffa7be"],
-	"cart": ["77412d","bd773c","ffcf88","87ca74"],
-	"idle": ["9d6239","df9e52","a8c9ca","ffe298"],
-	"working": ["914e32","e9ae67","65988d","b8e6d3"],
-	"hammer": ["895535","edaa54","879aaa","e2eff1"],
-	"beds": ["895638","de9e61","f3ebd8","6c9dbc"],
-	"moon": ["708391","","e3e7df","b9ced1"],
-	"sun": ["a24223","d7853d","fff3b7","e8a34c"],
-	"fire": ["e75833","ff9136","fff4a8","ffb035"]
-}
+const RESOURCE_ICONS := [
+	"wood", "stone", "food", "relic", "cart",
+	"berries", "bilberries", "hazel", "ashroot", "bloom"
+]
+const HUD_ICONS := [
+	"idle", "working", "beds", "hammer",
+	"sun", "moon", "fire", "warning",
+	"strike", "heal", "hymn", "mercy"
+] + SKILL_ICONS.warden + SKILL_ICONS.ember + SKILL_ICONS.cantor
+const ICON_BRIGHTNESS := {"working": 1.2, "beds": 1.2, "hammer": 1.2, "snare": 1.4}
 
 var ui: Controller
 var time := 0.0
@@ -139,14 +81,10 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pixel_font.antialiasing = TextServer.FONT_ANTIALIASING_NONE
-	for kind: String in ICONS:
-		var image := Image.create_empty(9, 9, false, Image.FORMAT_RGBA8)
-		for y in 9:
-			for x in 9:
-				var p := "abcd".find(ICONS[kind][y][x])
-				if p >= 0:
-					image.set_pixel(x, y, Color(PALETTE[kind][p]))
-		icons[kind] = ImageTexture.create_from_image(image)
+
+	_register_icons(RESOURCE_SHEET, RESOURCE_ICONS, 5)
+	_register_icons(HUD_SHEET, HUD_ICONS, 4)
+
 	var tile := Image.create_empty(96, 96, false, Image.FORMAT_RGBA8)
 	var random := RandomNumberGenerator.new()
 	random.seed = 41
@@ -154,6 +92,18 @@ func _init() -> void:
 		tile.set_pixel(random.randi() % 96, random.randi() % 96, Color("30190a4d") if i % 2 else Color("fff1cf45"))
 	grain = ImageTexture.create_from_image(tile)
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+
+
+func _register_icons(texture: Texture2D, kinds: Array, columns: int) -> void:
+	var sheet := CanvasTexture.new()
+	sheet.diffuse_texture = texture
+	sheet.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if texture.has_mipmaps() else TEXTURE_FILTER_LINEAR
+	var cell := Vector2.ONE * (texture.get_width() / columns)
+	for i in kinds.size():
+		var sprite := AtlasTexture.new()
+		sprite.atlas = sheet
+		sprite.region = Rect2(Vector2(i % columns, i / columns) * cell, cell)
+		icons[kinds[i]] = sprite
 
 
 func scale_around(pivot: Vector2, factor: float) -> void:
@@ -237,9 +187,14 @@ func portrait(kind: String, destination: Rect2, cropped := false) -> void:
 	draw_texture_rect_region(sheet, destination, source)
 
 
-func icon(kind: String, x: float, y: float, scale_by := 3, tint := Color.WHITE) -> void:
-	var w := 9 * scale_by
-	draw_texture_rect(icons[kind], Rect2(roundf(x - w * 0.5), roundf(y - w * 0.5), w, w), false, tint)
+func icon(kind: String, x: float, y: float, pixels := HUD_ICON_SIZE, tint := Color.WHITE) -> void:
+	var light: float = ICON_BRIGHTNESS.get(kind, 1.15 if pixels == HOTBAR_ICON_SIZE else 1.0)
+	if pixels == HUD_ICON_SIZE and kind in RESOURCE_ICONS:
+		light = 1.55 if kind == "cart" else 1.25
+
+	tint *= Color(light, light, light)
+	var side := Vector2.ONE * pixels
+	draw_texture_rect(icons[kind], Rect2((Vector2(x, y) - side * 0.5).round(), side), false, tint)
 
 
 func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = false) -> void:
@@ -334,7 +289,7 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 			draw_texture_rect_region(sheet, Rect2(dst.position + offset * 2, dst.size), Sprites.sheet_region(troop, idle))
 		return
 	if kind in icons:
-		icon(kind, x, y, 7)
+		icon(kind, x, y, 64)
 		return
 	var building := kind in Rules.BUILDINGS
 	var ratio := 2.0 if building else (3.0 if kind == "brute" else 4.0)

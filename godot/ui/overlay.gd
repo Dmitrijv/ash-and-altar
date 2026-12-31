@@ -53,7 +53,7 @@ func _loading_screen() -> void:
 	text(loading + "…", 64, 560, BODY, GOLD)
 	text(Rules.REGIONS[destination], 64, 604, 48)
 	text(WorldMap.FEATURES[destination], 64, 652, BODY, MUTED)
-	icon("fire", 1192, 632, 5)
+	icon("fire", 1192, 632, 48)
 
 
 func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> void:

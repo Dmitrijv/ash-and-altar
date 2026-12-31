@@ -156,7 +156,7 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 		var tick := PackedVector2Array([p + Vector2(-7, 0), p + Vector2(-2, 5), p + Vector2(7, -6)])
 		c.draw_polyline(tick, LEARNED, 3, true)
 	elif active:
-		c.icon("fire", p.x, p.y, 2)
+		c.icon("fire", p.x, p.y, 18)
 		var fraction: float = 1.0 - project.remaining / Tech.NODES[id].seconds
 		c.box(x + 4, rect.end.y - 5, (w - 8) * fraction, 3, BLUE)
 	elif row.locked:

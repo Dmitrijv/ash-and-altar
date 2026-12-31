@@ -241,7 +241,7 @@ func draw(c: Paint) -> Rect2:
 		if visitor:
 			x -= c.key_width("visitor") + Paint.HUD_GAP
 		elif row.icon:
-			x -= Paint.HUD_ICON_SIZE + Paint.HUD_GAP
+			x -= Paint.HUD_ICON_SLOT + Paint.HUD_GAP
 		var accent_w := c.width(row.accent, FONT, c.pixel_font) + 7 if row.accent else 0.0
 		var title_w := minf(TEXT_WIDTH - accent_w, c.width(row.title, FONT, c.pixel_font))
 		var width := maxf(title_w + accent_w, minf(TEXT_WIDTH, c.width(row.detail, SMALL, c.pixel_font)))
@@ -262,5 +262,5 @@ func draw(c: Paint) -> Rect2:
 			c.hint("visitor", "", x + Paint.HUD_GAP, middle)
 			c.action_target(Rect2(left, y, RIGHT - left, h), "visitor")
 		elif row.icon:
-			c.icon(row.icon, CONTENT_RIGHT - Paint.HUD_ICON_SIZE * 0.5, middle, 3, Color(Color.WHITE, alpha))
+			c.icon(row.icon, CONTENT_RIGHT - Paint.HUD_ICON_SLOT * 0.5, middle, Paint.HUD_ICON_SIZE, Color(Color.WHITE, alpha))
 	return bounds

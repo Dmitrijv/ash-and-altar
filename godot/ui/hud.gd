@@ -123,7 +123,7 @@ static func _counters(c: Paint, s: Dictionary, values: Dictionary, y: int, cente
 	var trend := food_trend(c, s) if values.has("food") else {}
 	var width := 8.0
 	for value: String in values.values():
-		width += Paint.HUD_ICON_SIZE + 8 + c.width(value, Paint.BODY) + 16
+		width += Paint.HUD_ICON_SLOT + 8 + c.width(value, Paint.BODY) + 16
 	if trend:
 		width += 8 + c.width(trend.text, Paint.SMALL)
 	var left := roundf(640 - width / 2) if centered else float(EDGE)
@@ -133,8 +133,8 @@ static func _counters(c: Paint, s: Dictionary, values: Dictionary, y: int, cente
 	for kind: String in values:
 		if kind == "idle" and x > left + 12:
 			c.box(x - 8, y + 12, 1, BAR_HEIGHT - 24, Paint.LINE)
-		c.icon(kind, x + Paint.HUD_ICON_SIZE * 0.5, middle)
-		x += Paint.HUD_ICON_SIZE + 8
+		c.icon(kind, x + Paint.HUD_ICON_SLOT * 0.5, middle)
+		x += Paint.HUD_ICON_SLOT + 8
 		var color := Paint.CORAL if kind == "food" and s.stock.food < s.people.size() else Paint.CREAM
 		c.text(values[kind], x, middle, Paint.BODY, color)
 		x += c.width(values[kind], Paint.BODY) + 16
@@ -149,8 +149,8 @@ static func resources(c: Paint, s: Dictionary) -> Rect2:
 	var y := 360 - (items.size() - 1) * 19
 	var bounds := Rect2(0, y - 19, 0, items.size() * 38)
 	var shade := Color("100f1480")
-	var icon_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SIZE * 0.5
-	var value_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SIZE + Paint.HUD_GAP
+	var icon_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SLOT * 0.5
+	var value_x := Paint.HUD_EDGE_PADDING + Paint.HUD_ICON_SLOT + Paint.HUD_GAP
 	var end := value_x + c.width("00", 32)
 	for value: String in items.values():
 		end = maxf(end, value_x + c.width(value, 32))
@@ -221,7 +221,7 @@ func _skill(c: Paint, slot: int, icon: String, action: String, cooldown: float, 
 		opacity = lerpf(0.25, 1.0, _charge / Rules.ULTIMATE_KILLS)
 		if _ultimate_ready_time > 0:
 			_ultimate_border(c, face)
-	c.icon(icon, center, y + 21, 4, Color(Color.WHITE, opacity))
+	c.icon(icon, center, y + 21, Paint.HOTBAR_ICON_SIZE, Color(Color.WHITE, opacity))
 	if locked:
 		c.box(center - 4, y + 56, 8, 2, Paint.LINE)
 		return

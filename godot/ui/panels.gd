@@ -631,7 +631,7 @@ static func combat_guide(c: Paint) -> void:
 		var cost := "%ss" % skill.cooldown if slot < 3 else "Ultimate  ·  %d kills" % Rules.ULTIMATE_KILLS
 		if slot == 2 and not c.ui.pad:
 			cost += "  ·  Also bound to Q"
-		c.icon(Paint.SKILL_ICONS[s.hero.kind][slot], 208, y + 13, 5)
+		c.icon(Paint.SKILL_ICONS[s.hero.kind][slot], 208, y + 13, 56)
 		c.skill_hint(c.ui.SKILL_ACTIONS[slot], 286, y + 13)
 		c.text(skill.name, 346, y, Paint.LABEL, Paint.GOLD)
 		c.text(cost, 366 + c.width(skill.name, Paint.LABEL), y, Paint.BODY, Paint.MUTED)

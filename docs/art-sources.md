@@ -12,6 +12,10 @@ The [Ashlands sheet](../godot/art/ashlands.png) was drawn in JavaScript. Two sup
 
 OpenAI's built-in image generation tool produced the [research sky](../godot/art/research-sky.png) and [research icons](../godot/art/research-icons.png). The supplied game references guided the layout and the close-up framing of the new icons. Number icons from zero across each row of the seven-column sheet. [Research map](../godot/ui/research_map.gd) defines the crop boundaries. Godot draws the grid, links, labels and states separately.
 
+OpenAI’s built-in image generation tool produced the original [resource icons](../godot/art/resource-icons.png). A supplied WoW Classic inventory reference informed their silhouettes and lighting. Godot packed the cutouts into two rows of five transparent 128 × 128 cells. Keep stock above plants in [Paint.RESOURCE_ICONS](../godot/ui/paint.gd) order and leave at least five pixels of padding on each edge for mipmaps.
+
+The same tool produced the [HUD icons](../godot/art/hud-icons.png). The four-column sheet uses transparent 64 × 64 cells with three pixels of padding per edge. The first three rows hold workforce, clock, event and priest icons. The last three hold Warden, Ember and Cantor abilities in hotbar order. Keep mipmaps off for this sheet to preserve fine edges at 32 and 40 pixels.
+
 The built-in image generation tool also produced the [Cantor portrait](../godot/art/cantor.png) using the existing hero sheet for style and framing. The [Cantor](../godot/art/cantor-actor.png), [Muster Hall](art/muster-hall.png), [five altars](sprites.md#cantor-and-altars), [Rain Bell](art/bell.png), [Mason's Cart](../godot/art/cart.png), [Watchtower perch](../godot/art/perch.png) and [Hollow Herald](../godot/art/herald.png) were drawn in JavaScript and encoded with FFmpeg. Edit those PNGs directly.
 
 The original [sound cues](audio.md) were synthesized with Web Audio and encoded with FFmpeg and libvorbis. The choral cues use synthesized tones without samples. The Herald's [horn](../godot/audio/tracks/herald.ogg) uses a brass waveform, breath noise and bowed tones. The synthesis and export code remains in Git at `3baab00`.
