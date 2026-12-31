@@ -7,10 +7,6 @@ const Hud = preload("res://ui/hud.gd")
 const Tech = Rules.Tech
 const Map = preload("res://ui/research_map.gd")
 const SKY = preload("res://art/research-sky.png")
-const ICONS = preload("res://art/research-icons.png")
-const FISHING_ICONS = preload("res://art/fishing-icons.svg")
-const ASHLANDS_ICONS = preload("res://art/ashlands-icons.svg")
-const INDUSTRY_ICONS = preload("res://art/industry-icons.svg")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const LEARNED = Color("7fe3ab")
 const BLUE = Color("82d5ff")
@@ -150,7 +146,7 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 		c.box(x, y, 4, h, Paint.GOLD)
 	var picture := Rect2(x + 8, y + 7, 40, 40)
 	var modulate := Color("aab6c6") if row.locked and not focused else Color.WHITE
-	c.draw_texture_rect_region(_icons(ui.game, id), picture, Map.icon(ui.game.hero.kind, id), modulate)
+	c.research_icon(id, picture, modulate)
 	c.text(row.name, x + 56, mid, Paint.BODY, label, HORIZONTAL_ALIGNMENT_LEFT, w - 88)
 	var p := Vector2(rect.end.x - 16, mid)
 	if learned:
@@ -169,14 +165,6 @@ static func _node(c: Paint, index: int, project: Dictionary) -> void:
 		c.diamond(p.x, p.y, 7, border)
 		c.diamond(p.x, p.y, 4, fill)
 	ui.targets.append({"index": index, "rect": rect.intersection(Map.VIEW)})
-
-
-static func _icons(s: Dictionary, id: int) -> Texture2D:
-	if Map.NODES[id].has("industry"):
-		return INDUSTRY_ICONS
-	if Map.NODES[id].has("fishing"):
-		return ASHLANDS_ICONS if Rules.is_ashlands(s.map) else FISHING_ICONS
-	return ICONS
 
 
 static func _header(c: Paint, s: Dictionary) -> void:
@@ -212,7 +200,7 @@ static func _details(c: Paint, row: Dictionary, project: Dictionary) -> void:
 	c.box(0, 580, 1280, 140, Paint.INK)
 	c.box(0, 580, 1280, 1, Paint.LINE)
 	c.rule(Paint.EDGE_PADDING, 660, Paint.RIGHT_EDGE - Paint.EDGE_PADDING)
-	c.draw_texture_rect_region(_icons(s, id), Rect2(Paint.EDGE_PADDING, 592, 56, 56), Map.icon(s.hero.kind, id))
+	c.research_icon(id, Rect2(Paint.EDGE_PADDING, 592, 56, 56))
 	var left := Paint.EDGE_PADDING + 72
 	c.text(row.name, left, 604, Paint.LABEL, Paint.GOLD)
 	var edge := left + c.width(row.name, Paint.LABEL)

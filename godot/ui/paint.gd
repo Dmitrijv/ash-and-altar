@@ -3,6 +3,7 @@ extends Control
 const Controller = preload("res://ui/controller.gd")
 const Controls = preload("res://input/controls.gd")
 const Rules = preload("res://sim/rules.gd")
+const ResearchMap = preload("res://ui/research_map.gd")
 const JERSEY = preload("res://art/fonts/jersey10.ttf")
 const CINZEL = preload("res://art/fonts/cinzel.ttf")
 const HEROES = preload("res://art/heroes.png")
@@ -84,6 +85,11 @@ var icons: Dictionary = {}
 var grain: ImageTexture
 var layout := Transform2D.IDENTITY
 
+var _research := _sheet(preload("res://art/research-icons.png"))
+var _fishing := _sheet(preload("res://art/fishing-icons.svg"))
+var _ashlands := _sheet(preload("res://art/ashlands-icons.svg"))
+var _industry := _sheet(preload("res://art/industry-icons.svg"))
+
 
 func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -103,12 +109,17 @@ func _init() -> void:
 	texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 
 
-func _register_icons(texture: Texture2D, kinds: Array, columns: int, pixel_art := false) -> void:
+static func _sheet(texture: Texture2D, pixel_art := false) -> CanvasTexture:
 	var sheet := CanvasTexture.new()
 	sheet.diffuse_texture = texture
 	sheet.texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS if texture.has_mipmaps() else TEXTURE_FILTER_LINEAR
 	if pixel_art:
 		sheet.texture_filter = TEXTURE_FILTER_NEAREST
+	return sheet
+
+
+func _register_icons(texture: Texture2D, kinds: Array, columns: int, pixel_art := false) -> void:
+	var sheet := _sheet(texture, pixel_art)
 	var cell := Vector2.ONE * (texture.get_width() / columns)
 	for i in kinds.size():
 		if not kinds[i]:
@@ -198,6 +209,16 @@ func portrait(kind: String, destination: Rect2, cropped := false) -> void:
 		source.position.y = w * 0.04
 		source.size.y = w * destination.size.y / destination.size.x
 	draw_texture_rect_region(sheet, destination, source)
+
+
+func research_icon(id: int, destination: Rect2, tint := Color.WHITE) -> void:
+	var node: Dictionary = ResearchMap.NODES[id]
+	var sheet := _research
+	if node.has("industry"):
+		sheet = _industry
+	elif node.has("fishing"):
+		sheet = _ashlands if Rules.is_ashlands(ui.game.map) else _fishing
+	draw_texture_rect_region(sheet, destination, ResearchMap.icon(ui.game.hero.kind, id), tint)
 
 
 func icon(kind: String, x: float, y: float, pixels := HUD_ICON_SIZE, tint := Color.WHITE) -> void:

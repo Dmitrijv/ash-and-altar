@@ -309,20 +309,44 @@ static func clock(c: Paint, s: Dictionary, substep := 0.0) -> Rect2:
 	if not c.ui.panel:
 		c.action_target(CLOCK_RECT, "speed")
 
-	var bounds := CLOCK_RECT
-	if s.hearth and s.hearth.has("research"):
-		var project: Dictionary = s.hearth.research
-		var fraction: float = 1.0 - project.remaining / Rules.Tech.NODES[project.id].seconds
-		y -= 32 + EDGE
-		c.frame(x, y, w, 32)
-		var timer := "%ds" % ceili(project.remaining)
-		var available := w - 3 * EDGE - c.width(timer, Paint.SMALL, c.pixel_font)
-		c.text(Rules.tech_data(s, project.id).name, x + EDGE, y + 16, Paint.SMALL, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, available, 0, c.pixel_font)
-		c.text(timer, x + w - EDGE, y + 16, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 0, 0, c.pixel_font)
-		c.box(x, y + 30, w, 2, Paint.LINE)
-		c.box(x, y + 30, w * fraction, 2, Paint.GOLD)
-		bounds = bounds.expand(Vector2(x, y))
-	return bounds
+	if not s.hearth or not s.hearth.has("research"):
+		return CLOCK_RECT
+	return CLOCK_RECT.merge(_research(c, s, substep))
+
+
+static func _research(c: Paint, s: Dictionary, substep: float) -> Rect2:
+	const ICON := 40
+	const HEIGHT := ICON + 2 * EDGE
+	var project: Dictionary = s.hearth.research
+	var rect := Rect2(CLOCK_RECT.position - Vector2(0, HEIGHT + EDGE), Vector2(CLOCK_WIDTH, HEIGHT))
+	c.gradient(rect, Color(Paint.INK, 0.88), Color(Paint.INK, 0.64), true)
+	var picture := Rect2(rect.position + Vector2.ONE * EDGE, Vector2.ONE * ICON)
+	c.gradient(picture.grow(1), Color(Paint.GOLD, 0.8), Color(Paint.GOLD, 0.25))
+	c.research_icon(project.id, picture)
+
+	var left := picture.end.x + 8
+	var right := rect.end.x - 8
+	var middle := rect.position.y + 16
+	var timer := "%ds" % ceili(project.remaining)
+	var available := right - left - 8 - c.width(timer, Paint.SMALL, c.pixel_font)
+	c.text(Rules.tech_data(s, project.id).name, left, middle, Paint.BODY, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, available, 2, c.pixel_font)
+	c.text(timer, right, middle, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 0, 2, c.pixel_font)
+
+	var track := Rect2(left, rect.end.y - 15, right - left, 6)
+	c.draw_rect(track.grow(1), Paint.INK)
+	c.draw_rect(track, Paint.LINE)
+	var fraction: float = 1.0 - maxf(0, project.remaining - substep) / Rules.Tech.NODES[project.id].seconds
+	var fill := track
+	fill.size.x = roundf(track.size.x * fraction)
+	if fill.size.x > 0:
+		c.gradient(fill, Color("b35028"), Paint.GOLD, true)
+		c.box(left, fill.position.y, fill.size.x, 1, Color(Paint.CREAM, 0.45))
+		c.box(left, fill.end.y - 1, fill.size.x, 1, Color(Paint.FOCUS, 0.5))
+	var tip := Vector2(fill.end.x, track.get_center().y)
+	c.diamond(tip.x, tip.y, 6, Color(Paint.INK, 0.8))
+	c.diamond(tip.x, tip.y, 5, Paint.GOLD)
+	c.diamond(tip.x, tip.y, 3, Paint.CREAM)
+	return rect
 
 
 static func placement(c: Paint, s: Dictionary) -> void:
