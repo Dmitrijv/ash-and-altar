@@ -27,6 +27,8 @@ Find the Old Altar and interact with **E / A / Cross**. Choose **World map**, th
 
 **Travel is one way.** The new map replaces the old settlement in the same journey slot. Keep your hero, completed research, Night Spire unlock and auto-accept preference. Fishing and Boatbuilding become Hunting and Smoke curing in the Ashlands and switch back on departure. Start Day 1 with four new settlers, starting supplies and a fresh 15-night defense. Retry restores the same seed, region and unlocks held on arrival.
 
+The first map has plentiful supplies in any region. After each crossing through map 5, expect longer hauls for timber and stone from either starting clearing. Map 2 keeps one nearby stone deposit. From map 3, scout for stone or build a Quarry against a mountain. Both clearings keep forage and enough timber to get [a cart and Storage](#carts-and-storage) running. Look for a spot within six tiles of both trees and stone so the two workers can share a cart.
+
 ## World zoom
 
 Use the **mouse wheel** or **+ / −** to zoom while scouting, playing or placing a building. On a controller, hold **LT / L2** and tap **LB / L1** to zoom out or **RB / R1** to zoom in. During placement, the wheel keeps the site under the pointer where the map edges allow.

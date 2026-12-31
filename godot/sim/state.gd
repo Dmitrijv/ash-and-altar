@@ -15,7 +15,7 @@ const HIT_FLASH = 0.2
 enum Water { NONE, POND, SCHOOL, BIG_FISH }
 
 
-static func generate_map(seed: int, region := "valley", size: Vector2i = LARGE_MAP) -> Dictionary:
+static func generate_map(seed: int, region := "valley", size: Vector2i = LARGE_MAP, map_number := 1) -> Dictionary:
 	var map: Dictionary
 	match region:
 		"ashlands": map = Ashlands.new(size).generate(seed)
@@ -24,10 +24,66 @@ static func generate_map(seed: int, region := "valley", size: Vector2i = LARGE_M
 		"riverlands": map = Riverlands.new(size).generate(seed)
 		_: map = Valley.new(size).generate(seed)
 	map.structures = {}
-	index_resources(map)
 	index_terrain(map, true)
+	if map_number > 1:
+		_space_deposits(map, map_number)
+	index_resources(map)
 	spawn_schools(map)
 	return map
+
+
+static func _starting_sites(map: Dictionary) -> Array:
+	if map.has("sites"):
+		return map.sites
+	var center := map_size(map) / 2
+	return [cell_center(map, center.y * map.cols + center.x)]
+
+
+static func _starter_deposits(map: Dictionary, sites: Array, map_number: int) -> Dictionary:
+	# One tree plus starting stock covers Toolcraft through Cartwright, a cart and Storage.
+	var reserve := {}
+	# Only the two-clearing layouts guarantee timber within six tiles.
+	var timber_range := 6 * TILE if map.has("sites") else BUILD_RADIUS
+	var trees: Array = map.nodes.filter(func(n): return n.kind == "wood")
+	for site: Dictionary in sites:
+		for i in maxi(1, 5 - map_number):
+			var tree: Variant = nearest(site, trees, timber_range)
+			if not tree:
+				break
+			reserve[tree.id] = true
+			trees.erase(tree)
+	if map_number == 2:
+		var stones: Array = map.nodes.filter(func(n): return n.kind == "stone")
+		var rock: Variant = nearest(sites[0], stones)
+		if rock:
+			reserve[rock.id] = true
+	return reserve
+
+
+static func _space_deposits(map: Dictionary, map_number: int) -> void:
+	var sites := _starting_sites(map)
+	var reserve := _starter_deposits(map, sites, map_number)
+	var stage := mini(map_number - 2, 3)
+	var large := map_size(map) == LARGE_MAP
+	var reach := {"wood": 12 + stage * (6 if large else 4), "stone": 16 + stage * (9 if large else 6)}
+	var routes: Array[PackedInt32Array] = []
+	for site: Dictionary in sites:
+		var home := _index(map, site.x, site.y)
+		routes.append(AshKernels.hearth_paths(map.routeMask, map.cols, home).distances)
+
+	var draw := random_stream(map.seed ^ 0x4841554c)
+	map.nodes = map.nodes.filter(func(node: Dictionary) -> bool:
+		var radius: int = reach.get(node.kind, 0)
+		if not radius or reserve.has(node.id):
+			return true
+		var site: Variant = nearest(node, sites, 2 * radius * TILE)
+		if not site:
+			return true
+		# Work chooses by direct distance. Avoid long detours at the near edge of a forest or seam.
+		var tiles := distance(node, site) / TILE
+		var walk := routes[sites.find(site)][_index(map, node.x, node.y)]
+		return walk <= 2 * tiles and draw.call() < smoothstep(radius, radius + 5, tiles)
+	)
 
 
 static func index_resources(map: Dictionary) -> void:
@@ -313,14 +369,14 @@ static func add_animal(s: Dictionary, site: Dictionary, variant: int, seed_value
 	return animal
 
 
-static func create_game(seed: int, hero: String = "warden", region := "valley", size: Vector2i = LARGE_MAP) -> Dictionary:
-	var map := generate_map(seed, region, size)
-	var center := size / 2
-	var start: Dictionary = map.sites[0] if map.has("sites") else cell_center(map, center.y * size.x + center.x)
+static func create_game(seed: int, hero: String = "warden", region := "valley", size: Vector2i = LARGE_MAP,
+		arrival: Dictionary = FIRST_ARRIVAL) -> Dictionary:
+	var map := generate_map(seed, region, size, arrival.number)
+	var start: Dictionary = _starting_sites(map)[0]
 	var altar: Dictionary = map.altar
 	var s := {
 		"seed": seed, "rng": seed & 0xffffffff, "map": map, "nextId": 1,
-		"arrival": FIRST_ARRIVAL.duplicate(),
+		"arrival": arrival.duplicate(),
 		"hero": actor(hero, start, 150), "hearth": null,
 		"altar": {"x": altar.x, "y": altar.y, "kind": "altar", "level": 1, "boost": 0.0, "discovered": false},
 		"buildings": [], "sites": {}, "people": [], "enemies": [], "effects": [], "sounds": [],
@@ -354,8 +410,8 @@ static func travel(s: Dictionary) -> Dictionary:
 		return {}
 	# Walk all six-digit seeds before repeating, independently of time spent here.
 	var seed := 100000 + posmod(s.seed - 100000 + 104729, 900000)
-	var next := create_game(seed, s.hero.kind, destination(s.map), map_size(s.map))
-	next.arrival = {"number": s.arrival.number + 1, "techCount": s.tech.size(), "spire": s.sacrificed}
+	var arrival := {"number": s.arrival.number + 1, "techCount": s.tech.size(), "spire": s.sacrificed}
+	var next := create_game(seed, s.hero.kind, destination(s.map), map_size(s.map), arrival)
 	next.tech = s.tech.duplicate()
 	next.sacrificed = s.sacrificed
 	next.autoWelcome = s.autoWelcome
@@ -364,9 +420,8 @@ static func travel(s: Dictionary) -> Dictionary:
 
 
 static func retry(s: Dictionary) -> Dictionary:
-	var run := create_game(s.seed, s.hero.kind, s.map.get("biome", "valley"), map_size(s.map))
+	var run := create_game(s.seed, s.hero.kind, s.map.get("biome", "valley"), map_size(s.map), s.arrival)
 	# Research is append-only. A retry keeps only the unlocks brought through the altar.
-	run.arrival = s.arrival.duplicate()
 	run.tech = s.tech.slice(0, s.arrival.techCount)
 	run.sacrificed = s.arrival.spire
 	return run

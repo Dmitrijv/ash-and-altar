@@ -8,7 +8,7 @@ const Tech = Rules.Tech
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_orders, _construction, _route, _ambush]:
+	for check in [_supply_lines, _orders, _construction, _route, _ambush]:
 		var issue: Variant = check.call()
 		if issue == null or issue:
 			errors.append("Storage %s: %s" % [check.get_method(), issue])
@@ -38,6 +38,68 @@ static func _resource(s: Dictionary, tiles: int, kind: String, amount: int) -> D
 
 static func _reload(s: Dictionary) -> Dictionary:
 	return Saves.decode_run(Saves.encode_run(s))
+
+
+static func _supply_lines() -> String:
+	for size: Vector2i in [Rules.SMALL_MAP, Rules.LARGE_MAP]:
+		var s := Rules.create_game(680522, "warden", "valley", size)
+		var large := size == Rules.LARGE_MAP
+		var woods := [12, 18, 24, 30, 30] if large else [12, 16, 20, 24, 24]
+		var stone := [16, 25, 34, 43, 43] if large else [16, 22, 28, 34, 34]
+		for i in woods.size():
+			s.hero.x = s.altar.x
+			s.hero.y = s.altar.y
+			s = Rules.travel(s)
+			if not s or s.arrival.number != i + 2:
+				return "failed to cross on %s" % size
+			var issue := _check_deposits(s, woods[i], stone[i])
+			if issue:
+				return "%s map %d: %s" % [size, i + 2, issue]
+		var loaded := _reload(s)
+		if not loaded or loaded.map != s.map or Rules.retry(loaded).map != s.map:
+			return "lost later deposits on reload or retry"
+	return ""
+
+
+static func _check_deposits(s: Dictionary, wood_tiles: int, stone_tiles: int) -> String:
+	var trees := 0
+	var rocks := 0
+	var forest := []
+	var deposits := []
+	for node: Dictionary in s.map.nodes:
+		if node.kind not in ["wood", "stone"]:
+			continue
+		var tiles := Rules.distance(node, Rules.nearest(node, s.map.sites)) / Rules.TILE
+		if node.kind == "wood":
+			if tiles < wood_tiles:
+				trees += 1
+			else:
+				forest.append(node)
+		elif tiles < stone_tiles:
+			rocks += 1
+		else:
+			deposits.append(node)
+	if trees > 2 * maxi(1, 5 - s.arrival.number) or rocks != int(s.arrival.number == 2):
+		return "unexpected local stock of %d trees and %d rocks" % [trees, rocks]
+	for site: Dictionary in s.map.sites:
+		var tree: Variant = Rules.find_work(s, "wood", site)
+		var food: Variant = Rules.find_work(s, "forage", site)
+		if not tree or not food or maxf(Rules.distance(site, tree), Rules.distance(site, food)) > 6 * Rules.TILE:
+			return "missing starter timber or forage"
+		for group: Array in [forest, deposits]:
+			var target: Variant = Rules.nearest(site, group)
+			if not target or Rules._trip_length(s.map, site, target) > 2 * Rules.distance(site, target):
+				return "missing or circuitous supply route"
+
+	if Rules.build(s, "fire", s.hero):
+		return "blocked hearth"
+	var plan := Rules.site_plan(s, "storage")
+	for rock: Dictionary in deposits:
+		for cell in Rules.neighbors(s.map, Rules._index(s.map, rock.x, rock.y)):
+			var pos := Rules.cell_center(s.map, cell)
+			if Rules.nearest(pos, forest, Depot.RADIUS) and not Rules.site_error(s, pos, "storage", plan):
+				return ""
+	return "no reachable Storage plot beside stone with timber in range"
 
 
 static func _orders() -> String:

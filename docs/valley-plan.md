@@ -1,6 +1,6 @@
 # Valley generation
 
-**The first decision is where to settle.** A bank or ridge shelters one clearing. The other favors room to expand. Both have nearby timber and berries. One gets a stone deposit and the other a relic. The party can arrive at either, and players can settle anywhere that fits a hearth. Scouting costs no game time.
+**The first decision is where to settle.** A bank or ridge shelters one clearing. The other favors room to expand. Both have nearby timber and berries. On a new journey one gets a stone deposit and the other a relic. The party can arrive at either, and players can settle anywhere that fits a hearth. Scouting costs no game time.
 
 ## Why the opening changed
 
@@ -20,7 +20,20 @@ Outside Salt Coast, a big fin needs at least 256 connected water tiles with a pa
 
 [Raids](../godot/sim/combat.gd) consider offscreen formations around the chosen hearth. A path search estimates the lead raider’s march and direction on entering a circle the size of Watchtower sight. A ten-second warning keeps its positions through a save. Moving into the spawn area forces a new forecast. The [three carts](../godot/sim/cart.gd) favor directions 120° apart from a seeded bearing, subject to walking distance and clearance.
 
-[New journeys](../godot/sim/state.gd) use generator 3 and a private random stream. After six failed candidates the generator falls back to the [earlier 120 × 80 layout](../godot/sim/map.gd). Continue reads stored terrain. Retry uses the same seed and generation rules as the original journey.
+[New journeys](../godot/sim/state.gd) use generator 3 and a private random stream. After six failed candidates the generator falls back to the [earlier layout](../godot/sim/map.gd). Continue reads stored terrain and resources. Retry regenerates the same seed, region, size and map number with the current rules. Older journeys on map 2 or later get the new resource spacing on retry.
+
+## Supplies after crossing
+
+The journey's map number sets the minimum distances from both clearings to wild timber and stone in every region. Each clearing keeps up to three starter trees on map 2, two on map 3 and one thereafter. Map 2 also keeps one stone deposit. Food, salvage and relics keep their regional distribution.
+
+| Map | Small timber | Small stone | Large timber | Large stone |
+|---|---:|---:|---:|---:|
+| 2 | 12 tiles | 16 tiles | 12 tiles | 16 tiles |
+| 3 | 16 tiles | 22 tiles | 18 tiles | 25 tiles |
+| 4 | 20 tiles | 28 tiles | 24 tiles | 34 tiles |
+| 5 onward | 24 tiles | 34 tiles | 30 tiles | 43 tiles |
+
+Density rises over the next five tiles. Within twice the minimum distance, the generator screens out deposits where walking from the nearer clearing takes more than twice the straight-line distance. The remaining wild clusters give [Storage crews](godot.md#carts-and-storage) multiple jobs at one stop.
 
 ## Research and further reading
 
