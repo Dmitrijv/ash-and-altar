@@ -94,8 +94,12 @@ static func actions(ui: Controller, names: Array) -> void:
 
 static func hud(errors: Array) -> void:
 	if Hud.sky_frame(0) != 0 or Hud.sky_frame(Rules.DUSK / 2.0) != 64 or Hud.sky_frame(Rules.DUSK) != 128 \
-			or Hud.sky_frame((Rules.DUSK + Rules.CYCLE) / 2.0) != 192 or Hud.sky_frame(Rules.CYCLE - Rules.STEP) != 255:
+			or Hud.sky_frame((Rules.DUSK + Rules.CYCLE) / 2.0) != 192 or Hud.sky_frame(Rules.CYCLE) != 0:
 		errors.append("The sky clock must rotate through a full arc in each phase")
+	var night_seconds := Rules.CYCLE - Rules.DUSK
+	if Hud.sky_frame(Rules.DUSK / 256.0) != 0.5 or Hud.sky_frame(Rules.CYCLE - night_seconds / 256.0) != 255.5:
+		errors.append("The sky clock must blend between frames, including the last frame before dawn")
+
 	var ui := Controller.new(Memory.new())
 	ui.start_fresh("ember", 471064)
 	ui.action("accept")

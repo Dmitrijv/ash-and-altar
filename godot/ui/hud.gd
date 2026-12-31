@@ -268,14 +268,20 @@ func hero(c: Paint, s: Dictionary) -> void:
 	_skill(c, 3, icons[3], "ultimate", 0, 0, 0)
 
 
-static func sky_frame(seconds: float) -> int:
+static func sky_frame(seconds: float) -> float:
 	# Each half-turn takes a different amount of colony time.
-	var night := seconds >= Rules.DUSK
-	var progress := inverse_lerp(Rules.DUSK, Rules.CYCLE, seconds) if night else seconds / Rules.DUSK
-	return (HALF_TURN if night else 0) + clampi(floori(progress * HALF_TURN), 0, HALF_TURN - 1)
+	if seconds < Rules.DUSK:
+		return HALF_TURN * seconds / Rules.DUSK
+	if seconds >= Rules.CYCLE:
+		return 0.0
+	return HALF_TURN * (1.0 + inverse_lerp(Rules.DUSK, Rules.CYCLE, seconds))
 
 
-static func clock(c: Paint, s: Dictionary) -> Rect2:
+static func _sky_tile(frame: int) -> Rect2:
+	return Rect2(Vector2(frame % 16, frame / 16) * SKY_FRAME, SKY_FRAME)
+
+
+static func clock(c: Paint, s: Dictionary, substep := 0.0) -> Rect2:
 	var dark := Rules.night(s)
 	var left := ceili((Rules.CYCLE if dark else Rules.DUSK) - s.clock)
 	var until := "Dawn" if dark else "Dusk"
@@ -287,10 +293,11 @@ static func clock(c: Paint, s: Dictionary) -> Rect2:
 	var w := CLOCK_RECT.size.x
 	c.frame(x, y, w, CLOCK_RECT.size.y)
 
-	var frame := sky_frame(s.clock)
-	var tile := Rect2(Vector2(frame % 16, frame / 16) * SKY_FRAME, SKY_FRAME)
+	var phase := sky_frame(s.clock + substep) if s.hearth else 0.0
+	var frame := floori(phase)
 	var sky := Rect2(CLOCK_RECT.position + Vector2.ONE * EDGE, SKY_FRAME * 2)
-	c.draw_texture_rect_region(SKY, sky, tile)
+	c.draw_texture_rect_region(SKY, sky, _sky_tile(frame))
+	c.draw_texture_rect_region(SKY, sky, _sky_tile((frame + 1) % (2 * HALF_TURN)), Color(1, 1, 1, phase - frame))
 
 	var middle := (sky.end.y + CLOCK_RECT.end.y) / 2
 	c.text(label, sky.position.x, middle, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, 0, c.pixel_font)
@@ -585,7 +592,7 @@ func draw(c: Paint, enemies: Array, feed: Feed) -> void:
 	c.scale_around(Vector2.ZERO, 1)
 	population(c, s)
 	var left := resources(c, s)
-	var right := clock(c, s)
+	var right := clock(c, s, _substep)
 	_crossing(c, s)
 	if ui.panel == "place":
 		placement(c, s)
