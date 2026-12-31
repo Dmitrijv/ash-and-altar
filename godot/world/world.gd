@@ -105,6 +105,8 @@ func _gathering_poses(run: Dictionary) -> Dictionary:
 		var worker: Dictionary = run.people[i]
 		if worker.kind != "settler" or not worker.job or run.sites.has(worker.job) or not _in_view(worker):
 			continue
+		if worker.has("storage") and Rules.Depot.station(run, worker).has("cart"):
+			continue
 		var target: Dictionary = Rules.employed_at(run, worker)
 		var pose: Dictionary
 		if target.kind == "farm" and worker.work > 0:
@@ -193,6 +195,8 @@ func _range() -> void:
 		Overlay.post_ring(self, pos, Rules.Hunting.hut_radius(_run), Color("addec6"))
 	elif kind == "woodcutter_hut":
 		radius = Rules.WOODCUTTER_RADIUS
+	elif kind == "storage":
+		radius = Rules.Depot.RADIUS
 	if radius:
 		var step := 1.0 / radius
 		var angle := 0.0
@@ -231,7 +235,7 @@ static func _obscures(object: Dictionary, cells: Dictionary[Vector2i, Array]) ->
 	for p: Dictionary in cells[cell]:
 		if object.y < p.y or object.y - p.y >= (HUT_FADE_HEIGHT if p.kind == "woodcutter_hut" else height):
 			continue
-		if object.kind == "cart" and p.get("job") == object.id:
+		if object.kind == "cart" and (p.get("job") == object.id or p.get("storage") == object.id):
 			# The rear worker leans over the load when travelling south.
 			var clearance := 22 if object.get("pusher") == p.id else 34
 			if object.y - p.y >= clearance:
@@ -329,7 +333,7 @@ func _draw_objects() -> void:
 			priority_actors.append(visitor)
 	var visible_through_trees := []
 	for person in _run.people:
-		if Rules.rallied(_run, person) or person.job in Rules.Cart.LOADS or person.has("spot") or person.has("bank") \
+		if Rules.rallied(_run, person) or person.job in Rules.Cart.LOADS or person.has("storage") or person.has("spot") or person.has("bank") \
 				or person.carrying in ["food", "wood"] or person.has("gathering") or _run.sites.has(person.job):
 			priority_actors.append(person)
 		if person.has("chopping"):
@@ -352,11 +356,17 @@ func _draw_objects() -> void:
 		if _in_view(animal) and (animal.hp or (not animal.has("food") and not Rules.worker(_run, animal))):
 			objects.append(animal)
 			visible_through_trees.append(animal)
+	var carts: Array = _run.map.get("carts", {}).values()
+	for site in _run.sites.values():
+		if site.has("cart"):
+			carts.append(site.cart.merged({"goods": ["wood"]}))
 	for building in _run.buildings:
-		if building.kind in Rules.TOWERS or building.kind in ["mill", "woodcutter_hut", "windmill", "quarry", "campfire", "shrine"]:
+		if Carts.Storage.cart_visible(building):
+			carts.append(building.cart.merged({"goods": Carts.Storage.bed_goods(building)}))
+		if building.kind in Rules.TOWERS or building.kind in ["mill", "woodcutter_hut", "windmill", "quarry", "campfire", "shrine", "storage"]:
 			visible_through_trees.append(building)
-	for cart in _run.map.get("carts", {}).values():
-		if cart.amount or cart.has("trail"):
+	for cart in carts:
+		if cart.get("amount", 1) or cart.has("trail"):
 			objects.append(cart)
 			visible_through_trees.append(cart)
 		if cart.has("trail"):

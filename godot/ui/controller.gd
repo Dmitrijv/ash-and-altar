@@ -34,12 +34,14 @@ var rows: Array
 var index := 0
 var tab := 0
 var cursor: Dictionary = {}
+var storage_plan: Rules.SitePlan
 var post: Dictionary = {}
 var barrier: Dictionary = {}
 var hut: Dictionary = {}
 var farm: Dictionary = {}
 var quarry: Dictionary = {}
 var cart: Dictionary = {}
+var depot: Dictionary = {}
 var plant: Dictionary = {}
 var resource: Dictionary = {}
 var priest: Dictionary = {}
@@ -89,6 +91,8 @@ func world_state(elapsed: float) -> Dictionary:
 		"panel": panel, "cursor": cursor, "free_build": free_build,
 		"context": context, "time": elapsed, "hero": game.hero,
 	}
+	if storage_plan:
+		state.storage_plan = storage_plan
 	if not panel and game.hearth:
 		if attack_source == "mouse":
 			state.aim_pointer = pointer_pos / world_scale()
@@ -150,6 +154,8 @@ func open(destination: String, target: Dictionary = {}) -> void:
 	clear_rally_press()
 	clear_gather_press()
 	panel = destination
+	if panel != "place":
+		storage_plan = null
 	if panel not in ["build", "place"]:
 		free_build = false
 	targets.clear()
@@ -162,6 +168,7 @@ func open(destination: String, target: Dictionary = {}) -> void:
 		tab = Menus.Tab.RESEARCH if target.get("kind") == "fire" else Menus.Tab.WORK
 	candidate_id = 0
 	farm = target if panel == "farm" else {}
+	depot = target if panel == "storage" else {}
 	post = target if panel in Rules.POST_SLOTS else {}
 	barrier = target if panel == "barrier" else {}
 	if panel != "fishery":
@@ -307,7 +314,17 @@ func candidate() -> Dictionary:
 		return rows[index].pupil
 	if not rows or rows[index].action not in ["assign", "recruit"]:
 		return {}
-	return Rules.idle_person(game, candidate_id)
+	var available := candidates()
+	for p in available:
+		if p.id == candidate_id:
+			return p
+	return available.front() if available else {}
+
+
+func candidates() -> Array:
+	if rows[index].action == "assign":
+		return Rules.candidates(game, rows[index].target)
+	return Rules.idle(game)
 
 
 func cycle_candidate() -> void:
@@ -329,7 +346,7 @@ func cycle_candidate() -> void:
 	var current := candidate()
 	if not current:
 		return
-	var available := Rules.idle(game)
+	var available := candidates()
 	if available.size() > 1:
 		var next := (available.find(current) + 1) % available.size()
 		candidate_id = available[next].id
@@ -417,7 +434,7 @@ func fullscreen() -> void:
 func _within_site_limits(site: Dictionary) -> bool:
 	if site.x < 0 or site.y < 0 or site.x >= game.map.cols * Rules.TILE or site.y >= game.map.rows * Rules.TILE:
 		return false
-	return cursor.kind == "quarry" or Rules.in_build_range(game.buildings, site, cursor.kind, Rules.TILE)
+	return cursor.kind in ["quarry", "storage"] or Rules.in_build_range(game.buildings, site, cursor.kind, Rules.TILE)
 
 
 func move_site(x: float, y: float) -> void:
@@ -534,6 +551,7 @@ func interact(source := "") -> void:
 		"visitor": open("visitor", target)
 		"tavern": open("tavern")
 		"farm": open("farm", target)
+		"storage": open("storage", target)
 		"cart":
 			cart = target
 			open("cart")
@@ -877,13 +895,18 @@ func choose(row: Dictionary, pointer: Vector2) -> void:
 		"fullscreen": fullscreen()
 		"place":
 			cursor = {}
+			if row.kind == "storage":
+				storage_plan = Rules.site_plan(game, row.kind)
 			if pointer == Vector2.INF or row.kind == "quarry":
-				cursor = Rules.suggested_site(game, row.kind)
+				cursor = Rules.suggested_site(game, row.kind, storage_plan)
 			else:
 				point(pointer)
 			cursor.kind = row.kind
 			open("place")
-		"assign": resolve(Rules.assign(game, row.target, candidate_id, row.get("dig", false)))
+		"assign": resolve(Rules.assign(game, row.target, candidate().get("id", 0), row.get("dig", false)))
+		"make_cart": resolve(Rules.make_cart(game))
+		"staff_storage": resolve(Rules.Depot.staff(game, depot))
+		"send_storage": resolve(Rules.send_storage(game, depot))
 		"dismantle":
 			Rules.remove_barrier(game, barrier)
 			open("")

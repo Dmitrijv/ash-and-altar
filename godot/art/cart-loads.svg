@@ -47,4 +47,86 @@
     <path fill="#8ffaff" d="M27 40h3v2h-1v1h-2z"/>
     <path fill="#fffddb" d="M27 40h2v1h-2z"/>
   </g>
+  <!-- Each outpost load has a 36 px bed and an 18 px bundle beside it. -->
+  <defs>
+    <g id="timber">
+      <path fill="#17151c" d="M0 0h16v5h2v7H0V9h3V6H0z"/>
+      <path fill="#724333" d="M1 1h14v4H1zM4 6h13v3H4zM1 10h14v2H1z"/>
+      <path fill="#b87843" d="M1 1h14v1H1zM4 6h13v1H4zM1 10h14v1H1z"/>
+      <path fill="#9e683d" d="M1 1h4v4H1zM4 6h4v3H4zM1 10h4v2H1z"/>
+      <path fill="#f5ce85" d="M1 1h3v1H1zM4 6h3v1H4zM1 10h3v1H1z"/>
+      <path fill="#dc9e5e" d="M2 2h2v1H2zM5 7h2v1H5zM2 11h2v1H2z"/>
+      <path fill="#311f21" d="M10 1h4v11h-4z"/>
+      <path fill="#6a583b" d="M11 1h2v11h-2z"/>
+      <path fill="#ae8952" d="M11 1h1v11h-1z"/>
+      <path fill="#eac881" d="M11 1h1v1h-1zM11 6h1v1h-1z"/>
+    </g>
+    <g id="block">
+      <path fill="#17151c" d="M1 0h8v1h2v2h1v4H0V2h1z"/>
+      <path fill="#47474b" d="M1 2h9v1h1v3H1z"/>
+      <path fill="#777675" d="M1 2h8v3H1z"/>
+      <path fill="#9c9b8a" d="M1 2h8v2H1zM2 1h6v1H2z"/>
+      <path fill="#d9d3b6" d="M2 1h6v1H2zM1 2h1v1H1z"/>
+      <path fill="#efe5b9" d="M3 1h2v1H3z"/>
+    </g>
+    <g id="rocks">
+      <use href="#block" x="2"/>
+      <path fill="#17151c" d="M10 4h6v1h2v7H9V5h1z"/>
+      <path fill="#47474b" d="M11 5h4v1h2v5h-7V6h1z"/>
+      <path fill="#9c9b8a" d="M10 6h6v3h-6z"/>
+      <path fill="#777675" d="M11 8h5v2h-5z"/>
+      <path fill="#d9d3b6" d="M11 5h4v1h-4z"/>
+      <use href="#block" y="5"/>
+    </g>
+    <g id="fruit">
+      <path fill="#23181c" d="M0 5h2V3h4V1h5v1h4v2h3v8H0z"/>
+      <use href="#apple" x="3" y="3"/><use href="#apple" x="7" y="1"/>
+      <use href="#apple" x="11" y="3"/><use href="#apple" x="1" y="5"/>
+      <use href="#apple" x="6" y="4"/><use href="#apple" x="12" y="5"/>
+      <path fill="#5b3026" d="M1 8h16v4H1z"/>
+      <path fill="#a45831" d="M1 8h16v2H1zM1 11h16v1H1z"/>
+      <path fill="#e7ad62" d="M1 8h13v1H1zM2 9h2v3H2zM14 9h2v3h-2z"/>
+    </g>
+    <g id="clasp">
+      <path fill="#351d32" d="M2 0h5v1h1v2h1v4H8v1H7v1H2V8H1V7H0V3h1V1h1z"/>
+      <path fill="#ffca63" d="M3 1h3v1h1v1h1v3H7v1H6v1H3V7H2V6H1V3h1V2h1z"/>
+      <path fill="#3883ac" d="M3 2h3v1h1v3H6v1H3V6H2V3h1z"/>
+      <path fill="#8ffaff" d="M3 3h3v1H5v1H3z"/>
+      <path fill="#fffddb" d="M3 3h2v1H3z"/>
+    </g>
+  </defs>
+  <g transform="translate(0 52)">
+    <path fill="#17151c" d="M0 0h33v5h3v7H0V9h3V6H0z"/>
+    <path fill="#724333" d="M1 1h31v4H1zM4 6h31v3H4zM1 10h31v2H1z"/>
+    <path fill="#b87843" d="M1 1h31v1H1zM4 6h31v1H4zM1 10h31v1H1z"/>
+    <path fill="#9e683d" d="M1 1h4v4H1zM4 6h4v3H4zM1 10h4v2H1zM13 3h7v1h-7zM20 7h3v1h-3z"/>
+    <path fill="#f5ce85" d="M1 1h3v1H1zM4 6h3v1H4zM1 10h3v1H1z"/>
+    <path fill="#dc9e5e" d="M2 2h2v1H2zM5 7h2v1H5zM2 11h2v1H2z"/>
+    <path fill="#311f21" d="M9 1h4v11H9zM25 1h4v11h-4z"/>
+    <path fill="#6a583b" d="M10 1h2v11h-2zM26 1h2v11h-2z"/>
+    <path fill="#ae8952" d="M10 1h1v11h-1zM26 1h1v11h-1z"/>
+    <path fill="#eac881" d="M10 1h1v1h-1zM10 6h1v1h-1zM26 1h1v1h-1zM26 6h1v1h-1z"/>
+    <use href="#timber" x="36"/>
+  </g>
+  <g transform="translate(54 52)">
+    <use href="#rocks"/><use href="#rocks" x="18"/>
+    <use href="#block" x="11" y="2"/><use href="#block" x="12" y="5"/>
+    <use href="#rocks" x="36"/>
+  </g>
+  <g transform="translate(0 66)">
+    <path fill="#24191d" d="M0 12V6h2V4h3V3H4V0h9v3h-1v1h3v2h2v2h2v4z"/>
+    <path fill="#af7643" d="M5 1h7v1h-2v3h4v2h2v2h2v3H1V7h2V5h3V2H5z"/>
+    <path fill="#e2b669" d="M5 1h4v2H7V2H5zM6 4h4v2h2v2h1v4H1V8h2V6h3z"/>
+    <path fill="#ffe2a1" d="M6 5h2v1H6v1H5v2H3v2H2V8h1V7h1V6h2z"/>
+    <path fill="#673b2b" d="M5 3h7v1H5zM8 8h1v2h-1zM7 10h3v2H7z"/>
+    <use href="#fruit" x="18"/><use href="#fruit" x="36"/>
+  </g>
+  <g transform="translate(54 66)">
+    <path fill="#17121f" d="M0 3h2V1h3V0h26v1h3v2h2v9H0zM36 3h2V1h2V0h10v1h2v2h2v9H36z"/>
+    <path fill="#643553" d="M1 4h2V2h30v2h2v7H1zM37 4h2V2h12v2h2v7H37z"/>
+    <path fill="#9d586c" d="M3 2h29v2H3zM39 2h11v2H39z"/>
+    <path fill="#bc7336" d="M2 4h3v7H2zM30 3h3v8h-3zM1 6h34v2H1zM38 4h2v7h-2zM50 3h2v8h-2zM37 6h16v2H37z"/>
+    <path fill="#ffda7c" d="M5 1h26v1H5zM3 2h2v2H3zM30 2h2v3h-2zM1 6h33v1H1zM3 8h1v2H3zM30 8h1v2h-1zM40 1h10v1H40zM39 2h1v3h-1zM50 3h1v2h-1zM37 6h16v1H37z"/>
+    <use href="#clasp" x="13" y="1"/><use href="#clasp" x="40" y="1"/>
+  </g>
 </svg>

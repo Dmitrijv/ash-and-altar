@@ -12,7 +12,7 @@ enum {
 	STRIDE = 26, REST = 27, FEATHER = 28,
 	SUSTAINABLE_LIVING = 29, FARMING = 30, FISHING = 31, BOATBUILDING = 32,
 	TOOLCRAFT = 33, MILLING = 34, QUARRYING = 35,
-	STOREKEEPING = 36, GREEN_THUMB = 37,
+	STOREKEEPING = 36, GREEN_THUMB = 37, CARTWRIGHT = 38,
 }
 
 # The two regional harvest slots share costs, times and prerequisites.
@@ -80,6 +80,10 @@ const NODES = {
 	MILLING: {
 		"name": "Milling", "needs": [TOOLCRAFT], "seconds": 150, "cost": {"wood": 3},
 		"bonus": 20, "text": "Build Lumber Mills. Timber delivered there yields {bonus}% more.",
+	},
+	CARTWRIGHT: {
+		"name": "Cartwright", "needs": [MILLING], "seconds": 150, "cost": {"wood": 4},
+		"text": "Build carts from timber in Work. Each Storage needs one cart.",
 	},
 	QUARRYING: {
 		"name": "Quarrying", "needs": [TOOLCRAFT], "seconds": 150, "cost": {"wood": 3},

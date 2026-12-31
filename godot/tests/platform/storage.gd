@@ -298,7 +298,7 @@ static func _expedition(saves: Saves, errors: Array[String]) -> void:
 	var stock: Dictionary = s.stock.duplicate()
 	for tick in 720:
 		Rules.step(s)
-	if not Rules.perch_available(s) or s.stock.wood != stock.wood + 11 or s.stock.stone != stock.stone + 4:
+	if not Rules.perch_available(s) or s.stock.wood != stock.wood + 8 or s.stock.stone != stock.stone + 4 or s.stock.cart != 1:
 		errors.append("Reload did not deliver the plans and supplies")
 		return
 	tower = s.buildings[1]

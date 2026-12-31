@@ -22,6 +22,7 @@ func _initialize() -> void:
 		"altars": preload("res://tests/sim/altars.gd").run,
 		"trades": preload("res://tests/sim/trades.gd").run,
 		"cart": preload("res://tests/sim/cart.gd").run,
+		"depot": preload("res://tests/sim/depot.gd").run,
 		"posts": preload("res://tests/sim/posts.gd").run,
 		"hunting": preload("res://tests/sim/hunting.gd").run,
 		"boar": preload("res://tests/sim/boar.gd").run,

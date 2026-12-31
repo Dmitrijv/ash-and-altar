@@ -6,7 +6,7 @@ const Feed = preload("res://ui/feed.gd")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const SIDE_SCALE := 0.825
 const MID := Vector2(640, 360)
-const STOCK := ["wood", "stone", "food", "relic"]
+const STOCK := ["wood", "stone", "food", "relic", "cart"]
 const EDGE := 16
 const BAR_HEIGHT := 48
 const GATHER_BAR_DELAY := 0.15
@@ -64,8 +64,6 @@ static func side_items(s: Dictionary) -> Dictionary:
 			var count: int = s.hearth.saplings.get(kind, 0)
 			if count > 0:
 				items[kind] = str(count)
-	if Rules.perch_available(s):
-		items.cart = "1"
 	return items
 
 
@@ -299,7 +297,7 @@ static func clock(c: Paint, s: Dictionary) -> void:
 static func placement(c: Paint, s: Dictionary) -> void:
 	var kind: String = c.ui.cursor.kind
 	var repeat: bool = kind in Rules.FORTIFICATIONS
-	var issue := c.ui.error_text if c.ui.error_time else Rules.site_error(s, c.ui.cursor)
+	var issue := c.ui.error_text if c.ui.error_time else Rules.site_error(s, c.ui.cursor, kind, c.ui.storage_plan)
 	var label: String = Rules.PLANTS[kind].name if kind in Rules.PLANTS else Rules.BUILDINGS[kind].name
 	if not c.ui.error_time:
 		if c.ui.free_build:
@@ -313,6 +311,8 @@ static func placement(c: Paint, s: Dictionary) -> void:
 				issue = Rules.missing(s, Rules.build_cost(kind, c.ui.free_build))
 		elif kind == "campfire":
 			label += "  ·  Up to %d tiles past the green line  ·  Gold shows new ground" % (Rules.CAMPFIRE_MARGIN / Rules.TILE)
+		elif kind == "storage":
+			label += "  ·  Gather within %d tiles  ·  Escort carts on long routes" % (Rules.Depot.RADIUS / Rules.TILE)
 		elif kind == "rune_tower":
 			label += "  ·  Night sight  %d  ·  Spell range  %d" % [Rules.sight_radius(s, c.ui.cursor), Rules.post_radius(s, "priest", kind)]
 		elif kind in Rules.ARCHER_TOWERS or kind == "hunting_hut":

@@ -90,6 +90,8 @@ static func nearby(s: Dictionary) -> Dictionary:
 		label = "Sun Forge  ·  Tools and carts +%d%%" % Rules.forge_bonus(s.map, target)
 	elif target.kind == "cart":
 		label = Rules.Cart.LOADS[target.id].name
+	elif target.kind == "storage":
+		label = "Storage  ·  " + storage_status(s, target)
 	elif target.kind in ["mill", "woodcutter_hut"]:
 		label = Rules.BUILDINGS[target.kind].name + "  ·  Chop nearby timber"
 		if target.kind == "woodcutter_hut" and target.amount:
@@ -114,6 +116,16 @@ static func nearby(s: Dictionary) -> Dictionary:
 	return {"target": target, "label": label}
 
 
+static func storage_status(s: Dictionary, depot: Dictionary) -> String:
+	if Rules.Depot.crew(s, depot).size() < 2:
+		return "Needs crew"
+	if depot.has("cart"):
+		if not depot.cart.has("dropoff"):
+			return "Cart returning"
+		return "Cart to hearth" if not depot.cart.dropoff else "Cart to campfire"
+	return "%d / %d loads" % [depot.loads.size(), Rules.Depot.LOADS]
+
+
 static func _gather_label(s: Dictionary, node: Dictionary) -> String:
 	var person: Variant = Rules.worker(s, node)
 	if person:
@@ -126,6 +138,8 @@ static func _gather_label(s: Dictionary, node: Dictionary) -> String:
 	if node.kind in Rules.SALVAGE and not node.amount:
 		return Rules.RESOURCES[node.kind].name + "  ·  Wait for the next gale"
 	var label := resource_action(node.kind)
+	if Rules.Depot.local_workers(s, node):
+		label += " for Storage"
 	if node.kind in Rules.PLANTS or node.kind in Rules.SALVAGE:
 		label += "  ·  %d %s" % [node.amount, Rules.RESOURCES[Rules.cargo_kind(node.kind)].name.to_lower()]
 	return label
@@ -247,7 +261,7 @@ static func construction(s: Dictionary, defenses := false, free_build := false) 
 	var sections := DEFENSES if defenses else {
 		"Food": ["farm", "windmill", "fishery", "hunting_hut"],
 		"Military": ["tower", "barracks", "archery", "chapel"],
-		"Settlement": ["house", "campfire", "tavern"],
+		"Settlement": ["house", "campfire", "tavern", "storage"],
 		"Industry": ["woodcutter_hut", "mill", "quarry"] + ([hero.building] if hero.has("building") else []),
 		"Faith": ["shrine", hero.altar] + Rules.COMMON_ALTARS,
 	}
@@ -265,9 +279,7 @@ static func construction(s: Dictionary, defenses := false, free_build := false) 
 static func _building(s: Dictionary, kind: String, section: String, prey: String, free_build: bool) -> Dictionary:
 	var definition: Dictionary = Rules.BUILDINGS[kind]
 	var cost := Rules.build_cost(kind, free_build)
-	var issue := Rules.locked(s, kind)
-	if issue.is_empty():
-		issue = Rules.missing(s, cost)
+	var issue := Rules.build_error(s, kind, free_build)
 	var detail: String = definition.text
 	if definition.has("health"):
 		detail = "%d health. " % definition.health + detail
@@ -278,6 +290,7 @@ static func _building(s: Dictionary, kind: String, section: String, prey: String
 		"rune_tower": detail = detail % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]
 		"hunting_hut": detail = detail % ("lizards, rams and fallen crabs" if Rules.is_ashlands(s.map) else prey)
 		"campfire": detail = detail % (Rules.BUILD_RADII.campfire / Rules.TILE)
+		"storage": detail = detail % (Rules.Depot.RADIUS / Rules.TILE)
 		"forge":
 			detail = detail % Rules.FORGE_BONUS
 			if Rules.is_ashlands(s.map):
@@ -411,10 +424,15 @@ static func work(s: Dictionary) -> Array:
 		var issue := ""
 		if not target:
 			issue = unavailable
-		elif not idle:
+		elif not idle and not Rules.Depot.local_workers(s, target):
 			issue = "No idle settlers"
 		result.append(row(title, "assign", {
 			"kind": kind, "target": target, "detail": detail, "issue": issue
+		}))
+	if Rules.Tech.CARTWRIGHT in s.tech:
+		result.append(row("Build a cart", "make_cart", {
+			"kind": "cart", "detail": "Add one cart to stock. Use it to build Storage beyond the fires.",
+			"cost": Rules.Cart.COST, "issue": Rules.missing(s, Rules.Cart.COST)
 		}))
 	var site := {}
 	for kind: String in Rules.TROOPS:
@@ -459,6 +477,7 @@ static func roster(s: Dictionary) -> Array:
 				"fishery": role = "Fisherman" if person.job == job.id or person.has("fishery") else "Fish  ·  +%d food" % person.load
 				"ashroot": role = "Digging Ashroot" if person.has("dig") else "Ashroot shoots"
 				"cart": role = Rules.Cart.LOADS[job.id].name
+				"storage": role = "Storage crew"
 				"quarry": role = "Quarry  ·  %d stone left" % job.amount
 				"woodcutter_hut": role = "%d timber to hearth" % person.load
 				"wood":
@@ -469,7 +488,17 @@ static func roster(s: Dictionary) -> Array:
 						role = "Timber to hut"
 				_: role = Rules.RESOURCES[job.kind].name
 		var issue := ""
-		if job and job.kind == "cart" and job.id in Rules.Cart.OUTBOUND:
+		if person.has("storage") and not s.sites.has(person.job):
+			var depot := Rules.Depot.station(s, person)
+			if depot.has("cart"):
+				role = storage_status(s, depot)
+				if Rules.Depot.crew(s, depot).size() == 2:
+					issue = "Wait for the cart to return"
+			elif person.carrying:
+				issue = "Delivering to Storage"
+			elif job.kind != "storage":
+				role += " for Storage"
+		elif job and job.kind == "cart" and job.id in Rules.Cart.OUTBOUND:
 			role += " · To lighthouse" if job.has("trail") else " · Loading"
 		elif job and job.kind == "cart" and job.has("trail"):
 			issue = "Pushing cart home" if person.id == job.pusher else "Pulling cart home"
@@ -625,7 +654,7 @@ static func gather_choices(s: Dictionary, node: Dictionary) -> Array:
 		if node.kind == "ashroot":
 			action = "Pick shoots"
 		choices.append(row(action, "assign", {
-			"target": node, "issue": "" if Rules.idle(s) else "No idle settlers"
+			"target": node, "issue": "" if Rules.candidates(s, node) else "No idle settlers"
 		}))
 		if node.kind == "ashroot":
 			choices[0].value = "%d food" % node.amount
@@ -757,6 +786,13 @@ static func menu(ui: RefCounted) -> Array:
 		"plant": return gather_choices(s, ui.plant)
 		"resource": return gather_choices(s, ui.resource)
 		"quarry": return gather_choices(s, ui.quarry)
+		"storage":
+			var choices := []
+			if Rules.Depot.crew(s, ui.depot).size() < 2:
+				choices.append(row("Staff Storage", "staff_storage", {"issue": Rules.Depot.staff_error(s, ui.depot)}))
+			else:
+				choices.append(row("Send cart now", "send_storage", {"issue": Rules.send_error(s, ui.depot)}))
+			return choices + [row("Leave", "")]
 		"farm": return farm_choices(s, ui.farm)
 		"visitor":
 			var visitor: Dictionary = ui.guests[ui.tab]

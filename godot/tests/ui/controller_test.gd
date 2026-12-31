@@ -98,9 +98,13 @@ static func hud(errors: Array) -> void:
 	ui.action("accept")
 	ui.options.hints = false
 	var s := ui.game
-	s.stock = {"wood": 9, "stone": 0, "food": 0.5, "relic": 2}
+	s.stock = {"wood": 9, "stone": 0, "food": 0.5, "relic": 2, "cart": 0}
 	if Hud.stock(s) != ["wood", "relic"]:
 		errors.append("Only spendable stock belongs in the resource column")
+	s.stock.cart = 3
+	if Hud.side_items(s) != {"wood": "9", "relic": "2", "cart": "3"}:
+		errors.append("Count spare carts with the other nonzero resources")
+	s.stock.cart = 0
 	var canvas := Paint.new()
 	canvas.ui = ui
 	var feed := Feed.new()
@@ -815,7 +819,7 @@ static func cantor(errors: Array) -> void:
 			errors.append("Select the Cantor with keyboard or gamepad")
 			return
 		actions(ui, ["accept", "council", "left", "accept", "build"])
-		var initial := ["tower", "barracks", "archery", "chapel", "house", "campfire", "shrine"] + Rules.COMMON_ALTARS
+		var initial := ["tower", "barracks", "archery", "chapel", "house", "campfire", "storage", "shrine"] + Rules.COMMON_ALTARS
 		if ui.panel != "build" or ui.rows.map(func(row): return row.kind) != initial:
 			errors.append("Only starter buildings should appear while Call to arms is in progress")
 			return

@@ -71,7 +71,7 @@ static func _catalog() -> String:
 	for hero: String in Rules.HEROES:
 		var s := Rules.create_game(42, hero)
 		Rules.build(s, "fire", s.hero)
-		s.stock = {"food": 500.0, "stone": 500, "wood": 500, "relic": 10}
+		s.stock = {"food": 500.0, "stone": 500, "wood": 500, "relic": 10, "cart": 0}
 		for id: int in Tech.NODES:
 			var data := Rules.tech_data(s, id)
 			if not data.name or not data.text or not data.cost or Rules.research(s, id):
@@ -206,7 +206,7 @@ static func _troops() -> String:
 static func _training_limits() -> String:
 	for role: String in ["guard", "archer"]:
 		var s := Rules.create_game(42)
-		s.stock = {"food": 60.0, "stone": 40, "wood": 40, "relic": 0}
+		s.stock = {"food": 60.0, "stone": 40, "wood": 40, "relic": 0, "cart": 0}
 		Rules.build(s, "fire", s.hero)
 		var kind := "barracks" if role == "guard" else "archery"
 		if Fixtures.build(s, kind, Rules.suggested_site(s, kind)):

@@ -11,7 +11,7 @@ const Test = preload("res://tests/ui/controller_test.gd")
 
 static func run() -> Array[String]:
 	var errors: Array[String] = []
-	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _salt_coast, _travel, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _perch, _merchant, _hero_skills]:
+	for check in [_construction, _fortifications, _stone_tower, _rune_tower, _people, _research, _industry, _windmill, _fishery, _ashlands, _salt_coast, _travel, _chapel, _tower, _deck, _hunting_hut, _campfire, _cart, _depot, _perch, _merchant, _hero_skills]:
 		var issue: String = check.call()
 		if issue:
 			errors.append("%s: %s" % [check.get_method(), issue])
@@ -814,6 +814,56 @@ static func _cart() -> String:
 	Test.actions(ui, ["accept", "build", "accept"])
 	if ui.panel != "cart" or ui.rows[0].name != "Send two settlers" or ui.error_text != "Need two idle settlers":
 		return "failed to explain the missing crew"
+	return ""
+
+
+static func _depot() -> String:
+	var ui := Controller.new(Test.Memory.new())
+	var input := Controls.new(ui)
+	ui.start_fresh("warden", 471064, "valley", Rules.SMALL_MAP)
+	var s := ui.game
+	s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.MILLING]
+	s.people.resize(2)
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_A, JOY_BUTTON_DPAD_RIGHT])
+	if not ui.on_research_tab() or ui.rows[ui.index].tech != Rules.Tech.CARTWRIGHT:
+		return "Cartwright should be right of Milling"
+	_pad(input, [JOY_BUTTON_A])
+	s.hearth.research.remaining = Rules.STEP
+	Rules.advance_research(s)
+	Test._tap(input, KEY_C)
+	ui.focus(ui.rows.find_custom(func(row): return row.action == "make_cart"))
+	Test._tap(input, KEY_ENTER)
+	if ui.panel or s.stock.cart != 1:
+		return "craft a cart from Work with the keyboard"
+	s.hero.x = s.hearth.x + 16 * Rules.TILE
+	s.hero.y = s.hearth.y
+	_pad(input, [JOY_BUTTON_X, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_A])
+	if ui.panel != "place" or ui.cursor.kind != "storage" or Rules.distance(ui.cursor, s.hero):
+		return "preview Storage near a remote hero"
+	_pad(input, [JOY_BUTTON_DPAD_RIGHT])
+	if ui.cursor.x != s.hero.x + Rules.TILE:
+		return "the hearth radius blocked the directional cursor"
+	_pad(input, [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_A])
+	if ui.panel or s.stock.cart or Rules.idle(s) or s.sites.size() != 1:
+		return "spend one cart and reserve two builders"
+	Fixtures.finish(s)
+	var stone := preload("res://tests/sim/depot.gd")._resource(s, 19, "stone", 2)
+	s.hero.x = stone.x
+	ui.open("resource", stone)
+	if not ui.candidate().has("storage") or ui.rows[0].issue:
+		return "allow a local order with no idle settlers"
+	var first := ui.candidate()
+	_pad(input, [JOY_BUTTON_X, JOY_BUTTON_A])
+	if ui.panel or not Rules.worker(s, stone) or Rules.worker(s, stone) == first:
+		return "cycle between posted workers"
+	_pad(input, [JOY_BUTTON_A])
+	if Rules.worker(s, stone) or Rules.idle(s):
+		return "recall should return the worker to Storage"
+	Rules.release(s, first)
+	s.hero.x = s.buildings.back().x
+	_pad(input, [JOY_BUTTON_A, JOY_BUTTON_A])
+	if ui.panel or Rules.idle(s) or Rules.Depot.crew(s, s.buildings.back()).size() != 2:
+		return "replace a missing crew member at Storage"
 	return ""
 
 

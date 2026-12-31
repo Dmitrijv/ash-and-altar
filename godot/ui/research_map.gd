@@ -7,7 +7,7 @@ const PITCH = 320
 const ROW = 72
 const MARGIN = 8
 const FOCUS_RANGE = floori((VIEW.size.y - SIZE.y) / (2 * ROW))
-const EXTENT = Vector2(5 * PITCH, 17.5 * ROW + 2 * MARGIN)
+const EXTENT = Vector2(5 * PITCH, 19 * ROW + 2 * MARGIN)
 const COLORS = {
 	"Harvest": Color("91df93"), "Labor": Color("55d6ca"), "Settlement": Color("f5bd68"),
 	"Watch": Color("75baff"), "Warfare": Color("ff796d"), "Faith": Color("cda0ff"),
@@ -59,9 +59,10 @@ const NODES = {
 	Tech.OFFERINGS: {"column": 3, "row": 16, "branch": "Faith", "icon": 20},
 	Tech.VESPERS: {"column": 4, "row": 15.5, "branch": "Faith", "icon": 21},
 
-	Tech.TOOLCRAFT: {"column": 0, "row": 12, "aim": 15.5, "branch": "Industry", "icon": 0, "industry": true},
-	Tech.MILLING: {"column": 1, "row": 15.5, "branch": "Industry", "icon": 1, "industry": true},
-	Tech.QUARRYING: {"column": 1, "row": 16.5, "branch": "Industry", "icon": 2, "industry": true},
+	Tech.TOOLCRAFT: {"column": 0, "row": 12, "aim": 17, "branch": "Industry", "icon": 0, "industry": true},
+	Tech.MILLING: {"column": 1, "row": 17, "branch": "Industry", "icon": 1, "industry": true},
+	Tech.CARTWRIGHT: {"column": 2, "row": 17, "branch": "Industry", "icon": 3, "industry": true},
+	Tech.QUARRYING: {"column": 1, "row": 18, "branch": "Industry", "icon": 2, "industry": true},
 }
 
 # The painted sheet has uneven cells. Inset each crop to prevent bleeding.

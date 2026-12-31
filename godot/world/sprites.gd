@@ -452,6 +452,9 @@ static func draw_building(canvas: CanvasItem, building: Dictionary, time: float,
 	if kind == "windmill":
 		Fields.draw_windmill(canvas, run, building, pos, time, opacity)
 		return
+	if kind == "storage":
+		Carts.Storage.draw(canvas, pos, building, opacity)
+		return
 	if kind in Rules.FORTIFICATIONS or kind in Rules.TOWERS:
 		if not tiles:
 			tiles = structure_tiles(run)
@@ -672,15 +675,19 @@ func draw_actor(canvas: CanvasItem, actor: Dictionary, origin: Vector2, time: fl
 	if kind == "guard" and Rules.boosted_confidence(run, actor):
 		_confidence_chevron(canvas, pos)
 
-	if actor.get("job") in Rules.Cart.LOADS and run.map.carts[actor.job].has("trail"):
-		var cart: Dictionary = run.map.carts[actor.job]
+	var cart := {}
+	if actor.get("job") in Rules.Cart.LOADS:
+		cart = run.map.carts[actor.job]
+	elif actor.has("storage"):
+		cart = Rules.Depot.station(run, actor).get("cart", {})
+	if cart.has("trail"):
 		var step := Carts.stride(actor, run.elapsed)
 		var haulers: Texture2D = _flashes[Carts.HAULERS] if actor.hit > 0 else Carts.HAULERS
 		Carts.hauler(canvas, pos - origin, actor, cart, step, sheet, sheet_region(row, 2 + step), haulers)
 		canvas.draw_set_transform(-origin)
 		return
 
-	if run.sites.has(actor.get("job")) and actor.work > 0:
+	if run.sites.has(actor.get("job")) and not cart and actor.work > 0:
 		_draw_builder(canvas, pos - origin, actor, sheet, row)
 		canvas.draw_set_transform(-origin)
 		return

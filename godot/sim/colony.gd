@@ -1,6 +1,7 @@
 extends "res://sim/state.gd"
 
 const Cart = preload("res://sim/cart.gd")
+const Depot = preload("res://sim/depot.gd")
 const Fishing = preload("res://sim/fishing.gd")
 const Hunting = preload("res://sim/hunting.gd")
 const Tavern = preload("res://sim/tavern.gd")
@@ -75,6 +76,18 @@ static func _pay(s: Dictionary, cost: Dictionary) -> void:
 		s.stock[kind] -= cost[kind]
 
 
+static func make_cart(s: Dictionary) -> String:
+	if not s.hearth or Tech.CARTWRIGHT not in s.tech:
+		return "Research Cartwright"
+	var issue := missing(s, Cart.COST)
+	if issue:
+		return issue
+	_pay(s, Cart.COST)
+	s.stock.cart += 1
+	announce(s, "Cart built  ·  +1 cart", "build")
+	return ""
+
+
 static func research_lock(s: Dictionary, kind: String) -> String:
 	if kind in ["farm", "windmill", "tavern"] and Tech.FARMING not in s.tech:
 		return "Research Farming"
@@ -120,7 +133,7 @@ static func locked(s: Dictionary, kind: String) -> String:
 static func site_half_size(kind: String) -> int:
 	if kind in POST_SLOTS or kind in ALTARS or kind in PLANTS or kind in FORTIFICATIONS:
 		return TILE >> 1
-	return TILE >> 1 if kind in ["fishery", "mill", "quarry", "lighthouse"] else TILE
+	return TILE >> 1 if kind in ["fishery", "mill", "quarry", "lighthouse", "storage"] else TILE
 
 
 static func site_rect(pos: Dictionary, kind: String = "") -> Rect2:
@@ -207,11 +220,14 @@ class SitePlan:
 	var area := {}
 	var occupied := {}
 	var worked := {}
+	var routes := PackedInt32Array()
 
 
 static func site_plan(s: Dictionary, kind: String) -> SitePlan:
 	var plan := SitePlan.new()
-	if kind != "quarry":
+	if kind == "storage":
+		plan.routes = _paths(s.map, _index(s.map, s.hearth.x, s.hearth.y))
+	elif kind != "quarry":
 		plan.area = build_area(s.map, s.buildings, kind)
 	# Translate the candidate's footprint from tile (0, 0). Touching edges are legal,
 	# so only integer offsets strictly between the two opposing edges overlap.
@@ -234,13 +250,13 @@ static func ground_error(s: Dictionary, pos: Dictionary, kind: String, plan: Sit
 	var centered: bool = center(pos.x) == pos.x and center(pos.y) == pos.y
 	if not centered:
 		plan = null
-	if s.hearth and kind != "quarry":
+	if s.hearth and kind not in ["quarry", "storage"]:
 		if (not plan or point not in plan.area) and not in_build_range(s.buildings, pos, kind):
 			return "Outside build area"
 		if kind == "mill" and (not plan or point + Vector2i.RIGHT * TILE not in plan.area):
 			if not in_build_range(s.buildings, {"x": pos.x + TILE, "y": pos.y}):
 				return "Outside build area"
-	if not centered and (kind in FORTIFICATIONS or kind in ["mill", "quarry", "campfire"]):
+	if not centered and (kind in FORTIFICATIONS or kind in ["mill", "quarry", "campfire", "storage"]):
 		return "Choose a tile"
 	var base := site_rect(pos, kind)
 	if s.has("beacon") and kind != "lighthouse" and base.intersects(site_rect(beacon_position(s))):
@@ -319,6 +335,10 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "", plan: 
 		return issue
 	if kind in BRIDGES and not _bridge_bank(s, pos, s.hearth, true):
 		return "Start at the bank or extend a bridge"
+	if kind == "storage":
+		var reachable := plan.routes[_index(s.map, pos.x, pos.y)] >= 0 if plan else _trip_length(s.map, s.hearth, pos) < INF
+		if not reachable:
+			return "No cart route from the hearth"
 	var base := site_rect(pos, kind)
 	for cart in s.map.get("carts", {}).values():
 		if cart.amount and base.grow(6).has_point(Vector2(cart.x, cart.y)):
@@ -335,9 +355,15 @@ static func site_error(s: Dictionary, pos: Dictionary, kind: String = "", plan: 
 	return ""
 
 
-static func suggested_site(s: Dictionary, kind: String = "") -> Dictionary:
+static func suggested_site(s: Dictionary, kind: String = "", plan: SitePlan = null) -> Dictionary:
 	var fire: Dictionary = s.hearth
-	var plan := site_plan(s, kind)
+	if not plan:
+		plan = site_plan(s, kind)
+	if kind == "storage":
+		var accepts := func(x: float, y: float) -> bool:
+			return not site_error(s, {"x": x, "y": y}, kind, plan)
+		var site := landmark_site(s.map, s.hero, accepts)
+		return site if site else {"x": fire.x, "y": fire.y}
 	if kind == "quarry":
 		# Search by walking distance. Some valleys have no cliffs within the settlement.
 		var accepts := func(x: float, y: float) -> bool:
@@ -438,7 +464,7 @@ static func lose_harvest(s: Dictionary, node: Dictionary) -> void:
 	node.amount = 0
 	var person: Variant = worker(s, node)
 	if person and not person.carrying:
-		person.job = null
+		person.job = person.get("storage")
 		person.work = 0.0
 		person.erase("dig")
 
@@ -497,11 +523,20 @@ static func build_seconds(kind: String) -> int:
 		return 30
 	if kind in FORTIFICATIONS:
 		return 3 if kind in GATES else 2
-	return 6 if kind == "farm" or (site_half_size(kind) < TILE and kind != "mill") else 10
+	return 6 if kind == "farm" or (site_half_size(kind) < TILE and kind not in ["mill", "storage"]) else 10
 
 
 static func build_cost(kind: String, free_build: bool) -> Dictionary:
 	return {} if free_build else BUILDINGS[kind].cost
+
+
+static func build_error(s: Dictionary, kind: String, free_build: bool) -> String:
+	var issue := locked(s, kind)
+	if not issue:
+		issue = missing(s, build_cost(kind, free_build))
+	if not issue and kind == "storage" and not free_build and idle(s).size() < 2:
+		return "Need two idle settlers"
+	return issue
 
 
 static func build(s: Dictionary, kind: String, pos: Dictionary, free_build := false) -> String:
@@ -513,15 +548,12 @@ static func build(s: Dictionary, kind: String, pos: Dictionary, free_build := fa
 		return "Hearth already lit"
 	if not s.hearth and kind != "fire":
 		return "Light your hearth first"
-	var cost := build_cost(kind, free_build)
-	var issue := locked(s, kind)
-	if not issue:
-		issue = missing(s, cost)
+	var issue := build_error(s, kind, free_build)
 	if not issue:
 		issue = site_error(s, pos, kind)
 	if issue:
 		return issue
-	_pay(s, cost)
+	_pay(s, build_cost(kind, free_build))
 	if kind == "fire":
 		_finish_building(s, kind, pos)
 		return ""
@@ -535,6 +567,11 @@ static func _start_site(s: Dictionary, kind: String, pos: Dictionary, free_build
 	_clear_stall(s, site)
 	if free_build:
 		_finish_building(s, kind, site)
+		return ""
+
+	if kind == "storage":
+		site.cart = Depot.cart_at(site, s.hearth)
+		Depot.staff(s, site)
 		return ""
 
 	staff_sites(s)
@@ -561,6 +598,10 @@ static func staff_sites(s: Dictionary) -> void:
 static func resume_site(s: Dictionary, site: Dictionary) -> String:
 	if not is_same(s.sites.get(site.id), site) or not site.has("paused"):
 		return "Site unavailable"
+	if site.kind == "storage":
+		var issue := Depot.staff(s, site)
+		if issue:
+			return issue
 	site.erase("paused")
 	staff_sites(s)
 	announce(s, BUILDINGS[site.kind].name + (" resumed" if worker(s, site) else "  ·  Waiting for an idle settler"))
@@ -591,6 +632,10 @@ static func _construct(s: Dictionary, p: Dictionary, site: Dictionary, dt: float
 		if corner == 2 or corner == 3:
 			spot.y = site.y + (15 if base.size.y > TILE else 9)
 
+	if site.kind == "storage" and p.id != worker(s, site).id:
+		spot.x = 2 * site.x - spot.x
+		spot.y = 2 * site.y - spot.y
+		facing = -facing
 	var arrived := walk(s.map, p, spot, 46 * multiplier(s, Tech.BOOTS) * dt, 1)
 	if arrived:
 		p.facing = facing
@@ -607,7 +652,7 @@ static func _construct(s: Dictionary, p: Dictionary, site: Dictionary, dt: float
 static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> void:
 	if kind != "fire":
 		var builder: Variant = worker(s, pos)
-		if builder:
+		if builder and kind != "storage":
 			builder.job = null
 			builder.work = 0.0
 		s.sites.erase(pos.id)
@@ -635,6 +680,13 @@ static func _finish_building(s: Dictionary, kind: String, pos: Dictionary) -> vo
 		b.amount = bonus(s, Tech.QUARRYING)
 	elif kind == "woodcutter_hut":
 		b.amount = 0
+	elif kind == "storage":
+		b.loads = []
+		b.wait = 0.0
+		for p in Depot.crew(s, pos):
+			p.storage = b.id
+			p.job = b.id
+			p.work = 0.0
 	effect(s, "ring", b, b, "#ffdc85", 0.6)
 	if kind == "fire":
 		s.hearth = b
@@ -762,6 +814,12 @@ static func toggle_autocast(s: Dictionary, priest: Dictionary, spell: String) ->
 	return ""
 
 
+static func candidates(s: Dictionary, target: Variant) -> Array:
+	if not target:
+		return idle(s)
+	return Depot.local_workers(s, target) + idle(s)
+
+
 static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig := false) -> String:
 	if not s.hearth:
 		return "Light your hearth first"
@@ -794,13 +852,19 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 		return "Choose a Quarry"
 	if target.kind == "cart":
 		return Cart.dispatch(s, target, person_id)
+	if target.kind == "storage":
+		return "Assign a worker to a nearby resource"
 	if worker(s, target):
 		return "Already staffed"
 	if target.has("ripeAt"):
 		return "Still growing"
 	if target.get("amount", 1) == 0:
 		return "Depleted"
-	var p := idle_person(s, person_id)
+	var p := {}
+	for person in candidates(s, target):
+		if not person_id or person.id == person_id:
+			p = person
+			break
 	if not p:
 		return "Settler unavailable" if person_id else "No idle settlers"
 	p.job = target.id
@@ -813,9 +877,12 @@ static func assign(s: Dictionary, target: Dictionary, person_id: int = 0, dig :=
 
 static func release(s: Dictionary, p: Dictionary) -> String:
 	if s.sites.has(p.job):
-		s.sites[p.job].paused = true
-		p.job = null
-		p.work = 0.0
+		if p.has("storage"):
+			Depot.pause_site(s, s.sites[p.job])
+		else:
+			s.sites[p.job].paused = true
+			p.job = null
+			p.work = 0.0
 		announce(s, "Construction paused  ·  Resume at the site")
 		return ""
 	if p.job in Cart.LOADS:
@@ -830,6 +897,17 @@ static func release(s: Dictionary, p: Dictionary) -> String:
 		return ""
 	if p.carrying:
 		return "Wait for delivery"
+	if p.has("storage"):
+		var depot := Depot.station(s, p)
+		if depot.has("cart") and Depot.crew(s, depot).size() == 2:
+			return "Wait for the cart to return"
+		if p.job != p.storage:
+			p.job = p.storage
+			p.work = 0.0
+			p.erase("dig")
+			announce(s, p.name + " returned to Storage")
+			return ""
+		p.erase("storage")
 	p.erase("dig")
 	if p.has("voyage"):
 		p.recall = true
@@ -1447,6 +1525,8 @@ static func delivery_destination(s: Dictionary, start: Dictionary, cargo: String
 
 
 static func _choose_dropoff(s: Dictionary, p: Dictionary) -> void:
+	if p.has("storage"):
+		return
 	var destination := delivery_destination(s, p, p.carrying)
 	if not is_same(destination, s.hearth):
 		p.dropoff = s.buildings.find(destination)
@@ -1502,6 +1582,8 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 		var speed := 50.0 if p.carrying == "relic" and trade(p) == "relic" else 35.0
 		speed *= multiplier(s, Tech.PACKS)
 		var destination: Dictionary = s.buildings[p.dropoff] if p.has("dropoff") else s.hearth
+		if p.has("storage"):
+			destination = Depot.station(s, p)
 		if not walk(s.map, p, destination, speed * dt, 19):
 			return
 		p.erase("dropoff")
@@ -1510,16 +1592,20 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			var extra: int = destination.get("offcuts", 0) + p.load * bonus(s, Tech.MILLING)
 			p.load += floori(extra / 100.0)
 			destination.offcuts = extra % 100
-		if destination.kind == "woodcutter_hut":
+		if destination.kind == "storage":
+			destination.loads.append({"kind": p.carrying, "amount": p.load})
+			destination.wait = 0.0
+		elif destination.kind == "woodcutter_hut":
 			destination.amount += p.load
 		else:
 			s.stock[p.carrying] += p.load
 			if node.kind != "fishery" and node.kind not in WILDLIFE:
 				post_news(s, RESOURCES[p.carrying].name, p.carrying, p.load)
-		if p.carrying == "food":
+		if p.carrying == "food" and destination.kind != "storage":
 			Tavern.serve(Tavern.find(s), node.kind)
 		s.sounds.append("research" if p.carrying == "relic" else "gather")
-		effect(s, "ring", p, p, "#ffda80")
+		if destination.kind != "storage":
+			effect(s, "ring", p, p, "#ffda80")
 		if node.kind == "fishery":
 			Fishing.delivered(s, p, node)
 		elif node.kind in WILDLIFE:
@@ -1527,9 +1613,9 @@ static func _haul(s: Dictionary, p: Dictionary, node: Dictionary, dt: float) -> 
 			p.job = null
 			post_news(s, Tavern.DISHES[node.kind], "food", p.load)
 		elif node.kind == "woodcutter_hut" or not node.amount:
-			p.job = null
+			p.job = p.get("storage")
 			p.erase("dig")
-			if node.kind == "quarry":
+			if node.kind == "quarry" and not p.has("storage"):
 				announce(s, "Quarry exhausted  ·  " + p.name + " is free")
 		p.carrying = null
 		p.load = 0
@@ -1594,6 +1680,16 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 				_choose_dropoff(s, p)
 		return
 	var target: Dictionary = employed_at(s, p)
+	if p.has("storage"):
+		var depot := Depot.station(s, p)
+		if depot.has("cart"):
+			return
+		if target.kind == "storage" and not target.has("remaining"):
+			Depot.stand_by(s, depot, p, dt)
+			return
+		if target.kind != "storage" and not Depot.can_collect(s, depot, p):
+			p.moving = false
+			return
 	if s.sites.has(p.job):
 		_construct(s, p, target, dt)
 	elif target.kind == "farm":
@@ -1603,6 +1699,47 @@ static func feed_and_work(s: Dictionary, p: Dictionary, dt: float, trips: Dictio
 			Fishing.work(s, p, target, dt)
 	elif target.kind != "cart":
 		_haul(s, p, target, dt)
+
+
+static func send_error(s: Dictionary, depot: Dictionary) -> String:
+	var team := Depot.crew(s, depot)
+	if team.size() < 2:
+		return "Staff Storage first"
+	if depot.has("cart"):
+		return "Cart on the road"
+	if not depot.loads:
+		return "Storage is empty"
+	if team.any(func(p): return p.job != depot.id):
+		return "Finish gathering first"
+	return ""
+
+
+static func send_storage(s: Dictionary, depot: Dictionary) -> String:
+	var issue := send_error(s, depot)
+	if issue:
+		return issue
+	Depot.dispatch(s, depot, delivery_destination(s, depot, "cart"))
+	return ""
+
+
+static func advance_storage(s: Dictionary, depot: Dictionary, dt: float) -> void:
+	if depot.has("paused"):
+		return
+	var team := Depot.crew(s, depot)
+	if team.size() != 2 or not team[0].hp or not team[1].hp:
+		return
+	if depot.has("cart"):
+		Depot.move_cart(s, depot, team, dt, tool_speed(s))
+		return
+	if depot.has("remaining") or not depot.loads:
+		return
+	if team[0].job == depot.id and team[1].job == depot.id:
+		depot.wait += dt
+	else:
+		depot.wait = 0.0
+	if depot.loads.size() >= Depot.LOADS or depot.wait >= Depot.IDLE_WAIT:
+		var fire := delivery_destination(s, depot, "cart")
+		Depot.dispatch(s, depot, fire)
 
 
 static func return_cargo(s: Dictionary, p: Dictionary) -> void:

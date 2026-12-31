@@ -3,6 +3,7 @@ extends RefCounted
 const Paint = preload("res://ui/paint.gd")
 const Rules = preload("res://sim/rules.gd")
 const Menus = preload("res://ui/menus.gd")
+const Hud = preload("res://ui/hud.gd")
 const Tech = Rules.Tech
 const Map = preload("res://ui/research_map.gd")
 const SKY = preload("res://art/research-sky.png")
@@ -194,11 +195,11 @@ static func _header(c: Paint, s: Dictionary) -> void:
 	c.text("%d / %d learned" % [s.tech.size(), Tech.NODES.size()], 656, 24, Paint.BODY, Paint.CREAM, CENTER)
 	c.box(568, 44, 176, 3, Paint.LINE)
 	c.box(568, 44, 176.0 * s.tech.size() / Tech.NODES.size(), 3, LEARNED)
-	var x := 860
-	for kind: String in ["wood", "stone", "food", "relic"]:
+	var x := 846
+	for kind: String in Hud.STOCK:
 		c.icon(kind, x, 30)
 		c.text(str(floori(s.stock[kind])), x + 24, 30, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 56)
-		x += 104
+		x += 84
 
 
 static func _details(c: Paint, row: Dictionary, project: Dictionary) -> void:

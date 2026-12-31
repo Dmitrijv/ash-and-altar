@@ -593,7 +593,7 @@ static func idle(s: Dictionary) -> Array:
 
 static func worker(s: Dictionary, target: Dictionary) -> Variant:
 	for p in s.people:
-		if (p.job == target.id and p.id != target.get("pusher")) or p.get("fishery") == target.id:
+		if ((p.job == target.id or p.get("storage") == target.id) and p.id != target.get("pusher")) or p.get("fishery") == target.id:
 			return p
 	return null
 

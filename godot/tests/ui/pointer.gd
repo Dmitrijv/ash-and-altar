@@ -122,7 +122,7 @@ func _run() -> void:
 		"fortifications": _fortifications, "travelers": _travelers, "tavern": _tavern,
 		"chapel": _chapel, "altars": _altars, "cantor": _cantor, "ashlands": _ashlands,
 		"ash_food": _ash_food, "salt_coast": _salt_coast, "riverlands": _riverlands,
-		"expedition": _expedition,
+		"expedition": _expedition, "depot": _depot,
 	}
 	var args := OS.get_cmdline_user_args()
 	var available := ["core", "zoom"] + scenarios.keys()
@@ -153,7 +153,7 @@ func _run() -> void:
 	_expect(root.size == Vector2i(1280, 720), "first windowed size should exclude the frame")
 	var sizes := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(1280, 960)]
 	if scenarios.has(focus):
-		sizes.resize(1)
+		sizes.resize(2 if focus == "depot" else 1)
 	for dimensions: Vector2i in sizes:
 		root.size = dimensions
 		await process_frame
@@ -535,7 +535,7 @@ func _hud() -> void:
 	ui.options.zoom = 200
 	_key(KEY_E)
 	var s: Dictionary = ui.game
-	s.stock = {"wood": 40, "stone": 19, "food": 10.0, "relic": 1}
+	s.stock = {"wood": 40, "stone": 19, "food": 10.0, "relic": 1, "cart": 0}
 	s.hero.hp = 83
 	for i in Rules.capacity(s) - s.people.size():
 		Rules.add_settler(s, s.hearth)
@@ -1355,6 +1355,130 @@ func _fortifications() -> void:
 	ui.to_title()
 
 
+func _depot() -> void:
+	var ui: RefCounted = app.ui
+	ui.start_fresh("warden", 471064, "valley", Rules.SMALL_MAP)
+	var s: Dictionary = ui.game
+	ui.options.zoom = 100
+	var ratio := root.size.x / 1280.0
+	s.stock.wood = 24
+	s.tech = [Rules.Tech.TOOLCRAFT, Rules.Tech.MILLING]
+	_key(KEY_E)
+	_key(KEY_E)
+	_key(KEY_RIGHT)
+	ui.research_map.advance(1.0)
+	await _capture("cartwright")
+	_click(_research_pos(Rules.Tech.CARTWRIGHT))
+	_expect(s.hearth.has("research"), "select Cartwright after Milling")
+	if failed:
+		return
+	s.hearth.research.remaining = Rules.STEP
+	Rules.advance_research(s)
+	_key(KEY_C)
+	ui.focus(ui.rows.find_custom(func(row): return row.action == "make_cart"))
+	await _capture("cart-work")
+	_click(_target("index", ui.index))
+	_expect(not ui.panel and s.stock.cart == 1, "build a cart from Work")
+	var site := Vector2(s.hearth.x + 16 * Rules.TILE, s.hearth.y)
+	s.hero.x = site.x
+	s.hero.y = site.y + 24
+	await _capture("cart-stock")
+	_key(KEY_B)
+	_key(KEY_DOWN)
+	_key(KEY_LEFT)
+	await _capture("storage-build")
+	_click(_building_pos("storage"))
+	var point: Vector2 = (site - ui.camera) * ui.world_scale() * ratio
+	_hover(point)
+	await _capture("storage-placement")
+	_click(point)
+	_expect(not ui.panel and s.sites.size() == 1 and not Hud.side_items(s).has("cart"), "place remote Storage and spend cart")
+	if failed:
+		return
+	for tick in 360:
+		Rules.step(s)
+	await _capture("storage-outbound")
+	for tick in 900:
+		Rules.step(s)
+		if not s.sites:
+			break
+	_expect(not s.sites and s.buildings.back().kind == "storage", "cart crew completes Storage")
+	if failed:
+		return
+	var depot: Dictionary = s.buildings.back()
+	var tree: Dictionary = Rules.find_work(s, "wood", depot)
+	var timber: int = tree.amount
+	s.hero.x = tree.x
+	s.hero.y = tree.y
+	await _capture("storage-order")
+	_key(KEY_E, 4)
+	if ui.candidate().has("storage") and not Rules.matches_trade(ui.candidate(), "wood"):
+		_key(KEY_B)
+	await _capture("storage-worker")
+	_expect(ui.panel == "resource" and ui.candidate().has("storage") and Rules.matches_trade(ui.candidate(), "wood"), "choose the local woodcutter")
+	if failed:
+		return
+	_click(_target("index", 0))
+	var wood: int = s.stock.wood
+	for tick in 4200:
+		Rules.step(s)
+		if not Rules.worker(s, tree):
+			break
+	_expect(not tree.amount and depot.loads and s.stock.wood == wood, "store timber locally before delivery")
+	if failed:
+		return
+	s.hero.x = depot.x + 13
+	s.hero.y = depot.y + 34
+	for tick in 60:
+		Rules.step(s)
+	await _capture("storage-wide")
+	ui.options.zoom = 200
+	await _capture("storage-close")
+	var timber_loads: Array = depot.loads
+	depot.loads = []
+	for kind in ["wood", "stone", "food", "relic", "wood", "food"]:
+		depot.loads.append({"kind": kind, "amount": 1})
+	await _capture("storage-mixed")
+	depot.loads = timber_loads
+	_key(KEY_E)
+	await _capture("storage-menu")
+	_expect(ui.panel == "storage" and not ui.rows[0].issue, "inspect a partial load")
+	if failed:
+		return
+	s.rng = 1234
+	_click(_target("index", 0))
+	_expect(not ui.panel and depot.has("cart"), "dispatch a partial cart by pointer")
+	for tick in 205:
+		Rules.step(s)
+	await _capture("storage-convoy")
+	_key(KEY_M)
+	await _capture("storage-map")
+	_key(KEY_M)
+	s.hero.x = s.hearth.x + 60
+	s.hero.y = s.hearth.y + 24
+	for tick in 750:
+		Rules.step(s)
+		if not depot.loads:
+			break
+	_expect(not depot.loads and s.stock.wood == wood + timber, "unload the selected tree at the hearth")
+	for tick in 10:
+		Rules.step(s)
+	await _capture("storage-unload")
+	s.hero.x = (depot.x + s.hearth.x) * 0.5
+	for tick in 230:
+		Rules.step(s)
+	await _capture("storage-return")
+	for tick in 750:
+		Rules.step(s)
+		if not depot.has("cart"):
+			break
+	_expect(not depot.has("cart") and s.stock.wood == wood + timber, "return the empty cart to Storage")
+	ui.open("guide")
+	ui.select_tab(1)
+	await _capture("storage-guide")
+	ui.to_title()
+
+
 func _campfire() -> void:
 	var ui: RefCounted = app.ui
 	ui.start_fresh("warden", 471064, "valley", Rules.SMALL_MAP)
@@ -1716,7 +1840,7 @@ func _expedition() -> void:
 		app.frame(0.1)
 		if Rules.perch_available(s):
 			break
-	_expect(Hud.side_items(s).get("cart") == "1", "show the delivered cart until the perch is built")
+	_expect(Hud.side_items(s).get("cart") == "1", "show the delivered cart")
 	await _capture("cart-delivered")
 	_key(KEY_E)
 	_key(KEY_DOWN)
@@ -1727,7 +1851,7 @@ func _expedition() -> void:
 	await _capture("upgrade")
 	_key(KEY_ENTER)
 	_expect(tower.level == 2 and not Rules.perch_available(s), "one second perch")
-	_expect(not Hud.side_items(s).has("cart"), "hide the spent cart")
+	_expect(Hud.side_items(s).get("cart") == "1", "building the perch only spends the plans")
 	await _capture("posted-tower")
 	_key(KEY_E)
 	await _capture("tower-archer")

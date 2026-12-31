@@ -77,6 +77,45 @@ static func run() -> Array[String]:
 			errors.append("Expected two cart frames in " + strip.resource_path)
 	if World.Carts.HAULERS.get_size() != Vector2(320, 288):
 		errors.append("Cart haulers need two body views and three harnesses for four settlers")
+	if World.Carts.Storage.SHEET.get_size() != Sprites.CELL:
+		errors.append("Storage needs one waypost cell")
+	var depot := {"loads": [
+		{"kind": "food", "amount": 1}, {"kind": "stone", "amount": 2}, {"kind": "wood", "amount": 3},
+		{"kind": "relic", "amount": 1}, {"kind": "food", "amount": 1}, {"kind": "stone", "amount": 2},
+	]}
+	var goods := World.Carts.Storage.top_goods(Rules.Depot.totals(depot))
+	if goods != ["stone", "wood"]:
+		errors.append("Use the two largest quantities even when a smaller one took more loads")
+	if World.Carts.Storage.top_goods({"stone": 2, "food": 3, "wood": 2}) != ["food", "stone"]:
+		errors.append("The earlier resource should keep its spot on a tie")
+	var pair := World.Carts.Storage.bed_goods(depot)
+	depot.loads[2].amount = 5
+	if pair != ["wood", "stone"] or World.Carts.Storage.bed_goods(depot) != pair:
+		errors.append("Timber and stone should keep their sides as the platform fills")
+	depot.cart = {"dropoff": 0, "rolled": 0.0}
+	if World.Carts.Storage.cart_visible(depot):
+		errors.append("Goods should stay on the platform until the crew hitches up")
+	depot.cart.trail = []
+	if not World.Carts.Storage.cart_visible(depot):
+		errors.append("The hitched cart should take the load off the platform")
+	depot.cart.erase("trail")
+	depot.cart.rolled = 24.0
+	if not World.Carts.Storage.cart_visible(depot):
+		errors.append("A stranded cart should keep its load on the road")
+	depot.cart = {"rolled": 0.0}
+	if not World.Carts.Storage.cart_visible(depot):
+		errors.append("The empty cart should be visible at the fire")
+	var loads := World.Carts.LOADS.get_image()
+	for kind in ["wood", "stone", "food", "relic"]:
+		for single in [true, false]:
+			var full := World.Carts.Storage.cargo_region(kind, single)
+			var first := World.Carts.Storage.cargo_region(kind, single, 1)
+			var width := 36 if single else 18
+			if full.size != Vector2(width, 12) or first.size.y >= full.size.y:
+				errors.append("Storage needs a low, rising load of " + kind)
+			for region: Rect2 in [first, full]:
+				if loads.get_region(Rect2i(region)).get_used_rect().size.x != width:
+					errors.append("Cargo should fill its share of the bed for " + kind)
 	if Sprites.PERCH.get_size() != Sprites.CELL:
 		errors.append("Watchtower perch must use one building cell")
 	if Sprites.CONSTRUCTION.get_size() != Vector2(256, 216):

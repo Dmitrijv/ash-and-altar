@@ -20,7 +20,7 @@ const THUNDER_INTERVAL = 30
 const RAIN_GROWTH = 1.15
 const GATHER_SCALE = {"wood": 6, "stone": 8}
 const TREE_FALL_TIME := 0.65
-const STARTING_STOCK = {"wood": 12, "stone": 3, "food": 20.0, "relic": 0}
+const STARTING_STOCK = {"wood": 12, "stone": 3, "food": 20.0, "relic": 0, "cart": 0}
 
 const POWER_RADIUS = 128
 const COMMON_ALTAR_RADIUS = 96
@@ -150,6 +150,10 @@ const BUILDINGS = {
 	"campfire": {
 		"name": "Forward Campfire", "cost": {"wood": 4, "stone": 1},
 		"text": "Build within %d tiles of this fire. Workers deliver here. Post a guard and an archer.",
+	},
+	"storage": {
+		"name": "Storage", "cost": {"cart": 1, "wood": 4},
+		"text": "Build beyond the fires. Two settlers gather within %d tiles and cart loads to the nearest fire.",
 	},
 	"wood_wall": {
 		"name": "Wooden Wall", "cost": {"wood": 1}, "health": 40,

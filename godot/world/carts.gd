@@ -1,7 +1,8 @@
 extends RefCounted
 
+const Storage = preload("storage.gd")
 const SHEET := preload("res://art/cart.png")
-const LOADS := preload("res://art/cart-loads.svg")
+const LOADS := Storage.LOADS
 const ENDS := preload("res://art/cart-ends.svg")
 const HAULERS := preload("res://art/cart-haulers.svg")
 const BOAR := preload("res://art/boar.png")
@@ -24,9 +25,9 @@ static func _body(c: CanvasItem, id: String, rolling: bool, tint: Color) -> void
 		c.draw_texture_rect_region(SHEET, Rect2(-PIVOT, CELL), Rect2(frame, CELL), tint)
 	if id == "boar":
 		c.draw_texture_rect_region(BOAR, Rect2(-26, -73, 56, 72), CARCASS, tint)
-	elif id != "cart":
+	elif id not in ["cart", "empty"]:
 		var offset := 0 if id == "provisions" else 64
-		c.draw_texture_rect_region(LOADS, Rect2(-PIVOT, CELL), Rect2(offset, 0, 64, 80), tint)
+		c.draw_texture_rect_region(LOADS, Rect2(-PIVOT, Vector2(64, 50)), Rect2(offset, 0, 64, 50), tint)
 
 
 static func preview(c: CanvasItem, id: String, pos: Vector2) -> void:
@@ -147,7 +148,7 @@ static func _end_view(c: CanvasItem, id: String, dir: Vector2, rolled: float, ti
 		c.draw_texture_rect_region(SHEET, Rect2(-15, -43, 30, 26), Rect2(10, 20, 40, 33), tint)
 	elif id == "boar":
 		c.draw_texture_rect_region(BOAR, Rect2(-26, -64, 52, 60), CARCASS, tint)
-	else:
+	elif id != "empty":
 		c.draw_texture_rect_region(LOADS, Rect2(-15, -43, 30, 26), Rect2(offset + 10, 20, 40, 30), tint)
 	c.draw_texture_rect_region(ENDS, Rect2(-PIVOT, CELL), Rect2(0 if dir.y < 0 else 64, 0, 64, 80), tint)
 	var phase := posmod(floori(-dir.y * rolled), 6)
@@ -160,6 +161,9 @@ static func draw(c: CanvasItem, cart: Dictionary, worker: Variant, origin: Vecto
 	var pos := Vector2(cart.x, cart.y).round() - origin
 	var dir := Vector2.LEFT
 	var cargo: String = "cart" if cart.id == "supplies" else cart.id
+	if cart.has("goods"):
+		cargo = "empty"
+
 	var tint := Color(Color.WHITE, opacity)
 	if worker:
 		dir = heading(cart, worker)
@@ -174,6 +178,10 @@ static func draw(c: CanvasItem, cart: Dictionary, worker: Variant, origin: Vecto
 		_body(c, cargo, worker != null, tint)
 		if worker:
 			_wheel(c, -cart.rolled / 9.0, opacity)
+	if cart.has("goods"):
+		Storage.draw_cargo(c, cart.goods, Storage.END_BED if dir.y else Storage.SIDE_BED, tint)
+		c.draw_set_transform(-origin)
+		return
 	var glint := Color("f5ffc2", opacity * (0.5 + 0.5 * sin(time * 4)))
 	var point := Vector2(-4, -30)
 	c.draw_rect(Rect2(point - Vector2(2, 0), Vector2(5, 1)), glint)
@@ -181,15 +189,15 @@ static func draw(c: CanvasItem, cart: Dictionary, worker: Variant, origin: Vecto
 	c.draw_set_transform(-origin)
 
 
-static func unload(c: CanvasItem, start: Vector2, end: Vector2, progress: float, tint: Color) -> void:
-	for i in 3:
-		var t := clampf(progress * 1.4 - i * 0.2, 0, 1)
+static func unload(c: CanvasItem, start: Vector2, end: Vector2, progress: float, tint: Color, totals: Dictionary) -> void:
+	var goods := Storage.top_goods(totals)
+	var count := goods.size()
+	for i in count:
+		var t := progress * (1.0 + (count - 1) * 0.2) - i * 0.2
 		if t <= 0 or t >= 1:
 			continue
 		var arc := sin(t * PI)
-		var point := start.lerp(end, t) + Vector2((i - 1) * 13 * arc, -15 - 29 * arc)
-		var plank := Rect2(point.round() - Vector2(5, 2), Vector2(11, 4))
-		c.draw_rect(plank.grow(1), Color("28191b", tint.a))
-		c.draw_rect(plank, Color("aa6339", tint.a))
-		c.draw_rect(Rect2(plank.position, Vector2(10, 1)), tint)
-		c.draw_rect(Rect2(plank.position + Vector2(8, 1), Vector2(3, 3)), Color("efad68", tint.a))
+		var point := start.lerp(end, t) + Vector2((i - (count - 1) * 0.5) * 31 * arc, -18 - 29 * arc)
+		var src := Storage.cargo_region(goods[i], false)
+		var at := point.round() - Vector2(src.size.x / 2, src.size.y)
+		c.draw_texture_rect_region(LOADS, Rect2(at, src.size), src, Color(Color.WHITE, tint.a))

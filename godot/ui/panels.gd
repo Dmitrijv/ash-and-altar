@@ -348,7 +348,17 @@ static func modal(c: Paint) -> void:
 			var roles := "One pulls, one pushes"
 			if not send.issue:
 				roles = "%s pulls, %s pushes" % [send.puller.name, send.pusher.name]
-			totals = roles if ui.cart.id == "boar" else "%s  ·  +%d timber from frame" % [roles, Rules.Cart.FRAME_TIMBER]
+			totals = roles if ui.cart.id == "boar" else roles + "  ·  +1 cart"
+		"storage":
+			kind = "storage"
+			title = Rules.BUILDINGS.storage.name
+			var depot := ui.depot
+			body = "%s  ·  %d / 2 crew" % [Menus.storage_status(s, depot), Rules.Depot.crew(s, depot).size()]
+			var goods := Rules.Depot.totals(depot)
+			var labels: Array[String] = []
+			for item: String in goods:
+				labels.append("%d %s" % [goods[item], Rules.RESOURCES[item].name.to_lower()])
+			totals = "  ·  ".join(labels) if labels else "Assign nearby resources to fill the cart."
 		"hunting_hut":
 			kind = "hunting_hut"
 			title = Rules.BUILDINGS[kind].name
@@ -458,6 +468,8 @@ static func modal(c: Paint) -> void:
 			var killed := "foe" if s.kills == 1 else "foes"
 			var lost := "settler" if s.losses == 1 else "settlers"
 			totals = "Day %d   /   %d %s defeated   /   %d %s lost" % [s.day, s.kills, killed, s.losses, lost]
+	if ui.panel in ["resource", "plant", "quarry"] and ui.candidate().has("storage"):
+		totals += "  ·  To Storage"
 	var spacing := 48 if ui.panel == "settings" else 52
 	var header := 80
 	if kind:
@@ -507,7 +519,7 @@ static func modal(c: Paint) -> void:
 	var change := ""
 	if ui.panel == "cart" and ui.rows[ui.index].action == "dispatch":
 		change = "Next pair"
-	elif ui.panel in ["farm", "fishery", "quarry", "plant", "resource"] and ui.candidate() and Rules.idle(s).size() > 1:
+	elif ui.panel in ["farm", "fishery", "quarry", "plant", "resource"] and ui.candidate() and ui.candidates().size() > 1:
 		change = "Next settler"
 	if ui.panel not in ["lost", "won"]:
 		c.hint("back", "Back", 376, foot, true)
@@ -584,7 +596,9 @@ static func construction(c: Paint) -> void:
 	c.text(selected.name, 916, mid - 36, Paint.HEADING, Paint.GOLD, CENTER, 408)
 	var summary := "Free build   ·   Instant"
 	if not ui.free_build:
-		if selected.kind in Rules.PLANTS:
+		if selected.kind == "storage":
+			summary = "2 idle settlers   ·   Bring cart from hearth"
+		elif selected.kind in Rules.PLANTS:
 			summary = "Saplings in store   ·   %d" % s.hearth.saplings[selected.kind]
 		else:
 			var labor := "1 idle settler" if Rules.idle_person(s) else "Waits for a settler"
@@ -692,15 +706,15 @@ static func guide(c: Paint) -> void:
 		],
 		[
 			["Protect the fire", "Lose your hero, hearth or all settlers and the journey ends. Mend the hearth in Work. Rest near it to heal. Leave gates in walls for your people."],
-			["Campfires and Toolcraft", "Dots mark open sites. Campfires take deliveries up to %d tiles past the green line. Idle settlers haul timber from huts to the hearth. Mills add timber. Quarries run dry." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
+			["Campfires and Storage", "Extend campfires %d tiles past the green line. Build Storage anywhere reachable. Assign nearby resources to its two settlers. Escort their cart to the nearest fire." % (Rules.CAMPFIRE_MARGIN / Rules.TILE)],
 			["Chapel priests", "Priests refill mana at the Chapel. Upgrade it in Train troops for more spells and slots. Toggle spells in People. Rune Towers add %d range and cut mana costs by %d%%." % [Rules.RUNE_TOWER_RANGE_BONUS, Rules.RUNE_TOWER_MANA_DISCOUNT]],
 			["Hold a post", "Staffed towers spot raids and migrants. On wood and stone towers, deck crews gain %d range and shield guards from %d%% damage. Rallying everyone leaves posts unguarded." % [Rules.TOWER_RANGE_BONUS, Rules.CONFIDENCE]],
 			["Hold the line", "Dodge out of marked circles. Kill the Herald to slow wolves. Block the King with a guard or hero on Night %d. Lure the boar into a tree to stun it." % Rules.NIGHTS],
-			[explore, "Find the Old Altar to mark it. Open its world map to travel or offer a life for the Night Spire. From Day 2, send two idle settlers to a cart by day."]
+			[explore, "Visit the Old Altar to travel or offer a life for the Night Spire. From Day 2, recover carts with two idle settlers by day. Research Cartwright after Milling to build carts in Work."]
 		],
 		[
 			["Move and interact", "%s moves your hero, build selection, site or research focus. %s confirms. %s goes back. %s and %s change tabs.%s" % [c.key_name("move"), c.key_name("accept"), c.key_name("back"), c.key_name("council"), c.key_name("map"), mouse_research]],
-			["Settlement", "%s Build. %s Work. %s Map.%s One builder per site. Interact to pause or resume. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
+			["Settlement", "%s Build. %s Work. %s Map.%s Interact to pause or resume construction. Bridge from a bank. Use stone over magma." % [c.key_name("build"), c.key_name("council"), c.key_name("map"), mouse_build]],
 			research,
 			["Combat", "Tap %s to attack. Hold and release to charge. %s dodges. Tap %s to rally free troops. Hold for all. Hold again to restore orders." % [c.key_name("attack") if c.ui.pad else "J or left-click", c.key_name("dodge"), c.key_name("rally")]],
 			["Time and view", "%s %s toggles double speed. %s pauses and saves. Set zoom and frame rate in Settings." % [zoom, c.key_name("speed"), c.key_name("pause")]]
@@ -780,6 +794,8 @@ static func detail(c: Paint) -> void:
 	var detail: String = selected.detail
 	if selected.kind == "wood" and selected.target and Rules.woodcutter_bonus(s, selected.target):
 		detail = "Chop %d%% faster at this tree. Take timber to the nearest drop-off." % Rules.WOODCUTTER_BONUS
+	if person.has("storage"):
+		detail = "Bring each load to Storage. Both settlers take the cart to the nearest fire."
 	c.paragraph(detail, 880, 424, 424, Paint.BODY, true)
 	if selected.action == "toggle_spell":
 		c.text("%d mana   ·   %ds base cooldown" % [selected.mana, Rules.UNITS.priest.delay], 880, 521, Paint.BODY, Color("a6dbff"), CENTER)
@@ -804,7 +820,7 @@ static func detail(c: Paint) -> void:
 		c.text(selected.issue, 880, 570, Paint.BODY, Paint.CORAL, CENTER, 405)
 	c.rule(160, 624, 960)
 	c.hint("back", "Back", 160, 652, true)
-	if person and Rules.idle(s).size() > 1:
+	if person and ui.candidates().size() > 1:
 		c.hint("build", "Next settler", 640 - c.hint_width("build", "Next settler") / 2, 652, true)
 	var action := "Select"
 	if selected.action == "toggle_spell" and not selected.issue:
@@ -822,7 +838,7 @@ static func marker(c: Paint, actor: Dictionary, radius: int, color: Color) -> vo
 
 
 static func cart_marker(c: Paint, x: float, y: float, cart: Dictionary) -> void:
-	var color := Color(Rules.Cart.LOADS[cart.id].color)
+	var color := Color(Rules.Cart.LOADS[cart.id].color) if cart.id in Rules.Cart.LOADS else Paint.MINT
 	c.box(x - 11, y - 7, 22, 14, Paint.INK)
 	c.box(x - 9, y - 5, 18, 9, color)
 	for wheel: int in [-6, 6]:
@@ -915,6 +931,14 @@ static func valley(c: Paint) -> void:
 	if s.altar.discovered:
 		marker(c, s.altar, 10, Color("dd98ff"))
 	var carts: Array = []
+	var storage := false
+	for depot in s.buildings + s.sites.values():
+		if depot.kind != "storage":
+			continue
+		storage = true
+		marker(c, depot, 8, Paint.MINT)
+		if depot.has("cart"):
+			cart_marker(c, roundf(depot.cart.x * cell / Rules.TILE), roundf(depot.cart.y * cell / Rules.TILE), depot.cart)
 	for cart in map.get("carts", {}).values():
 		if not cart.amount and not cart.has("trail"):
 			continue
@@ -968,6 +992,8 @@ static func valley(c: Paint) -> void:
 		labels.insert(1, ["Old Altar", Color("dd98ff")])
 	if s.hearth:
 		labels.insert(1, ["Hearth", Color("ff943e")])
+	if storage:
+		labels.append(["Storage", Paint.MINT])
 	var first_cart := labels.size()
 	for cart in carts:
 		labels.append([Rules.Cart.LOADS[cart.id].name, Color(Rules.Cart.LOADS[cart.id].color)])

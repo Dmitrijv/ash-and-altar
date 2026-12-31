@@ -166,8 +166,10 @@ static func _delivery() -> String:
 			break
 	if courier.job or courier.carrying or courier.load or s.people[1].job or Rules.distance(courier, s.hearth) > 19:
 		return "could not finish the haul after dusk"
-	if s.stock.wood != 11 or s.stock.stone != 4 or s.stock.has("cart") or not Rules.perch_available(s):
+	if s.stock.wood != 8 or s.stock.stone != 4 or s.stock.cart != 1 or not Rules.perch_available(s):
 		return "expected the mason's supplies and second perch plans"
+	if not s.effects.any(func(fx): return fx.kind == "salvage" and fx.goods == {"wood": 8, "stone": 4}):
+		return "the mason's cart should unload timber and stone"
 	s.day += 1
 	s.clock = 0
 	Cart.reveal(s)
@@ -204,7 +206,7 @@ static func _loss() -> String:
 		Rules.step(s)
 		if Rules.perch_available(s):
 			break
-	return "" if s.stock.wood == 11 and s.stock.stone == 4 else "recovery did not pay exactly once"
+	return "" if s.stock.wood == 8 and s.stock.stone == 4 and s.stock.cart == 1 else "recovery did not pay exactly once"
 
 
 static func _convoy() -> String:
@@ -237,7 +239,7 @@ static func _convoy() -> String:
 				return "only the southbound cart should run closer to its puller"
 		if Rules.idle(s).size() == 4:
 			break
-	if s.stock.food != food + 12 or s.stock.relic != 1 or s.stock.wood != 6 or Rules.perch_available(s):
+	if s.stock.food != food + 12 or s.stock.relic != 1 or s.stock.wood or s.stock.cart != 2 or Rules.perch_available(s):
 		return "wrong rewards for provision and relic carts"
 	return ""
 

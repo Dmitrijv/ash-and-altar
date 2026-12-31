@@ -218,7 +218,11 @@ func preview(kind: String, x: float, y: float, crew: String = "", guard: bool = 
 		if ui.hut.level == 2 or ui.rows[ui.index].action == "upgrade_hut":
 			kind = "boathouse"
 	if kind == "cart":
-		Carts.preview(self, ui.cart.id, Vector2(x, y))
+		Carts.preview(self, ui.cart.get("id", "empty"), Vector2(x, y))
+		return
+	if kind == "storage":
+		var example := {"loads": [{"kind": "wood", "amount": 1}, {"kind": "stone", "amount": 1}]}
+		Carts.Storage.draw(self, Vector2(x, y + 50), ui.depot if ui.depot else example, 1.0, 2)
 		return
 	if kind == "windmill":
 		draw_texture_rect_region(Sprites.Fields.WINDMILL, Rect2(x - 64, y - 64, 128, 144), Rect2(0, 0, 64, 72))

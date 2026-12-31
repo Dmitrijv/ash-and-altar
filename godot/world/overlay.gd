@@ -91,7 +91,7 @@ func update_view(run: Dictionary, ui: Dictionary, settings: Dictionary, view: Re
 	if ui.get("panel") == "place" and not ui.cursor.get("queued", false):
 		var kind: String = ui.cursor.kind
 		var connected := Sprites.joins_walls(kind)
-		_placement_issue = Rules.site_error(run, ui.cursor)
+		_placement_issue = Rules.site_error(run, ui.cursor, kind, ui.get("storage_plan"))
 		if not _placement_issue and (connected or kind in Rules.BRIDGES):
 			_placement_issue = Rules.missing(run, Rules.build_cost(kind, ui.free_build))
 		if not _placement_issue and (connected or kind in ["farm", "windmill"]):
@@ -304,7 +304,7 @@ func _effects() -> void:
 			"ashore", "departure":
 				Crossing.voyage(self, _run, fx.kind, start, f, _time)
 			"salvage":
-				Carts.unload(self, start, end, f, c)
+				Carts.unload(self, start, end, f, c, fx.goods)
 			"catch":
 				Sprites.Fishing.landed(self, start, end, f, c)
 			"heal", "hymn", "mercy":
@@ -513,6 +513,10 @@ func _markers() -> void:
 			vacant = not Rules.posted_troop(_run, building, "hunter")
 		elif building.kind in ["farm", "fishery", "quarry"]:
 			vacant = building.get("amount", 1) and not Rules.worker(_run, building)
+		elif building.kind == "storage":
+			vacant = Rules.Depot.crew(_run, building).size() < 2
+			if is_same(_ui.context.get("target"), building):
+				post_ring(self, Vector2(building.x, building.y), Rules.Depot.RADIUS, Color("ffdf86"))
 		var marker_height := 28
 		if building.kind in ["hunting_hut", "fishery"]:
 			marker_height = 65 if building.kind == "fishery" and building.level == 2 else 50
@@ -520,6 +524,8 @@ func _markers() -> void:
 				_tip(building, marker_height + (8 if vacant else 0), Color("ffae85"), 4)
 		elif building.kind == "quarry":
 			marker_height = 58
+		elif building.kind == "storage":
+			marker_height = 60
 		if vacant:
 			var top: float = building.y - marker_height
 			draw_rect(Rect2(building.x - 4, top, 8, 12), Color("402132"))

@@ -29,14 +29,16 @@ func update_view(run: Dictionary, ui: Dictionary, view: Rect2) -> void:
 		_site_count = site_count
 		_last = Vector2i(-1, -1)
 		_extra.clear()
-		_plan = Rules.site_plan(run, kind)
+		_plan = ui.storage_plan if ui.has("storage_plan") else Rules.site_plan(run, kind)
 		_area = Rules.build_area(run.map, run.buildings) if kind == "campfire" else _plan.area
 		_coverage = Rect2()
 		_valid.clear()
 
 	if not _coverage.encloses(view.grow(TILE)):
 		_coverage = view.grow(2 * TILE)
-		var candidates := _quarry_sites(run.map, _coverage) if kind == "quarry" else _plan.area
+		var candidates := _plan.area
+		if kind in ["quarry", "storage"]:
+			candidates = _remote_sites(run.map, _coverage, kind)
 		for point: Vector2i in candidates:
 			if point in _valid or not _coverage.has_point(point):
 				continue
@@ -54,13 +56,16 @@ func update_view(run: Dictionary, ui: Dictionary, view: Rect2) -> void:
 		queue_redraw()
 
 
-static func _quarry_sites(map: Dictionary, view: Rect2) -> Dictionary:
+static func _remote_sites(map: Dictionary, view: Rect2, kind: String) -> Dictionary:
 	var sites := {}
 	var first := (Vector2i((view.position / TILE).floor()) - Vector2i.ONE).max(Vector2i.ZERO)
 	var end := (Vector2i((view.end / TILE).ceil()) + Vector2i.ONE).min(Vector2i(map.cols, map.rows))
 	for row in range(first.y, end.y):
 		for x in range(first.x, end.x):
 			var cell: int = row * map.cols + x
+			if kind == "storage":
+				sites[Vector2i(x, row) * TILE + Vector2i.ONE * (TILE / 2)] = true
+				continue
 			if map.tiles[cell] != "mountain":
 				continue
 			for neighbor in Rules.neighbors(map, cell):

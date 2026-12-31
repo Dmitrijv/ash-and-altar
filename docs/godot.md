@@ -89,7 +89,19 @@ Choose a site to see the green outline of the current building area. Dots mark v
 
 Place a Forward Campfire on one open tile inside the green outline or up to five tiles beyond it for four timber and one stone. Gold shows the extra ground it will cover. Once construction finishes, you can build within six tiles of the campfire or place another campfire up to eleven tiles from it. Interact with it to post or recall one guard and one archer. Both defend the camp on foot.
 
-Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Woodcutter's Hut or a Lumber Mill. Only deliveries to the mill earn extra timber. Cart crews still return to the hearth.
+Haulers choose the shortest walk at pickup. The hearth wins ties. Timber can also go to a Woodcutter's Hut or a Lumber Mill. Only deliveries to the mill earn extra timber. Crews recovering carts found on the map always return to the hearth.
+
+## Carts and Storage
+
+Bring home the Provision, Mason's or Relic Cart to keep one cart along with its cargo. The Mason's plans still unlock one extra perch independently. The left resource column shows only whole units available to spend. For more carts, research **Toolcraft → Milling → Cartwright** at the hearth. Cartwright costs four timber and takes 150 seconds. **Work → Build a cart** spends four timber per cart.
+
+Choose **Build → Settlement → Storage** with one cart, four timber and two idle settlers. Place it on one clear tile reachable from the hearth, even outside the build area. The crew takes the timber from the hearth, builds Storage and stays there. Storage does not extend the build area.
+
+Tap a resource within the six-tile ring to send an available local worker first. Hold to choose a settler. The crew can work trees, stone, quarries, plants, salvage and relics. Workers pile bundles on the platform beneath the red pennant. When both settlers hitch up, the pile moves onto the cart. One resource spans the full width. For mixed loads, the two resources with the most units sit side by side. Open Storage for the full inventory and exact quantities.
+
+Six loads fill the cart. After eight idle seconds the crew takes a partial load too. Interact at Storage to inspect the goods, send a partial cart early or fill vacant crew slots. Recall workers in People.
+
+Only delivery at the hearth or a Forward Campfire adds the goods to stock. The crew chooses the shortest walk, brings the empty cart back and resumes unfinished orders. Beyond hearth range, longer runs and more staffed routes increase the risk of wolves. Watch for the warning and escort the crew. If a hauler falls, restaff Storage to recover the stranded cart and its cargo.
 
 ## Woodcutter's Hut
 
@@ -258,9 +270,11 @@ After the first worker, a party without a bard has a one-in-three chance to brin
 
 New journeys mark the Old Altar on the map once the hero comes within six tiles, including while scouting. The save records `altar.discovered`.
 
-In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, pays for the cargo and frame once and keeps the spent entry.
+In the campaign, `map.carts` gains the Provision Cart on Day 2, the Mason's Cart on Day 4 and the Relic Cart on Day 7. Two settlers share the cart's job ID. `cart.pusher` stores the rear settler's ID. Only the puller carries the load. Once both arrive, the wheels follow a short trail of footsteps. Losing either settler frees the survivor and leaves the cart where it stopped. Delivery releases both workers, credits the cargo and one cart and keeps the spent entry.
 
-The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. The crew brings 24 food to the hearth and keeps the cart intact. The spent entry prevents another chase.
+Journeys without `stock.cart` load with zero spare carts. Earlier frame salvage stays spent. Storage workers keep the site or building ID in `storage` and the current order in `job`. The building holds `loads` until delivery. A moving cart belongs to its site or building. Only the loaded trip to a fire has a `dropoff` index.
+
+The hunter travels as a wounded visitor. The boar saves its charge direction and remaining distance. Killing it creates `map.carts.boar` at the kill site. Hauling the carcass brings 24 food to the hearth and leaves the spare cart count unchanged. The spent entry prevents another chase.
 
 Trades follow settler IDs. Only delivery of the Mason's Cart unlocks a second perch. A single level 2 Watchtower or Stone Tower records that the plans were used. One guard and one archer or priest can share either tower. Each posted troop keeps its building ID in `post` through reloads. Boosted confidence depends on the tower crew's current positions.
 

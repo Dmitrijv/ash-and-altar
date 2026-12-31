@@ -33,7 +33,7 @@ static func _move(who: Dictionary, where: Dictionary) -> void:
 
 static func _settle(hero := "warden") -> Dictionary:
 	var s := Rules.create_game(471064, hero, "salt_coast", Rules.SMALL_MAP)
-	s.stock = {"wood": 80, "food": 100.0, "stone": 24, "relic": 0}
+	s.stock = {"wood": 80, "food": 100.0, "stone": 24, "relic": 0, "cart": 0}
 	Rules.build(s, "fire", s.hero)
 	_move(s.hero, Rules.beacon_position(s))
 	return s

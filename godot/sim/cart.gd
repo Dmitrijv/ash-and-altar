@@ -3,7 +3,7 @@ extends "res://sim/state.gd"
 const REACH = 37
 const CLEARANCE = 360
 const SEPARATION = 96
-const FRAME_TIMBER = 3
+const COST = {"wood": 4}
 const SPEED = 27.0
 const HITCH = 42.0
 const SOUTH_HITCH = 23.0
@@ -178,9 +178,10 @@ static func _prepare(s: Dictionary, cart: Dictionary, puller: Dictionary, helper
 	if puller.work < duration:
 		return
 	puller.work = 0.0
-	puller.carrying = "cart"
-	puller.load = 1
-	cart.amount = 0
+	if cart.id in LOADS:
+		puller.carrying = "cart"
+		puller.load = 1
+		cart.amount = 0
 	cart.trail = []
 	cart.rolled = cart.get("rolled", 0.0)
 
@@ -188,9 +189,13 @@ static func _prepare(s: Dictionary, cart: Dictionary, puller: Dictionary, helper
 static func work(s: Dictionary, cart: Dictionary, dt: float, tool_speed: float) -> bool:
 	var puller: Dictionary = worker(s, cart)
 	var helper := pusher(s, cart)
+	var goal: Dictionary = beacon_position(s) if cart.id in OUTBOUND else s.hearth
+	return tow(s, cart, puller, helper, goal, dt, tool_speed)
+
+
+static func tow(s: Dictionary, cart: Dictionary, puller: Dictionary, helper: Dictionary, goal: Dictionary, dt: float, tool_speed: float) -> bool:
 	if not puller.hp or not helper.hp:
 		return false
-	var goal: Dictionary = beacon_position(s) if cart.id in OUTBOUND else s.hearth
 	var stride := 46 * multiplier(s, Tech.BOOTS) * dt
 	if not cart.has("trail"):
 		_prepare(s, cart, puller, helper, goal, stride, dt)
@@ -243,9 +248,10 @@ static func deliver(s: Dictionary, cart: Dictionary) -> void:
 		effect(s, "ring", cart, s.hearth, LOADS.boar.color)
 		announce(s, "Great Boar  ·  +%d food at the hearth" % cargo.food, "gather", 5)
 		return
-	s.stock.wood += FRAME_TIMBER
+	s.stock.cart += 1
 	effect(s, "salvage", cart, s.hearth, "#ffda80", 0.85)
-	var message := "%s  ·  +%d timber from cart" % [cargo_label(cart.id), FRAME_TIMBER]
+	s.effects.back().goods = cargo
+	var message := cargo_label(cart.id) + "  ·  +1 cart"
 	if cart.id == "cart":
 		message += "  ·  Second perch ready"
 	announce(s, message, "gather", 5)

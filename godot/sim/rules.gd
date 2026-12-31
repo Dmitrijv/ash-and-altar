@@ -379,11 +379,19 @@ static func _check_outcome(s: Dictionary) -> void:
 			Cart.disband(s, s.map.carts[p.job])
 		else:
 			return_cargo(s, p)
+			if p.has("storage"):
+				var depot := Depot.station(s, p)
+				if depot.has("remaining"):
+					Depot.pause_site(s, depot)
+				else:
+					Depot.stop(s, depot)
 		update_rally(s)
 		s.losses += 1
 		var message: String = p.name + (" died of hunger" if p.hunger >= 2 * MEAL else " fell in battle")
 		if hauling:
 			message += "  ·  Cart left on the road"
+		elif p.has("storage"):
+			message += "  ·  Restaff Storage"
 		announce(s, message, "hurt")
 	s.people = _survivors(s.people)
 	var lost: bool = not s.hearth.hp or not s.hero.hp or not s.people
@@ -454,6 +462,12 @@ static func step(s: Dictionary, input: Dictionary = STILL) -> void:
 	if not s.hearth:
 		return
 	# Move each crew once, after both settlers have eaten.
+	for site in s.sites.values():
+		if site.kind == "storage":
+			advance_storage(s, site, STEP)
+	for building in s.buildings:
+		if building.kind == "storage":
+			advance_storage(s, building, STEP)
 	for cart in s.map.get("carts", {}).values():
 		if not cart.has("pusher") or not Cart.work(s, cart, STEP, tool_speed(s)):
 			continue
