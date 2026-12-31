@@ -24,9 +24,10 @@ const SKILL_Y := HOTBAR_BOTTOM - SKILL_HEIGHT
 const HEALTH_HEIGHT := 18
 const HEALTH_Y := SKILL_Y - HEALTH_HEIGHT - 2 * HOTBAR_GAP
 const HOTBAR_RECT := Rect2(HOTBAR_X, HEALTH_Y, HOTBAR_WIDTH, HOTBAR_BOTTOM - HEALTH_Y)
-const PANEL_WIDTH := int(SKY_FRAME.x) * 2 + 4
-const POPULATION_RECT := Rect2(EDGE, HOTBAR_BOTTOM - 44, PANEL_WIDTH, 44)
-const CLOCK_RECT := Rect2(Paint.RIGHT_EDGE - PANEL_WIDTH, HEALTH_Y, PANEL_WIDTH, HOTBAR_RECT.size.y)
+const ICON_PITCH := Paint.HUD_ICON_SIZE + EDGE
+const POPULATION_RECT := Rect2(EDGE, HOTBAR_BOTTOM - 44, 244, 44)
+const CLOCK_WIDTH := int(SKY_FRAME.x) * 2 + 2 * EDGE
+const CLOCK_RECT := Rect2(Paint.RIGHT_EDGE - CLOCK_WIDTH, HEALTH_Y, CLOCK_WIDTH, HOTBAR_RECT.size.y)
 
 var _cooldown := Vector4.ZERO
 var _substep := 0.0
@@ -146,9 +147,9 @@ static func population(c: Paint, s: Dictionary) -> void:
 	var values := workforce(s)
 	var x := POPULATION_RECT.position.x
 	var y := POPULATION_RECT.get_center().y
-	c.frame(x, POPULATION_RECT.position.y, PANEL_WIDTH, POPULATION_RECT.size.y)
+	c.frame(x, POPULATION_RECT.position.y, POPULATION_RECT.size.x, POPULATION_RECT.size.y)
 	for kind: String in Paint.WORKFORCE_ICONS:
-		var width := PANEL_WIDTH - 140 if kind == "beds" else 70
+		var width := POPULATION_RECT.end.x - x if kind == "beds" else 70.0
 		if kind != "idle":
 			c.box(x, y - 12, 1, 24, Paint.LINE)
 		c.icon(kind, x + 23, y)
@@ -162,31 +163,30 @@ static func population(c: Paint, s: Dictionary) -> void:
 
 
 static func resources(c: Paint, s: Dictionary) -> Rect2:
-	const PITCH := 32
 	const FONT := 26
 	const SHADE := Color(Paint.INK, 0.72)
 	var items := side_items(s)
 	if not items:
 		return Rect2()
-	var x := POPULATION_RECT.position.x
-	var y := POPULATION_RECT.position.y - 4 - items.size() * PITCH
-	var end := x + 44 + c.width("00", FONT, c.pixel_font)
+	var count_width := 0.0
 	for value: String in items.values():
-		end = maxf(end, x + 44 + c.width(value, FONT, c.pixel_font))
-	var bounds := Rect2(x, y, end - x + 12, items.size() * PITCH)
+		count_width = maxf(count_width, c.width(value, FONT, c.pixel_font))
+	var height := items.size() * ICON_PITCH + EDGE
+	var bounds := Rect2(EDGE, POPULATION_RECT.position.y - EDGE - height, ICON_PITCH + count_width + 2 * EDGE, height)
 	c.draw_rect(bounds, SHADE)
+	var x := bounds.position.x + EDGE
+	var middle := bounds.position.y + EDGE + Paint.HUD_ICON_SIZE / 2
 	for kind: String in items:
-		var middle := y + PITCH / 2
-		c.icon(kind, x + 23, middle)
+		c.icon(kind, x + Paint.HUD_ICON_SIZE / 2, middle)
 		var low: bool = kind == "food" and s.stock.food < s.people.size()
-		c.text(items[kind], end, middle, FONT, Paint.CORAL if low else Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 0, 2, c.pixel_font)
+		c.text(items[kind], x + ICON_PITCH + count_width / 2, middle, FONT, Paint.CORAL if low else Paint.CREAM, CENTER, 0, 2, c.pixel_font)
 		var trend := food_trend(c, s) if kind == "food" else {}
 		if trend:
-			var w := c.width(trend.text, Paint.SMALL, c.pixel_font) + 10
-			c.box(bounds.end.x, y, w, PITCH, SHADE)
+			var w := c.width(trend.text, Paint.SMALL, c.pixel_font) + EDGE
+			c.box(bounds.end.x, middle - Paint.HUD_ROW_HEIGHT / 2, w, Paint.HUD_ROW_HEIGHT, SHADE)
 			c.text(trend.text, bounds.end.x, middle, Paint.SMALL, trend.color, HORIZONTAL_ALIGNMENT_LEFT, 0, 2, c.pixel_font)
 			bounds.size.x += w
-		y += PITCH
+		middle += ICON_PITCH
 	return bounds
 
 
@@ -286,17 +286,19 @@ static func clock(c: Paint, s: Dictionary) -> Rect2:
 	var y := CLOCK_RECT.position.y
 	var w := CLOCK_RECT.size.x
 	c.frame(x, y, w, CLOCK_RECT.size.y)
+
 	var frame := sky_frame(s.clock)
 	var tile := Rect2(Vector2(frame % 16, frame / 16) * SKY_FRAME, SKY_FRAME)
-	c.draw_texture_rect_region(SKY, Rect2(CLOCK_RECT.position + Vector2(2, 2), SKY_FRAME * 2), tile)
+	var sky := Rect2(CLOCK_RECT.position + Vector2.ONE * EDGE, SKY_FRAME * 2)
+	c.draw_texture_rect_region(SKY, sky, tile)
 
-	var middle := CLOCK_RECT.end.y - 16
-	c.text(label, x + 10, middle, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, 0, c.pixel_font)
+	var middle := (sky.end.y + CLOCK_RECT.end.y) / 2
+	c.text(label, sky.position.x, middle, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, 0, c.pixel_font)
 	var tint := Paint.CORAL if left <= 10 else Color("acd9ff") if dark else Paint.GOLD
-	c.text(countdown, x + w - 10, middle, Paint.SMALL, tint, HORIZONTAL_ALIGNMENT_RIGHT, 0, 0, c.pixel_font)
+	c.text(countdown, sky.end.x, middle, Paint.SMALL, tint, HORIZONTAL_ALIGNMENT_RIGHT, 0, 0, c.pixel_font)
 	if c.ui.speed == 2:
-		c.box(x + w - 32, y + 2, 30, 20, Color(Paint.INK, 0.88))
-		c.text("2x", x + w - 17, y + 12, 20, Paint.GOLD, CENTER, 0, 0, c.pixel_font)
+		c.box(sky.end.x - 30, sky.position.y, 30, 20, Color(Paint.INK, 0.88))
+		c.text("2x", sky.end.x - 15, sky.position.y + 10, 20, Paint.GOLD, CENTER, 0, 0, c.pixel_font)
 	if not c.ui.panel:
 		c.action_target(CLOCK_RECT, "speed")
 
@@ -304,10 +306,12 @@ static func clock(c: Paint, s: Dictionary) -> Rect2:
 	if s.hearth and s.hearth.has("research"):
 		var project: Dictionary = s.hearth.research
 		var fraction: float = 1.0 - project.remaining / Rules.Tech.NODES[project.id].seconds
-		y -= 36
+		y -= 32 + EDGE
 		c.frame(x, y, w, 32)
-		c.text(Rules.tech_data(s, project.id).name, x + 10, y + 16, Paint.SMALL, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, w - 64, 0, c.pixel_font)
-		c.text("%ds" % ceili(project.remaining), x + w - 10, y + 16, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 0, 0, c.pixel_font)
+		var timer := "%ds" % ceili(project.remaining)
+		var available := w - 3 * EDGE - c.width(timer, Paint.SMALL, c.pixel_font)
+		c.text(Rules.tech_data(s, project.id).name, x + EDGE, y + 16, Paint.SMALL, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, available, 0, c.pixel_font)
+		c.text(timer, x + w - EDGE, y + 16, Paint.SMALL, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 0, 0, c.pixel_font)
 		c.box(x, y + 30, w, 2, Paint.LINE)
 		c.box(x, y + 30, w * fraction, 2, Paint.GOLD)
 		bounds = bounds.expand(Vector2(x, y))
@@ -364,7 +368,7 @@ static func placement(c: Paint, s: Dictionary) -> void:
 			label += "  ·  %d stone" % Rules.bonus(s, Rules.Tech.QUARRYING)
 
 	var message := issue if issue else label
-	var width := clampf(ceilf(c.width(message, Paint.BODY, c.pixel_font)) + 32, 416, CLOCK_RECT.position.x - POPULATION_RECT.end.x - 24)
+	var width := clampf(ceilf(c.width(message, Paint.BODY, c.pixel_font)) + 32, 416, 2 * (CLOCK_RECT.position.x - MID.x - EDGE))
 	var y := Paint.BOTTOM_EDGE - 80
 	c.frame(640 - width / 2, y, width, 80)
 	c.text(message, 640, y + 20, Paint.BODY, Paint.CORAL if issue else Paint.CREAM, CENTER, width - 32, 0, c.pixel_font)
@@ -389,20 +393,24 @@ func mouse_menu(c: Paint, s: Dictionary, dodge_flash: float) -> void:
 			actions.rally = "Restore" if s.rallyAll else "Send home" if s.rally else "Rally"
 	actions.dodge = "Dodge"
 	actions.pause = "Pause"
-	var left := POPULATION_RECT.end.x + 4
-	var w := floorf((HOTBAR_X - left - 12) / 3)
-	var top := POPULATION_RECT.position.y - (48 if actions.size() > 3 else 0)
+	var left := POPULATION_RECT.end.x + EDGE
+	var pitch := (HOTBAR_X - left) / 3.0
+	var height := POPULATION_RECT.size.y
+	var row_pitch := height + EDGE
+	var top := POPULATION_RECT.position.y - (row_pitch if actions.size() > 3 else 0.0)
 	var i := 0
 	for action: String in actions:
-		var x := left + (i % 3) * (w + 4)
-		var y := top + (i / 3) * 48
-		var rect := Rect2(x, y, w, 44)
+		var column := i % 3
+		var x := left + roundf(column * pitch)
+		var w := left + roundf((column + 1) * pitch) - EDGE - x
+		var y := top + (i / 3) * row_pitch
+		var rect := Rect2(x, y, w, height)
 		var active := rect.has_point(mouse)
-		c.frame(x, y, w, 44, active, Paint.FOCUS if active else Paint.INK)
-		c.text(actions[action], x + w / 2, y + 22, Paint.SMALL, Paint.GOLD if active else Paint.CREAM, CENTER, w - 8, 0, c.pixel_font)
+		c.frame(x, y, w, height, active, Paint.FOCUS if active else Paint.INK)
+		c.text(actions[action], x + w / 2, y + height / 2, Paint.SMALL, Paint.GOLD if active else Paint.CREAM, CENTER, w - 2 * EDGE, 0, c.pixel_font)
 		if action == "dodge":
 			if s.hero.dodge > 0:
-				_cooldown_bar(c, Rect2(x, y + 42, w, 2), s.hero.dodge, Rules.dodge_cooldown(s))
+				_cooldown_bar(c, Rect2(x, rect.end.y - 2, w, 2), s.hero.dodge, Rules.dodge_cooldown(s))
 			elif dodge_flash > 0:
 				c.draw_rect(rect, Color(Paint.GOLD, dodge_flash * 0.4))
 		c.action_target(rect, action)
@@ -583,7 +591,7 @@ func draw(c: Paint, enemies: Array, feed: Feed) -> void:
 		placement(c, s)
 		return
 
-	var events := feed.draw(c, right.position.y - 4)
+	var events := feed.draw(c, right.position.y - EDGE)
 	var sides: Array[Rect2] = [left, right.merge(events)]
 	mouse_menu(c, s, _ready_flash.x)
 	hero(c, s)

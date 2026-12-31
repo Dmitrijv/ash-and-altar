@@ -9,7 +9,8 @@ const FADE_IN := 0.70
 const FADE_OUT := 0.65
 const MOVE := 0.25
 const RIGHT := Paint.RIGHT_EDGE
-const CONTENT_RIGHT := RIGHT - Paint.HUD_GAP
+const GAP := Paint.EDGE_PADDING
+const CONTENT_RIGHT := RIGHT - GAP
 const TEXT_WIDTH := 264
 const FONT := 21
 const SMALL := 19
@@ -38,7 +39,7 @@ class Row:
 		key = id
 
 	func height() -> int:
-		return 44 if detail else 30
+		return 2 * SMALL if detail else Paint.HUD_ICON_SIZE
 
 
 var rows: Array[Row] = []
@@ -249,7 +250,7 @@ func _layout(dt: float) -> void:
 			row.moving = MOVE
 		row.moving = maxf(0, row.moving - dt)
 		row.y = lerpf(row.target, row.start, smoothstep(0, MOVE, row.moving))
-		y -= 2
+		y -= GAP
 
 
 func draw(c: Paint, bottom: float) -> Rect2:
@@ -263,18 +264,18 @@ func draw(c: Paint, bottom: float) -> Rect2:
 		var x := CONTENT_RIGHT
 		var h := row.height()
 		var y := minf(roundf(bottom + row.y), next_y - h)
-		next_y = y - 2
+		next_y = y - GAP
 		var middle := y + h / 2.0
 		if not alpha:
 			continue
 		if visitor:
-			x -= c.key_width("visitor") + Paint.HUD_GAP
+			x -= c.key_width("visitor") + GAP
 		elif row.icon:
-			x -= Paint.HUD_ICON_SLOT + Paint.HUD_GAP
-		var accent_w := c.width(row.accent, FONT, c.pixel_font) + 7 if row.accent else 0.0
+			x -= Paint.HUD_ICON_SIZE + GAP
+		var accent_w := c.width(row.accent, FONT, c.pixel_font) + GAP if row.accent else 0.0
 		var title_w := minf(TEXT_WIDTH - accent_w, c.width(row.title, FONT, c.pixel_font))
 		var width := maxf(title_w + accent_w, minf(TEXT_WIDTH, c.width(row.detail, SMALL, c.pixel_font)))
-		var left := x - width - Paint.HUD_GAP
+		var left := x - width - GAP
 		bounds = bounds.expand(Vector2(left, y)).expand(Vector2(RIGHT, y + h))
 		var bg := Color(0.035, 0.03, 0.04, 0.48 * alpha)
 		c.box(left, y, RIGHT - left, h, bg)
@@ -283,13 +284,13 @@ func draw(c: Paint, bottom: float) -> Rect2:
 		var color := Paint.CREAM if row.accent else row.color
 		c.text(row.title, x, top, FONT, Color(color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, TEXT_WIDTH - accent_w, 2, c.pixel_font)
 		if row.accent:
-			c.text(row.accent, x - title_w - 7, top, FONT, Color(row.color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, 0, 2, c.pixel_font)
+			c.text(row.accent, x - title_w - GAP, top, FONT, Color(row.color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, 0, 2, c.pixel_font)
 		if row.detail:
 			var detail_color := Paint.CORAL if visitor and color == Paint.CORAL else Paint.CREAM
 			c.text(row.detail, x, middle + 10, SMALL, Color(detail_color, alpha), HORIZONTAL_ALIGNMENT_RIGHT, TEXT_WIDTH, 2, c.pixel_font)
 		if visitor:
-			c.hint("visitor", "", x + Paint.HUD_GAP, middle)
+			c.hint("visitor", "", x + GAP, middle)
 			c.action_target(Rect2(left, y, RIGHT - left, h), "visitor")
 		elif row.icon:
-			c.icon(row.icon, CONTENT_RIGHT - Paint.HUD_ICON_SLOT * 0.5, middle, Paint.HUD_ICON_SIZE, Color(Color.WHITE, alpha))
+			c.icon(row.icon, CONTENT_RIGHT - Paint.HUD_ICON_SIZE / 2, middle, Paint.HUD_ICON_SIZE, Color(Color.WHITE, alpha))
 	return bounds
