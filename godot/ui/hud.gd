@@ -10,7 +10,7 @@ const CENTER = HORIZONTAL_ALIGNMENT_CENTER
 const SIDE_SCALE := 0.825
 const MID := Vector2(640, 360)
 const STOCK := ["wood", "stone", "food", "relic", "cart"]
-const EDGE := 16
+const EDGE := Paint.EDGE_PADDING
 const BAR_HEIGHT := 48
 const GATHER_BAR_DELAY := 0.15
 const HOTBAR_GAP := 2
@@ -19,14 +19,14 @@ const SKILL_PITCH := SKILL_WIDTH + HOTBAR_GAP
 const SKILL_HEIGHT := 72
 const HOTBAR_WIDTH := 4 * SKILL_PITCH + HOTBAR_GAP
 const HOTBAR_X := 640 - HOTBAR_WIDTH / 2
-const HOTBAR_BOTTOM := Paint.HUD_BOTTOM
+const HOTBAR_BOTTOM := Paint.BOTTOM_EDGE
 const SKILL_Y := HOTBAR_BOTTOM - SKILL_HEIGHT
 const HEALTH_HEIGHT := 18
 const HEALTH_Y := SKILL_Y - HEALTH_HEIGHT - 2 * HOTBAR_GAP
 const HOTBAR_RECT := Rect2(HOTBAR_X, HEALTH_Y, HOTBAR_WIDTH, HOTBAR_BOTTOM - HEALTH_Y)
 const PANEL_WIDTH := int(SKY_FRAME.x) * 2 + 4
-const POPULATION_RECT := Rect2(Paint.HUD_EDGE_PADDING, HOTBAR_BOTTOM - 44, PANEL_WIDTH, 44)
-const CLOCK_RECT := Rect2(1280 - Paint.HUD_EDGE_PADDING - PANEL_WIDTH, HEALTH_Y, PANEL_WIDTH, HOTBAR_RECT.size.y)
+const POPULATION_RECT := Rect2(EDGE, HOTBAR_BOTTOM - 44, PANEL_WIDTH, 44)
+const CLOCK_RECT := Rect2(Paint.RIGHT_EDGE - PANEL_WIDTH, HEALTH_Y, PANEL_WIDTH, HOTBAR_RECT.size.y)
 
 var _cooldown := Vector4.ZERO
 var _substep := 0.0
@@ -114,7 +114,7 @@ static func food_trend(c: Paint, s: Dictionary) -> Dictionary:
 	}
 
 
-static func inventory(c: Paint, s: Dictionary, y: int) -> void:
+static func inventory(c: Paint, s: Dictionary) -> void:
 	var values := {}
 	for kind: String in STOCK:
 		values[kind] = str(floori(s.stock[kind]))
@@ -126,12 +126,12 @@ static func inventory(c: Paint, s: Dictionary, y: int) -> void:
 	if trend:
 		width += 8 + c.width(trend.text, Paint.SMALL)
 	var left := roundf(640 - width / 2)
-	c.frame(left, y, width, BAR_HEIGHT)
+	c.frame(left, EDGE, width, BAR_HEIGHT)
 	var x := left + 12
-	var middle := y + BAR_HEIGHT / 2
+	var middle := EDGE + BAR_HEIGHT / 2
 	for kind: String in values:
 		if kind == "idle":
-			c.box(x - 8, y + 12, 1, BAR_HEIGHT - 24, Paint.LINE)
+			c.box(x - 8, EDGE + 12, 1, BAR_HEIGHT - 24, Paint.LINE)
 		c.icon(kind, x + Paint.HUD_ICON_SLOT * 0.5, middle)
 		x += Paint.HUD_ICON_SLOT + 8
 		var color := Paint.CORAL if kind == "food" and s.stock.food < s.people.size() else Paint.CREAM
@@ -365,7 +365,7 @@ static func placement(c: Paint, s: Dictionary) -> void:
 
 	var message := issue if issue else label
 	var width := clampf(ceilf(c.width(message, Paint.BODY, c.pixel_font)) + 32, 416, CLOCK_RECT.position.x - POPULATION_RECT.end.x - 24)
-	var y := Paint.HUD_BOTTOM - 80
+	var y := Paint.BOTTOM_EDGE - 80
 	c.frame(640 - width / 2, y, width, 80)
 	c.text(message, 640, y + 20, Paint.BODY, Paint.CORAL if issue else Paint.CREAM, CENTER, width - 32, 0, c.pixel_font)
 	var cancel := "Done" if repeat else "Cancel"

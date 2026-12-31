@@ -223,8 +223,8 @@ func _route(zoom_only: bool) -> void:
 	_expect(ui.speed == 1, "the old clock position is clear")
 	_click(Vector2(1140, 650) * ratio + offset)
 	_expect(ui.speed == 2, "click the sky to toggle speed")
-	_click(Vector2(1140, 698) * ratio + offset)
-	_expect(ui.speed == 1, "click the day counter to restore speed")
+	_click(Vector2(1275, 715) * ratio + offset)
+	_expect(ui.speed == 1, "click the lower right of the clock to restore speed")
 	_hover(Vector2(72, 694) * ratio + offset)
 	await _capture("mouse-shortcuts")
 	_click(_target("action", "build"))
@@ -545,8 +545,8 @@ func _hud() -> void:
 	ui.options.showNetFood = true
 	s.clock = Rules.DUSK * 0.5
 	await _capture("hud-noon")
-	_click(Vector2(72, 694) * ratio)
-	_expect(ui.panel == "council", "click the workforce to open Council")
+	_click(Vector2(5, 715) * ratio)
+	_expect(ui.panel == "council", "click the lower left of the workforce to open Council")
 	_key(KEY_ESCAPE)
 	_hover(Vector2(640, 360) * ratio)
 	s.clock = Rules.DUSK - 5.0
@@ -2020,10 +2020,10 @@ func _cantor() -> void:
 		return
 	ui.action("map")
 	await _capture("rain-map")
-	_click(Vector2(1072, 664))
+	_click(_target("action", "build"))
 	_expect(ui.panel == "world" and not ui.rows, "preview the world without a travel action")
 	await _capture("world-preview")
-	_click(Vector2(112, 678))
+	_click(_target("action", "back"))
 	_expect(ui.panel == "map", "return to the local map")
 	ui.action("back")
 

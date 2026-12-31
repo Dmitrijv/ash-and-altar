@@ -5,7 +5,6 @@ const Rules = preload("res://sim/rules.gd")
 const LANDSCAPE = preload("res://art/world-map.png")
 const MARKERS = preload("res://art/region-markers.svg")
 const CENTER = HORIZONTAL_ALIGNMENT_CENTER
-const SCREEN := Rect2(0, 0, 1280, 720)
 const NEXT := Color("c2efdb")
 
 # Positions on the overview painting, in the same order as the marker strip.
@@ -26,7 +25,7 @@ static var _mist: NoiseTexture2D
 
 
 static func _landscape(c: Paint, travel: bool) -> void:
-	c.draw_texture_rect(LANDSCAPE, SCREEN, false, Color("d6dfeb"))
+	c.draw_texture_rect(LANDSCAPE, Paint.SCREEN, false, Color("d6dfeb"))
 
 	if not _mist:
 		var noise := FastNoiseLite.new()
@@ -39,7 +38,7 @@ static func _landscape(c: Paint, travel: bool) -> void:
 		_mist.noise = noise
 		_mist.color_ramp = ramp
 	var drift := Vector2(-c.time * 3, c.time * 0.6)
-	c.draw_texture_rect_region(_mist, SCREEN, Rect2(drift, Vector2(512, 390)), Color.WHITE, false, false)
+	c.draw_texture_rect_region(_mist, Paint.SCREEN, Rect2(drift, Vector2(512, 390)), Color.WHITE, false, false)
 
 	c.gradient(Rect2(0, 0, 1280, 128), Color(Paint.INK, 0.88), Color(Paint.INK, 0))
 	var top := 432 if travel else 488
@@ -102,10 +101,10 @@ static func _footer(c: Paint, next: String, travel: bool) -> void:
 	c.text(label, x - 16, y, Paint.LABEL, NEXT, HORIZONTAL_ALIGNMENT_RIGHT, 0, 3)
 	c.box(x, y - 8, 1, 16, Paint.MUTED)
 	c.text(features, x + 16, y, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 0, 3)
-	c.box(32, 640, 1216, 1, Paint.LINE)
-	c.hint("back", "Old Altar" if travel else "Local map", 32, 680, true)
+	c.rule(Paint.EDGE_PADDING, 640, Paint.RIGHT_EDGE - Paint.EDGE_PADDING)
+	c.hint("back", "Old Altar" if travel else "Local map", Paint.EDGE_PADDING, Paint.FOOTER_Y, true)
 	if not travel:
-		c.text("Open the world map at the Old Altar to travel. No offering needed.", 640, 680, Paint.BODY, Paint.CREAM, CENTER)
+		c.text("Open the world map at the Old Altar to travel. No offering needed.", 640, Paint.FOOTER_Y, Paint.BODY, Paint.CREAM, CENTER)
 		return
 
 	var warning := "You lose this settlement and its stock." if s.hearth else "You cannot return to this map."
@@ -117,9 +116,9 @@ static func _footer(c: Paint, next: String, travel: bool) -> void:
 		carry = "Keep your hero, completed research and the Night Spire unlock."
 	c.text(carry, 640, 612, Paint.BODY, Paint.CREAM, CENTER)
 
-	c.ribbon(0, 376, 656, 200, 48, Paint.LABEL)
-	c.ribbon(1, 584, 656, 320, 48, Paint.LABEL)
-	c.hint("choose", "Select", 1248 - c.hint_width("choose", "Select"), 680, true)
+	c.ribbon(0, 376, Paint.BOTTOM_EDGE - 48, 200, 48, Paint.LABEL)
+	c.ribbon(1, 584, Paint.BOTTOM_EDGE - 48, 320, 48, Paint.LABEL)
+	c.right_hint("choose", "Select", Paint.FOOTER_Y, true)
 
 
 static func draw(c: Paint) -> void:
@@ -127,6 +126,6 @@ static func draw(c: Paint) -> void:
 	var next := Rules.destination(s.map)
 	var travel := c.ui.panel == "travel"
 	_landscape(c, travel)
-	c.text("World Map", 640, 40, Paint.HEADING, Paint.CREAM, CENTER, 0, 4)
+	c.text("World Map", 640, Paint.HEADER_Y, Paint.HEADING, Paint.CREAM, CENTER, 0, 4)
 	_markers(c, s.map.get("biome", "valley"), next)
 	_footer(c, next, travel)

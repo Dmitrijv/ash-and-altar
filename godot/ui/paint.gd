@@ -30,8 +30,14 @@ const BODY := 24
 const LABEL := 28
 const HEADING := 32
 
-const HUD_BOTTOM := 714
-const HUD_EDGE_PADDING := 14
+const SCREEN := Rect2(0, 0, 1280, 720)
+const EDGE_PADDING := 3
+const RIGHT_EDGE := int(SCREEN.size.x) - EDGE_PADDING
+const BOTTOM_EDGE := int(SCREEN.size.y) - EDGE_PADDING
+const HINT_HEIGHT := 26
+const HEADER_Y := EDGE_PADDING + HINT_HEIGHT / 2
+const FOOTER_Y := BOTTOM_EDGE - HINT_HEIGHT / 2
+
 const HUD_GAP := 9
 const HUD_ICON_SLOT := 27
 const HUD_ICON_SIZE := 32
@@ -321,7 +327,7 @@ func key_name(action: String) -> String:
 
 func button_shape(key: String, p: Vector2) -> void:
 	var color := Color(SHAPE_COLORS[key])
-	draw_circle(p, 13, INK)
+	draw_circle(p, HINT_HEIGHT / 2, INK)
 	match key:
 		"Circle":
 			draw_circle(p, 9, color, false, 3, true)
@@ -338,7 +344,7 @@ func button_shape(key: String, p: Vector2) -> void:
 
 func key_width(action: String) -> float:
 	var key := key_name(action)
-	return 26 if key in SHAPE_COLORS else maxf(26, ceilf(width(key, KEYCAP) + 12))
+	return HINT_HEIGHT if key in SHAPE_COLORS else maxf(HINT_HEIGHT, ceilf(width(key, KEYCAP) + 12))
 
 
 func skill_hint(action: String, x: float, y: float) -> void:
@@ -354,22 +360,28 @@ func hint_width(action: String, label: String) -> float:
 	return key_width(action) + (8 if label else 0) + width(label, BODY)
 
 
+func right_hint(action: String, label: String, y: float, click := false) -> void:
+	hint(action, label, RIGHT_EDGE - hint_width(action, label), y, click)
+
+
 func hint(action: String, label: String, x: float, y: float, click := false) -> float:
 	var key := key_name(action)
 	var w := key_width(action)
+	var half := HINT_HEIGHT / 2
 	if key in SHAPE_COLORS:
-		button_shape(key, Vector2(x + 13, y))
+		button_shape(key, Vector2(x + half, y))
 	elif ui.pad and key in BUTTON_COLORS:
-		draw_circle(Vector2(x + 13, y), 13, Color(BUTTON_COLORS[key]))
-		text(key, x + 13, y, BODY, INK, HORIZONTAL_ALIGNMENT_CENTER)
+		draw_circle(Vector2(x + half, y), half, Color(BUTTON_COLORS[key]))
+		text(key, x + half, y, BODY, INK, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		box(x, y - 13, w, 26, Color("71797c"))
-		box(x + 1, y - 12, w - 2, 24, SURFACE)
+		box(x, y - half, w, HINT_HEIGHT, Color("71797c"))
+		box(x + 1, y - half + 1, w - 2, HINT_HEIGHT - 2, SURFACE)
 		text(key, x + w / 2, y, KEYCAP, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 	text(label, x + w + 8, y, BODY)
 	var end := roundf(x + hint_width(action, label))
 	if click:
-		action_target(Rect2(x - 4, y - 19, end - x + 8, 38), "accept" if action == "choose" else action)
+		var target := Rect2(x, y - half, end - x, HINT_HEIGHT).grow_individual(4, 6, 4, 6)
+		action_target(target.intersection(SCREEN), "accept" if action == "choose" else action)
 	return end
 
 

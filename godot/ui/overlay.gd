@@ -43,17 +43,17 @@ func show_loading(row: Dictionary) -> void:
 
 
 func _loading_screen() -> void:
-	draw_texture_rect(WorldMap.LANDSCAPE, WorldMap.SCREEN, false)
+	draw_texture_rect(WorldMap.LANDSCAPE, SCREEN, false)
 	box(0, 0, 1280, 720, Color(INK, 0.24))
 	var point: Vector2 = WorldMap.POSITIONS[destination]
 	var source := Rect2(WorldMap.POSITIONS.keys().find(destination) * 128, 0, 128, 128)
 	draw_texture_rect_region(WorldMap.MARKERS, Rect2(point - Vector2(40, 40), Vector2(80, 80)), source, GOLD)
 	gradient(Rect2(0, 392, 1280, 240), Color(INK, 0), INK)
 	box(0, 632, 1280, 88, INK)
-	text(loading + "…", 64, 560, BODY, GOLD)
-	text(Rules.REGIONS[destination], 64, 604, 48)
-	text(WorldMap.FEATURES[destination], 64, 652, BODY, MUTED)
-	icon("fire", 1192, 632, 48)
+	text(loading + "…", EDGE_PADDING, FOOTER_Y - 92, BODY, GOLD)
+	text(Rules.REGIONS[destination], EDGE_PADDING, FOOTER_Y - 48, 48)
+	text(WorldMap.FEATURES[destination], EDGE_PADDING, FOOTER_Y, BODY, MUTED)
+	icon("fire", RIGHT_EDGE - 24, BOTTOM_EDGE - 24, 48)
 
 
 func update_view(controller: Controller, elapsed: float, scene: Dictionary) -> void:
@@ -102,4 +102,4 @@ func _draw() -> void:
 			else:
 				Panels.draw(self)
 	if ui.error_time and (not ui.rows or ui.rows[ui.index].issue != ui.error_text):
-		notice(ui.error_text, 49, CORAL)
+		notice(ui.error_text, EDGE_PADDING + 20, CORAL)

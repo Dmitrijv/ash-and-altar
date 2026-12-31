@@ -65,11 +65,11 @@ static func title(c: Paint) -> void:
 			c.box(80, y - 24, 4, 48, Paint.GOLD)
 		c.text(ui.rows[i].name, 104, y, Paint.HEADING, Paint.GOLD if active else Paint.CREAM)
 		ui.targets.append({"index": i, "rect": rect})
-	var edge := c.hint("move" if ui.pad else "W/S", "Navigate", 80, 664)
-	c.hint("choose", "Select", edge + 24, 664, true)
+	var edge := c.hint("move" if ui.pad else "W/S", "Navigate", Paint.EDGE_PADDING, Paint.FOOTER_Y)
+	c.hint("choose", "Select", edge + 24, Paint.FOOTER_Y, true)
 	if not ui.pad:
 		var mode := "Windowed" if ui.options.fullscreen else "Full screen"
-		c.hint("full", mode, 1200 - c.hint_width("full", mode), 664, true)
+		c.right_hint("full", mode, Paint.FOOTER_Y, true)
 
 
 static func _size_name(size: Vector2i) -> String:
@@ -122,16 +122,17 @@ static func journeys(c: Paint) -> void:
 static func select(c: Paint) -> void:
 	var ui := c.ui
 	c.box(0, 0, 1280, 720, Color("080b0ec0"))
-	c.text("New Journey", 80, 64, Paint.HEADING)
+	c.text("New Journey", Paint.EDGE_PADDING, Paint.HEADER_Y, Paint.HEADING)
 	var move := "move" if ui.pad else "A/D"
-	c.hint(move, "Choose a hero", 1200 - c.hint_width(move, "Choose a hero"), 64)
+	c.right_hint(move, "Choose a hero", Paint.HEADER_Y)
 	for i in ui.rows.size():
 		_hero(c, i, 80 + i * 376)
 	_world(c)
-	c.hint("back", "Back", 80, 648, true)
-	c.frame(984, 620, 216, 56, true, Paint.FOCUS)
-	c.hint("choose", "Begin journey", 1092 - c.hint_width("choose", "Begin journey") * 0.5, 648)
-	c.action_target(Rect2(984, 620, 216, 56), "accept")
+	c.hint("back", "Back", Paint.EDGE_PADDING, Paint.FOOTER_Y, true)
+	var begin := Rect2(Paint.RIGHT_EDGE - 216, Paint.BOTTOM_EDGE - 56, 216, 56)
+	c.frame(begin.position.x, begin.position.y, begin.size.x, begin.size.y, true, Paint.FOCUS)
+	c.hint("choose", "Begin journey", begin.get_center().x - c.hint_width("choose", "Begin journey") * 0.5, begin.get_center().y)
+	c.action_target(begin, "accept")
 
 
 static func _hero(c: Paint, i: int, x: int) -> void:

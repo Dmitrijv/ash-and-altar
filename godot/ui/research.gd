@@ -55,7 +55,7 @@ static func _edges(c: Paint, offset: Vector2) -> void:
 	var thumb := Map.VIEW.size * scale
 	var pos := offset * scale
 	c.box(12 + pos.x, 576, thumb.x, 2, Color("85a6c4"))
-	c.box(1275, 72 + pos.y, 2, thumb.y, Color("85a6c4"))
+	c.box(Paint.RIGHT_EDGE - 2, 72 + pos.y, 2, thumb.y, Color("85a6c4"))
 
 
 static func _tint(s: Dictionary, id: int) -> Color:
@@ -182,23 +182,25 @@ static func _icons(s: Dictionary, id: int) -> Texture2D:
 static func _header(c: Paint, s: Dictionary) -> void:
 	c.box(0, 0, 1280, 60, Paint.INK)
 	c.box(0, 59, 1280, 1, Paint.LINE)
-	c.hint("council", "", 32, 30, true)
-	c.hint("map", "", 480, 30, true)
+	c.hint("council", "", Paint.EDGE_PADDING, Paint.HEADER_Y, true)
+	c.hint("map", "", 480, Paint.HEADER_Y, true)
 	for i in Menus.TABS.size():
 		var left := 96 + i * 120
 		var active := i == c.ui.tab
-		c.text(Menus.TABS[i], left + 60, 30, Paint.LABEL, Paint.GOLD if active else Paint.MUTED, CENTER)
+		c.text(Menus.TABS[i], left + 60, Paint.HEADER_Y, Paint.LABEL, Paint.GOLD if active else Paint.MUTED, CENTER)
 		if active:
 			c.box(left, 57, 120, 3, Paint.GOLD)
 		else:
 			c.ui.targets.append({"rect": Rect2(left, 0, 120, 60), "tab": i})
-	c.text("%d / %d learned" % [s.tech.size(), Tech.NODES.size()], 656, 24, Paint.BODY, Paint.CREAM, CENTER)
-	c.box(568, 44, 176, 3, Paint.LINE)
-	c.box(568, 44, 176.0 * s.tech.size() / Tech.NODES.size(), 3, LEARNED)
-	var x := 846
+	c.text("%d / %d learned" % [s.tech.size(), Tech.NODES.size()], 656, Paint.HEADER_Y, Paint.BODY, Paint.CREAM, CENTER)
+	c.box(568, Paint.HEADER_Y + 20, 176, 3, Paint.LINE)
+	c.box(568, Paint.HEADER_Y + 20, 176.0 * s.tech.size() / Tech.NODES.size(), 3, LEARNED)
+	var last := str(floori(s.stock[Hud.STOCK.back()]))
+	var x := Paint.RIGHT_EDGE - mini(56, ceili(c.width(last, Paint.BODY))) - 24 - (Hud.STOCK.size() - 1) * 84
+	var y := Paint.EDGE_PADDING + Paint.HUD_ICON_SIZE / 2
 	for kind: String in Hud.STOCK:
-		c.icon(kind, x, 30)
-		c.text(str(floori(s.stock[kind])), x + 24, 30, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 56)
+		c.icon(kind, x, y)
+		c.text(str(floori(s.stock[kind])), x + 24, y, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 56)
 		x += 84
 
 
@@ -209,13 +211,14 @@ static func _details(c: Paint, row: Dictionary, project: Dictionary) -> void:
 	var tint := _tint(s, id)
 	c.box(0, 580, 1280, 140, Paint.INK)
 	c.box(0, 580, 1280, 1, Paint.LINE)
-	c.box(32, 660, 1216, 1, Paint.LINE)
-	c.draw_texture_rect_region(_icons(s, id), Rect2(32, 592, 56, 56), Map.icon(s.hero.kind, id))
-	c.text(row.name, 104, 604, Paint.LABEL, Paint.GOLD)
-	var edge := 104 + c.width(row.name, Paint.LABEL)
+	c.rule(Paint.EDGE_PADDING, 660, Paint.RIGHT_EDGE - Paint.EDGE_PADDING)
+	c.draw_texture_rect_region(_icons(s, id), Rect2(Paint.EDGE_PADDING, 592, 56, 56), Map.icon(s.hero.kind, id))
+	var left := Paint.EDGE_PADDING + 72
+	c.text(row.name, left, 604, Paint.LABEL, Paint.GOLD)
+	var edge := left + c.width(row.name, Paint.LABEL)
 	c.box(edge + 16, 596, 1, 16, Paint.LINE)
 	c.text(branch, edge + 32, 604, Paint.BODY, tint)
-	c.text(row.detail, 104, 636, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 736)
+	c.text(row.detail, left, 636, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 736)
 	c.box(864, 592, 1, 56, Paint.LINE)
 	var studying: bool = project.get("id") == id
 	if id in s.tech:
@@ -234,12 +237,12 @@ static func _details(c: Paint, row: Dictionary, project: Dictionary) -> void:
 		c.text("%ds" % Tech.NODES[id].seconds, x + 20, 604, Paint.BODY)
 		c.text(row.issue if row.issue else "Ready to research", 1056, 636, Paint.BODY,
 			Paint.CORAL if row.issue else LEARNED, CENTER, 368)
-	var hint_end := c.hint("move", "Navigate", 32, 690)
+	var hint_end := c.hint("move", "Navigate", Paint.EDGE_PADDING, Paint.FOOTER_Y)
 	if not c.ui.pad:
-		c.text("Drag to pan", hint_end + 32, 690, Paint.BODY, Paint.MUTED)
+		c.text("Drag to pan", hint_end + 32, Paint.FOOTER_Y, Paint.BODY, Paint.MUTED)
 	if project and not studying:
 		var title: String = Rules.tech_data(s, project.id).name
-		c.text("%s   ·   %ds left" % [title, ceili(project.remaining)], 640, 690, Paint.BODY, Paint.GOLD, CENTER)
+		c.text("%s   ·   %ds left" % [title, ceili(project.remaining)], 640, Paint.FOOTER_Y, Paint.BODY, Paint.GOLD, CENTER)
 	elif not row.issue:
-		c.hint("choose", "Research", 640 - c.hint_width("choose", "Research") / 2, 690, true)
-	c.hint("back", "Back", 1248 - c.hint_width("back", "Back"), 690, true)
+		c.hint("choose", "Research", 640 - c.hint_width("choose", "Research") / 2, Paint.FOOTER_Y, true)
+	c.right_hint("back", "Back", Paint.FOOTER_Y, true)

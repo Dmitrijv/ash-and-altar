@@ -563,7 +563,7 @@ static func construction(c: Paint) -> void:
 	var height := maxi(488, 136 + groups.size() * 76)
 	var top := 392 - height / 2
 	var mid := top + height / 2
-	Hud.inventory(c, s, top - 64)
+	Hud.inventory(c, s)
 	c.frame(136, top, 1008, height)
 	tabs(c, top)
 	var y := mid - (groups.size() - 1) * 38
@@ -746,7 +746,7 @@ static func detail(c: Paint) -> void:
 	var ui := c.ui
 	var s: Dictionary = ui.game
 	var selected: Dictionary = ui.rows[ui.index]
-	Hud.inventory(c, s, 32)
+	Hud.inventory(c, s)
 	c.frame(136, 96, 1008, 584)
 	if ui.panel == "council":
 		tabs(c, 96)
@@ -968,10 +968,10 @@ static func valley(c: Paint) -> void:
 			deadline = "Night 15   ·   The Hollow King"
 			if Rules.beacon_action(s) == "prepare" or s.beacon.pending:
 				deadline = "Choose evacuation at the light before the dusk warning"
-		Crossing.sprite(c, Crossing.MARKER, Vector2(148, 48))
-		c.text(status, 172, 40, Paint.LABEL, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 240, 3)
-		c.text(deadline, 1144, 40, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 716, 3)
-		c.text(Rules.beacon_objective(s), 640, 664, Paint.BODY, Paint.GOLD, CENTER, 650, 3)
+		Crossing.sprite(c, Crossing.MARKER, Vector2(Paint.EDGE_PADDING + 8, Paint.HEADER_Y + 8))
+		c.text(status, Paint.EDGE_PADDING + 32, Paint.HEADER_Y, Paint.LABEL, Paint.GOLD, HORIZONTAL_ALIGNMENT_LEFT, 240, 3)
+		c.text(deadline, Paint.RIGHT_EDGE, Paint.HEADER_Y, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_RIGHT, 716, 3)
+		c.text(Rules.beacon_objective(s), 640, Paint.FOOTER_Y, Paint.BODY, Paint.GOLD, CENTER, 650, 3)
 	var legend := 640 + (width >> 1)
 	c.text(map.get("layout", Rules.region_name(map)), legend, 120, Paint.LABEL, Paint.GOLD, CENTER, 238)
 	c.text("Gale approaching" if gulls else "Seed   %d" % s.seed, legend, 156, Paint.BODY, Paint.MUTED, CENTER)
@@ -1016,5 +1016,5 @@ static func valley(c: Paint) -> void:
 		else:
 			c.box(legend - 94, y - 8, 16, 16, labels[i][1])
 		c.text(labels[i][0], legend - 60, y, Paint.BODY, Paint.CREAM, HORIZONTAL_ALIGNMENT_LEFT, 214)
-	c.hint("back", "Close map", 136, 664, true)
-	c.hint("build", "World map", 1144 - c.hint_width("build", "World map"), 664, true)
+	c.hint("back", "Close map", Paint.EDGE_PADDING, Paint.FOOTER_Y, true)
+	c.right_hint("build", "World map", Paint.FOOTER_Y, true)
