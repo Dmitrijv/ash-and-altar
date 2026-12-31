@@ -167,7 +167,7 @@ Settlers and fishers finish deliveries after dark. If a hunter must defend, rall
 
 Light the hearth, press **F1**, type a command and press **Enter**. On a controller, click the right stick (**R3**), cycle commands with **X / Square** and confirm with **A / Cross**. The console pauses play. **Esc** or **B / Circle** cancels.
 
-`build` opens Build with free, instant construction. Place as many buildings and fortifications as you like while play stays paused. Normal research, placement and building limits apply. Planting still requires a sapling in stock but keeps it. Back out of Build to restore normal costs and construction times. Completed work saves with the journey.
+`build` unlocks all research, including any project in progress, and opens Build with free, instant construction. Play stays paused. Normal placement and building limits apply. Planting still requires a sapling in stock but keeps it. Back out of Build to restore normal costs and construction times. Your journey keeps all research and anything you built.
 
 Both `raid` and `wave` accept an optional size, for example `raid XXL` or `wave m`. Choose **S** (3 attackers, the default), **M** (6), **L** (10), **XL** (16) or **XXL** (28). On a controller, use **LB / L1** and **RB / R1** to cycle sizes.
 

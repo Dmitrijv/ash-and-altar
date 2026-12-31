@@ -544,7 +544,7 @@ static func console_test(errors: Array) -> void:
 	if ui.panel != "console" or not ui.error_time or ui.game.waves:
 		errors.append("A raid needs a hearth")
 	actions(ui, ["build", "build", "accept"])
-	if ui.command != "build" or ui.panel != "console" or not ui.error_time or ui.free_build:
+	if ui.command != "build" or ui.panel != "console" or not ui.error_time or ui.free_build or ui.game.tech:
 		errors.append("Free build needs a hearth")
 	actions(ui, ["build", "accept"])
 	if ui.command != "wave" or ui.panel != "console" or not ui.error_time or ui.game.enemies:
@@ -687,6 +687,10 @@ static func free_build_test(errors: Array) -> void:
 	if Rules.build(s, "tower", Rules.suggested_site(s, "tower")):
 		errors.append("Could not start a paid tower before free build")
 		return
+	s.tech = [Rules.Tech.TOOLCRAFT]
+	if Rules.research(s, Rules.Tech.SUSTAINABLE_LIVING):
+		errors.append("Could not start research before free build")
+		return
 	var pending: Dictionary = s.sites.duplicate(true)
 	var workers: Array = s.people.duplicate(true)
 	s.stock.wood = 0
@@ -699,8 +703,8 @@ static func free_build_test(errors: Array) -> void:
 	if ui.panel != "build" or not ui.free_build or ui.rows[0].cost or ui.rows[0].issue:
 		errors.append("Free build should open construction with empty stock")
 		return
-	if ui.rows.any(func(row): return row.kind == "farm"):
-		errors.append("Free build bypassed research")
+	if s.tech.size() != Rules.Tech.NODES.size() or s.tech[0] != Rules.Tech.TOOLCRAFT or s.hearth.has("research"):
+		errors.append("Free build should finish all research and preserve earlier unlocks")
 	ui.action("accept")
 	ui.move_site(s.hearth.x, s.hearth.y)
 	ui.action("accept")
@@ -708,8 +712,8 @@ static func free_build_test(errors: Array) -> void:
 		errors.append("Free build allowed an occupied site")
 		return
 	actions(ui, ["back", "accept", "accept"])
-	if ui.panel != "build" or s.buildings.size() != 2 or s.buildings.back().kind != "tower":
-		errors.append("Free build should finish the tower and stay in Build")
+	if ui.panel != "build" or s.buildings.size() != 2 or s.buildings.back().kind != "farm":
+		errors.append("Free build should finish the newly unlocked plantation and stay in Build")
 		return
 	actions(ui, ["map", "accept", "accept"])
 	if ui.panel != "place" or not ui.cursor.get("queued", false) or s.map.structures.size() != 1:
@@ -720,8 +724,8 @@ static func free_build_test(errors: Array) -> void:
 	if s.stock != stock or s.sites != pending or s.people != workers or s.clock:
 		errors.append("Free build changed resources, jobs or time")
 	var loaded := Saves.decode_run(Saves.encode_run(s))
-	if not loaded or loaded.buildings.size() != 2 or loaded.map.structures.size() != 1 or loaded.sites.size() != 1:
-		errors.append("Free construction did not save alongside unfinished work")
+	if not loaded or loaded.tech != s.tech or loaded.buildings.size() != 2 or loaded.map.structures.size() != 1 or loaded.sites.size() != 1:
+		errors.append("Free construction and research did not save alongside unfinished work")
 
 
 static func motion(errors: Array) -> void:

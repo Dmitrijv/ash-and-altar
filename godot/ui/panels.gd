@@ -708,7 +708,7 @@ static func guide(c: Paint) -> void:
 	]
 	if c.ui.console_enabled:
 		var sizes := "%s changes size." % c.key_name("map") if c.ui.pad else "Try raid XXL or migrants 2."
-		sections[2].append(["Developer console", "Press %s after settling. Use build for free, instant construction and hunter for the Great Boar. Call migrants or send raiders with wave (now) or raid (%ds). %s" % [c.key_name("dev_console"), Rules.RAID_WARNING, sizes]])
+		sections[2].append(["Developer console", "Press %s after settling. Use build for all research and free, instant construction. Call the Great Boar with hunter, guests with migrants or raiders with wave (now) or raid (%ds). %s" % [c.key_name("dev_console"), Rules.RAID_WARNING, sizes]])
 	var page: Array
 	if tab == "Crossing":
 		page = [

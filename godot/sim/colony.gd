@@ -967,6 +967,14 @@ static func research(s: Dictionary, id: int) -> String:
 	return ""
 
 
+static func unlock_all_research(s: Dictionary) -> void:
+	s.hearth.erase("research")
+	# Retry keeps the first arrival.techCount entries in their original order.
+	for id: int in Tech.NODES:
+		if id not in s.tech:
+			s.tech.append(id)
+
+
 static func advance_research(s: Dictionary) -> void:
 	if not s.hearth.has("research"):
 		return

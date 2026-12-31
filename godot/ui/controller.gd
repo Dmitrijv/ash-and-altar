@@ -766,6 +766,7 @@ func console_action(name: String) -> void:
 				if not game.hearth:
 					error("Light the hearth first")
 					return
+				Rules.unlock_all_research(game)
 				free_build = true
 				open("build")
 			_: error("Unknown command")
