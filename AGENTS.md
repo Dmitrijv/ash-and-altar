@@ -63,6 +63,6 @@ Aim for under 30 seconds of checks for cosmetic changes and under a minute for i
 
 Keep reads, logs and captures focused. Check exit status and scan for errors even on success. Summarize passes, expand failure details as needed.
 
-For performance work, follow the [profiling notes](docs/godot.md#performance-checks). Compare the same seeded workload before and after a change.
+Use the [performance skill](.agents/skills/ash-and-altar-performance/SKILL.md) when planning or building large features and for performance work. Follow the [profiling notes](docs/godot.md#performance-checks) to compare the same seeded workload before and after a change.
 
 Report what changed, how to reproduce it and which checks passed. Distinguish scripted gamepad input from a physical controller and TV test. Leave generated test output and dependencies untracked.
